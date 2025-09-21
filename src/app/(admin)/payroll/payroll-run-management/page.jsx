@@ -211,6 +211,16 @@ const PayrollRunManagementPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [loadingExcelView, setLoadingExcelView] = useState(false);
 
+    // Add these new states after the existing calculationData state
+    const [rebateEmployees, setRebateEmployees] = useState([]);
+    const [rebateFilters, setRebateFilters] = useState({
+        company: '',
+        location: '',
+        department: ''
+    });
+    const [rebateSearchTerm, setRebateSearchTerm] = useState('');
+    const [departments, setDepartments] = useState([]);
+
     const [showBulkUpdateResultsModal, setShowBulkUpdateResultsModal] = useState(false);
     const [detailedBulkResults, setDetailedBulkResults] = useState(null);
     const [payrollSettings, setPayrollSettings] = useState([]);
@@ -277,6 +287,8 @@ const PayrollRunManagementPage = () => {
         overtime_taxable: true,
         bonus_taxable: true,
         employee_ids: [],
+        override_rebate_requirement: false,
+        apply_rebate_for_employees: []
     });
 
     // Excel-like data for payroll calculation results
@@ -466,6 +478,27 @@ const PayrollRunManagementPage = () => {
     }, []);
 
     // ==================== API FUNCTIONS ====================
+
+    const fetchDepartments = useCallback(async (companyId, locationId = '') => {
+        try {
+            let url = `${API_BASE_URL}/api/business_company/company-department/fetch-all/`;
+
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setDepartments(data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching departments:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
 
     const fetchPayrollSettings = useCallback(async () => {
         try {
@@ -866,9 +899,14 @@ const PayrollRunManagementPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchEmployees = useCallback(async (companyId) => {
+    const fetchEmployees = useCallback(async (companyId = null) => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
+            // If no companyId provided, fetch all employees
+            const url = companyId
+                ? `${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`
+                : `${API_BASE_URL}/api/employee/employees/fetch-all/`;
+
+            const response = await fetch(url, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -894,7 +932,9 @@ const PayrollRunManagementPage = () => {
                 fetchCompanies(),
                 fetchPayPeriods(),
                 fetchLocations(),
-                fetchPayrollSettings() // Add this line
+                fetchDepartments(),
+                fetchPayrollSettings(),
+                fetchEmployees()
             ]);
         } catch (error) {
             // console.error('Error fetching initial data:', error);
@@ -902,7 +942,7 @@ const PayrollRunManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [fetchCompanies, fetchLocations, fetchPayPeriods, fetchPayrollRuns, fetchPayrollSettings, showAlert]); // Add fetchPayrollSettings to dependencies
+    }, [fetchCompanies, fetchDepartments, fetchLocations, fetchPayPeriods, fetchPayrollRuns, fetchPayrollSettings, fetchEmployees]); // Add fetchEmployees to dependencies
 
 
     // Add this new export handler function
@@ -2431,12 +2471,6 @@ const PayrollRunManagementPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
-    useEffect(() => {
-        if (formData.company) {
-            fetchEmployees(formData.company);
-        }
-    }, [formData.company, fetchEmployees]);
-
     // Separate useEffect to handle clearing locations when company changes
     useEffect(() => {
         // Clear locations when company changes (but keep current selections if just adding locations)
@@ -2463,6 +2497,28 @@ const PayrollRunManagementPage = () => {
             });
         }
     }, [selectedPayrollRun, showCreateModal]);
+
+    // Add this useEffect after the existing useEffects
+    useEffect(() => {
+        if (!showCalculationModal) {
+            // Reset rebate-related states when modal closes
+            setRebateEmployees([]);
+            setRebateFilters({
+                company: '',
+                location: '',
+                department: ''
+            });
+            setRebateSearchTerm('');
+            setDepartments([]);
+
+            // Reset calculationData override settings
+            setCalculationData(prev => ({
+                ...prev,
+                override_rebate_requirement: false,
+                apply_rebate_for_employees: []
+            }));
+        }
+    }, [showCalculationModal]);
 
     // Add this useEffect after existing useEffects
     useEffect(() => {
@@ -5579,6 +5635,20 @@ const PayrollRunManagementPage = () => {
                                                                         </Button>
                                                                     )}
 
+                                                                    {/* Add this Recalculate Button after the existing Calculate Button */}
+                                                                    {run.status === 'CALCULATED' && uiPermissions.canCalculate && (
+                                                                        <Button
+                                                                            variant="soft-warning"
+                                                                            onClick={() => {
+                                                                                setSelectedPayrollRun(run);
+                                                                                setShowCalculationModal(true);
+                                                                            }}
+                                                                            title="Recalculate Payroll"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:refresh-circle-broken" />
+                                                                        </Button>
+                                                                    )}
+
                                                                     {/* Approve Button - Only for CALCULATED */}
                                                                     {/* {run.status === 'CALCULATED' && uiPermissions.canApprove && (
                                                                         <Button
@@ -5942,11 +6012,11 @@ const PayrollRunManagementPage = () => {
                 </Modal>
 
                 {/* Calculation Modal */}
-                <Modal show={showCalculationModal} onHide={() => setShowCalculationModal(false)} size="lg" centered>
+                <Modal show={showCalculationModal} onHide={() => setShowCalculationModal(false)} size="xl" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:calculator-broken" className="me-2" />
-                            Calculate Payroll
+                            {selectedPayrollRun?.status === 'CALCULATED' ? 'Recalculate Payroll' : 'Calculate Payroll'}
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
@@ -6026,6 +6096,217 @@ const PayrollRunManagementPage = () => {
                                         label="Include Taxable Bonuses"
                                     />
                                 </Col>
+
+                                {/* New Rebate Override Section */}
+                                <Col md={12}>
+                                    <h6 className="mt-3">Rebate Settings</h6>
+                                    <hr />
+                                </Col>
+
+                                <Col md={12}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        name="override_rebate_requirement"
+                                        checked={calculationData.override_rebate_requirement}
+                                        onChange={handleCalculationChange}
+                                        label="Override Rebate Requirement"
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Enable this to manually select employees who should receive rebate benefits
+                                    </Form.Text>
+                                </Col>
+
+                                {/* Employee Selection Section - Only show when override is enabled */}
+                                {calculationData.override_rebate_requirement && (
+                                    <>
+                                        <Col md={12}>
+                                            <div className="border rounded p-3 bg-light">
+                                                <h6 className="mb-3">Select Employees for Rebate</h6>
+
+                                                {/* Company Filter */}
+                                                <Row className="g-3 mb-3">
+                                                    <Col md={4}>
+                                                        <Form.Group>
+                                                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                                            <Form.Select
+                                                                value={rebateFilters.company}
+                                                                onChange={(e) => {
+                                                                    const companyId = e.target.value;
+                                                                    setRebateFilters({
+                                                                        company: companyId,
+                                                                        location: '',
+                                                                        department: ''
+                                                                    });
+                                                                }}
+                                                            >
+                                                                <option value="">Select Company</option>
+                                                                {companies.map(company => (
+                                                                    <option key={company.id} value={company.id}>
+                                                                        {company.name}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                        </Form.Group>
+                                                    </Col>
+
+                                                    <Col md={4}>
+                                                        <Form.Group>
+                                                            <Form.Label>Location (Optional)</Form.Label>
+                                                            <Form.Select
+                                                                value={rebateFilters.location}
+                                                                onChange={(e) => {
+                                                                    const locationId = e.target.value;
+                                                                    setRebateFilters(prev => ({
+                                                                        ...prev,
+                                                                        location: locationId,
+                                                                        department: ''
+                                                                    }));
+                                                                }}
+                                                                disabled={!rebateFilters.company}
+                                                            >
+                                                                <option value="">All Locations</option>
+                                                                {locations
+                                                                    .filter(location => location.company.toString() === rebateFilters.company)
+                                                                    .map(location => (
+                                                                        <option key={location.id} value={location.id}>
+                                                                            {location.name || location.location_name}
+                                                                        </option>
+                                                                    ))}
+                                                            </Form.Select>
+                                                        </Form.Group>
+                                                    </Col>
+
+                                                    <Col md={4}>
+                                                        <Form.Group>
+                                                            <Form.Label>Department (Optional)</Form.Label>
+                                                            <Form.Select
+                                                                value={rebateFilters.department}
+                                                                onChange={(e) => {
+                                                                    setRebateFilters(prev => ({
+                                                                        ...prev,
+                                                                        department: e.target.value
+                                                                    }));
+                                                                }}
+                                                                disabled={!rebateFilters.company}
+                                                            >
+                                                                <option value="">All Departments</option>
+                                                                {departments.map(department => (
+                                                                    <option key={department.id} value={department.id}>
+                                                                        {department.name}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                        </Form.Group>
+                                                    </Col>
+                                                </Row>
+
+                                                {/* Employee Search and Selection */}
+                                                {rebateFilters.company && (
+                                                    <>
+                                                        <Row className="g-3 mb-3">
+                                                            <Col md={8}>
+                                                                <Form.Control
+                                                                    type="text"
+                                                                    placeholder="Search employees by name or ID..."
+                                                                    value={rebateSearchTerm}
+                                                                    onChange={(e) => setRebateSearchTerm(e.target.value)}
+                                                                />
+                                                            </Col>
+                                                            <Col md={4}>
+                                                                <div className="d-flex gap-2">
+                                                                    <Button
+                                                                        variant="outline-primary"
+                                                                        size="sm"
+                                                                        onClick={() => {
+                                                                            const filteredEmployees = employees.filter(emp => {
+                                                                                const matchesCompany = emp.company === rebateFilters.company;
+                                                                                const matchesLocation = !rebateFilters.location ||
+                                                                                    emp.working_location === rebateFilters.location;
+                                                                                const matchesDepartment = !rebateFilters.department ||
+                                                                                    emp.department === rebateFilters.department;
+                                                                                const matchesSearch = !rebateSearchTerm ||
+                                                                                    emp.full_name?.toLowerCase().includes(rebateSearchTerm.toLowerCase()) ||
+                                                                                    emp.employee_id?.toLowerCase().includes(rebateSearchTerm.toLowerCase());
+                                                                                return matchesCompany && matchesLocation && matchesDepartment && matchesSearch;
+                                                                            });
+                                                                            setRebateEmployees(filteredEmployees.map(emp => emp.employee_id));
+                                                                        }}
+                                                                    >
+                                                                        Select All
+                                                                    </Button>
+                                                                    <Button
+                                                                        variant="outline-secondary"
+                                                                        size="sm"
+                                                                        onClick={() => setRebateEmployees([])}
+                                                                    >
+                                                                        Deselect All
+                                                                    </Button>
+                                                                </div>
+                                                            </Col>
+                                                        </Row>
+
+                                                        {/* Employee List */}
+                                                        <div style={{ maxHeight: '300px', overflowY: 'auto' }} className="border rounded p-2">
+                                                            {employees
+                                                                .filter(emp => {
+                                                                    // First filter by company (required)
+                                                                    const matchesCompany = emp.company?.toString() === rebateFilters.company;
+
+                                                                    // Then filter by location if selected
+                                                                    const matchesLocation = !rebateFilters.location ||
+                                                                        emp.working_location?.toString() === rebateFilters.location;
+
+                                                                    // Then filter by department if selected
+                                                                    const matchesDepartment = !rebateFilters.department ||
+                                                                        emp.department?.toString() === rebateFilters.department;
+
+                                                                    // Finally filter by search term if provided
+                                                                    const matchesSearch = !rebateSearchTerm ||
+                                                                        emp.full_name?.toLowerCase().includes(rebateSearchTerm.toLowerCase()) ||
+                                                                        emp.employee_id?.toLowerCase().includes(rebateSearchTerm.toLowerCase());
+
+                                                                    return matchesCompany && matchesLocation && matchesDepartment && matchesSearch;
+                                                                })
+                                                                .map(employee => (
+                                                                    <div key={employee.employee_id} className="form-check mb-2">
+                                                                        <input
+                                                                            id={`employee-${employee.employee_id}`}
+                                                                            className="form-check-input"
+                                                                            type="checkbox"
+                                                                            checked={rebateEmployees.includes(employee.employee_id)}
+                                                                            onChange={(e) => {
+                                                                                if (e.target.checked) {
+                                                                                    setRebateEmployees(prev => [...prev, employee.employee_id]);
+                                                                                } else {
+                                                                                    setRebateEmployees(prev => prev.filter(id => id !== employee.employee_id));
+                                                                                }
+                                                                            }}
+                                                                        />
+                                                                        <label className="form-check-label" htmlFor={`employee-${employee.employee_id}`}>
+                                                                            <div className="d-flex align-items-center">
+                                                                                <div>
+                                                                                    <div className="fw-medium">{employee.full_name}</div>
+                                                                                    <small className="text-muted">
+                                                                                        {employee.employee_id} • {employee.department_name || 'No Department'} • {employee.designation_name || 'No Designation'}
+                                                                                    </small>
+                                                                                </div>
+                                                                            </div>
+                                                                        </label>
+                                                                    </div>
+                                                                ))}
+                                                        </div>
+
+                                                        <div className="mt-2 text-center">
+                                                            <small className="text-muted">
+                                                                {rebateEmployees.length} employee(s) selected for rebate
+                                                            </small>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </Col>
+                                    </>
+                                )}
                             </Row>
                         </Form>
                     </Modal.Body>
@@ -6035,15 +6316,25 @@ const PayrollRunManagementPage = () => {
                         </Button>
                         <Button
                             variant="primary"
-                            onClick={() => handleConfirmAction({
-                                type: 'calculate',
-                                title: 'Calculate Payroll',
-                                message: 'Are you sure you want to calculate payroll for all employees? This will process salaries, deductions, and taxes based on the selected settings.'
-                            }, selectedPayrollRun, true)} // Add the third parameter 'true'
-                            disabled={calculating || !selectedPayrollRun}
+                            onClick={() => {
+                                // Update calculationData with selected employees before proceeding
+                                setCalculationData(prev => ({
+                                    ...prev,
+                                    apply_rebate_for_employees: rebateEmployees
+                                }));
+
+                                handleConfirmAction({
+                                    type: 'calculate',
+                                    title: selectedPayrollRun?.status === 'CALCULATED' ? 'Recalculate Payroll' : 'Calculate Payroll',
+                                    message: selectedPayrollRun?.status === 'CALCULATED'
+                                        ? 'Are you sure you want to recalculate payroll for all employees? This will overwrite existing calculations.'
+                                        : 'Are you sure you want to calculate payroll for all employees? This will process salaries, deductions, and taxes based on the selected settings.'
+                                }, selectedPayrollRun, true);
+                            }}
+                            disabled={calculating || !selectedPayrollRun || (calculationData.override_rebate_requirement && !rebateFilters.company)}
                         >
                             <IconifyIcon icon="solar:play-broken" className="me-1" />
-                            Start Calculation
+                            {selectedPayrollRun?.status === 'CALCULATED' ? 'Start Recalculation' : 'Start Calculation'}
                         </Button>
                     </Modal.Footer>
                 </Modal>

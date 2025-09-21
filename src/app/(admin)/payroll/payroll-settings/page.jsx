@@ -52,6 +52,7 @@ const PayrollSettingsManagementPage = () => {
         company_tax_percentage: 100,    // ADD THIS LINE
         rebate_percentage: 3,           // ADD THIS LINE
         allow_negative_pay: false,
+        use_fixed_30_days: true,
         round_to_nearest_cent: true
     });
     const [formErrors, setFormErrors] = useState({});
@@ -286,6 +287,7 @@ const PayrollSettingsManagementPage = () => {
             company_tax_percentage: 100,
             rebate_percentage: 3,
             allow_negative_pay: false,
+            use_fixed_30_days: true,
             round_to_nearest_cent: true,
             allow_late_penalty: false,
             late_days_amount: 1,
@@ -407,6 +409,7 @@ const PayrollSettingsManagementPage = () => {
             company_tax_percentage: settings.company_tax_percentage || 100,
             rebate_percentage: settings.rebate_percentage || 3,
             allow_negative_pay: settings.allow_negative_pay ?? false,
+            use_fixed_30_days: settings.use_fixed_30_days ?? true,
             round_to_nearest_cent: settings.round_to_nearest_cent ?? true,
             allow_late_penalty: settings.allow_late_penalty ?? false,
             late_days_amount: settings.late_days_amount || 1,        // ADD THIS LINE
@@ -984,6 +987,9 @@ const PayrollSettingsManagementPage = () => {
                                                         {selectedSettings.round_to_nearest_cent && (
                                                             <Badge bg="info" className="fs-11">Round to Cent</Badge>
                                                         )}
+                                                        {selectedSettings.use_fixed_30_days && (
+                                                            <Badge bg="secondary" className="fs-11">Fixed 30 Days/Month</Badge>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </Col>
@@ -1286,7 +1292,7 @@ const PayrollSettingsManagementPage = () => {
                                     </Row>
 
                                     <Row>
-                                        <Col md={6}>
+                                        <Col md={4}>
                                             <Form.Group className="mb-3">
                                                 <Form.Check
                                                     type="checkbox"
@@ -1297,7 +1303,7 @@ const PayrollSettingsManagementPage = () => {
                                                 />
                                             </Form.Group>
                                         </Col>
-                                        <Col md={6}>
+                                        <Col md={4}>
                                             <Form.Group className="mb-3">
                                                 <Form.Check
                                                     type="checkbox"
@@ -1305,6 +1311,17 @@ const PayrollSettingsManagementPage = () => {
                                                     checked={formData.round_to_nearest_cent}
                                                     onChange={handleInputChange}
                                                     label="Round to Nearest Cent"
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    name="use_fixed_30_days"
+                                                    checked={formData.use_fixed_30_days}
+                                                    onChange={handleInputChange}
+                                                    label="Use Fixed 30 Days/Month for Calculations"
                                                 />
                                             </Form.Group>
                                         </Col>
@@ -1765,7 +1782,7 @@ const PayrollSettingsManagementPage = () => {
                                     </Row>
 
                                     <Row>
-                                        <Col md={6}>
+                                        <Col md={4}>
                                             <Form.Group className="mb-3">
                                                 <Form.Check
                                                     type="checkbox"
@@ -1776,7 +1793,7 @@ const PayrollSettingsManagementPage = () => {
                                                 />
                                             </Form.Group>
                                         </Col>
-                                        <Col md={6}>
+                                        <Col md={4}>
                                             <Form.Group className="mb-3">
                                                 <Form.Check
                                                     type="checkbox"
@@ -1784,6 +1801,17 @@ const PayrollSettingsManagementPage = () => {
                                                     checked={formData.round_to_nearest_cent}
                                                     onChange={handleInputChange}
                                                     label="Round to Nearest Cent"
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    name="use_fixed_30_days"
+                                                    checked={formData.use_fixed_30_days}
+                                                    onChange={handleInputChange}
+                                                    label="Use Fixed 30 Days/Month for Calculations"
                                                 />
                                             </Form.Group>
                                         </Col>
