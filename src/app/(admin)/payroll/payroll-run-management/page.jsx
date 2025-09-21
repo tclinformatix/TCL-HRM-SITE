@@ -1465,17 +1465,9 @@ const PayrollRunManagementPage = () => {
             ? parseFloat(updatedData.total_working_days) || 0
             : parseFloat(record.total_working_days) || 0;
 
-        const daysOnTime = updatedData.days_present !== undefined
+        const daysPresent = updatedData.days_present !== undefined
             ? parseFloat(updatedData.days_present) || 0
             : parseFloat(record.days_present) || 0;
-
-        const daysAbsent = updatedData.days_absent !== undefined
-            ? parseFloat(updatedData.days_absent) || 0
-            : parseFloat(record.days_absent) || 0;
-
-        const daysOnLeave = updatedData.days_on_leave !== undefined
-            ? parseFloat(updatedData.days_on_leave) || 0
-            : parseFloat(record.days_on_leave) || 0;
 
         const daysHalfDay = updatedData.days_half_day !== undefined
             ? parseFloat(updatedData.days_half_day) || 0
@@ -1485,28 +1477,18 @@ const PayrollRunManagementPage = () => {
             ? parseFloat(updatedData.days_late) || 0
             : parseFloat(record.days_late) || 0;
 
-        const daysWeeklyholiday = updatedData.weekly_holidays !== undefined
-            ? parseFloat(updatedData.weekly_holidays) || 0
-            : parseFloat(record.weekly_holidays) || 0;
-
-        const daysSpecialholiday = updatedData.special_holidays !== undefined
-            ? parseFloat(updatedData.special_holidays) || 0
-            : parseFloat(record.special_holidays) || 0;
-
-        // Check equation: total_working_days = days_present + days_half_day + days_late + days_absent + days_on_leave + weekly_holidays + special_holidays
-        const calculatedTotal = daysOnTime + daysHalfDay + daysLate + daysAbsent + daysOnLeave + daysWeeklyholiday + daysSpecialholiday;
-        const isValidWorkingDays = Math.abs(totalWorkingDays - calculatedTotal) < 0.01;
+        // NEW EQUATION: Work Days = Present + Half Day + Late
+        const calculatedWorkDays = daysPresent + daysHalfDay + daysLate;
+        const isValidWorkDays = Math.abs(totalWorkingDays - calculatedWorkDays) < 0.01;
 
         return {
-            isValid: isValidWorkingDays,
+            isValid: isValidWorkDays,
             totalWorkingDays,
-            calculatedTotal,
-            daysOnTime,
-            daysAbsent,
-            daysOnLeave,
+            calculatedWorkDays,
+            daysPresent,
             daysHalfDay,
             daysLate,
-            isValidWorkingDays
+            isValidWorkDays
         };
     };
 
@@ -1519,19 +1501,15 @@ const PayrollRunManagementPage = () => {
             const newErrors = { ...prev };
 
             if (validation.isValid) {
-                // Remove all validation errors for this record
+                // Remove validation errors for work days equation
                 delete newErrors[`${recordId}_days_present`];
-                delete newErrors[`${recordId}_days_absent`];
-                delete newErrors[`${recordId}_days_on_leave`];
                 delete newErrors[`${recordId}_days_half_day`];
                 delete newErrors[`${recordId}_days_late`];
             } else {
-                // Add validation errors only for working days equation
-                if (!validation.isValidWorkingDays) {
-                    const errorMessage = `Total Working Days (${validation.totalWorkingDays}) ≠ On Time + Half Day + Late + Absent + Leave + Weekly Holiday + Government Holiday (${validation.calculatedTotal})`;
+                // Add validation errors for work days equation
+                if (!validation.isValidWorkDays) {
+                    const errorMessage = `Work Days (${validation.totalWorkingDays}) ≠ Present + Half Day + Late (${validation.calculatedWorkDays})`;
                     newErrors[`${recordId}_days_present`] = errorMessage;
-                    newErrors[`${recordId}_days_absent`] = errorMessage;
-                    newErrors[`${recordId}_days_on_leave`] = errorMessage;
                     newErrors[`${recordId}_days_half_day`] = errorMessage;
                     newErrors[`${recordId}_days_late`] = errorMessage;
                 }
@@ -1869,7 +1847,12 @@ const PayrollRunManagementPage = () => {
         return parseFloat(record[category][subcategory] || 0);
     };
 
-    // Helper function to get ALL subcategory keys across ALL employees for a category
+
+    const getLeaveValue = (record, leaveType) => {
+        if (!record.leave || typeof record.leave !== 'object') return 0;
+        return parseFloat(record.leave[leaveType] || 0);
+    };
+
     const getSubcategoryKeys = (data, category) => {
         const keys = new Set();
         data.forEach(record => {
@@ -1878,6 +1861,33 @@ const PayrollRunManagementPage = () => {
             }
         });
         return Array.from(keys).sort();
+    };
+
+    // Helper function for calculating total income
+    const calculateTotalIncome = (record) => {
+        const grossSalary = parseFloat(record.gross_salary) || 0;
+        const attendanceDeductions = Object.values(record.attendance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+        return grossSalary - attendanceDeductions;
+    };
+
+    // Helper function to get advance/loan totals (always show)
+    const getAdvanceTotal = (record) => {
+        return Object.values(record.advance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+    };
+
+    const getLoanTotal = (record) => {
+        return Object.values(record.loan_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+    };
+
+    // Helper function to calculate work days equation
+    const validateWorkDaysEquation = (record) => {
+        const workDays = parseFloat(record.total_working_days) || 0;
+        const present = parseFloat(record.days_present) || 0;
+        const halfDay = parseFloat(record.days_half_day) || 0;
+        const late = parseFloat(record.days_late) || 0;
+
+        const calculatedWorkDays = present + halfDay + late;
+        return Math.abs(workDays - calculatedWorkDays) < 0.01;
     };
 
     // Helper function to ensure a record has all subcategory keys with default values
@@ -1915,15 +1925,20 @@ const PayrollRunManagementPage = () => {
         };
     };
 
-    // Optimized version of handleExcelDataUpdate
-    const handleExcelDataUpdate = (recordId, field, value, subcategory = null) => {
+    // Optimized version of handleExcelDataUpdateEnhanced
+    const handleExcelDataUpdateEnhanced = (recordId, field, value, subcategory = null) => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update payroll records', 'warning');
             return;
         }
 
-        // Immediate validation for attendance fields only
-        if (['days_present', 'days_absent', 'days_on_leave', 'days_half_day', 'days_late'].includes(field)) {
+        // Track if this is an attendance field change vs deduction field change
+        const isAttendanceFieldChange = ['days_present', 'days_absent', 'days_on_leave', 'days_half_day', 'days_late'].includes(field);
+        const isAttendanceDeductionChange = field === 'attendance_deductions' &&
+            (subcategory === 'Absent Deduction' || subcategory === 'Late Penalty');
+
+        // Immediate validation for work days equation
+        if (['days_present', 'days_half_day', 'days_late'].includes(field)) {
             const isValid = updateValidationErrors(recordId, field, value);
             if (!isValid) {
                 // Just update the field value without complex calculations for invalid data
@@ -1964,12 +1979,12 @@ const PayrollRunManagementPage = () => {
 
         setHasExcelChanges(true);
 
-        // Debounce the heavy calculations
-        debouncedCalculateRecord(recordId, field, value, subcategory);
+        // Enhanced debounced calculation for attendance logic
+        debouncedCalculateRecordEnhanced(recordId, field, value, subcategory, isAttendanceFieldChange, isAttendanceDeductionChange);
     };
 
     // Create debounced calculation function
-    const debouncedCalculateRecord = useMemo(() => debounce((recordId, field, value, subcategory) => {
+    const debouncedCalculateRecordEnhanced = useMemo(() => debounce((recordId, field, value, subcategory, isAttendanceFieldChange, isAttendanceDeductionChange) => {
         setExcelData(prev => {
             return prev.map(record => {
                 if (record.id === recordId) {
@@ -1985,6 +2000,51 @@ const PayrollRunManagementPage = () => {
                         updatedRecord[field] = parseFloat(value) || 0;
                     }
 
+                    // ATTENDANCE DEDUCTION LOGIC
+                    if (isAttendanceFieldChange && !isAttendanceDeductionChange) {
+                        // If attendance fields changed, recalculate deductions
+                        const baseSalary = parseFloat(updatedRecord.base_salary) || 0;
+                        const totalWorkingDays = parseFloat(updatedRecord.total_working_days) || 0;
+                        const daysAbsent = parseFloat(updatedRecord.days_absent) || 0;
+                        const daysLate = parseFloat(updatedRecord.days_late) || 0;
+
+                        // Get payroll settings for the company
+                        const companyPayrollSettings = payrollSettings.find(ps => ps.company === currentPayrollRun?.company);
+
+                        // Calculate attendance deduction based on new attendance values
+                        let absentDeduction = 0;
+                        let lateDeduction = 0;
+
+                        if (totalWorkingDays > 0 && companyPayrollSettings) {
+                            const salaryPerDay = Math.round(baseSalary / totalWorkingDays);
+
+                            // Absent deduction calculation
+                            absentDeduction = daysAbsent > 0 ? Math.round(salaryPerDay * daysAbsent) : 0;
+
+                            // Late penalty calculation
+                            if (daysLate > 0) {
+                                const threshold = parseFloat(companyPayrollSettings.late_days_threshold) || 1;
+                                const amount = parseFloat(companyPayrollSettings.late_days_amount) || 1;
+                                const percentage = parseFloat(companyPayrollSettings.late_penalty_percentage) || 100;
+
+                                const penaltyDays = threshold > 0 ? Math.floor(daysLate / threshold) : daysLate;
+
+                                if (penaltyDays > 0) {
+                                    const penaltyPerDay = salaryPerDay * amount * (percentage / 100);
+                                    lateDeduction = Math.round(penaltyPerDay * penaltyDays);
+                                }
+                            }
+                        }
+
+                        // Update attendance deductions with calculated values
+                        if (!updatedRecord.attendance_deductions) {
+                            updatedRecord.attendance_deductions = {};
+                        }
+                        updatedRecord.attendance_deductions['Absent Deduction'] = absentDeduction;
+                        updatedRecord.attendance_deductions['Late Penalty'] = lateDeduction;
+                    }
+                    // If deduction fields changed directly, don't recalculate them
+
                     // Recalculate totals for allowance categories
                     if (['allowances', 'overtime', 'bonuses', 'remaining_amount_after_company_tax_policy'].includes(field)) {
                         const allowancesTotal = Object.values(updatedRecord.allowances || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
@@ -1996,60 +2056,7 @@ const PayrollRunManagementPage = () => {
                     }
 
                     // Recalculate totals for deduction categories
-                    if (['regular_deductions', 'tax_deductions', 'loan_deductions', 'advance_deductions', 'outstanding_deductions'].includes(field)) {
-                        const regularTotal = Object.values(updatedRecord.regular_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                        const taxTotal = Object.values(updatedRecord.tax_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                        const loanTotal = Object.values(updatedRecord.loan_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                        const advanceTotal = Object.values(updatedRecord.advance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0); const attendanceTotal = Object.values(updatedRecord.attendance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                        const outstandingTotal = Object.values(updatedRecord.outstanding_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-
-                        updatedRecord.total_deductions = regularTotal + taxTotal + loanTotal + advanceTotal + attendanceTotal + outstandingTotal;
-                    }
-
-                    // Recalculate attendance deductions when attendance fields change
-                    if (['days_present', 'days_absent', 'days_on_leave', 'days_half_day', 'days_late'].includes(field)) {
-                        const baseSalary = parseFloat(updatedRecord.base_salary) || 0;
-                        const totalWorkingDays = parseFloat(updatedRecord.total_working_days) || 0;
-                        const daysAbsent = parseFloat(updatedRecord.days_absent) || 0;
-                        const daysLate = parseFloat(updatedRecord.days_late) || 0;
-
-                        // Get payroll settings for the company
-                        const companyPayrollSettings = payrollSettings.find(ps => ps.company === currentPayrollRun?.company);
-
-                        // Calculate attendance deduction
-                        let attendanceDeduction = 0;
-                        if (totalWorkingDays > 0 && companyPayrollSettings) {
-                            const salaryPerDay = Math.round(baseSalary / totalWorkingDays);
-                            const salaryDeductedForAbsentDays = daysAbsent > 0 ? Math.round(salaryPerDay * daysAbsent) : 0;
-
-                            // Late penalty calculation
-                            let totalLatePenalty = 0;
-                            if (daysLate > 0) {
-                                const threshold = parseFloat(companyPayrollSettings.late_days_threshold) || 0;
-                                const amount = parseFloat(companyPayrollSettings.late_days_amount) || 0;
-                                const percentage = parseFloat(companyPayrollSettings.late_penalty_percentage) || 0;
-
-                                const penaltyDays = threshold > 0 ? Math.floor(daysLate / threshold) : 0;
-
-                                if (penaltyDays > 0) {
-                                    const penaltyPerDay = salaryPerDay * amount * (percentage / 100);
-                                    totalLatePenalty = Math.round(penaltyPerDay * penaltyDays);
-                                }
-                            }
-
-                            attendanceDeduction = salaryDeductedForAbsentDays + totalLatePenalty;
-                        }
-
-                        // Update attendance deductions
-                        if (!updatedRecord.attendance_deductions) {
-                            updatedRecord.attendance_deductions = {};
-                        }
-                        updatedRecord.attendance_deductions['Attendance Deduction'] = attendanceDeduction;
-
-                        // // Update total working days based on attendance
-                        // updatedRecord.total_working_days = (parseFloat(updatedRecord.days_present) || 0) + (parseFloat(updatedRecord.days_absent) || 0) + (parseFloat(updatedRecord.days_on_leave) || 0);
-
-                        // Recalculate total deductions including new attendance deduction
+                    if (['regular_deductions', 'tax_deductions', 'loan_deductions', 'advance_deductions', 'outstanding_deductions', 'attendance_deductions'].includes(field) || isAttendanceFieldChange) {
                         const regularTotal = Object.values(updatedRecord.regular_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
                         const taxTotal = Object.values(updatedRecord.tax_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
                         const loanTotal = Object.values(updatedRecord.loan_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
@@ -2061,12 +2068,12 @@ const PayrollRunManagementPage = () => {
                     }
 
                     // Recalculate salary components
-                    if (['base_salary', 'total_allowances', 'total_deductions', 'days_present', 'days_absent', 'days_on_leave', 'days_half_day', 'days_late'].includes(field) || subcategory) {
+                    if (['base_salary', 'total_allowances', 'total_deductions', 'days_present', 'days_absent', 'days_on_leave', 'days_half_day', 'days_late'].includes(field) || subcategory || isAttendanceFieldChange) {
                         const baseSalary = parseFloat(updatedRecord.base_salary) || 0;
                         const totalAllowances = parseFloat(updatedRecord.total_allowances) || 0;
                         const totalDeductions = parseFloat(updatedRecord.total_deductions) || 0;
 
-                        // Calculate Gross Pay (Gross Salary + total allowances)
+                        // Calculate Gross Pay (Base Salary + total allowances)
                         updatedRecord.gross_salary = baseSalary + totalAllowances;
 
                         // Calculate Net Wages
@@ -2345,46 +2352,64 @@ const PayrollRunManagementPage = () => {
         }).format(num)}`;
     };
 
+
+
     // Calculate totals for footer
-    const calculateTotals = () => {
+    const calculateTotalsEnhanced = () => {
         return sortedAndFilteredExcelData.reduce((totals, record) => {
-            // Calculate subcategory totals dynamically
-            const allowancesTotal = Object.values(record.allowances || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-            const overtimeTotal = Object.values(record.overtime || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-            const bonusesTotal = Object.values(record.bonuses || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-            const remainingTaxTotal = Object.values(record.remaining_amount_after_company_tax_policy || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+            // Calculate subcategory totals dynamically with non-negative values
+            const allowancesTotal = Object.values(record.allowances || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0);
+            const overtimeTotal = Object.values(record.overtime || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0);
+            const bonusesTotal = Object.values(record.bonuses || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0);
+            const remainingTaxTotal = Object.values(record.remaining_amount_after_company_tax_policy || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0);
 
-            const regularDeductionsTotal = Object.values(record.regular_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-            const taxDeductionsTotal = Object.values(record.tax_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-            const loanDeductionsTotal = Object.values(record.loan_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-            const advanceDeductionsTotal = Object.values(record.advance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-            const attendanceDeductionsTotal = Object.values(record.attendance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-            const outstandingDeductionsTotal = Object.values(record.outstanding_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+            const regularDeductionsTotal = Object.values(record.regular_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0);
+            const taxDeductionsTotal = Object.values(record.tax_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0);
+            const loanDeductionsTotal = Object.values(record.loan_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0);
+            const advanceDeductionsTotal = Object.values(record.advance_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0);
+            const outstandingDeductionsTotal = Object.values(record.outstanding_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0);
 
-            const totalAllowancesForRecord = allowancesTotal + overtimeTotal + bonusesTotal + remainingTaxTotal;
-            const totalDeductionsForRecord = regularDeductionsTotal + taxDeductionsTotal + loanDeductionsTotal +
-                advanceDeductionsTotal + attendanceDeductionsTotal + outstandingDeductionsTotal;
+            // Attendance deductions
+            const absentDeduction = Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Absent Deduction') || 0);
+            const lateDeduction = Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Late Penalty') || getSubcategoryValue(record, 'attendance_deductions', 'Late Deduction') || 0);
+            const attendanceDeductionsTotal = absentDeduction + lateDeduction;
+
+            // Outstanding this month
+            const outstandingThisMonthTotal = Object.values(record.outstanding_deductions_for_current_month || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0);
+
+            const totalBenefits = allowancesTotal + overtimeTotal + bonusesTotal + remainingTaxTotal;
+            const totalOtherDeductions = regularDeductionsTotal + taxDeductionsTotal + loanDeductionsTotal + advanceDeductionsTotal + outstandingDeductionsTotal;
+
+            // Calculate total income (gross pay - attendance deductions)
+            const grossPay = Math.max(0, parseFloat(record.gross_salary) || 0);
+            const totalIncomeForRecord = Math.max(0, grossPay - attendanceDeductionsTotal);
 
             return {
-                totalGross: totals.totalGross + (parseFloat(record.gross_salary) || 0),
-                totalNet: totals.totalNet + (parseFloat(record.net_salary) || 0),
-                totalAllowances: totals.totalAllowances + totalAllowancesForRecord,
+                totalGross: totals.totalGross + grossPay,
+                totalNet: totals.totalNet + Math.max(0, parseFloat(record.net_salary) || 0),
+                totalBenefits: totals.totalBenefits + totalBenefits,
+                totalAllowances: totals.totalAllowances + allowancesTotal,
                 totalOvertime: totals.totalOvertime + overtimeTotal,
                 totalBonuses: totals.totalBonuses + bonusesTotal,
                 totalRemainingTax: totals.totalRemainingTax + remainingTaxTotal,
+                totalAttendanceDeductions: totals.totalAttendanceDeductions + attendanceDeductionsTotal,
+                totalAbsentDeductions: totals.totalAbsentDeductions + absentDeduction,
+                totalLateDeductions: totals.totalLateDeductions + lateDeduction,
+                totalIncome: totals.totalIncome + totalIncomeForRecord,
                 totalRegularDeductions: totals.totalRegularDeductions + regularDeductionsTotal,
                 totalTaxDeductions: totals.totalTaxDeductions + taxDeductionsTotal,
                 totalLoanDeductions: totals.totalLoanDeductions + loanDeductionsTotal,
                 totalAdvanceDeductions: totals.totalAdvanceDeductions + advanceDeductionsTotal,
-                totalAttendanceDeductions: totals.totalAttendanceDeductions + attendanceDeductionsTotal,
                 totalOutstandingDeductions: totals.totalOutstandingDeductions + outstandingDeductionsTotal,
-                totalDeductions: totals.totalDeductions + totalDeductionsForRecord
+                totalOtherDeductions: totals.totalOtherDeductions + totalOtherDeductions,
+                totalOutstandingThisMonth: totals.totalOutstandingThisMonth + outstandingThisMonthTotal
             };
         }, {
-            totalGross: 0, totalNet: 0, totalAllowances: 0, totalOvertime: 0, totalBonuses: 0,
-            totalRemainingTax: 0, totalRegularDeductions: 0, totalTaxDeductions: 0,
-            totalLoanDeductions: 0, totalAdvanceDeductions: 0, totalAttendanceDeductions: 0,
-            totalOutstandingDeductions: 0, totalDeductions: 0
+            totalGross: 0, totalNet: 0, totalBenefits: 0, totalAllowances: 0, totalOvertime: 0,
+            totalBonuses: 0, totalRemainingTax: 0, totalAttendanceDeductions: 0, totalAbsentDeductions: 0,
+            totalLateDeductions: 0, totalIncome: 0, totalRegularDeductions: 0, totalTaxDeductions: 0,
+            totalLoanDeductions: 0, totalAdvanceDeductions: 0, totalOutstandingDeductions: 0,
+            totalOtherDeductions: 0, totalOutstandingThisMonth: 0
         });
     };
 
@@ -2651,38 +2676,55 @@ const PayrollRunManagementPage = () => {
 
     // Excel View (Replace the existing Excel View section)
     if (currentView === 'excel' && currentPayrollRun) {
-        const totals = calculateTotals();
+        const totals = calculateTotalsEnhanced();
 
         const isPaid = currentPayrollRun.status === 'PAID';
         const isApproved = currentPayrollRun.status === 'APPROVED';
 
-        // Define consistent column widths
         const columnWidths = {
-            employee: '200px',
-            employee_working_location: '150px',
+            serialNo: '60px',
+            employee: '120px',
+            employeeName: '200px',
+            designation: '120px',
+            joiningDate: '120px',
             baseSalary: '120px',
-            // Allowance sub-columns
+            // Attendance columns
+            workDays: '100px',
+            present: '80px',
+            halfDay: '80px',
+            late: '80px',
+            absent: '80px',
+            holiday: '80px',
+            // Leave columns
+            leave: '90px',
+            // Allowance columns (existing)
             allowances: '110px',
             overtime: '110px',
             bonuses: '110px',
             remaining_tax: '120px',
             totalAllowances: '140px',
             grossSalary: '140px',
-            // Deduction sub-columns  
+            // Deduction columns
             regularDeductions: '120px',
             taxDeductions: '110px',
-            loanDeductions: '120px',
-            advanceDeductions: '120px',
-            attendanceDeductions: '130px',
-            outstandingDeductions: '120px',
+            absentDeduction: '120px',
+            lateDeduction: '120px',
             totalDeductions: '140px',
-            daysWorked: '100px',
-            totalAbsent: '90px',
-            totalLeave: '90px',
-            otHours: '90px',
+            totalIncome: '140px',
+            // Other deduction columns
+            outstandingDeductions: '120px',
+            advance: '100px',
+            loan: '100px',
+            totalOtherDeductions: '120px',
+            total: '140px',
             netSalary: '140px',
             totalOutstanding: '120px',
-            details: '100px'
+            details: '100px',
+            totalBenefits: '140px',
+            absentDeduction: '120px',
+            lateDeduction: '120px',
+            adjust: '120px',
+            outstandingThisMonth: '120px',
         };
 
         return (
@@ -2926,63 +2968,70 @@ const PayrollRunManagementPage = () => {
                                             <thead className="table-light" style={{
                                                 position: 'sticky',
                                                 top: 0,
-                                                zIndex: 100
+                                                zIndex: 101
                                             }}>
-                                                <tr>
-                                                    {/* Employee Column Group */}
-                                                    <th rowSpan="2" style={{
-                                                        width: columnWidths.employee,
-                                                        position: 'sticky',
-                                                        left: 0,
-                                                        padding: '8px 12px',
-                                                        fontSize: '12px',
-                                                        fontWeight: '600',
-                                                        textAlign: 'center',
-                                                        verticalAlign: 'middle',
-                                                        backgroundColor: 'var(--bs-light)',
-                                                        minWidth: columnWidths.employee,
-                                                        cursor: 'pointer',
-                                                        userSelect: 'none'
-                                                    }} onClick={() => handleSort('employee_id')}>
-                                                        <div className="d-flex align-items-center justify-content-center">
-                                                            <span>Employee</span>
-                                                            {sortConfig.key === 'employee_id' && (
-                                                                <IconifyIcon
-                                                                    icon={sortConfig.direction === 'asc' ? 'solar:sort-vertical-broken' : 'solar:sort-vertical-broken'}
-                                                                    className={`ms-1 ${sortConfig.direction === 'asc' ? '' : 'rotate-180'}`}
-                                                                    style={{ fontSize: '14px' }}
-                                                                />
-                                                            )}
-                                                            {sortConfig.key !== 'employee_id' && (
-                                                                <IconifyIcon icon="solar:sort-broken" className="ms-1 text-muted" style={{ fontSize: '12px' }} />
-                                                            )}
-                                                        </div>
-                                                    </th>
 
-                                                    <th rowSpan="2" style={{
-                                                        width: columnWidths.employee_working_location,
-                                                        position: 'sticky',
-                                                        left: columnWidths.employee,
+                                                {/* First header row - Group headers */}
+                                                <tr>
+                                                    {/* General Information Group */}
+                                                    <th colSpan="5" style={{
+                                                        backgroundColor: '#f8f9fa',
+                                                        color: '#495057',
                                                         padding: '8px 12px',
                                                         fontSize: '12px',
                                                         fontWeight: '600',
                                                         textAlign: 'center',
-                                                        verticalAlign: 'middle',
-                                                        backgroundColor: 'var(--bs-light)',
-                                                        minWidth: columnWidths.employee_working_location
-                                                    }}>Location</th>
+                                                        borderBottom: '2px solid #495057',
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        left: 0,
+                                                        zIndex: 102
+                                                    }}>General Information</th>
 
                                                     <th rowSpan="2" style={{
                                                         width: columnWidths.baseSalary,
+                                                        backgroundColor: '#f8f9fa',
+                                                        color: '#055160',
                                                         padding: '8px 12px',
                                                         fontSize: '12px',
                                                         fontWeight: '600',
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle',
-                                                        minWidth: columnWidths.baseSalary
+                                                        minWidth: columnWidths.baseSalary,
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
                                                     }}>Gross Salary</th>
 
-                                                    {/* Allowances Group - Dynamic colspan */}
+                                                    {/* Attendance Group */}
+                                                    <th colSpan="6" style={{
+                                                        backgroundColor: '#fff3cd',
+                                                        color: '#856404',
+                                                        padding: '8px 12px',
+                                                        fontSize: '12px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        borderBottom: '2px solid #856404',
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
+                                                    }}>Attendance</th>
+
+                                                    {/* Leave Group */}
+                                                    <th colSpan={getSubcategoryKeys(excelData, 'leave').length} style={{
+                                                        backgroundColor: '#d1ecf1',
+                                                        color: '#0c5460',
+                                                        padding: '8px 12px',
+                                                        fontSize: '12px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        borderBottom: '2px solid #0c5460',
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
+                                                    }}>Leave</th>
+
+                                                    {/* Allowances Group */}
                                                     <th colSpan={
                                                         getSubcategoryKeys(excelData, 'allowances').length +
                                                         getSubcategoryKeys(excelData, 'overtime').length +
@@ -2996,7 +3045,10 @@ const PayrollRunManagementPage = () => {
                                                         fontSize: '12px',
                                                         fontWeight: '600',
                                                         textAlign: 'center',
-                                                        borderBottom: '2px solid #0066cc'
+                                                        borderBottom: '2px solid #0066cc',
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
                                                     }}>Allowances & Benefits</th>
 
                                                     <th rowSpan="2" style={{
@@ -3008,38 +3060,76 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '600',
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle',
-                                                        minWidth: columnWidths.grossSalary
+                                                        minWidth: columnWidths.grossSalary,
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
                                                     }}>Gross Pay</th>
 
-                                                    {/* Deductions Group - Dynamic colspan */}
-                                                    <th colSpan={
-                                                        getSubcategoryKeys(excelData, 'regular_deductions').length +
-                                                        getSubcategoryKeys(excelData, 'tax_deductions').length +
-                                                        getSubcategoryKeys(excelData, 'loan_deductions').length +
-                                                        getSubcategoryKeys(excelData, 'advance_deductions').length +
-                                                        getSubcategoryKeys(excelData, 'attendance_deductions').length +
-                                                        getSubcategoryKeys(excelData, 'outstanding_deductions').length +
-                                                        1 // +1 for Total column
-                                                    } style={{
+                                                    {/* Attendance Deductions Group */}
+                                                    <th colSpan="2" style={{
                                                         backgroundColor: '#ffe7e7',
                                                         color: '#cc0000',
                                                         padding: '8px 12px',
                                                         fontSize: '12px',
                                                         fontWeight: '600',
                                                         textAlign: 'center',
-                                                        borderBottom: '2px solid #cc0000'
-                                                    }}>Deductions</th>
+                                                        borderBottom: '2px solid #cc0000',
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
+                                                    }}>Attendance Deductions</th>
 
-                                                    {/* Attendance Group */}
-                                                    <th colSpan={shouldShowOvertimeHours ? "9" : "8"} style={{
-                                                        backgroundColor: '#fff2e7',
-                                                        color: '#cc6600',
+                                                    <th rowSpan="2" style={{
+                                                        width: columnWidths.totalIncome,
+                                                        backgroundColor: '#e2f4ff',
+                                                        color: '#004085',
                                                         padding: '8px 12px',
                                                         fontSize: '12px',
                                                         fontWeight: '600',
                                                         textAlign: 'center',
-                                                        borderBottom: '2px solid #cc6600'
-                                                    }}>Attendance</th>
+                                                        verticalAlign: 'middle',
+                                                        minWidth: columnWidths.totalIncome,
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
+                                                    }}>Total Income</th>
+
+                                                    {/* Other Deductions Group */}
+                                                    <th colSpan={
+                                                        getSubcategoryKeys(excelData, 'regular_deductions').length +
+                                                        getSubcategoryKeys(excelData, 'tax_deductions').length +
+                                                        getSubcategoryKeys(excelData, 'loan_deductions').length +
+                                                        getSubcategoryKeys(excelData, 'advance_deductions').length +
+                                                        getSubcategoryKeys(excelData, 'outstanding_deductions').length +
+                                                        1 // +1 for Adjust column
+                                                    } style={{
+                                                        backgroundColor: '#f8d7da',
+                                                        color: '#721c24',
+                                                        padding: '8px 12px',
+                                                        fontSize: '12px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        borderBottom: '2px solid #721c24',
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
+                                                    }}>Other Deductions</th>
+
+                                                    <th rowSpan="2" style={{
+                                                        width: columnWidths.totalDeductions,
+                                                        backgroundColor: '#ffe7e7',
+                                                        color: '#cc0000',
+                                                        padding: '8px 12px',
+                                                        fontSize: '12px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle',
+                                                        minWidth: columnWidths.totalDeductions,
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
+                                                    }}>Total Deductions</th>
 
                                                     <th rowSpan="2" style={{
                                                         width: columnWidths.netSalary,
@@ -3050,8 +3140,25 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '600',
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle',
-                                                        minWidth: columnWidths.netSalary
+                                                        minWidth: columnWidths.netSalary,
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
                                                     }}>Net Wages</th>
+
+                                                    {/* Outstanding This Month Group */}
+                                                    <th colSpan={getSubcategoryKeys(excelData, 'outstanding_deductions_for_current_month').length || 1} style={{
+                                                        backgroundColor: '#fff2cc',
+                                                        color: '#b45309',
+                                                        padding: '8px 12px',
+                                                        fontSize: '12px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        borderBottom: '2px solid #b45309',
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
+                                                    }}>Outstanding This Month</th>
 
                                                     <th rowSpan="2" style={{
                                                         width: columnWidths.totalOutstanding,
@@ -3060,8 +3167,11 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '600',
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle',
-                                                        minWidth: columnWidths.totalOutstanding
-                                                    }}>Outstanding</th>
+                                                        minWidth: columnWidths.totalOutstanding,
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
+                                                    }}>Outstanding Items</th>
 
                                                     <th rowSpan="2" style={{
                                                         width: columnWidths.details,
@@ -3070,193 +3180,99 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '600',
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle',
-                                                        minWidth: columnWidths.details
-                                                    }}>Details</th>
+                                                        minWidth: columnWidths.details,
+                                                        position: 'sticky',
+                                                        top: 0,
+                                                        zIndex: 101
+                                                    }}>Line Items</th>
                                                 </tr>
 
                                                 {/* Second header row for sub-columns */}
-                                                <tr>
-                                                    {/* Allowances sub-columns */}
-                                                    {getSubcategoryKeys(excelData, 'allowances').map(key => (
-                                                        <th key={`allowances_${key}`} style={{
-                                                            width: columnWidths.allowances,
-                                                            backgroundColor: '#f0f8ff',
-                                                            padding: '6px 8px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '500',
-                                                            textAlign: 'center',
-                                                            minWidth: columnWidths.allowances,
-                                                            whiteSpace: 'nowrap',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis'
-                                                        }} title={key}>{key}</th>
-                                                    ))}
-                                                    {getSubcategoryKeys(excelData, 'overtime').map(key => (
-                                                        <th key={`overtime_${key}`} style={{
-                                                            width: columnWidths.overtime,
-                                                            backgroundColor: '#f0f8ff',
-                                                            padding: '6px 8px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '500',
-                                                            textAlign: 'center',
-                                                            minWidth: columnWidths.overtime,
-                                                            whiteSpace: 'nowrap',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis'
-                                                        }} title={key}>{key}</th>
-                                                    ))}
-                                                    {getSubcategoryKeys(excelData, 'bonuses').map(key => (
-                                                        <th key={`bonuses_${key}`} style={{
-                                                            width: columnWidths.bonuses,
-                                                            backgroundColor: '#f0f8ff',
-                                                            padding: '6px 8px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '500',
-                                                            textAlign: 'center',
-                                                            minWidth: columnWidths.bonuses,
-                                                            whiteSpace: 'nowrap',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis'
-                                                        }} title={key}>{key}</th>
-                                                    ))}
-                                                    {getSubcategoryKeys(excelData, 'remaining_amount_after_company_tax_policy').map(key => (
-                                                        <th key={`remaining_tax_${key}`} style={{
-                                                            width: columnWidths.remaining_tax,
-                                                            backgroundColor: '#f0f8ff',
-                                                            padding: '6px 8px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '500',
-                                                            textAlign: 'center',
-                                                            minWidth: columnWidths.remaining_tax,
-                                                            whiteSpace: 'nowrap',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis'
-                                                        }} title={key}>{key}</th>
-                                                    ))}
-                                                    <th style={{
-                                                        width: columnWidths.totalAllowances,
-                                                        backgroundColor: '#e7f3ff',
-                                                        color: '#0066cc',
-                                                        padding: '6px 8px',
-                                                        fontSize: '10px',
-                                                        fontWeight: '600',
-                                                        textAlign: 'center',
-                                                        minWidth: columnWidths.totalAllowances
-                                                    }}>Benefit</th>
+                                                <tr style={{
+                                                    position: 'sticky',
 
-                                                    {/* Deductions sub-columns */}
-                                                    {getSubcategoryKeys(excelData, 'regular_deductions').map(key => (
-                                                        <th key={`regular_${key}`} style={{
-                                                            width: columnWidths.regularDeductions,
-                                                            backgroundColor: '#fff0f0',
-                                                            padding: '6px 8px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '500',
-                                                            textAlign: 'center',
-                                                            minWidth: columnWidths.regularDeductions,
-                                                            whiteSpace: 'nowrap',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis'
-                                                        }} title={key}>{key}</th>
-                                                    ))}
-                                                    {getSubcategoryKeys(excelData, 'tax_deductions').map(key => (
-                                                        <th key={`tax_${key}`} style={{
-                                                            width: columnWidths.taxDeductions,
-                                                            backgroundColor: '#fff0f0',
-                                                            padding: '6px 8px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '500',
-                                                            textAlign: 'center',
-                                                            minWidth: columnWidths.taxDeductions,
-                                                            whiteSpace: 'nowrap',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis'
-                                                        }} title={key}>{key}</th>
-                                                    ))}
-                                                    {getSubcategoryKeys(excelData, 'loan_deductions').map(key => (
-                                                        <th key={`loan_${key}`} style={{
-                                                            width: columnWidths.loanDeductions,
-                                                            backgroundColor: '#fff0f0',
-                                                            padding: '6px 8px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '500',
-                                                            textAlign: 'center',
-                                                            minWidth: columnWidths.loanDeductions,
-                                                            whiteSpace: 'nowrap',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis'
-                                                        }} title={key}>{key}</th>
-                                                    ))}
-                                                    {getSubcategoryKeys(excelData, 'advance_deductions').map(key => (
-                                                        <th key={`advance_${key}`} style={{
-                                                            width: columnWidths.advanceDeductions,
-                                                            backgroundColor: '#fff0f0',
-                                                            padding: '6px 8px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '500',
-                                                            textAlign: 'center',
-                                                            minWidth: columnWidths.advanceDeductions,
-                                                            whiteSpace: 'nowrap',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis'
-                                                        }} title={key}>{key}</th>
-                                                    ))}
-                                                    {getSubcategoryKeys(excelData, 'attendance_deductions').map(key => (
-                                                        <th key={`attendance_${key}`} style={{
-                                                            width: columnWidths.attendanceDeductions,
-                                                            backgroundColor: '#fff0f0',
-                                                            padding: '6px 8px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '500',
-                                                            textAlign: 'center',
-                                                            minWidth: columnWidths.attendanceDeductions,
-                                                            whiteSpace: 'nowrap',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis'
-                                                        }} title={key}>{key}</th>
-                                                    ))}
-                                                    {getSubcategoryKeys(excelData, 'outstanding_deductions').map(key => (
-                                                        <th key={`outstanding_${key}`} style={{
-                                                            width: columnWidths.outstandingDeductions,
-                                                            backgroundColor: '#fff0f0',
-                                                            padding: '6px 8px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '500',
-                                                            textAlign: 'center',
-                                                            minWidth: columnWidths.outstandingDeductions,
-                                                            whiteSpace: 'nowrap',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis'
-                                                        }} title={key}>{key}</th>
-                                                    ))}
+                                                    zIndex: 110
+                                                }}>
+                                                    {/* General Information columns */}
                                                     <th style={{
-                                                        width: columnWidths.totalDeductions,
-                                                        backgroundColor: '#ffe7e7',
-                                                        color: '#cc0000',
+                                                        width: columnWidths.serialNo,
+                                                        backgroundColor: '#f8f9fa',
                                                         padding: '6px 8px',
                                                         fontSize: '10px',
-                                                        fontWeight: '600',
+                                                        fontWeight: '500',
                                                         textAlign: 'center',
-                                                        minWidth: columnWidths.totalDeductions
-                                                    }}>Total</th>
+                                                        position: 'sticky',
+                                                        left: 0,
+                                                        zIndex: 110,
+
+                                                    }}>S/N</th>
+                                                    <th style={{
+                                                        width: columnWidths.employee, // Now 120px instead of 200px
+                                                        backgroundColor: '#f8f9fa',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center',
+                                                        position: 'sticky',
+                                                        left: '60px', // Same as serialNo width
+                                                        zIndex: 109,
+
+                                                    }}>Employee ID</th>
+                                                    <th style={{
+                                                        width: columnWidths.employeeName,
+                                                        backgroundColor: '#f8f9fa',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center',
+                                                        position: 'sticky',
+                                                        left: '180px', // 60px + 120px (updated from 260px)
+                                                        zIndex: 108,
+
+                                                    }}>Name</th>
+                                                    <th style={{
+                                                        width: columnWidths.designation,
+                                                        backgroundColor: '#f8f9fa',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center',
+                                                        position: 'sticky',
+                                                        left: '380px', // 60px + 120px + 200px (updated from 460px)
+                                                        zIndex: 107,
+
+                                                    }}>Designation</th>
+                                                    <th style={{
+                                                        width: columnWidths.joiningDate,
+                                                        backgroundColor: '#f8f9fa',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center',
+                                                        position: 'sticky',
+                                                        left: '500px', // 60px + 120px + 200px + 120px (updated from 580px)
+                                                        zIndex: 106,
+
+                                                    }}>Joining Date</th>
+
 
                                                     {/* Attendance sub-columns */}
                                                     <th style={{
-                                                        width: '100px',
+                                                        width: '80px',
                                                         backgroundColor: '#fef8f0',
                                                         padding: '6px 8px',
                                                         fontSize: '10px',
                                                         fontWeight: '500',
                                                         textAlign: 'center'
-                                                    }}>Total Working Days</th>
+                                                    }}>Work Days</th>
                                                     <th style={{
-                                                        width: '100px',
+                                                        width: '80px',
                                                         backgroundColor: '#fef8f0',
                                                         padding: '6px 8px',
                                                         fontSize: '10px',
                                                         fontWeight: '500',
                                                         textAlign: 'center'
-                                                    }}>On Time</th>
+                                                    }}>Present</th>
                                                     <th style={{
                                                         width: '80px',
                                                         backgroundColor: '#fef8f0',
@@ -3288,32 +3304,219 @@ const PayrollRunManagementPage = () => {
                                                         fontSize: '10px',
                                                         fontWeight: '500',
                                                         textAlign: 'center'
-                                                    }}>Leave</th>
-                                                    <th style={{
-                                                        width: '100px',
-                                                        backgroundColor: '#fef8f0',
-                                                        padding: '6px 8px',
-                                                        fontSize: '10px',
-                                                        fontWeight: '500',
-                                                        textAlign: 'center'
-                                                    }}>Weekly Holidays</th>
-                                                    <th style={{
-                                                        width: '100px',
-                                                        backgroundColor: '#fef8f0',
-                                                        padding: '6px 8px',
-                                                        fontSize: '10px',
-                                                        fontWeight: '500',
-                                                        textAlign: 'center'
-                                                    }}>Government Holidays</th>
-                                                    {shouldShowOvertimeHours && (
-                                                        <th style={{
+                                                    }}>Holiday</th>
+
+                                                    {/* Leave sub-columns */}
+                                                    {getSubcategoryKeys(excelData, 'leave').map(key => (
+                                                        <th key={`leave_${key}`} style={{
                                                             width: '90px',
-                                                            backgroundColor: '#fef8f0',
+                                                            backgroundColor: '#d1ecf1',
                                                             padding: '6px 8px',
                                                             fontSize: '10px',
                                                             fontWeight: '500',
-                                                            textAlign: 'center'
-                                                        }}>OT Hours</th>
+                                                            textAlign: 'center',
+                                                            minWidth: '90px',
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}>{key}</th>
+                                                    ))}
+
+                                                    {/* Allowances sub-columns */}
+                                                    {getSubcategoryKeys(excelData, 'allowances').map(key => (
+                                                        <th key={`allowances_${key}`} style={{
+                                                            width: columnWidths.allowances,
+                                                            backgroundColor: '#f0f8ff',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center',
+                                                            minWidth: columnWidths.allowances,
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}>{key}</th>
+                                                    ))}
+                                                    {getSubcategoryKeys(excelData, 'overtime').map(key => (
+                                                        <th key={`overtime_${key}`} style={{
+                                                            width: columnWidths.overtime,
+                                                            backgroundColor: '#f0f8ff',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center',
+                                                            minWidth: columnWidths.overtime,
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}>{key}</th>
+                                                    ))}
+                                                    {getSubcategoryKeys(excelData, 'bonuses').map(key => (
+                                                        <th key={`bonuses_${key}`} style={{
+                                                            width: columnWidths.bonuses,
+                                                            backgroundColor: '#f0f8ff',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center',
+                                                            minWidth: columnWidths.bonuses,
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}>{key}</th>
+                                                    ))}
+                                                    {getSubcategoryKeys(excelData, 'remaining_amount_after_company_tax_policy').map(key => (
+                                                        <th key={`remaining_tax_${key}`} style={{
+                                                            width: columnWidths.remaining_amount_after_company_tax_policy,
+                                                            backgroundColor: '#f0f8ff',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center',
+                                                            minWidth: columnWidths.remaining_amount_after_company_tax_policy,
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}>{key}</th>
+                                                    ))}
+                                                    <th style={{
+                                                        width: columnWidths.totalAllowances,
+                                                        backgroundColor: '#e7f3ff',
+                                                        color: '#0066cc',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        minWidth: columnWidths.totalAllowances
+                                                    }}>Total Benefits</th>
+
+                                                    {/* Attendance Deductions */}
+                                                    <th style={{
+                                                        width: '120px',
+                                                        backgroundColor: '#fff0f0',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center',
+                                                        color: '#dc3545'
+                                                    }}>Absent Deduction</th>
+                                                    <th style={{
+                                                        width: '120px',
+                                                        backgroundColor: '#fff0f0',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center',
+                                                        color: '#dc3545'
+                                                    }}>Late Deduction</th>
+
+                                                    {/* Other Deductions sub-columns */}
+                                                    {getSubcategoryKeys(excelData, 'regular_deductions').map(key => (
+                                                        <th key={`regular_${key}`} style={{
+                                                            width: columnWidths.regularDeductions,
+                                                            backgroundColor: '#fff0f0',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center',
+                                                            minWidth: columnWidths.regularDeductions,
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}>{key}</th>
+                                                    ))}
+                                                    {getSubcategoryKeys(excelData, 'tax_deductions').map(key => (
+                                                        <th key={`tax_${key}`} style={{
+                                                            width: columnWidths.taxDeductions,
+                                                            backgroundColor: '#fff0f0',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center',
+                                                            minWidth: columnWidths.taxDeductions,
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}>{key}</th>
+                                                    ))}
+                                                    {getSubcategoryKeys(excelData, 'loan_deductions').map(key => (
+                                                        <th key={`loan_${key}`} style={{
+                                                            width: columnWidths.loan_deductions,
+                                                            backgroundColor: '#fff0f0',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center',
+                                                            minWidth: columnWidths.loan_deductions,
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}>{key}</th>
+                                                    ))}
+                                                    {getSubcategoryKeys(excelData, 'advance_deductions').map(key => (
+                                                        <th key={`advance_${key}`} style={{
+                                                            width: columnWidths.advance_deductions,
+                                                            backgroundColor: '#fff0f0',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center',
+                                                            minWidth: columnWidths.advance_deductions,
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}>{key}</th>
+                                                    ))}
+                                                    {getSubcategoryKeys(excelData, 'outstanding_deductions').map(key => (
+                                                        <th key={`outstanding_${key}`} style={{
+                                                            width: columnWidths.outstandingDeductions,
+                                                            backgroundColor: '#fff0f0',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center',
+                                                            minWidth: columnWidths.outstandingDeductions,
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}>{key}</th>
+                                                    ))}
+                                                    <th style={{
+                                                        width: '120px',
+                                                        backgroundColor: '#fff0f0',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center',
+                                                        color: '#dc3545'
+                                                    }}>Adjust</th>
+
+                                                    {/* Outstanding This Month sub-columns */}
+                                                    {getSubcategoryKeys(excelData, 'outstanding_deductions_for_current_month').length > 0 ? (
+                                                        getSubcategoryKeys(excelData, 'outstanding_deductions_for_current_month').map(key => (
+                                                            <th key={`outstanding_current_${key}`} style={{
+                                                                width: columnWidths.outstanding_deductions_for_current_month,
+                                                                backgroundColor: '#fff2cc',
+                                                                padding: '6px 8px',
+                                                                fontSize: '10px',
+                                                                fontWeight: '500',
+                                                                textAlign: 'center',
+                                                                minWidth: columnWidths.outstanding_deductions_for_current_month,
+                                                                whiteSpace: 'nowrap',
+                                                                overflow: 'hidden',
+                                                                textOverflow: 'ellipsis'
+                                                            }}>{key}</th>
+                                                        ))
+                                                    ) : (
+                                                        <th style={{
+                                                            width: '120px',
+                                                            backgroundColor: '#fff2cc',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center',
+                                                            color: '#dc3545'
+                                                        }}>Total</th>
                                                     )}
                                                 </tr>
                                             </thead>
@@ -3325,11 +3528,46 @@ const PayrollRunManagementPage = () => {
                                                         height: '60px',
                                                         backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)'
                                                     }}>
-                                                        {/* Employee - Sticky */}
+                                                        {/* S/N - Sticky */}
+                                                        <td style={{
+                                                            width: columnWidths.serialNo,
+                                                            position: 'sticky',
+                                                            left: 0,
+                                                            backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
+                                                            zIndex: 12,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '8px',
+                                                            verticalAlign: 'middle',
+                                                            textAlign: 'center',
+                                                            boxShadow: '1px 0 0 var(--bs-border-color)'
+                                                        }}>
+                                                            <div className="fw-medium" style={{ fontSize: '13px' }}>
+                                                                {index + 1}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Employee ID - Sticky */}
                                                         <td style={{
                                                             width: columnWidths.employee,
                                                             position: 'sticky',
-                                                            left: 0,
+                                                            left: columnWidths.serialNo,
+                                                            backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
+                                                            zIndex: 11,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '8px',
+                                                            verticalAlign: 'middle',
+                                                            boxShadow: '1px 0 0 var(--bs-border-color)'
+                                                        }}>
+                                                            <div className="fw-medium" style={{ fontSize: '13px' }}>
+                                                                {record.employee_id_display}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Employee Name - Sticky */}
+                                                        <td style={{
+                                                            width: columnWidths.employeeName,
+                                                            position: 'sticky',
+                                                            left: `calc(${columnWidths.serialNo} + ${columnWidths.employee})`,
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 10,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3340,29 +3578,43 @@ const PayrollRunManagementPage = () => {
                                                             <div className="fw-medium" style={{ fontSize: '13px', lineHeight: '1.3' }}>
                                                                 {record.employee_name}
                                                             </div>
-                                                            <small className="text-muted" style={{ fontSize: '11px' }}>
-                                                                {record.employee_id_display}
-                                                            </small>
                                                         </td>
 
-                                                        {/* Location - Sticky */}
+                                                        {/* Designation - Sticky */}
                                                         <td style={{
-                                                            width: columnWidths.employee_working_location,
+                                                            width: columnWidths.designation,
                                                             position: 'sticky',
-                                                            left: columnWidths.employee,
+                                                            left: `calc(${columnWidths.serialNo} + ${columnWidths.employee} + ${columnWidths.employeeName})`,
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
-                                                            zIndex: 5,
+                                                            zIndex: 9,
                                                             border: '1px solid var(--bs-border-color)',
                                                             padding: '8px',
                                                             verticalAlign: 'middle',
                                                             boxShadow: '1px 0 0 var(--bs-border-color)'
                                                         }}>
-                                                            <div className="fw-medium" style={{ fontSize: '13px', lineHeight: '1.3' }}>
-                                                                {record.employee_working_location}
+                                                            <div style={{ fontSize: '12px' }}>
+                                                                {record.employee_designation || '-'}
                                                             </div>
                                                         </td>
 
-                                                        {/* Gross Salary */}
+                                                        {/* Joining Date - Sticky */}
+                                                        <td style={{
+                                                            width: columnWidths.joiningDate,
+                                                            position: 'sticky',
+                                                            left: `calc(${columnWidths.serialNo} + ${columnWidths.employee} + ${columnWidths.employeeName} + ${columnWidths.designation})`,
+                                                            backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
+                                                            zIndex: 8,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '8px',
+                                                            verticalAlign: 'middle',
+                                                            boxShadow: '1px 0 0 var(--bs-border-color)'
+                                                        }}>
+                                                            <div style={{ fontSize: '12px' }}>
+                                                                {record.employee_joining_date ? new Date(record.employee_joining_date).toLocaleDateString() : '-'}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Gross Salary (Base Salary) */}
                                                         <td style={{
                                                             width: columnWidths.baseSalary,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3373,7 +3625,7 @@ const PayrollRunManagementPage = () => {
                                                                 type="number"
                                                                 size="sm"
                                                                 value={record.base_salary || 0}
-                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'base_salary', e.target.value)}
+                                                                onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'base_salary', e.target.value)}
                                                                 disabled={true}
                                                                 autoComplete="off"
                                                                 spellCheck={false}
@@ -3391,7 +3643,170 @@ const PayrollRunManagementPage = () => {
                                                             />
                                                         </td>
 
-                                                        {/* Allowances Subcategories */}
+                                                        {/* Work Days (Non-editable) */}
+                                                        <td style={{
+                                                            width: columnWidths.workDays,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            textAlign: 'center',
+                                                            backgroundColor: 'var(--bs-secondary-bg)'
+                                                        }}>
+                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
+                                                                {record.total_working_days || 0}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Present Days */}
+                                                        <td style={{
+                                                            width: columnWidths.present,
+                                                            border: `1px solid ${!validateWorkDaysEquation(record) ? '#dc3545' : 'var(--bs-border-color)'}`,
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: !validateWorkDaysEquation(record) ? '#fff5f5' : 'transparent'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.days_present || 0}
+                                                                onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'days_present', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                autoComplete="off"
+                                                                spellCheck={false}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: !validateWorkDaysEquation(record) ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'center',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                min="0"
+                                                                max="31"
+                                                            />
+                                                        </td>
+
+                                                        {/* Half Day */}
+                                                        <td style={{
+                                                            width: columnWidths.halfDay,
+                                                            border: `1px solid ${!validateWorkDaysEquation(record) ? '#dc3545' : 'var(--bs-border-color)'}`,
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: !validateWorkDaysEquation(record) ? '#fff5f5' : 'transparent'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.days_half_day || 0}
+                                                                onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'days_half_day', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                autoComplete="off"
+                                                                spellCheck={false}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: !validateWorkDaysEquation(record) ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'center',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                min="0"
+                                                                max="31"
+                                                            />
+                                                        </td>
+
+                                                        {/* Late Days */}
+                                                        <td style={{
+                                                            width: columnWidths.late,
+                                                            border: `1px solid ${!validateWorkDaysEquation(record) ? '#dc3545' : 'var(--bs-border-color)'}`,
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: !validateWorkDaysEquation(record) ? '#fff5f5' : 'transparent'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.days_late || 0}
+                                                                onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'days_late', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                autoComplete="off"
+                                                                spellCheck={false}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: !validateWorkDaysEquation(record) ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'center',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                min="0"
+                                                                max="31"
+                                                            />
+                                                        </td>
+
+                                                        {/* Absent Days */}
+                                                        <td style={{
+                                                            width: columnWidths.absent,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.days_absent || 0}
+                                                                onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'days_absent', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                autoComplete="off"
+                                                                spellCheck={false}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'center',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                min="0"
+                                                                max="31"
+                                                            />
+                                                        </td>
+
+                                                        {/* Holiday (Weekly + Special) */}
+                                                        <td style={{
+                                                            width: columnWidths.holiday,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            textAlign: 'center',
+                                                            backgroundColor: 'var(--bs-secondary-bg)'
+                                                        }}>
+                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
+                                                                {(record.weekly_holidays || 0) + (record.special_holidays || 0)}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Leave Subcategories */}
+                                                        {getSubcategoryKeys(excelData, 'leave').map(key => (
+                                                            <td key={`leave_${key}_${record.id}`} style={{
+                                                                width: columnWidths.leave,
+                                                                border: '1px solid var(--bs-border-color)',
+                                                                padding: '12px 8px',
+                                                                verticalAlign: 'middle',
+                                                                textAlign: 'center',
+                                                                backgroundColor: 'var(--bs-info-bg-subtle)'
+                                                            }}>
+                                                                <div style={{ fontSize: '13px', color: 'var(--bs-info-text-emphasis)' }}>
+                                                                    {getLeaveValue(record, key)}
+                                                                </div>
+                                                            </td>
+                                                        ))}
+
+                                                        {/* Allowances Subcategories - same as before */}
                                                         {getSubcategoryKeys(excelData, 'allowances').map(key => (
                                                             <td key={`allowances_${key}_${record.id}`} style={{
                                                                 width: columnWidths.allowances,
@@ -3403,15 +3818,10 @@ const PayrollRunManagementPage = () => {
                                                                     type="number"
                                                                     size="sm"
                                                                     value={getSubcategoryValue(record, 'allowances', key)}
-                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'allowances', e.target.value, key)}
+                                                                    onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'allowances', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                     autoComplete="off"
                                                                     spellCheck={false}
-                                                                    onBlur={(e) => {
-                                                                        if (e.target.value !== getSubcategoryValue(record, 'allowances', key).toString()) {
-                                                                            debouncedCalculateRecord.flush();
-                                                                        }
-                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3443,11 +3853,6 @@ const PayrollRunManagementPage = () => {
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                     autoComplete="off"
                                                                     spellCheck={false}
-                                                                    onBlur={(e) => {
-                                                                        if (e.target.value !== getSubcategoryValue(record, 'overtime', key).toString()) {
-                                                                            debouncedCalculateRecord.flush();
-                                                                        }
-                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3479,11 +3884,6 @@ const PayrollRunManagementPage = () => {
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                     autoComplete="off"
                                                                     spellCheck={false}
-                                                                    onBlur={(e) => {
-                                                                        if (e.target.value !== getSubcategoryValue(record, 'bonuses', key).toString()) {
-                                                                            debouncedCalculateRecord.flush();
-                                                                        }
-                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3515,11 +3915,6 @@ const PayrollRunManagementPage = () => {
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                     autoComplete="off"
                                                                     spellCheck={false}
-                                                                    onBlur={(e) => {
-                                                                        if (e.target.value !== getSubcategoryValue(record, 'remaining_amount_after_company_tax_policy', key).toString()) {
-                                                                            debouncedCalculateRecord.flush();
-                                                                        }
-                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3535,7 +3930,7 @@ const PayrollRunManagementPage = () => {
                                                             </td>
                                                         ))}
 
-                                                        {/* Total Allowances (Non-editable) */}
+                                                        {/* Total Benefits (Non-editable) */}
                                                         <td style={{
                                                             width: columnWidths.totalAllowances,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3546,10 +3941,10 @@ const PayrollRunManagementPage = () => {
                                                         }}>
                                                             <div className="fw-bold" style={{ fontSize: '13px', color: '#0066cc' }}>
                                                                 {formatCurrency(
-                                                                    Object.values(record.allowances || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
-                                                                    Object.values(record.overtime || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
-                                                                    Object.values(record.bonuses || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
-                                                                    Object.values(record.remaining_amount_after_company_tax_policy || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0)
+                                                                    Object.values(record.allowances || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0) +
+                                                                    Object.values(record.overtime || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0) +
+                                                                    Object.values(record.bonuses || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0) +
+                                                                    Object.values(record.remaining_amount_after_company_tax_policy || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0)
                                                                 )}
                                                             </div>
                                                         </td>
@@ -3564,14 +3959,84 @@ const PayrollRunManagementPage = () => {
                                                             textAlign: 'right'
                                                         }}>
                                                             <div className="fw-bold" style={{ fontSize: '13px', color: 'var(--bs-primary-text-emphasis)' }}>
-                                                                {formatCurrency(record.gross_salary)}
+                                                                {formatCurrency(Math.max(0, parseFloat(record.gross_salary) || 0))}
                                                             </div>
                                                         </td>
 
-                                                        {/* Regular Deductions Subcategories */}
+                                                        {/* Attendance Deductions - Absent Deduction */}
+                                                        <td style={{
+                                                            width: '120px',
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Absent Deduction') || 0)}
+                                                                onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'attendance_deductions', Math.max(0, parseFloat(e.target.value) || 0), 'Absent Deduction')}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                style={{
+                                                                    fontSize: '11px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '32px',
+                                                                    backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : '#fff0f0'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Attendance Deductions - Late Deduction */}
+                                                        <td style={{
+                                                            width: '120px',
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Late Penalty') || getSubcategoryValue(record, 'attendance_deductions', 'Late Deduction') || 0)}
+                                                                onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'attendance_deductions', Math.max(0, parseFloat(e.target.value) || 0), 'Late Penalty')}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                style={{
+                                                                    fontSize: '11px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '32px',
+                                                                    backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : '#fff0f0'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Total Income (Non-editable) */}
+                                                        <td style={{
+                                                            width: columnWidths.totalIncome,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: '#e2f4ff',
+                                                            textAlign: 'right'
+                                                        }}>
+                                                            <div className="fw-bold" style={{ fontSize: '13px', color: '#004085' }}>
+                                                                {formatCurrency(Math.max(0,
+                                                                    (parseFloat(record.gross_salary) || 0) -
+                                                                    (Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Absent Deduction') || 0)) -
+                                                                    (Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Late Penalty') || getSubcategoryValue(record, 'attendance_deductions', 'Late Deduction') || 0))
+                                                                ))}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Other Deductions - Regular Deductions */}
                                                         {getSubcategoryKeys(excelData, 'regular_deductions').map(key => (
                                                             <td key={`regular_${key}_${record.id}`} style={{
-                                                                width: columnWidths.regularDeductions,
+                                                                width: '120px',
                                                                 border: '1px solid var(--bs-border-color)',
                                                                 padding: '6px',
                                                                 verticalAlign: 'middle'
@@ -3579,24 +4044,16 @@ const PayrollRunManagementPage = () => {
                                                                 <Form.Control
                                                                     type="number"
                                                                     size="sm"
-                                                                    value={getSubcategoryValue(record, 'regular_deductions', key)}
-                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'regular_deductions', e.target.value, key)}
+                                                                    value={Math.max(0, getSubcategoryValue(record, 'regular_deductions', key) || 0)}
+                                                                    onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'regular_deductions', Math.max(0, parseFloat(e.target.value) || 0), key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
-                                                                    autoComplete="off"
-                                                                    spellCheck={false}
-                                                                    onBlur={(e) => {
-                                                                        if (e.target.value !== getSubcategoryValue(record, 'regular_deductions', key).toString()) {
-                                                                            debouncedCalculateRecord.flush();
-                                                                        }
-                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
                                                                         borderRadius: '4px',
                                                                         textAlign: 'right',
                                                                         height: '32px',
-                                                                        backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                        color: 'var(--bs-body-color)'
+                                                                        backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)'
                                                                     }}
                                                                     step="0.01"
                                                                     min="0"
@@ -3604,10 +4061,10 @@ const PayrollRunManagementPage = () => {
                                                             </td>
                                                         ))}
 
-                                                        {/* Tax Deductions Subcategories */}
+                                                        {/* Other Deductions - Tax Deductions */}
                                                         {getSubcategoryKeys(excelData, 'tax_deductions').map(key => (
                                                             <td key={`tax_${key}_${record.id}`} style={{
-                                                                width: columnWidths.taxDeductions,
+                                                                width: '120px',
                                                                 border: '1px solid var(--bs-border-color)',
                                                                 padding: '6px',
                                                                 verticalAlign: 'middle'
@@ -3615,25 +4072,16 @@ const PayrollRunManagementPage = () => {
                                                                 <Form.Control
                                                                     type="number"
                                                                     size="sm"
-                                                                    value={getSubcategoryValue(record, 'tax_deductions', key)}
-                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'tax_deductions', e.target.value, key)}
+                                                                    value={Math.max(0, getSubcategoryValue(record, 'tax_deductions', key) || 0)}
+                                                                    onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'tax_deductions', Math.max(0, parseFloat(e.target.value) || 0), key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
-                                                                    autoComplete="off"
-                                                                    spellCheck={false}
-                                                                    onBlur={(e) => {
-                                                                        if (e.target.value !== getSubcategoryValue(record, 'tax_deductions', key).toString()) {
-                                                                            debouncedCalculateRecord.flush();
-                                                                        }
-                                                                    }}
-                                                                    title={`Tax Deductions - Changes will affect Net Wages\nCurrent: ${formatCurrency(getSubcategoryValue(record, 'tax_deductions', key))}`}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
                                                                         borderRadius: '4px',
                                                                         textAlign: 'right',
                                                                         height: '32px',
-                                                                        backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                        color: 'var(--bs-body-color)'
+                                                                        backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)'
                                                                     }}
                                                                     step="0.01"
                                                                     min="0"
@@ -3641,10 +4089,10 @@ const PayrollRunManagementPage = () => {
                                                             </td>
                                                         ))}
 
-                                                        {/* Loan Deductions Subcategories */}
+                                                        {/* Other Deductions - Loan Deductions */}
                                                         {getSubcategoryKeys(excelData, 'loan_deductions').map(key => (
                                                             <td key={`loan_${key}_${record.id}`} style={{
-                                                                width: columnWidths.loanDeductions,
+                                                                width: '120px',
                                                                 border: '1px solid var(--bs-border-color)',
                                                                 padding: '6px',
                                                                 verticalAlign: 'middle'
@@ -3652,24 +4100,16 @@ const PayrollRunManagementPage = () => {
                                                                 <Form.Control
                                                                     type="number"
                                                                     size="sm"
-                                                                    value={getSubcategoryValue(record, 'loan_deductions', key)}
-                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'loan_deductions', e.target.value, key)}
-                                                                    disabled={uiPermissions.isReadOnly || isPaid || isApproved}
-                                                                    autoComplete="off"
-                                                                    spellCheck={false}
-                                                                    onBlur={(e) => {
-                                                                        if (e.target.value !== getSubcategoryValue(record, 'loan_deductions', key).toString()) {
-                                                                            debouncedCalculateRecord.flush();
-                                                                        }
-                                                                    }}
+                                                                    value={Math.max(0, getSubcategoryValue(record, 'loan_deductions', key) || 0)}
+                                                                    onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'loan_deductions', Math.max(0, parseFloat(e.target.value) || 0), key)}
+                                                                    disabled={uiPermissions.isReadOnly || isPaid || isApproved} // Changed: Now editable
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
                                                                         borderRadius: '4px',
                                                                         textAlign: 'right',
                                                                         height: '32px',
-                                                                        backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                        color: 'var(--bs-body-color)'
+                                                                        backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)' // Changed: Now uses normal background when editable
                                                                     }}
                                                                     step="0.01"
                                                                     min="0"
@@ -3677,10 +4117,10 @@ const PayrollRunManagementPage = () => {
                                                             </td>
                                                         ))}
 
-                                                        {/* Advance Deductions Subcategories */}
+                                                        {/* Other Deductions - Advance Deductions */}
                                                         {getSubcategoryKeys(excelData, 'advance_deductions').map(key => (
                                                             <td key={`advance_${key}_${record.id}`} style={{
-                                                                width: columnWidths.advanceDeductions,
+                                                                width: '120px',
                                                                 border: '1px solid var(--bs-border-color)',
                                                                 padding: '6px',
                                                                 verticalAlign: 'middle'
@@ -3688,24 +4128,16 @@ const PayrollRunManagementPage = () => {
                                                                 <Form.Control
                                                                     type="number"
                                                                     size="sm"
-                                                                    value={getSubcategoryValue(record, 'advance_deductions', key)}
-                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'advance_deductions', e.target.value, key)}
-                                                                    disabled={uiPermissions.isReadOnly || isPaid || isApproved}
-                                                                    autoComplete="off"
-                                                                    spellCheck={false}
-                                                                    onBlur={(e) => {
-                                                                        if (e.target.value !== getSubcategoryValue(record, 'advance_deductions', key).toString()) {
-                                                                            debouncedCalculateRecord.flush();
-                                                                        }
-                                                                    }}
+                                                                    value={Math.max(0, getSubcategoryValue(record, 'advance_deductions', key) || 0)}
+                                                                    onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'advance_deductions', Math.max(0, parseFloat(e.target.value) || 0), key)}
+                                                                    disabled={uiPermissions.isReadOnly || isPaid || isApproved} // Changed: Now editable
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
                                                                         borderRadius: '4px',
                                                                         textAlign: 'right',
                                                                         height: '32px',
-                                                                        backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                        color: 'var(--bs-body-color)'
+                                                                        backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)' // Changed: Now uses normal background when editable
                                                                     }}
                                                                     step="0.01"
                                                                     min="0"
@@ -3713,351 +4145,61 @@ const PayrollRunManagementPage = () => {
                                                             </td>
                                                         ))}
 
-                                                        {/* Attendance Deductions Subcategories */}
-                                                        {getSubcategoryKeys(excelData, 'attendance_deductions').map(key => (
-                                                            <td key={`attendance_${key}_${record.id}`} style={{
-                                                                width: columnWidths.attendanceDeductions,
-                                                                border: '1px solid var(--bs-border-color)',
-                                                                padding: '6px',
-                                                                verticalAlign: 'middle'
-                                                            }}>
-                                                                <Form.Control
-                                                                    type="number"
-                                                                    size="sm"
-                                                                    value={getSubcategoryValue(record, 'attendance_deductions', key)}
-                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'attendance_deductions', e.target.value, key)}
-                                                                    disabled={true} // Always disabled - attendance deductions are calculated automatically
-                                                                    autoComplete="off"
-                                                                    spellCheck={false}
-                                                                    style={{
-                                                                        fontSize: '11px',
-                                                                        border: '1px solid var(--bs-border-color)',
-                                                                        borderRadius: '4px',
-                                                                        textAlign: 'right',
-                                                                        height: '32px',
-                                                                        backgroundColor: 'var(--bs-secondary-bg)',
-                                                                        color: 'var(--bs-body-color)'
-                                                                    }}
-                                                                    step="0.01"
-                                                                    min="0"
-                                                                />
-                                                            </td>
-                                                        ))}
-
-                                                        {/* Outstanding Deductions Subcategories */}
+                                                        {/* Other Deductions - Outstanding Deductions */}
                                                         {getSubcategoryKeys(excelData, 'outstanding_deductions').map(key => (
                                                             <td key={`outstanding_${key}_${record.id}`} style={{
-                                                                width: columnWidths.outstandingDeductions,
+                                                                width: '120px',
                                                                 border: '1px solid var(--bs-border-color)',
                                                                 padding: '6px',
                                                                 verticalAlign: 'middle'
                                                             }}>
-                                                                <Form.Control
-                                                                    type="number"
-                                                                    size="sm"
-                                                                    value={getSubcategoryValue(record, 'outstanding_deductions', key)}
-                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'outstanding_deductions', e.target.value, key)}
-                                                                    disabled={true} // Outstanding deductions are typically not manually editable
-                                                                    autoComplete="off"
-                                                                    spellCheck={false}
-                                                                    style={{
-                                                                        fontSize: '11px',
-                                                                        border: '1px solid var(--bs-border-color)',
-                                                                        borderRadius: '4px',
-                                                                        textAlign: 'right',
-                                                                        height: '32px',
-                                                                        backgroundColor: 'var(--bs-secondary-bg)',
-                                                                        color: 'var(--bs-body-color)'
-                                                                    }}
-                                                                    step="0.01"
-                                                                    min="0"
-                                                                />
+                                                                <div style={{
+                                                                    fontSize: '11px',
+                                                                    textAlign: 'right',
+                                                                    padding: '8px',
+                                                                    backgroundColor: 'var(--bs-secondary-bg)',
+                                                                    borderRadius: '4px'
+                                                                }}>
+                                                                    {formatUpdateCurrency(Math.max(0, getSubcategoryValue(record, 'outstanding_deductions', key) || 0))}
+                                                                </div>
                                                             </td>
                                                         ))}
 
-                                                        {/* Total Deductions (Non-editable) */}
+                                                        {/* Adjust Column (Total Outstanding Deductions) */}
+                                                        <td style={{
+                                                            width: '120px',
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: '#f8d7da',
+                                                            textAlign: 'right'
+                                                        }}>
+                                                            <div className="fw-bold" style={{ fontSize: '13px', color: '#721c24' }}>
+                                                                {formatCurrency(Math.max(0,
+                                                                    Object.values(record.outstanding_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0)
+                                                                ))}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Total Deductions (Non-editable) - excluding attendance deductions */}
                                                         <td style={{
                                                             width: columnWidths.totalDeductions,
                                                             border: '1px solid var(--bs-border-color)',
                                                             padding: '12px 8px',
                                                             verticalAlign: 'middle',
-                                                            backgroundColor: '#fff0f0',
+                                                            backgroundColor: '#ffe7e7',
                                                             textAlign: 'right'
                                                         }}>
                                                             <div className="fw-bold" style={{ fontSize: '13px', color: '#cc0000' }}>
-                                                                {formatCurrency(
-                                                                    Object.values(record.regular_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
-                                                                    Object.values(record.tax_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
-                                                                    Object.values(record.loan_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
-                                                                    Object.values(record.advance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
-                                                                    Object.values(record.attendance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
-                                                                    Object.values(record.outstanding_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0)
-                                                                )}
+                                                                {formatCurrency(Math.max(0,
+                                                                    Object.values(record.regular_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0) +
+                                                                    Object.values(record.tax_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0) +
+                                                                    Object.values(record.loan_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0) +
+                                                                    Object.values(record.advance_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0) +
+                                                                    Object.values(record.outstanding_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0)
+                                                                ))}
                                                             </div>
                                                         </td>
-
-                                                        {/* Total Working Days (Non-editable) */}
-                                                        <td style={{
-                                                            width: '100px',
-                                                            border: '1px solid var(--bs-border-color)',
-                                                            padding: '12px 8px',
-                                                            verticalAlign: 'middle',
-                                                            textAlign: 'center',
-                                                            backgroundColor: 'var(--bs-secondary-bg)'
-                                                        }}>
-                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
-                                                                {record.total_working_days || 0}
-                                                            </div>
-                                                        </td>
-
-                                                        {/* Days Present with validation */}
-                                                        <td style={{
-                                                            width: '100px',
-                                                            border: `1px solid ${validationErrors[`${record.id}_days_present`] ? '#dc3545' : 'var(--bs-border-color)'}`,
-                                                            padding: '6px',
-                                                            verticalAlign: 'middle',
-                                                            backgroundColor: validationErrors[`${record.id}_days_present`] ? '#fff5f5' : 'transparent'
-                                                        }}>
-                                                            <Form.Control
-                                                                type="number"
-                                                                size="sm"
-                                                                value={record.days_present || 0}
-                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'days_present', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
-                                                                autoComplete="off"
-                                                                spellCheck={false}
-                                                                onBlur={(e) => {
-                                                                    if (e.target.value !== (record.days_present || 0).toString()) {
-                                                                        debouncedCalculateRecord.flush();
-                                                                    }
-                                                                }}
-                                                                title={validationErrors[`${record.id}_days_present`] || ''}
-                                                                style={{
-                                                                    fontSize: '13px',
-                                                                    border: validationErrors[`${record.id}_days_present`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
-                                                                    borderRadius: '4px',
-                                                                    textAlign: 'center',
-                                                                    height: '36px',
-                                                                    backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                    color: 'var(--bs-body-color)'
-                                                                }}
-                                                                min="0"
-                                                                max="31"
-                                                            />
-                                                            {validationErrors[`${record.id}_days_present`] && (
-                                                                <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
-                                                                    Working days equation error
-                                                                </div>
-                                                            )}
-                                                        </td>
-
-                                                        {/* Half Day with validation */}
-                                                        <td style={{
-                                                            width: '80px',
-                                                            border: `1px solid ${validationErrors[`${record.id}_days_half_day`] ? '#dc3545' : 'var(--bs-border-color)'}`,
-                                                            padding: '6px',
-                                                            verticalAlign: 'middle',
-                                                            backgroundColor: validationErrors[`${record.id}_days_half_day`] ? '#fff5f5' : 'transparent'
-                                                        }}>
-                                                            <Form.Control
-                                                                type="number"
-                                                                size="sm"
-                                                                value={record.days_half_day || 0}
-                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'days_half_day', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
-                                                                autoComplete="off"
-                                                                spellCheck={false}
-                                                                onBlur={(e) => {
-                                                                    if (e.target.value !== (record.days_half_day || 0).toString()) {
-                                                                        debouncedCalculateRecord.flush();
-                                                                    }
-                                                                }}
-                                                                title={validationErrors[`${record.id}_days_half_day`] || ''}
-                                                                style={{
-                                                                    fontSize: '13px',
-                                                                    border: validationErrors[`${record.id}_days_half_day`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
-                                                                    borderRadius: '4px',
-                                                                    textAlign: 'center',
-                                                                    height: '36px',
-                                                                    backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                    color: 'var(--bs-body-color)'
-                                                                }}
-                                                                min="0"
-                                                                max="31"
-                                                            />
-                                                            {validationErrors[`${record.id}_days_half_day`] && (
-                                                                <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
-                                                                    Working days equation error
-                                                                </div>
-                                                            )}
-                                                        </td>
-
-                                                        {/* Late with validation */}
-                                                        <td style={{
-                                                            width: '80px',
-                                                            border: `1px solid ${validationErrors[`${record.id}_days_late`] ? '#dc3545' : 'var(--bs-border-color)'}`,
-                                                            padding: '6px',
-                                                            verticalAlign: 'middle',
-                                                            backgroundColor: validationErrors[`${record.id}_days_late`] ? '#fff5f5' : 'transparent'
-                                                        }}>
-                                                            <Form.Control
-                                                                type="number"
-                                                                size="sm"
-                                                                value={record.days_late || 0}
-                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'days_late', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
-                                                                autoComplete="off"
-                                                                spellCheck={false}
-                                                                onBlur={(e) => {
-                                                                    if (e.target.value !== (record.days_late || 0).toString()) {
-                                                                        debouncedCalculateRecord.flush();
-                                                                    }
-                                                                }}
-                                                                title={validationErrors[`${record.id}_days_late`] || ''}
-                                                                style={{
-                                                                    fontSize: '13px',
-                                                                    border: validationErrors[`${record.id}_days_late`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
-                                                                    borderRadius: '4px',
-                                                                    textAlign: 'center',
-                                                                    height: '36px',
-                                                                    backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                    color: 'var(--bs-body-color)'
-                                                                }}
-                                                                min="0"
-                                                                max="31"
-                                                            />
-                                                            {validationErrors[`${record.id}_days_late`] && (
-                                                                <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
-                                                                    Working days equation error
-                                                                </div>
-                                                            )}
-                                                        </td>
-
-                                                        {/* Absent with validation */}
-                                                        <td style={{
-                                                            width: '80px',
-                                                            border: `1px solid ${validationErrors[`${record.id}_days_absent`] ? '#dc3545' : 'var(--bs-border-color)'}`,
-                                                            padding: '6px',
-                                                            verticalAlign: 'middle',
-                                                            backgroundColor: validationErrors[`${record.id}_days_absent`] ? '#fff5f5' : 'transparent'
-                                                        }}>
-                                                            <Form.Control
-                                                                type="number"
-                                                                size="sm"
-                                                                value={record.days_absent || 0}
-                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'days_absent', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
-                                                                autoComplete="off"
-                                                                spellCheck={false}
-                                                                onBlur={(e) => {
-                                                                    if (e.target.value !== (record.days_absent || 0).toString()) {
-                                                                        debouncedCalculateRecord.flush();
-                                                                    }
-                                                                }}
-                                                                title={validationErrors[`${record.id}_days_absent`] || ''}
-                                                                style={{
-                                                                    fontSize: '13px',
-                                                                    border: validationErrors[`${record.id}_days_absent`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
-                                                                    borderRadius: '4px',
-                                                                    textAlign: 'center',
-                                                                    height: '36px',
-                                                                    backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                    color: 'var(--bs-body-color)'
-                                                                }}
-                                                                min="0"
-                                                                max="31"
-                                                            />
-                                                            {validationErrors[`${record.id}_days_absent`] && (
-                                                                <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
-                                                                    Working days equation error
-                                                                </div>
-                                                            )}
-                                                        </td>
-
-                                                        {/* Leave with validation */}
-                                                        <td style={{
-                                                            width: '80px',
-                                                            border: `1px solid ${validationErrors[`${record.id}_days_on_leave`] ? '#dc3545' : 'var(--bs-border-color)'}`,
-                                                            padding: '6px',
-                                                            verticalAlign: 'middle',
-                                                            backgroundColor: validationErrors[`${record.id}_days_on_leave`] ? '#fff5f5' : 'transparent'
-                                                        }}>
-                                                            <Form.Control
-                                                                type="number"
-                                                                size="sm"
-                                                                value={record.days_on_leave || 0}
-                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'days_on_leave', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
-                                                                autoComplete="off"
-                                                                spellCheck={false}
-                                                                onBlur={(e) => {
-                                                                    if (e.target.value !== (record.days_on_leave || 0).toString()) {
-                                                                        debouncedCalculateRecord.flush();
-                                                                    }
-                                                                }}
-                                                                title={validationErrors[`${record.id}_days_on_leave`] || ''}
-                                                                style={{
-                                                                    fontSize: '13px',
-                                                                    border: validationErrors[`${record.id}_days_on_leave`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
-                                                                    borderRadius: '4px',
-                                                                    textAlign: 'center',
-                                                                    height: '36px',
-                                                                    backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                    color: 'var(--bs-body-color)'
-                                                                }}
-                                                                min="0"
-                                                                max="31"
-                                                            />
-                                                            {validationErrors[`${record.id}_days_on_leave`] && (
-                                                                <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
-                                                                    Working days equation error
-                                                                </div>
-                                                            )}
-                                                        </td>
-
-                                                        {/* Weekly Holidays (Non-editable) */}
-                                                        <td style={{
-                                                            width: '100px',
-                                                            border: '1px solid var(--bs-border-color)',
-                                                            padding: '12px 8px',
-                                                            verticalAlign: 'middle',
-                                                            textAlign: 'center',
-                                                            backgroundColor: 'var(--bs-secondary-bg)'
-                                                        }}>
-                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
-                                                                {record.weekly_holidays || 0}
-                                                            </div>
-                                                        </td>
-
-                                                        {/* Government Holidays (Non-editable) */}
-                                                        <td style={{
-                                                            width: '100px',
-                                                            border: '1px solid var(--bs-border-color)',
-                                                            padding: '12px 8px',
-                                                            verticalAlign: 'middle',
-                                                            textAlign: 'center',
-                                                            backgroundColor: 'var(--bs-secondary-bg)'
-                                                        }}>
-                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
-                                                                {record.special_holidays || 0}
-                                                            </div>
-                                                        </td>
-
-                                                        {/* Overtime Hours with formatted display */}
-                                                        {shouldShowOvertimeHours && (
-                                                            <td style={{
-                                                                width: '90px',
-                                                                border: '1px solid var(--bs-border-color)',
-                                                                padding: '12px 8px',
-                                                                verticalAlign: 'middle',
-                                                                textAlign: 'center',
-                                                                backgroundColor: 'var(--bs-secondary-bg)'
-                                                            }}>
-                                                                <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }} title={`${record.overtime_hours || 0} hours`}>
-                                                                    {formatOvertimeHours(record.overtime_hours || 0)}
-                                                                </div>
-                                                            </td>
-                                                        )}
 
                                                         {/* Net Wages (Non-editable) */}
                                                         <td style={{
@@ -4069,10 +4211,44 @@ const PayrollRunManagementPage = () => {
                                                             textAlign: 'right'
                                                         }}>
                                                             <div className="fw-bold" style={{ fontSize: '13px', color: 'var(--bs-success-text-emphasis)' }}>
-                                                                {formatCurrency(record.net_salary)}
+                                                                {formatCurrency(Math.max(0, parseFloat(record.net_salary) || 0))}
                                                             </div>
                                                         </td>
 
+                                                        {/* Outstanding This Month */}
+                                                        {getSubcategoryKeys(excelData, 'outstanding_deductions_for_current_month').length > 0 ? (
+                                                            getSubcategoryKeys(excelData, 'outstanding_deductions_for_current_month').map(key => (
+                                                                <td key={`outstanding_current_${key}_${record.id}`} style={{
+                                                                    width: '120px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    padding: '12px 8px',
+                                                                    verticalAlign: 'middle',
+                                                                    backgroundColor: '#fff2cc',
+                                                                    textAlign: 'right'
+                                                                }}>
+                                                                    <div style={{ fontSize: '13px', color: '#b45309' }}>
+                                                                        {formatCurrency(Math.max(0, getSubcategoryValue(record, 'outstanding_deductions_for_current_month', key) || 0))}
+                                                                    </div>
+                                                                </td>
+                                                            ))
+                                                        ) : (
+                                                            <td style={{
+                                                                width: '120px',
+                                                                border: '1px solid var(--bs-border-color)',
+                                                                padding: '12px 8px',
+                                                                verticalAlign: 'middle',
+                                                                backgroundColor: '#fff2cc',
+                                                                textAlign: 'right'
+                                                            }}>
+                                                                <div style={{ fontSize: '13px', color: '#b45309' }}>
+                                                                    {formatCurrency(Math.max(0,
+                                                                        Object.values(record.outstanding_deductions_for_current_month || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0)
+                                                                    ))}
+                                                                </div>
+                                                            </td>
+                                                        )}
+
+                                                        {/* Outstanding - same as before */}
                                                         {/* Total Outstanding with value display */}
                                                         <td style={{
                                                             width: columnWidths.totalOutstanding,
@@ -4124,9 +4300,9 @@ const PayrollRunManagementPage = () => {
                                                             </div>
                                                         </td>
 
-                                                        {/* Details Button */}
+                                                        {/* Details Button - same as before */}
                                                         <td style={{
-                                                            width: '100px',
+                                                            width: columnWidths.details,
                                                             border: '1px solid var(--bs-border-color)',
                                                             padding: '8px',
                                                             verticalAlign: 'middle',
@@ -4166,16 +4342,24 @@ const PayrollRunManagementPage = () => {
                                                 <div className="fw-bold text-primary">{formatCurrency(totals.totalGross)}</div>
                                             </div>
                                             <div className="text-center">
+                                                <small className="text-muted d-block">Total Income</small>
+                                                <div className="fw-bold text-info">{formatCurrency(totals.totalIncome)}</div>
+                                            </div>
+                                            <div className="text-center">
+                                                <small className="text-muted d-block">Attendance Deductions</small>
+                                                <div className="fw-bold text-warning">{formatCurrency(totals.totalAttendanceDeductions)}</div>
+                                            </div>
+                                            <div className="text-center">
+                                                <small className="text-muted d-block">Other Deductions</small>
+                                                <div className="fw-bold text-danger">{formatCurrency(totals.totalOtherDeductions)}</div>
+                                            </div>
+                                            <div className="text-center">
                                                 <small className="text-muted d-block">Total Deductions</small>
                                                 <div className="fw-bold text-danger">{formatCurrency(totals.totalDeductions)}</div>
                                             </div>
                                             <div className="text-center">
                                                 <small className="text-muted d-block">Total Net</small>
                                                 <div className="fw-bold text-success">{formatCurrency(totals.totalNet)}</div>
-                                            </div>
-                                            <div className="text-center">
-                                                <small className="text-muted d-block">Total Tax</small>
-                                                <div className="fw-bold text-warning">{formatCurrency(totals.totalTaxDeductions)}</div>
                                             </div>
                                             <Button
                                                 variant="link"
