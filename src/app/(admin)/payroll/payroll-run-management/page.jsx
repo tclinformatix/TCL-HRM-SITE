@@ -2384,6 +2384,7 @@ const PayrollRunManagementPage = () => {
             const grossPay = Math.max(0, parseFloat(record.gross_salary) || 0);
             const totalIncomeForRecord = Math.max(0, grossPay - attendanceDeductionsTotal);
 
+
             return {
                 totalGross: totals.totalGross + grossPay,
                 totalNet: totals.totalNet + Math.max(0, parseFloat(record.net_salary) || 0),
@@ -2402,7 +2403,7 @@ const PayrollRunManagementPage = () => {
                 totalAdvanceDeductions: totals.totalAdvanceDeductions + advanceDeductionsTotal,
                 totalOutstandingDeductions: totals.totalOutstandingDeductions + outstandingDeductionsTotal,
                 totalOtherDeductions: totals.totalOtherDeductions + totalOtherDeductions,
-                totalOutstandingThisMonth: totals.totalOutstandingThisMonth + outstandingThisMonthTotal
+                totalOutstandingThisMonth: totals.totalOutstandingThisMonth + outstandingThisMonthTotal,
             };
         }, {
             totalGross: 0, totalNet: 0, totalBenefits: 0, totalAllowances: 0, totalOvertime: 0,
@@ -4338,7 +4339,15 @@ const PayrollRunManagementPage = () => {
                                     <div className="d-flex justify-content-between align-items-center">
                                         <div className="d-flex align-items-center gap-4">
                                             <div className="text-center">
-                                                <small className="text-muted d-block">Total Gross</small>
+                                                <small className="text-muted d-block">Total Gross Salary</small>
+                                                <div className="fw-bold text-secondary">{formatCurrency(
+                                                    sortedAndFilteredExcelData.reduce((sum, record) =>
+                                                        sum + Math.max(0, parseFloat(record.base_salary) || 0), 0
+                                                    )
+                                                )}</div>
+                                            </div>
+                                            <div className="text-center">
+                                                <small className="text-muted d-block">Total Gross Pay</small>
                                                 <div className="fw-bold text-primary">{formatCurrency(totals.totalGross)}</div>
                                             </div>
                                             <div className="text-center">
@@ -4346,19 +4355,13 @@ const PayrollRunManagementPage = () => {
                                                 <div className="fw-bold text-info">{formatCurrency(totals.totalIncome)}</div>
                                             </div>
                                             <div className="text-center">
-                                                <small className="text-muted d-block">Attendance Deductions</small>
-                                                <div className="fw-bold text-warning">{formatCurrency(totals.totalAttendanceDeductions)}</div>
+                                                <small className="text-muted d-block">Total Deduction</small>
+                                                <div className="fw-bold text-danger">{formatCurrency(
+                                                    totals.totalAttendanceDeductions + totals.totalOtherDeductions
+                                                )}</div>
                                             </div>
                                             <div className="text-center">
-                                                <small className="text-muted d-block">Other Deductions</small>
-                                                <div className="fw-bold text-danger">{formatCurrency(totals.totalOtherDeductions)}</div>
-                                            </div>
-                                            <div className="text-center">
-                                                <small className="text-muted d-block">Total Deductions</small>
-                                                <div className="fw-bold text-danger">{formatCurrency(totals.totalDeductions)}</div>
-                                            </div>
-                                            <div className="text-center">
-                                                <small className="text-muted d-block">Total Net</small>
+                                                <small className="text-muted d-block">Total Net Wages</small>
                                                 <div className="fw-bold text-success">{formatCurrency(totals.totalNet)}</div>
                                             </div>
                                             <Button
@@ -4534,6 +4537,7 @@ const PayrollRunManagementPage = () => {
                     </Modal>
 
                     {/* Deduction Breakdown Modal */}
+                    {/* Deduction Breakdown Modal */}
                     <Modal
                         show={showDeductionBreakdownModal}
                         onHide={() => setShowDeductionBreakdownModal(false)}
@@ -4551,7 +4555,20 @@ const PayrollRunManagementPage = () => {
                                 {/* Summary Cards */}
                                 <Col md={12} className="mb-4">
                                     <Row>
-                                        <Col md={4}>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-secondary bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:wallet-broken" className="text-secondary fs-24 mb-2" />
+                                                    <h4 className="mb-1 text-secondary">{formatCurrency(
+                                                        sortedAndFilteredExcelData.reduce((sum, record) =>
+                                                            sum + Math.max(0, parseFloat(record.base_salary) || 0), 0
+                                                        )
+                                                    )}</h4>
+                                                    <p className="text-muted mb-0">Total Gross Salary</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
                                             <Card className="border-0 bg-primary bg-opacity-10">
                                                 <CardBody className="text-center py-3">
                                                     <IconifyIcon icon="solar:money-bag-broken" className="text-primary fs-24 mb-2" />
@@ -4560,21 +4577,21 @@ const PayrollRunManagementPage = () => {
                                                 </CardBody>
                                             </Card>
                                         </Col>
-                                        <Col md={4}>
-                                            <Card className="border-0 bg-danger bg-opacity-10">
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-info bg-opacity-10">
                                                 <CardBody className="text-center py-3">
-                                                    <IconifyIcon icon="solar:minus-circle-broken" className="text-danger fs-24 mb-2" />
-                                                    <h4 className="mb-1 text-danger">{formatCurrency(totals.totalDeductions)}</h4>
-                                                    <p className="text-muted mb-0">Total Deductions</p>
+                                                    <IconifyIcon icon="solar:chart-square-broken" className="text-info fs-24 mb-2" />
+                                                    <h4 className="mb-1 text-info">{formatCurrency(totals.totalIncome)}</h4>
+                                                    <p className="text-muted mb-0">Total Income</p>
                                                 </CardBody>
                                             </Card>
                                         </Col>
-                                        <Col md={4}>
+                                        <Col md={3}>
                                             <Card className="border-0 bg-success bg-opacity-10">
                                                 <CardBody className="text-center py-3">
                                                     <IconifyIcon icon="solar:wallet-money-broken" className="text-success fs-24 mb-2" />
                                                     <h4 className="mb-1 text-success">{formatCurrency(totals.totalNet)}</h4>
-                                                    <p className="text-muted mb-0">Total Net Pay</p>
+                                                    <p className="text-muted mb-0">Total Net Wages</p>
                                                 </CardBody>
                                             </Card>
                                         </Col>
@@ -4595,14 +4612,14 @@ const PayrollRunManagementPage = () => {
                                                 <Table size="sm" className="mb-0">
                                                     <tbody>
                                                         <tr>
-                                                            <td>Total Allowances</td>
+                                                            <td>Total Benefits</td>
                                                             <td className="text-end fw-medium text-success">
-                                                                {formatCurrency(totals.totalAllowances)}
+                                                                {formatCurrency(totals.totalBenefits)}
                                                             </td>
                                                         </tr>
                                                         <tr>
                                                             <td className="ps-3">• Regular Allowances</td>
-                                                            <td className="text-end">{formatCurrency(totals.totalAllowances - totals.totalOvertime - totals.totalBonuses - totals.totalRemainingTax)}</td>
+                                                            <td className="text-end">{formatCurrency(totals.totalAllowances)}</td>
                                                         </tr>
                                                         <tr>
                                                             <td className="ps-3">• Overtime Pay</td>
@@ -4638,35 +4655,69 @@ const PayrollRunManagementPage = () => {
                                                         <tr className="table-light">
                                                             <td className="fw-bold">Total Deductions</td>
                                                             <td className="text-end fw-bold text-danger">
-                                                                {formatCurrency(totals.totalDeductions)}
+                                                                {formatCurrency(totals.totalAttendanceDeductions + totals.totalOtherDeductions)}
+                                                            </td>
+                                                        </tr>
+                                                        <tr className="table-warning">
+                                                            <td className="fw-medium">Attendance Deductions</td>
+                                                            <td className="text-end fw-medium text-warning">
+                                                                {formatCurrency(totals.totalAttendanceDeductions)}
                                                             </td>
                                                         </tr>
                                                         <tr>
-                                                            <td className="ps-3">• Regular Deductions</td>
+                                                            <td className="ps-4">• Absent Deductions</td>
+                                                            <td className="text-end">{formatCurrency(totals.totalAbsentDeductions)}</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td className="ps-4">• Late Deductions</td>
+                                                            <td className="text-end">{formatCurrency(totals.totalLateDeductions)}</td>
+                                                        </tr>
+                                                        <tr className="table-secondary">
+                                                            <td className="fw-medium">Other Deductions</td>
+                                                            <td className="text-end fw-medium text-secondary">
+                                                                {formatCurrency(totals.totalOtherDeductions)}
+                                                            </td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td className="ps-4">• Regular Deductions</td>
                                                             <td className="text-end">{formatCurrency(totals.totalRegularDeductions)}</td>
                                                         </tr>
                                                         <tr>
-                                                            <td className="ps-3">• Tax Deductions</td>
+                                                            <td className="ps-4">• Tax Deductions</td>
                                                             <td className="text-end">{formatCurrency(totals.totalTaxDeductions)}</td>
                                                         </tr>
                                                         <tr>
-                                                            <td className="ps-3">• Loan Deductions</td>
+                                                            <td className="ps-4">• Loan Deductions</td>
                                                             <td className="text-end">{formatCurrency(totals.totalLoanDeductions)}</td>
                                                         </tr>
                                                         <tr>
-                                                            <td className="ps-3">• Advance Deductions</td>
+                                                            <td className="ps-4">• Advance Deductions</td>
                                                             <td className="text-end">{formatCurrency(totals.totalAdvanceDeductions)}</td>
                                                         </tr>
                                                         <tr>
-                                                            <td className="ps-3">• Attendance Deductions</td>
-                                                            <td className="text-end">{formatCurrency(totals.totalAttendanceDeductions)}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td className="ps-3">• Outstanding Deductions</td>
+                                                            <td className="ps-4">• Outstanding Deductions</td>
                                                             <td className="text-end">{formatCurrency(totals.totalOutstandingDeductions)}</td>
                                                         </tr>
                                                     </tbody>
                                                 </Table>
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+
+                                {/* Outstanding This Month */}
+                                <Col md={12} className="mt-3">
+                                    <Card>
+                                        <CardHeader>
+                                            <h6 className="mb-0 text-warning">
+                                                <IconifyIcon icon="solar:clock-circle-broken" className="me-2" />
+                                                Outstanding This Month
+                                            </h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="text-center">
+                                                <h5 className="text-warning mb-2">{formatCurrency(totals.totalOutstandingThisMonth)}</h5>
+                                                <p className="text-muted mb-0">Total outstanding deductions for current month</p>
                                             </div>
                                         </CardBody>
                                     </Card>
@@ -4692,6 +4743,7 @@ const PayrollRunManagementPage = () => {
                             </Button>
                         </Modal.Footer>
                     </Modal>
+
                     {/* Outstanding Items Modal */}
                     <Modal
                         show={showOutstandingModal}
