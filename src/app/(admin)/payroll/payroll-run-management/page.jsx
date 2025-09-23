@@ -2201,8 +2201,6 @@ const PayrollRunManagementPage = () => {
                                 else {
                                     lateDeduction = 0;
                                 }
-                            } else {
-                                lateDeduction = 0;
                             }
                         }
 
@@ -2211,7 +2209,7 @@ const PayrollRunManagementPage = () => {
                             updatedRecord.attendance_deductions = {};
                         }
                         updatedRecord.attendance_deductions['Absent Deduction'] = absentDeduction;
-                        updatedRecord.attendance_deductions['Late Penalty'] = lateDeduction;
+                        updatedRecord.attendance_deductions['Late Deduction'] = lateDeduction; // Changed from 'Late Penalty' to 'Late Deduction'
                     }
                     // If deduction fields changed directly, don't recalculate them
 
@@ -2540,8 +2538,9 @@ const PayrollRunManagementPage = () => {
             const outstandingDeductionsTotal = Object.values(record.outstanding_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0);
 
             // Attendance deductions
+            // Attendance deductions
             const absentDeduction = Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Absent Deduction') || 0);
-            const lateDeduction = Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Late Penalty') || getSubcategoryValue(record, 'attendance_deductions', 'Late Deduction') || 0);
+            const lateDeduction = Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Late Deduction') || 0); // Changed from 'Late Penalty' to 'Late Deduction'
             const attendanceDeductionsTotal = absentDeduction + lateDeduction;
 
             // Outstanding this month
@@ -4234,8 +4233,8 @@ const PayrollRunManagementPage = () => {
                                                             <Form.Control
                                                                 type="number"
                                                                 size="sm"
-                                                                value={Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Late Penalty') || getSubcategoryValue(record, 'attendance_deductions', 'Late Deduction') || 0)}
-                                                                onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'attendance_deductions', Math.max(0, parseFloat(e.target.value) || 0), 'Late Penalty')}
+                                                                value={Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Late Deduction') || 0)} // Changed from 'Late Penalty' to 'Late Deduction'
+                                                                onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'attendance_deductions', Math.max(0, parseFloat(e.target.value) || 0), 'Late Deduction')} // Changed from 'Late Penalty' to 'Late Deduction'
                                                                 disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                 style={{
                                                                     fontSize: '11px',
@@ -4263,7 +4262,7 @@ const PayrollRunManagementPage = () => {
                                                                 {formatCurrency(Math.max(0,
                                                                     (parseFloat(record.gross_salary) || 0) -
                                                                     (Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Absent Deduction') || 0)) -
-                                                                    (Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Late Penalty') || getSubcategoryValue(record, 'attendance_deductions', 'Late Deduction') || 0))
+                                                                    (Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Late Deduction') || 0)) // Changed from 'Late Penalty' to 'Late Deduction'
                                                                 ))}
                                                             </div>
                                                         </td>
@@ -5404,6 +5403,7 @@ const PayrollRunManagementPage = () => {
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Location</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Department</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Designation</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Joining Date</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Pay Period</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Payroll Run</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Any Column Starting with **Paid Outstanding**</li>
@@ -5419,8 +5419,9 @@ const PayrollRunManagementPage = () => {
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Working Days</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Attendance Deduction</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Overtime Hours</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Weekly Holidays</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Government Holidays</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Holidays</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Adjust</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Outstanding This Month</li>
                                         </ul>
                                     </div>
                                 </div>
