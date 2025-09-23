@@ -2028,6 +2028,10 @@ const PayrollRunManagementPage = () => {
 
         // For leave subcategory updates
         if (field === 'leave' && subcategory) {
+            // Get the current record first
+            const currentRecord = excelData.find(r => r.id === recordId);
+            if (!currentRecord) return;
+
             // Update the leave data first
             setExcelData(prev => {
                 return prev.map(record => {
@@ -2043,9 +2047,10 @@ const PayrollRunManagementPage = () => {
                 });
             });
 
-            // Then validate
-            const updatedData = { leave: { ...record.leave, [subcategory]: parseFloat(value) || 0 } };
-            updateValidationErrorsEnhanced(recordId, field, updatedData);
+            // Then validate with the current record's leave data
+            const currentLeave = currentRecord.leave || {};
+            const updatedLeaveData = { ...currentLeave, [subcategory]: parseFloat(value) || 0 };
+            updateValidationErrorsEnhanced(recordId, 'leave', updatedLeaveData);
             setHasExcelChanges(true);
             return;
         }
@@ -2160,31 +2165,44 @@ const PayrollRunManagementPage = () => {
                         let lateDeduction = 0;
 
                         if (companyPayrollSettings) {
-                            // Determine total days in month based on use_fixed_30_days setting
-                            let totalDaysInMonth;
+                            // Backend logic: Calculate total_working_days_in_the_current_month
+                            let totalWorkingDaysInCurrentMonth;
                             if (companyPayrollSettings.use_fixed_30_days) {
-                                totalDaysInMonth = 30; // Fixed 30 days according to BD labor law
+                                totalWorkingDaysInCurrentMonth = 30; // Fixed 30 days according to BD labor law
                             } else {
-                                totalDaysInMonth = parseFloat(updatedRecord.total_days_in_the_month) || 30;
+                                // Use the pay period days (end_date - start_date + 1)
+                                totalWorkingDaysInCurrentMonth = parseFloat(updatedRecord.total_days_in_the_month) || 30;
                             }
 
-                            const salaryPerDay = totalDaysInMonth > 0 ? Math.round(baseSalary / totalDaysInMonth) : 0;
+                            // Calculate salary per day for this month (matching backend logic exactly)
+                            const salaryPerDayThisMonth = totalWorkingDaysInCurrentMonth > 0
+                                ? Math.round(baseSalary / totalWorkingDaysInCurrentMonth)
+                                : 0;
 
                             // Absent deduction calculation
-                            absentDeduction = daysAbsent > 0 ? Math.round(salaryPerDay * daysAbsent) : 0;
+                            absentDeduction = daysAbsent > 0 ? Math.round(salaryPerDayThisMonth * daysAbsent) : 0;
 
-                            // Late penalty calculation
-                            if (daysLate > 0) {
-                                const threshold = parseFloat(companyPayrollSettings.late_days_threshold) || 1;
-                                const amount = parseFloat(companyPayrollSettings.late_days_amount) || 1;
-                                const percentage = parseFloat(companyPayrollSettings.late_penalty_percentage) || 100;
+                            // Late penalty calculation (matching backend logic exactly)
+                            if (daysLate > 0 && companyPayrollSettings.allow_late_penalty) {
+                                const lateDaysThreshold = parseFloat(companyPayrollSettings.late_days_threshold) || 1;
+                                const lateDaysAmount = parseFloat(companyPayrollSettings.late_days_amount) || 1;
+                                const latePenaltyPercentage = parseFloat(companyPayrollSettings.late_penalty_percentage) || 100;
 
-                                const penaltyDays = threshold > 0 ? Math.floor(daysLate / threshold) : daysLate;
+                                // Calculate penalty days using integer division (floor)
+                                const penaltyDays = Math.floor(daysLate / lateDaysThreshold);
 
                                 if (penaltyDays > 0) {
-                                    const penaltyPerDay = salaryPerDay * amount * (percentage / 100);
+                                    // Calculate penalty amount per day
+                                    const penaltyPerDay = salaryPerDayThisMonth * lateDaysAmount * (latePenaltyPercentage / 100);
+
+                                    // Total late penalty
                                     lateDeduction = Math.round(penaltyPerDay * penaltyDays);
                                 }
+                                else {
+                                    lateDeduction = 0;
+                                }
+                            } else {
+                                lateDeduction = 0;
                             }
                         }
 
@@ -4012,8 +4030,8 @@ const PayrollRunManagementPage = () => {
                                                         }}>
                                                             <div className={`fw-bold ${validationErrors[`${record.id}_leave_total`] ? 'text-danger' : 'text-info'}`} style={{ fontSize: '13px' }}>
                                                                 {(() => {
-                                                                    const totalLeave = Object.values(record.leave || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                                                                    return totalLeave.toFixed(1);
+                                                                    const totalLeave = Object.values(record.leave || {}).reduce((sum, val) => sum + (val || 0), 0);
+                                                                    return totalLeave;
                                                                 })()}
                                                             </div>
                                                             {validationErrors[`${record.id}_leave_total`] && (
