@@ -1515,10 +1515,6 @@ const PayrollRunManagementPage = () => {
             ? parseFloat(updatedData.total_working_days) || 0
             : parseFloat(record.total_working_days) || 0;
 
-        const daysAbsent = updatedData.days_absent !== undefined
-            ? parseFloat(updatedData.days_absent) || 0
-            : parseFloat(record.days_absent) || 0;
-
         const daysPresent = updatedData.days_present !== undefined
             ? parseFloat(updatedData.days_present) || 0
             : parseFloat(record.days_present) || 0;
@@ -1531,36 +1527,34 @@ const PayrollRunManagementPage = () => {
             ? parseFloat(updatedData.days_late) || 0
             : parseFloat(record.days_late) || 0;
 
-        // Calculate total leave from all subcategories
+        const daysAbsent = updatedData.days_absent !== undefined
+            ? parseFloat(updatedData.days_absent) || 0
+            : parseFloat(record.days_absent) || 0;
+
+        // Calculate total leave
         const leaveData = updatedData.leave || record.leave || {};
         const totalLeave = Object.values(leaveData).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+
+        // Calculate holidays
+        const weeklyHolidays = parseFloat(record.weekly_holidays) || 0;
+        const specialHolidays = parseFloat(record.special_holidays) || 0;
+        const totalHolidays = weeklyHolidays + specialHolidays;
 
         // Validation 1: Work Days = Present + Half Day + Late
         const calculatedWorkDays = daysPresent + daysHalfDay + daysLate;
         const isValidWorkDays = Math.abs(totalWorkingDays - calculatedWorkDays) < 0.01;
 
-        // Validation 2: Working Days + Absent can't exceed Total Days of Month
-        const workingPlusAbsent = totalWorkingDays + daysAbsent;
-        const isValidWorkingAbsent = workingPlusAbsent <= totalDaysInMonth;
-
-        // Validation 3: Working Days + Absent + Leave can't exceed Total Days of Month
-        const totalAccountedDays = totalWorkingDays + daysAbsent + totalLeave;
-        const isValidTotalDays = totalAccountedDays <= totalDaysInMonth;
+        // Validation 2: Total Days = Work Days + Absent + Leave + Holiday
+        const calculatedTotalDays = totalWorkingDays + daysAbsent + totalLeave + totalHolidays;
+        const isValidTotalDays = Math.abs(totalDaysInMonth - calculatedTotalDays) < 0.01;
 
         return {
-            isValid: isValidWorkDays && isValidWorkingAbsent && isValidTotalDays,
+            isValid: isValidWorkDays && isValidTotalDays,
             totalWorkingDays,
             calculatedWorkDays,
-            daysPresent,
-            daysHalfDay,
-            daysLate,
-            daysAbsent,
-            totalLeave,
             totalDaysInMonth,
-            workingPlusAbsent,
-            totalAccountedDays,
+            calculatedTotalDays,
             isValidWorkDays,
-            isValidWorkingAbsent,
             isValidTotalDays
         };
     };
@@ -1573,30 +1567,24 @@ const PayrollRunManagementPage = () => {
         setValidationErrors(prev => {
             const newErrors = { ...prev };
 
-            if (validation.isValid) {
-                // Remove validation errors
-                delete newErrors[`${recordId}_days_present`];
-                delete newErrors[`${recordId}_days_half_day`];
-                delete newErrors[`${recordId}_days_late`];
-                delete newErrors[`${recordId}_days_absent`];
-                delete newErrors[`${recordId}_leave_total`];
-            } else {
-                // Add validation errors
+            // Clear all validation errors for this record first
+            const keysToDelete = Object.keys(newErrors).filter(key => key.startsWith(`${recordId}_`));
+            keysToDelete.forEach(key => delete newErrors[key]);
+
+            if (!validation.isValid) {
+                // Only mark editable fields that contribute to the error
                 if (!validation.isValidWorkDays) {
                     const errorMessage = `Work Days (${validation.totalWorkingDays}) ≠ Present + Half Day + Late (${validation.calculatedWorkDays})`;
+                    // Only highlight the editable fields that can fix this
                     newErrors[`${recordId}_days_present`] = errorMessage;
                     newErrors[`${recordId}_days_half_day`] = errorMessage;
                     newErrors[`${recordId}_days_late`] = errorMessage;
                 }
 
-                if (!validation.isValidWorkingAbsent) {
-                    const errorMessage = `Working Days + Absent (${validation.workingPlusAbsent}) > Total Days (${validation.totalDaysInMonth})`;
-                    newErrors[`${recordId}_days_absent`] = errorMessage;
-                }
-
                 if (!validation.isValidTotalDays) {
-                    const errorMessage = `Working + Absent + Leave (${validation.totalAccountedDays}) > Total Days (${validation.totalDaysInMonth})`;
-                    newErrors[`${recordId}_leave_total`] = errorMessage;
+                    const errorMessage = `Total Days (${validation.totalDaysInMonth}) ≠ Work + Absent + Leave + Holiday (${validation.calculatedTotalDays})`;
+                    // Only highlight Total Days field since it's the main comparison field
+                    newErrors[`${recordId}_total_days`] = errorMessage;
                 }
             }
 
@@ -2047,7 +2035,7 @@ const PayrollRunManagementPage = () => {
                 });
             });
 
-            // Then validate with the current record's leave data
+            // Then validate with the updated leave data
             const currentLeave = currentRecord.leave || {};
             const updatedLeaveData = { ...currentLeave, [subcategory]: parseFloat(value) || 0 };
             updateValidationErrorsEnhanced(recordId, 'leave', updatedLeaveData);
@@ -2077,33 +2065,7 @@ const PayrollRunManagementPage = () => {
         // Track if this is an attendance field change vs deduction field change
         const isAttendanceFieldChange = ['days_present', 'days_absent', 'days_on_leave', 'days_half_day', 'days_late'].includes(field);
         const isAttendanceDeductionChange = field === 'attendance_deductions' &&
-            (subcategory === 'Absent Deduction' || subcategory === 'Late Penalty');
-
-        // In handleExcelDataUpdateEnhanced, replace:
-        if (['days_present', 'days_half_day', 'days_late'].includes(field)) {
-            const isValid = updateValidationErrorsEnhanced(recordId, field, value);
-            if (!isValid) {
-                // Just update the field value without complex calculations for invalid data
-                setExcelData(prev => {
-                    return prev.map(record => {
-                        if (record.id === recordId) {
-                            return { ...record, [field]: parseFloat(value) || 0 };
-                        }
-                        return record;
-                    });
-                });
-                setHasExcelChanges(true);
-                return;
-            }
-        }
-
-        // Also add validation for absent days and leave fields
-        if (['days_absent'].includes(field)) {
-            const isValid = updateValidationErrorsEnhanced(recordId, field, value);
-            // Continue with processing even if invalid, but mark the error
-        }
-
-
+            (subcategory === 'Absent Deduction' || subcategory === 'Late Deduction');
 
         // Immediate field update for better responsiveness
         setExcelData(prev => {
@@ -2128,6 +2090,11 @@ const PayrollRunManagementPage = () => {
         });
 
         setHasExcelChanges(true);
+
+        // Trigger validation for attendance-related fields
+        if (['days_present', 'days_half_day', 'days_late', 'days_absent', 'total_days_in_the_month'].includes(field)) {
+            updateValidationErrorsEnhanced(recordId, field, value);
+        }
 
         // Enhanced debounced calculation for attendance logic
         debouncedCalculateRecordEnhanced(recordId, field, value, subcategory, isAttendanceFieldChange, isAttendanceDeductionChange);
@@ -2289,11 +2256,26 @@ const PayrollRunManagementPage = () => {
                 let hasChanges = false;
 
                 // Helper function to compare values (handles numbers, strings, null, undefined)
-                const isValueChanged = (newVal, oldVal) => {
-                    // Convert to numbers for numeric comparison
-                    const newNum = parseFloat(newVal) || 0;
-                    const oldNum = parseFloat(oldVal) || 0;
-                    return Math.abs(newNum - oldNum) > 0.001; // Use small epsilon for floating point comparison
+                const isValueChanged = (newVal, oldVal, fieldName) => {
+                    // Handle null/undefined cases
+                    if (newVal === null || newVal === undefined) newVal = '';
+                    if (oldVal === null || oldVal === undefined) oldVal = '';
+
+                    // Define which fields should be treated as numeric
+                    const numericFields = [
+                        'base_salary', 'days_present', 'days_absent', 'days_on_leave',
+                        'days_half_day', 'days_late', 'total_working_days', 'total_days_in_month'
+                    ];
+
+                    if (numericFields.includes(fieldName)) {
+                        // Numeric comparison
+                        const newNum = parseFloat(newVal) || 0;
+                        const oldNum = parseFloat(oldVal) || 0;
+                        return Math.abs(newNum - oldNum) > 0.001;
+                    } else {
+                        // String comparison
+                        return String(newVal).trim() !== String(oldVal).trim();
+                    }
                 };
 
                 // Helper function to compare objects (for subcategories)
@@ -2317,12 +2299,15 @@ const PayrollRunManagementPage = () => {
                 // Check direct numeric fields
                 const directFields = [
                     'base_salary', 'days_present', 'days_absent', 'days_on_leave',
-                    'days_half_day', 'days_late', 'total_working_days', 'total_days_in_month'
+                    'days_half_day', 'days_late', 'total_working_days', 'total_days_in_month',
+                    'remarks'
                 ];
 
                 directFields.forEach(field => {
-                    if (isValueChanged(record[field], originalRecord[field])) {
+                    console.log(`Comparing field for record ID ${record.id}: ${field} (new: ${record[field]}, old: ${originalRecord[field]})`);
+                    if (isValueChanged(record[field], originalRecord[field], field)) {
                         hasChanges = true;
+                        console.log(`Field changed for record ID ${record.id}: ${field}`);
                     }
                 });
 
@@ -2331,7 +2316,8 @@ const PayrollRunManagementPage = () => {
                     'allowances', 'overtime', 'bonuses', 'remaining_amount_after_company_tax_policy',
                     'regular_deductions', 'tax_deductions', 'loan_deductions',
                     'advance_deductions', 'outstanding_deductions', 'attendance_deductions',
-                    // Note: attendance_deductions are auto-calculated, so we don't include them
+                    'leave',
+                    'outstanding_deductions_for_current_month'
                 ];
 
                 subcategoryFields.forEach(field => {
@@ -3175,7 +3161,7 @@ const PayrollRunManagementPage = () => {
                                                     }}>Gross Salary</th>
 
                                                     {/* Attendance Group */}
-                                                    <th colSpan="6" style={{
+                                                    <th colSpan="7" style={{
                                                         backgroundColor: '#fff3cd',
                                                         color: '#856404',
                                                         padding: '8px 12px',
@@ -3442,8 +3428,16 @@ const PayrollRunManagementPage = () => {
 
                                                     {/* Attendance sub-columns */}
                                                     <th style={{
-                                                        width: '80px',
+                                                        width: '100px',
                                                         backgroundColor: '#fef8f0',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center'
+                                                    }}>Total Days</th>
+                                                    <th style={{
+                                                        width: '80px',
+                                                        backgroundColor: '#fff3cd', // Same color as other work-related columns
                                                         padding: '6px 8px',
                                                         fontSize: '10px',
                                                         fontWeight: '500',
@@ -3451,7 +3445,7 @@ const PayrollRunManagementPage = () => {
                                                     }}>Work Days</th>
                                                     <th style={{
                                                         width: '80px',
-                                                        backgroundColor: '#fef8f0',
+                                                        backgroundColor: '#fff3cd', // Same color
                                                         padding: '6px 8px',
                                                         fontSize: '10px',
                                                         fontWeight: '500',
@@ -3459,7 +3453,7 @@ const PayrollRunManagementPage = () => {
                                                     }}>Present</th>
                                                     <th style={{
                                                         width: '80px',
-                                                        backgroundColor: '#fef8f0',
+                                                        backgroundColor: '#fff3cd', // Same color
                                                         padding: '6px 8px',
                                                         fontSize: '10px',
                                                         fontWeight: '500',
@@ -3467,7 +3461,7 @@ const PayrollRunManagementPage = () => {
                                                     }}>Half Day</th>
                                                     <th style={{
                                                         width: '80px',
-                                                        backgroundColor: '#fef8f0',
+                                                        backgroundColor: '#fff3cd', // Same color
                                                         padding: '6px 8px',
                                                         fontSize: '10px',
                                                         fontWeight: '500',
@@ -3838,14 +3832,36 @@ const PayrollRunManagementPage = () => {
                                                             />
                                                         </td>
 
-                                                        {/* Work Days (Non-editable) */}
+                                                        {/* Total Days in Month */}
                                                         <td style={{
-                                                            width: columnWidths.workDays,
-                                                            border: '1px solid var(--bs-border-color)',
+                                                            width: '100px',
+                                                            border: `1px solid ${validationErrors[`${record.id}_total_days`] ? '#dc3545' : 'var(--bs-border-color)'}`,
                                                             padding: '12px 8px',
                                                             verticalAlign: 'middle',
                                                             textAlign: 'center',
-                                                            backgroundColor: 'var(--bs-secondary-bg)'
+                                                            backgroundColor: validationErrors[`${record.id}_total_days`] ? '#fff5f5' : 'var(--bs-secondary-bg)'
+                                                        }}>
+                                                            <div style={{
+                                                                fontSize: '13px',
+                                                                color: validationErrors[`${record.id}_total_days`] ? '#dc3545' : 'var(--bs-body-color)'
+                                                            }}>
+                                                                {record.total_days_in_the_month || 0}
+                                                            </div>
+                                                            {validationErrors[`${record.id}_total_days`] && (
+                                                                <div style={{ fontSize: '10px', color: '#dc3545', marginTop: '2px' }}>
+                                                                    Exceeds total days in month
+                                                                </div>
+                                                            )}
+                                                        </td>
+
+                                                        {/* Work Days (Non-editable) - Remove validation styling */}
+                                                        <td style={{
+                                                            width: columnWidths.workDays,
+                                                            border: '1px solid var(--bs-border-color)', // Always normal border
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            textAlign: 'center',
+                                                            backgroundColor: '#fff8e1' // Always same background
                                                         }}>
                                                             <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
                                                                 {record.total_working_days || 0}
@@ -3855,10 +3871,10 @@ const PayrollRunManagementPage = () => {
                                                         {/* Present Days */}
                                                         <td style={{
                                                             width: columnWidths.present,
-                                                            border: `1px solid ${!validateWorkDaysEquation(record) ? '#dc3545' : 'var(--bs-border-color)'}`,
+                                                            border: `1px solid ${validationErrors[`${record.id}_days_present`] ? '#dc3545' : 'var(--bs-border-color)'}`,
                                                             padding: '6px',
                                                             verticalAlign: 'middle',
-                                                            backgroundColor: !validateWorkDaysEquation(record) ? '#fff5f5' : 'transparent'
+                                                            backgroundColor: validationErrors[`${record.id}_days_present`] ? '#fff5f5' : '#fff8e1'
                                                         }}>
                                                             <Form.Control
                                                                 type="number"
@@ -3870,7 +3886,7 @@ const PayrollRunManagementPage = () => {
                                                                 spellCheck={false}
                                                                 style={{
                                                                     fontSize: '13px',
-                                                                    border: !validateWorkDaysEquation(record) ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
+                                                                    border: validationErrors[`${record.id}_days_present`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
                                                                     borderRadius: '4px',
                                                                     textAlign: 'center',
                                                                     height: '36px',
@@ -3885,10 +3901,10 @@ const PayrollRunManagementPage = () => {
                                                         {/* Half Day */}
                                                         <td style={{
                                                             width: columnWidths.halfDay,
-                                                            border: `1px solid ${!validateWorkDaysEquation(record) ? '#dc3545' : 'var(--bs-border-color)'}`,
+                                                            border: `1px solid ${validationErrors[`${record.id}_days_half_day`] ? '#dc3545' : 'var(--bs-border-color)'}`,
                                                             padding: '6px',
                                                             verticalAlign: 'middle',
-                                                            backgroundColor: !validateWorkDaysEquation(record) ? '#fff5f5' : 'transparent'
+                                                            backgroundColor: validationErrors[`${record.id}_days_half_day`] ? '#fff5f5' : '#fff8e1'
                                                         }}>
                                                             <Form.Control
                                                                 type="number"
@@ -3900,7 +3916,7 @@ const PayrollRunManagementPage = () => {
                                                                 spellCheck={false}
                                                                 style={{
                                                                     fontSize: '13px',
-                                                                    border: !validateWorkDaysEquation(record) ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
+                                                                    border: validationErrors[`${record.id}_days_half_day`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
                                                                     borderRadius: '4px',
                                                                     textAlign: 'center',
                                                                     height: '36px',
@@ -3915,10 +3931,10 @@ const PayrollRunManagementPage = () => {
                                                         {/* Late Days */}
                                                         <td style={{
                                                             width: columnWidths.late,
-                                                            border: `1px solid ${!validateWorkDaysEquation(record) ? '#dc3545' : 'var(--bs-border-color)'}`,
+                                                            border: `1px solid ${validationErrors[`${record.id}_days_late`] ? '#dc3545' : 'var(--bs-border-color)'}`,
                                                             padding: '6px',
                                                             verticalAlign: 'middle',
-                                                            backgroundColor: !validateWorkDaysEquation(record) ? '#fff5f5' : 'transparent'
+                                                            backgroundColor: validationErrors[`${record.id}_days_late`] ? '#fff5f5' : '#fff8e1'
                                                         }}>
                                                             <Form.Control
                                                                 type="number"
@@ -3930,7 +3946,7 @@ const PayrollRunManagementPage = () => {
                                                                 spellCheck={false}
                                                                 style={{
                                                                     fontSize: '13px',
-                                                                    border: !validateWorkDaysEquation(record) ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
+                                                                    border: validationErrors[`${record.id}_days_late`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
                                                                     borderRadius: '4px',
                                                                     textAlign: 'center',
                                                                     height: '36px',
@@ -3945,11 +3961,11 @@ const PayrollRunManagementPage = () => {
                                                         {/* Absent Days - Updated with validation */}
                                                         <td style={{
                                                             width: columnWidths.absent,
-                                                            border: `1px solid ${validationErrors[`${record.id}_days_absent`] ? '#dc3545' : 'var(--bs-border-color)'
+                                                            border: `1px solid ${validationErrors[`${record.id}_total_days`] ? '#dc3545' : 'var(--bs-border-color)'
                                                                 }`,
                                                             padding: '6px',
                                                             verticalAlign: 'middle',
-                                                            backgroundColor: validationErrors[`${record.id}_days_absent`] ? '#fff5f5' : 'transparent'
+                                                            backgroundColor: validationErrors[`${record.id}_total_days`] ? '#fff5f5' : 'transparent'
                                                         }}>
                                                             <Form.Control
                                                                 type="number"
@@ -3961,7 +3977,7 @@ const PayrollRunManagementPage = () => {
                                                                 spellCheck={false}
                                                                 style={{
                                                                     fontSize: '13px',
-                                                                    border: validationErrors[`${record.id}_days_absent`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
+                                                                    border: validationErrors[`${record.id}_total_days`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
                                                                     borderRadius: '4px',
                                                                     textAlign: 'center',
                                                                     height: '36px',
@@ -3985,6 +4001,11 @@ const PayrollRunManagementPage = () => {
                                                             <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
                                                                 {(record.weekly_holidays || 0) + (record.special_holidays || 0)}
                                                             </div>
+                                                            {validationErrors[`${record.id}_total_days`] && (
+                                                                <div style={{ fontSize: '10px', color: '#dc3545', marginTop: '2px' }}>
+                                                                    Exceeds total days in month
+                                                                </div>
+                                                            )}
                                                         </td>
 
                                                         {/* Leave Subcategories - Now Editable */}
@@ -4027,15 +4048,15 @@ const PayrollRunManagementPage = () => {
                                                             backgroundColor: '#e8f4fd',
                                                             textAlign: 'center'
                                                         }}>
-                                                            <div className={`fw-bold ${validationErrors[`${record.id}_leave_total`] ? 'text-danger' : 'text-info'}`} style={{ fontSize: '13px' }}>
+                                                            <div className={`fw-bold ${validationErrors[`${record.id}_total_days`] ? 'text-danger' : 'text-info'}`} style={{ fontSize: '13px' }}>
                                                                 {(() => {
                                                                     const totalLeave = Object.values(record.leave || {}).reduce((sum, val) => sum + (val || 0), 0);
                                                                     return totalLeave;
                                                                 })()}
                                                             </div>
-                                                            {validationErrors[`${record.id}_leave_total`] && (
+                                                            {validationErrors[`${record.id}_total_days`] && (
                                                                 <div style={{ fontSize: '10px', color: '#dc3545', marginTop: '2px' }}>
-                                                                    Exceeds limit
+                                                                    Exceeds total days in month
                                                                 </div>
                                                             )}
                                                         </td>
@@ -4807,7 +4828,6 @@ const PayrollRunManagementPage = () => {
                         </Modal.Footer>
                     </Modal>
 
-                    {/* Deduction Breakdown Modal */}
                     {/* Deduction Breakdown Modal */}
                     <Modal
                         show={showDeductionBreakdownModal}
