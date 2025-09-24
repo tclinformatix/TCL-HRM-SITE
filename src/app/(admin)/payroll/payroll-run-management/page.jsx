@@ -1350,6 +1350,7 @@ const PayrollRunManagementPage = () => {
                 setIncludeSearchTerm('');
                 setExcludeSearchTerm('');
                 fetchPayrollRuns();
+                window.location.href = '/payroll/payroll-run-management';
             } else {
                 const error = await response.json();
                 showAlert(error.error || `Failed to ${selectedPayrollRun ? 'update' : 'create'} payroll run`, 'danger');
@@ -1594,7 +1595,7 @@ const PayrollRunManagementPage = () => {
         return validation.isValid;
     };
 
-    const calculatePayroll = async (payrollRunId) => {
+    const calculatePayroll = async (payrollRunId, customCalculationData = null) => {
         if (!uiPermissions.canGenerate) {
             showAlert('You do not have permission to calculate payroll', 'warning');
             return;
@@ -1602,13 +1603,17 @@ const PayrollRunManagementPage = () => {
 
         try {
             setCalculating(true);
+
+            // Use custom calculation data if provided, otherwise use current state
+            const dataToSend = customCalculationData || calculationData;
+
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/calculate/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${API_TOKEN}`,
                 },
-                body: JSON.stringify(calculationData)
+                body: JSON.stringify(dataToSend)
             });
 
             if (response.ok) {
@@ -2422,7 +2427,7 @@ const PayrollRunManagementPage = () => {
 
         switch (confirmAction.type) {
             case 'calculate':
-                calculatePayroll(selectedPayrollRun.id);
+                calculatePayroll(selectedPayrollRun.id, confirmAction.updatedCalculationData);
                 break;
             case 'approve':
                 approvePayroll(selectedPayrollRun.id);
@@ -4008,34 +4013,19 @@ const PayrollRunManagementPage = () => {
                                                             )}
                                                         </td>
 
-                                                        {/* Leave Subcategories - Now Editable */}
+                                                        {/* Leave Subcategories */}
                                                         {getSubcategoryKeys(excelData, 'leave').map(key => (
                                                             <td key={`leave_${key}_${record.id}`} style={{
-                                                                width: '90px',
+                                                                width: columnWidths.leave,
                                                                 border: '1px solid var(--bs-border-color)',
-                                                                padding: '6px',
-                                                                verticalAlign: 'middle'
+                                                                padding: '12px 8px',
+                                                                verticalAlign: 'middle',
+                                                                textAlign: 'center',
+                                                                backgroundColor: 'var(--bs-info-bg-subtle)'
                                                             }}>
-                                                                <Form.Control
-                                                                    type="number"
-                                                                    size="sm"
-                                                                    value={getLeaveValue(record, key)}
-                                                                    onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'leave', e.target.value, key)}
-                                                                    disabled={uiPermissions.isReadOnly || isPaid || isApproved}
-                                                                    autoComplete="off"
-                                                                    spellCheck={false}
-                                                                    style={{
-                                                                        fontSize: '11px',
-                                                                        border: '1px solid var(--bs-border-color)',
-                                                                        borderRadius: '4px',
-                                                                        textAlign: 'center',
-                                                                        height: '32px',
-                                                                        backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : '#e7f6ff',
-                                                                        color: 'var(--bs-body-color)'
-                                                                    }}
-                                                                    min="0"
-                                                                    max="31"
-                                                                />
+                                                                <div style={{ fontSize: '13px', color: 'var(--bs-info-text-emphasis)' }}>
+                                                                    {getLeaveValue(record, key)}
+                                                                </div>
                                                             </td>
                                                         ))}
 
@@ -6960,18 +6950,23 @@ const PayrollRunManagementPage = () => {
                         <Button
                             variant="primary"
                             onClick={() => {
-                                // Update calculationData with selected employees before proceeding
-                                setCalculationData(prev => ({
-                                    ...prev,
-                                    apply_rebate_for_employees: rebateEmployees
-                                }));
+                                // Create the updated calculation data with current values
+                                const updatedCalculationData = {
+                                    ...calculationData,
+                                    apply_rebate_for_employees: rebateEmployees,
+                                    override_rebate_requirement: calculationData.override_rebate_requirement
+                                };
+
+                                // Store it in a temporary variable and pass to confirmation
+                                setCalculationData(updatedCalculationData);
 
                                 handleConfirmAction({
                                     type: 'calculate',
                                     title: selectedPayrollRun?.status === 'CALCULATED' ? 'Recalculate Payroll' : 'Calculate Payroll',
                                     message: selectedPayrollRun?.status === 'CALCULATED'
                                         ? 'Are you sure you want to recalculate payroll for all employees? This will overwrite existing calculations.'
-                                        : 'Are you sure you want to calculate payroll for all employees? This will process salaries, deductions, and taxes based on the selected settings.'
+                                        : 'Are you sure you want to calculate payroll for all employees? This will process salaries, deductions, and taxes based on the selected settings.',
+                                    updatedCalculationData: updatedCalculationData // Pass the data directly
                                 }, selectedPayrollRun, true);
                             }}
                             disabled={calculating || !selectedPayrollRun || (calculationData.override_rebate_requirement && !rebateFilters.company)}
