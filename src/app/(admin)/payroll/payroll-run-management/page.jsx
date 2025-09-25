@@ -2764,11 +2764,11 @@ const PayrollRunManagementPage = () => {
         const isApproved = currentPayrollRun.status === 'APPROVED';
 
         const columnWidths = {
-            serialNo: '60px',
-            employee: '120px',
-            employeeName: '200px',
-            designation: '120px',
-            joiningDate: '120px',
+            serialNo: '40px',           // Reduced from 60px
+            employee: '80px',           // Reduced from 120px  
+            employeeName: '150px',      // Reduced from 200px
+            designation: '80px',        // Reduced from 120px
+            joiningDate: '80px',        // Reduced from 120px
             baseSalary: '120px',
             // Attendance columns
             workDays: '100px',
@@ -3121,6 +3121,7 @@ const PayrollRunManagementPage = () => {
                                                         getSubcategoryKeys(excelData, 'overtime').length +
                                                         getSubcategoryKeys(excelData, 'bonuses').length +
                                                         getSubcategoryKeys(excelData, 'remaining_amount_after_company_tax_policy').length +
+                                                        (getSubcategoryKeys(excelData, 'overtime').length > 0 ? 1 : 0) + // +1 for Overtime Hours column if overtime exists
                                                         1 // +1 for Total column
                                                     } style={{
                                                         backgroundColor: '#e7f3ff',
@@ -3311,7 +3312,7 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '60px', // Same as serialNo width
+                                                        left: '42px', // Same as serialNo width
                                                         zIndex: 109,
 
                                                     }}>Employee ID</th>
@@ -3323,7 +3324,7 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '180px', // 60px + 120px (updated from 260px)
+                                                        left: '123px', // 60px + 120px (updated from 260px)
                                                         zIndex: 108,
 
                                                     }}>Name</th>
@@ -3335,7 +3336,7 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '380px', // 60px + 120px + 200px (updated from 460px)
+                                                        left: '273px', // 60px + 120px + 200px (updated from 460px)
                                                         zIndex: 107,
 
                                                     }}>Designation</th>
@@ -3347,7 +3348,7 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '500px', // 60px + 120px + 200px + 120px (updated from 580px)
+                                                        left: '370px', // 60px + 120px + 200px + 120px (updated from 580px)
                                                         zIndex: 106,
 
                                                     }}>Joining Date</th>
@@ -3455,7 +3456,8 @@ const PayrollRunManagementPage = () => {
                                                             textOverflow: 'ellipsis'
                                                         }}>{key}</th>
                                                     ))}
-                                                    {getSubcategoryKeys(excelData, 'overtime').map(key => (
+                                                    {/* Overtime sub-columns - only show if overtime subcategories exist */}
+                                                    {getSubcategoryKeys(excelData, 'overtime').length > 0 && getSubcategoryKeys(excelData, 'overtime').map(key => (
                                                         <th key={`overtime_${key}`} style={{
                                                             width: columnWidths.overtime,
                                                             backgroundColor: '#f0f8ff',
@@ -3469,6 +3471,18 @@ const PayrollRunManagementPage = () => {
                                                             textOverflow: 'ellipsis'
                                                         }}>{key}</th>
                                                     ))}
+                                                    {/* Overtime Hours column - only show if overtime subcategories exist */}
+                                                    {getSubcategoryKeys(excelData, 'overtime').length > 0 && (
+                                                        <th style={{
+                                                            width: '120px',
+                                                            backgroundColor: '#f0f8ff',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center',
+                                                            minWidth: '120px'
+                                                        }}>Overtime Hours</th>
+                                                    )}
                                                     {getSubcategoryKeys(excelData, 'bonuses').map(key => (
                                                         <th key={`bonuses_${key}`} style={{
                                                             width: columnWidths.bonuses,
@@ -3666,7 +3680,7 @@ const PayrollRunManagementPage = () => {
                                                         <td style={{
                                                             width: columnWidths.employee,
                                                             position: 'sticky',
-                                                            left: columnWidths.serialNo,
+                                                            left: '42px', // Same as serialNo width
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 11,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3683,7 +3697,7 @@ const PayrollRunManagementPage = () => {
                                                         <td style={{
                                                             width: columnWidths.employeeName,
                                                             position: 'sticky',
-                                                            left: `calc(${columnWidths.serialNo} + ${columnWidths.employee})`,
+                                                            left: '123px', // 40px + 80px
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 10,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3700,7 +3714,7 @@ const PayrollRunManagementPage = () => {
                                                         <td style={{
                                                             width: columnWidths.designation,
                                                             position: 'sticky',
-                                                            left: `calc(${columnWidths.serialNo} + ${columnWidths.employee} + ${columnWidths.employeeName})`,
+                                                            left: '273px', // 40px + 80px + 150px
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 9,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3717,7 +3731,7 @@ const PayrollRunManagementPage = () => {
                                                         <td style={{
                                                             width: columnWidths.joiningDate,
                                                             position: 'sticky',
-                                                            left: `calc(${columnWidths.serialNo} + ${columnWidths.employee} + ${columnWidths.employeeName} + ${columnWidths.designation})`,
+                                                            left: '370px', // 40px + 80px + 150px + 80px
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 8,
                                                             border: '1px solid var(--bs-border-color)',
@@ -4004,8 +4018,8 @@ const PayrollRunManagementPage = () => {
                                                             </td>
                                                         ))}
 
-                                                        {/* Overtime Subcategories */}
-                                                        {getSubcategoryKeys(excelData, 'overtime').map(key => (
+                                                        {/* Overtime Subcategories - only show if overtime subcategories exist */}
+                                                        {getSubcategoryKeys(excelData, 'overtime').length > 0 && getSubcategoryKeys(excelData, 'overtime').map(key => (
                                                             <td key={`overtime_${key}_${record.id}`} style={{
                                                                 width: columnWidths.overtime,
                                                                 border: '1px solid var(--bs-border-color)',
@@ -4016,7 +4030,7 @@ const PayrollRunManagementPage = () => {
                                                                     type="number"
                                                                     size="sm"
                                                                     value={getSubcategoryValue(record, 'overtime', key)}
-                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'overtime', e.target.value, key)}
+                                                                    onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'overtime', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                     autoComplete="off"
                                                                     spellCheck={false}
@@ -4034,6 +4048,51 @@ const PayrollRunManagementPage = () => {
                                                                 />
                                                             </td>
                                                         ))}
+
+                                                        {/* Overtime Hours - only show if overtime subcategories exist */}
+                                                        {getSubcategoryKeys(excelData, 'overtime').length > 0 && (
+                                                            <td style={{
+                                                                width: '120px',
+                                                                border: '1px solid var(--bs-border-color)',
+                                                                padding: '6px',
+                                                                verticalAlign: 'middle'
+                                                            }}>
+                                                                <Form.Control
+                                                                    type="number"
+                                                                    size="sm"
+                                                                    value={record.overtime_hours || 0}
+                                                                    onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'overtime_hours', e.target.value)}
+                                                                    disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                    autoComplete="off"
+                                                                    spellCheck={false}
+                                                                    style={{
+                                                                        fontSize: '11px',
+                                                                        border: '1px solid var(--bs-border-color)',
+                                                                        borderRadius: '4px',
+                                                                        textAlign: 'center',
+                                                                        height: '32px',
+                                                                        backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                        color: 'var(--bs-body-color)'
+                                                                    }}
+                                                                    step="0.25"
+                                                                    min="0"
+                                                                    max="24"
+                                                                    placeholder="Hours"
+                                                                    title={record.overtime_hours ? formatOvertimeHours(record.overtime_hours) : '0 hours'}
+                                                                />
+                                                                {/* Display formatted hours below input */}
+                                                                {record.overtime_hours > 0 && (
+                                                                    <div style={{
+                                                                        fontSize: '9px',
+                                                                        color: 'var(--bs-secondary)',
+                                                                        textAlign: 'center',
+                                                                        marginTop: '2px'
+                                                                    }}>
+                                                                        {formatOvertimeHours(record.overtime_hours)}
+                                                                    </div>
+                                                                )}
+                                                            </td>
+                                                        )}
 
                                                         {/* Bonuses Subcategories */}
                                                         {getSubcategoryKeys(excelData, 'bonuses').map(key => (
