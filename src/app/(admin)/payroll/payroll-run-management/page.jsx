@@ -309,6 +309,7 @@ const PayrollRunManagementPage = () => {
     const [exportPayrollRun, setExportPayrollRun] = useState(null);
     const [exportLocations, setExportLocations] = useState([]);
     const [exporting, setExporting] = useState(false);
+    const [editedRecords, setEditedRecords] = useState(new Set());
 
     const [validationErrors, setValidationErrors] = useState({});
     const [showBackConfirmAlert, setShowBackConfirmAlert] = useState(false);
@@ -1653,11 +1654,15 @@ const PayrollRunManagementPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setExcelData(data || []);
+
+                // IMPORTANT: Deep clone to avoid reference issues
                 setOriginalExcelData(JSON.parse(JSON.stringify(data || [])));
+
                 setHasExcelChanges(false);
+                console.log(`Loaded ${data.length} records and set original data`);
             }
         } catch (error) {
-            // console.error('Error loading calculation results:', error);
+            console.error('Error loading calculation results:', error);
         }
     };
 
@@ -2005,6 +2010,9 @@ const PayrollRunManagementPage = () => {
             return;
         }
 
+        // Track that this record has been edited
+        setEditedRecords(prev => new Set(prev).add(recordId));
+
         // Handle direct field updates (including remarks)
         if (field === 'remarks') {
             setExcelData(prev => {
@@ -2251,97 +2259,13 @@ const PayrollRunManagementPage = () => {
         try {
             setSubmitting(true);
 
-            // Detect which records have changes, then send complete records for those employees
-            const changedRecords = [];
-
-            excelData.forEach(record => {
-                const originalRecord = originalExcelData.find(orig => orig.id === record.id);
-                if (!originalRecord) return;
-
-                let hasChanges = false;
-
-                // Helper function to compare values (handles numbers, strings, null, undefined)
-                const isValueChanged = (newVal, oldVal, fieldName) => {
-                    // Handle null/undefined cases
-                    if (newVal === null || newVal === undefined) newVal = '';
-                    if (oldVal === null || oldVal === undefined) oldVal = '';
-
-                    // Define which fields should be treated as numeric
-                    const numericFields = [
-                        'base_salary', 'days_present', 'days_absent', 'days_on_leave',
-                        'days_half_day', 'days_late', 'total_working_days', 'total_days_in_month'
-                    ];
-
-                    if (numericFields.includes(fieldName)) {
-                        // Numeric comparison
-                        const newNum = parseFloat(newVal) || 0;
-                        const oldNum = parseFloat(oldVal) || 0;
-                        return Math.abs(newNum - oldNum) > 0.001;
-                    } else {
-                        // String comparison
-                        return String(newVal).trim() !== String(oldVal).trim();
-                    }
-                };
-
-                // Helper function to compare objects (for subcategories)
-                const compareObjects = (newObj, oldObj) => {
-                    const newObjNormalized = newObj || {};
-                    const oldObjNormalized = oldObj || {};
-
-                    // Get all unique keys from both objects
-                    const allKeys = new Set([
-                        ...Object.keys(newObjNormalized),
-                        ...Object.keys(oldObjNormalized)
-                    ]);
-
-                    return Array.from(allKeys).some(key => {
-                        const newVal = newObjNormalized[key];
-                        const oldVal = oldObjNormalized[key];
-                        return isValueChanged(newVal, oldVal);
-                    });
-                };
-
-                // Check direct numeric fields
-                const directFields = [
-                    'base_salary', 'days_present', 'days_absent', 'days_on_leave',
-                    'days_half_day', 'days_late', 'total_working_days', 'total_days_in_month',
-                    'remarks'
-                ];
-
-                directFields.forEach(field => {
-                    console.log(`Comparing field for record ID ${record.id}: ${field} (new: ${record[field]}, old: ${originalRecord[field]})`);
-                    if (isValueChanged(record[field], originalRecord[field], field)) {
-                        hasChanges = true;
-                        console.log(`Field changed for record ID ${record.id}: ${field}`);
-                    }
-                });
-
-                // Check subcategory objects (allowances, deductions, etc.)
-                const subcategoryFields = [
-                    'allowances', 'overtime', 'bonuses', 'remaining_amount_after_company_tax_policy',
-                    'regular_deductions', 'tax_deductions', 'loan_deductions',
-                    'advance_deductions', 'outstanding_deductions', 'attendance_deductions',
-                    'leave',
-                    'outstanding_deductions_for_current_month'
-                ];
-
-                subcategoryFields.forEach(field => {
-                    if (compareObjects(record[field], originalRecord[field])) {
-                        hasChanges = true;
-                    }
-                });
-
-                // If this record has changes, add the COMPLETE record to changedRecords
-                if (hasChanges) {
-                    changedRecords.push(record);
-                }
-            });
+            // Only send records that have been edited
+            const changedRecords = excelData.filter(record => editedRecords.has(record.id));
 
             if (changedRecords.length === 0) {
                 showAlert('No changes to save', 'info');
                 return;
             }
-
 
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/update/`, {
                 method: 'PUT',
@@ -2350,19 +2274,17 @@ const PayrollRunManagementPage = () => {
                     'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify({
-                    payroll_records: changedRecords,
+                    payroll_records: changedRecords, // Only changed rows
                 }),
             });
 
             if (!response.ok) {
                 const errorData = await response.json();
 
-                // Check if it's a partial failure with detailed error information
                 if (errorData.failed_updates && Array.isArray(errorData.failed_updates)) {
                     setUpdateErrorData(errorData);
                     setShowUpdateErrorModal(true);
 
-                    // Show a summary alert
                     showAlert(
                         `${errorData.successful_updates || 0} records updated successfully. ${errorData.failed_updates.length} records failed. Check error details for more information.`,
                         errorData.successful_updates > 0 ? 'warning' : 'danger'
@@ -2372,7 +2294,6 @@ const PayrollRunManagementPage = () => {
                 }
             } else {
                 const updatedRecords = await response.json();
-                // Refetch the complete data to get updated line items and other calculated fields
                 await loadCalculationResults(currentPayrollRun.id);
 
                 showAlert(
@@ -2382,6 +2303,7 @@ const PayrollRunManagementPage = () => {
 
                 setHasExcelChanges(false);
                 setValidationErrors({});
+                setEditedRecords(new Set());
             }
 
         } catch (error) {
