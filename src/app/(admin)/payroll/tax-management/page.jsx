@@ -379,9 +379,10 @@ const TaxManagementPage = () => {
             setSubmitLoading(true);
 
             const params = new URLSearchParams();
+            params.append('company_id', selectedCompanyForFiscal);
             params.append('fiscal_start_year', fiscalYearStart);
             params.append('fiscal_end_year', fiscalYearEnd);
-            params.append('format', format);
+            params.append('export_format', format);
 
             const response = await fetch(
                 `${API_BASE_URL}/api/service_payroll/tax/export-fiscal-year-summary/?${params.toString()}`,
@@ -448,7 +449,8 @@ const TaxManagementPage = () => {
             setSubmitLoading(true);
 
             const params = new URLSearchParams();
-            params.append('format', format);
+            params.append('company_id', selectedCompanyForFiscal);
+            params.append('export_format', format);
             params.append('include_employees', includeEmployees.toString());
 
             const response = await fetch(
@@ -506,8 +508,9 @@ const TaxManagementPage = () => {
 
             const params = new URLSearchParams();
             params.append('payroll_run_id', selectedPayrollRunForDetails.id);
+            params.append('company_id', selectedCompanyForFiscal);
             params.append('employee_id', selectedEmployeeTaxDetails.employee.employee_id);
-            params.append('format', format);
+            params.append('export_format', format);
 
             const response = await fetch(
                 `${API_BASE_URL}/api/service_payroll/tax/export-employee-tax-details/?${params.toString()}`,
