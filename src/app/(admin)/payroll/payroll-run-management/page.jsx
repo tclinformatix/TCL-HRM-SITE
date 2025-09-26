@@ -665,15 +665,19 @@ const PayrollRunManagementPage = () => {
                                             updatedRecordData.days_worked = newValue;
                                             break;
                                         case 'Days Present':
+                                        case 'Present':
                                             updatedRecordData.days_present = newValue;
                                             break;
                                         case 'Days Late':
+                                        case 'Late':
                                             updatedRecordData.days_late = newValue;
                                             break;
                                         case 'Days Half Day':
+                                        case 'Half Day':
                                             updatedRecordData.days_half_day = newValue;
                                             break;
                                         case 'Days Absent':
+                                        case 'Absent':
                                             updatedRecordData.days_absent = newValue;
                                             break;
                                         case 'Days on Leave':
@@ -684,6 +688,9 @@ const PayrollRunManagementPage = () => {
                                             break;
                                         case 'Overtime Hours':
                                             updatedRecordData.overtime_hours = newValue;
+                                            break;
+                                        case 'Remarks':
+                                            updatedRecordData.remarks = newValue;
                                             break;
 
                                         // Dictionary field mappings - check which dictionary the field belongs to
@@ -732,6 +739,11 @@ const PayrollRunManagementPage = () => {
                                             else if (updatedRecordData.outstanding_deductions && fieldName in updatedRecordData.outstanding_deductions) {
                                                 if (!updatedRecordData.outstanding_deductions) updatedRecordData.outstanding_deductions = {};
                                                 updatedRecordData.outstanding_deductions[fieldName] = newValue;
+                                            }
+                                            // Check outstanding deductions for current month
+                                            else if (updatedRecordData.outstanding_deductions_for_current_month && fieldName in updatedRecordData.outstanding_deductions_for_current_month) {
+                                                if (!updatedRecordData.outstanding_deductions_for_current_month) updatedRecordData.outstanding_deductions_for_current_month = {};
+                                                updatedRecordData.outstanding_deductions_for_current_month[fieldName] = newValue;
                                             }
                                             // Check attendance deductions
                                             else if (updatedRecordData.attendance_deductions && fieldName in updatedRecordData.attendance_deductions) {
@@ -782,9 +794,20 @@ const PayrollRunManagementPage = () => {
                         });
                     });
 
-                    // Mark as having changes and clear validation errors
+                    // Mark as having changes so the user can see what was updated and choose to save
                     setHasExcelChanges(true);
                     setValidationErrors({});
+
+                    // Mark the updated records as edited so they show as changed in the UI
+                    setEditedRecords(prev => {
+                        const newEditedRecords = new Set(prev);
+                        results.updated_records.forEach(updatedRecord => {
+                            newEditedRecords.add(parseInt(updatedRecord.payroll_record_id));
+                        });
+                        return newEditedRecords;
+                    });
+
+                    // DON'T update originalExcelData yet - keep it as the baseline so changes show as pending
                 }
 
                 // Show summary alert
@@ -3302,20 +3325,20 @@ const PayrollRunManagementPage = () => {
                                                         position: 'sticky',
                                                         left: 0,
                                                         zIndex: 110,
-
                                                     }}>S/N</th>
+
                                                     <th style={{
-                                                        width: columnWidths.employee, // Now 120px instead of 200px
+                                                        width: columnWidths.employee,
                                                         backgroundColor: '#f8f9fa',
                                                         padding: '6px 8px',
                                                         fontSize: '10px',
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '42px', // Same as serialNo width
+                                                        left: '40px', // Changed from 42px
                                                         zIndex: 109,
-
                                                     }}>Employee ID</th>
+
                                                     <th style={{
                                                         width: columnWidths.employeeName,
                                                         backgroundColor: '#f8f9fa',
@@ -3324,10 +3347,10 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '123px', // 60px + 120px (updated from 260px)
+                                                        left: '120px', // Changed from 123px
                                                         zIndex: 108,
-
                                                     }}>Name</th>
+
                                                     <th style={{
                                                         width: columnWidths.designation,
                                                         backgroundColor: '#f8f9fa',
@@ -3336,10 +3359,10 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '273px', // 60px + 120px + 200px (updated from 460px)
+                                                        left: '270px', // Changed from 273px
                                                         zIndex: 107,
-
                                                     }}>Designation</th>
+
                                                     <th style={{
                                                         width: columnWidths.joiningDate,
                                                         backgroundColor: '#f8f9fa',
@@ -3348,9 +3371,8 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '370px', // 60px + 120px + 200px + 120px (updated from 580px)
+                                                        left: '350px', // Changed from 370px
                                                         zIndex: 106,
-
                                                     }}>Joining Date</th>
 
 
@@ -3660,7 +3682,7 @@ const PayrollRunManagementPage = () => {
                                                     }}>
                                                         {/* S/N - Sticky */}
                                                         <td style={{
-                                                            width: columnWidths.serialNo,
+                                                            width: columnWidths.serialNo, // 40px
                                                             position: 'sticky',
                                                             left: 0,
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
@@ -3678,9 +3700,9 @@ const PayrollRunManagementPage = () => {
 
                                                         {/* Employee ID - Sticky */}
                                                         <td style={{
-                                                            width: columnWidths.employee,
+                                                            width: columnWidths.employee, // 80px
                                                             position: 'sticky',
-                                                            left: '42px', // Same as serialNo width
+                                                            left: '40px', // Changed from 42px to 40px
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 11,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3695,9 +3717,9 @@ const PayrollRunManagementPage = () => {
 
                                                         {/* Employee Name - Sticky */}
                                                         <td style={{
-                                                            width: columnWidths.employeeName,
+                                                            width: columnWidths.employeeName, // 150px
                                                             position: 'sticky',
-                                                            left: '123px', // 40px + 80px
+                                                            left: '120px', // Changed from 123px to 120px (40px + 80px)
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 10,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3712,9 +3734,9 @@ const PayrollRunManagementPage = () => {
 
                                                         {/* Designation - Sticky */}
                                                         <td style={{
-                                                            width: columnWidths.designation,
+                                                            width: columnWidths.designation, // 80px
                                                             position: 'sticky',
-                                                            left: '273px', // 40px + 80px + 150px
+                                                            left: '270px', // Changed from 273px to 270px (40px + 80px + 150px)
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 9,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3729,9 +3751,9 @@ const PayrollRunManagementPage = () => {
 
                                                         {/* Joining Date - Sticky */}
                                                         <td style={{
-                                                            width: columnWidths.joiningDate,
+                                                            width: columnWidths.joiningDate, // 80px
                                                             position: 'sticky',
-                                                            left: '370px', // 40px + 80px + 150px + 80px
+                                                            left: '350px', // Changed from 370px to 350px (40px + 80px + 150px + 80px)
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 8,
                                                             border: '1px solid var(--bs-border-color)',
