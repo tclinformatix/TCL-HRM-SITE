@@ -926,14 +926,14 @@ const TaxManagementPage = () => {
                                                     <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
                                                     Fiscal Summary
                                                 </Button>
-                                                <Button
+                                                {/* <Button
                                                     variant="primary"
                                                     size="sm"
                                                     onClick={() => setShowExportModal(true)}
                                                 >
                                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                     Export Report
-                                                </Button>
+                                                </Button> */}
                                             </div>
                                         </div>
 

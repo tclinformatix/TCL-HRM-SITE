@@ -3111,7 +3111,7 @@ const PayrollRunManagementPage = () => {
                                                     }}>Gross Salary</th>
 
                                                     {/* Attendance Group */}
-                                                    <th colSpan="7" style={{
+                                                    <th colSpan="8" style={{
                                                         backgroundColor: '#fff3cd',
                                                         color: '#856404',
                                                         padding: '8px 12px',
@@ -3144,7 +3144,6 @@ const PayrollRunManagementPage = () => {
                                                         getSubcategoryKeys(excelData, 'overtime').length +
                                                         getSubcategoryKeys(excelData, 'bonuses').length +
                                                         getSubcategoryKeys(excelData, 'remaining_amount_after_company_tax_policy').length +
-                                                        (getSubcategoryKeys(excelData, 'overtime').length > 0 ? 1 : 0) + // +1 for Overtime Hours column if overtime exists
                                                         1 // +1 for Total column
                                                     } style={{
                                                         backgroundColor: '#e7f3ff',
@@ -3335,7 +3334,7 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '40px', // Changed from 42px
+                                                        left: '42px', // Changed from 42px
                                                         zIndex: 109,
                                                     }}>Employee ID</th>
 
@@ -3347,7 +3346,7 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '120px', // Changed from 123px
+                                                        left: '123px', // Changed from 123px
                                                         zIndex: 108,
                                                     }}>Name</th>
 
@@ -3359,7 +3358,7 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '270px', // Changed from 273px
+                                                        left: '273px', // Changed from 273px
                                                         zIndex: 107,
                                                     }}>Designation</th>
 
@@ -3371,7 +3370,7 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '350px', // Changed from 370px
+                                                        left: '370px', // Changed from 370px
                                                         zIndex: 106,
                                                     }}>Joining Date</th>
 
@@ -3434,6 +3433,15 @@ const PayrollRunManagementPage = () => {
                                                         textAlign: 'center'
                                                     }}>Holiday</th>
 
+                                                    <th style={{
+                                                        width: '100px',
+                                                        backgroundColor: '#fff3cd',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center'
+                                                    }}>Overtime Hours</th>
+
                                                     {/* Leave sub-columns */}
                                                     {getSubcategoryKeys(excelData, 'leave').map(key => (
                                                         <th key={`leave_${key}`} style={{
@@ -3493,18 +3501,6 @@ const PayrollRunManagementPage = () => {
                                                             textOverflow: 'ellipsis'
                                                         }}>{key}</th>
                                                     ))}
-                                                    {/* Overtime Hours column - only show if overtime subcategories exist */}
-                                                    {getSubcategoryKeys(excelData, 'overtime').length > 0 && (
-                                                        <th style={{
-                                                            width: '120px',
-                                                            backgroundColor: '#f0f8ff',
-                                                            padding: '6px 8px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '500',
-                                                            textAlign: 'center',
-                                                            minWidth: '120px'
-                                                        }}>Overtime Hours</th>
-                                                    )}
                                                     {getSubcategoryKeys(excelData, 'bonuses').map(key => (
                                                         <th key={`bonuses_${key}`} style={{
                                                             width: columnWidths.bonuses,
@@ -3702,7 +3698,7 @@ const PayrollRunManagementPage = () => {
                                                         <td style={{
                                                             width: columnWidths.employee, // 80px
                                                             position: 'sticky',
-                                                            left: '40px', // Changed from 42px to 40px
+                                                            left: '42px', // Changed from 42px to 40px
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 11,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3719,7 +3715,7 @@ const PayrollRunManagementPage = () => {
                                                         <td style={{
                                                             width: columnWidths.employeeName, // 150px
                                                             position: 'sticky',
-                                                            left: '120px', // Changed from 123px to 120px (40px + 80px)
+                                                            left: '123px', // Changed from 123px to 120px (40px + 80px)
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 10,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3736,7 +3732,7 @@ const PayrollRunManagementPage = () => {
                                                         <td style={{
                                                             width: columnWidths.designation, // 80px
                                                             position: 'sticky',
-                                                            left: '270px', // Changed from 273px to 270px (40px + 80px + 150px)
+                                                            left: '273px', // Changed from 273px to 270px (40px + 80px + 150px)
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 9,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3753,7 +3749,7 @@ const PayrollRunManagementPage = () => {
                                                         <td style={{
                                                             width: columnWidths.joiningDate, // 80px
                                                             position: 'sticky',
-                                                            left: '350px', // Changed from 370px to 350px (40px + 80px + 150px + 80px)
+                                                            left: '370px', // Changed from 370px to 350px (40px + 80px + 150px + 80px)
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 8,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3971,6 +3967,20 @@ const PayrollRunManagementPage = () => {
                                                             )}
                                                         </td>
 
+                                                        {/* Overtime Hours - Non-editable in Attendance section */}
+                                                        <td style={{
+                                                            width: '100px',
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            textAlign: 'center',
+                                                            backgroundColor: '#fff8e1'
+                                                        }}>
+                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
+                                                                {record.overtime_hours ? formatOvertimeHours(record.overtime_hours) : '0 hours'}
+                                                            </div>
+                                                        </td>
+
                                                         {/* Leave Subcategories */}
                                                         {getSubcategoryKeys(excelData, 'leave').map(key => (
                                                             <td key={`leave_${key}_${record.id}`} style={{
@@ -4070,51 +4080,6 @@ const PayrollRunManagementPage = () => {
                                                                 />
                                                             </td>
                                                         ))}
-
-                                                        {/* Overtime Hours - only show if overtime subcategories exist */}
-                                                        {getSubcategoryKeys(excelData, 'overtime').length > 0 && (
-                                                            <td style={{
-                                                                width: '120px',
-                                                                border: '1px solid var(--bs-border-color)',
-                                                                padding: '6px',
-                                                                verticalAlign: 'middle'
-                                                            }}>
-                                                                <Form.Control
-                                                                    type="number"
-                                                                    size="sm"
-                                                                    value={record.overtime_hours || 0}
-                                                                    onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'overtime_hours', e.target.value)}
-                                                                    disabled={uiPermissions.isReadOnly || isPaid || isApproved}
-                                                                    autoComplete="off"
-                                                                    spellCheck={false}
-                                                                    style={{
-                                                                        fontSize: '11px',
-                                                                        border: '1px solid var(--bs-border-color)',
-                                                                        borderRadius: '4px',
-                                                                        textAlign: 'center',
-                                                                        height: '32px',
-                                                                        backgroundColor: uiPermissions.isReadOnly || isPaid || isApproved ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                        color: 'var(--bs-body-color)'
-                                                                    }}
-                                                                    step="0.25"
-                                                                    min="0"
-                                                                    max="24"
-                                                                    placeholder="Hours"
-                                                                    title={record.overtime_hours ? formatOvertimeHours(record.overtime_hours) : '0 hours'}
-                                                                />
-                                                                {/* Display formatted hours below input */}
-                                                                {record.overtime_hours > 0 && (
-                                                                    <div style={{
-                                                                        fontSize: '9px',
-                                                                        color: 'var(--bs-secondary)',
-                                                                        textAlign: 'center',
-                                                                        marginTop: '2px'
-                                                                    }}>
-                                                                        {formatOvertimeHours(record.overtime_hours)}
-                                                                    </div>
-                                                                )}
-                                                            </td>
-                                                        )}
 
                                                         {/* Bonuses Subcategories */}
                                                         {getSubcategoryKeys(excelData, 'bonuses').map(key => (
@@ -5417,6 +5382,9 @@ const PayrollRunManagementPage = () => {
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Department</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Designation</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Joining Date</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Days</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Work Days</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Holiday</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Pay Period</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Payroll Run</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Any Column Starting with **Paid Outstanding**</li>
@@ -5425,12 +5393,15 @@ const PayrollRunManagementPage = () => {
                                     <div className="col-md-6">
                                         <ul className="list-unstyled small">
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Gross Salary</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Allowances</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Benefits</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Gross Pay</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Deductions</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Net Wages</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Working Days</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Attendance Deduction</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Income</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Annual Leave</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Casual Leave</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Sick Leave</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Leave</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Overtime Hours</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Holidays</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Adjust</li>
