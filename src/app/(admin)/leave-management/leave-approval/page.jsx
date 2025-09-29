@@ -22,13 +22,14 @@ const LeaveApprovalsPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('leave-approval', ['view', 'approve', 'reject']);
+    } = usePagePermissions('leave-approval', ['view', 'approve', 'reject', 'export']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
+        canExport: hasPermission('export'),
         canManage: hasAnyPermission(['approve', 'reject']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject']),
         isSuperUser: isSuperUser
@@ -61,6 +62,15 @@ const LeaveApprovalsPage = () => {
     const [selectedApproval, setSelectedApproval] = useState(null);
     const [approvalAction, setApprovalAction] = useState(''); // 'approve' or 'reject'
     const [comments, setComments] = useState('');
+
+    // Add after your existing state declarations
+    const [showBulkDownloadModal, setShowBulkDownloadModal] = useState(false);
+    const [bulkDownloadType, setBulkDownloadType] = useState('selected'); // 'selected' or 'range'
+    const [selectedDate, setSelectedDate] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [downloadingPDF, setDownloadingPDF] = useState(false);
+    const [downloadingBulkPDF, setDownloadingBulkPDF] = useState(false);
 
     // Override Confirmation Modal States
     const [showOverrideModal, setShowOverrideModal] = useState(false);
@@ -307,6 +317,130 @@ const LeaveApprovalsPage = () => {
             return;
         }
         cancelLeaveRequest(selectedApproval.id, cancelReason);
+    };
+
+    // Handler for bulk download modal
+    const handleShowBulkDownloadModal = () => {
+        const today = new Date().toISOString().split('T')[0];
+        setSelectedDate(today);
+        setStartDate('');
+        setEndDate('');
+        setBulkDownloadType('selected');
+        setShowBulkDownloadModal(true);
+    };
+
+    const handleCloseBulkDownloadModal = () => {
+        setShowBulkDownloadModal(false);
+        setSelectedDate('');
+        setStartDate('');
+        setEndDate('');
+        setBulkDownloadType('selected');
+    };
+
+    // Bulk download PDF
+    const handleBulkDownloadPDF = async () => {
+        if (bulkDownloadType === 'selected' && !selectedDate) {
+            showAlert('Please select a date', 'warning');
+            return;
+        }
+        if (bulkDownloadType === 'range' && (!startDate || !endDate)) {
+            showAlert('Please select both start and end dates', 'warning');
+            return;
+        }
+        if (bulkDownloadType === 'range' && new Date(startDate) > new Date(endDate)) {
+            showAlert('Start date cannot be after end date', 'warning');
+            return;
+        }
+
+        try {
+            setDownloadingBulkPDF(true);
+
+            const requestBody = {
+                company_id: localStorage.getItem('selected_company_id'),
+            };
+
+            if (bulkDownloadType === 'selected') {
+                requestBody.selected_date = selectedDate;
+            } else {
+                requestBody.start_date = startDate;
+                requestBody.end_date = endDate;
+            }
+
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-bulk-leave-pdf/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(requestBody)
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const filename = bulkDownloadType === 'selected'
+                    ? `Leave_Summary_${selectedDate}.pdf`
+                    : `Leave_Summary_${startDate}_to_${endDate}.pdf`;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showAlert('PDF downloaded successfully', 'success');
+                handleCloseBulkDownloadModal();
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error downloading bulk PDF:', error);
+            showAlert('Failed to download PDF', 'danger');
+        } finally {
+            setDownloadingBulkPDF(false);
+        }
+    };
+
+    // Individual PDF download
+    const handleDownloadIndividualPDF = async (approval) => {
+        try {
+            setDownloadingPDF(true);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-request-pdf/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    leave_request_id: approval.leave_request_details?.id
+                })
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Leave_Request_${approval.leave_request_details?.id}_${approval.leave_request_details?.employee_name}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showAlert('PDF downloaded successfully', 'success');
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error downloading PDF:', error);
+            showAlert('Failed to download PDF', 'danger');
+        } finally {
+            setDownloadingPDF(false);
+        }
     };
 
     // Modal Handlers
@@ -587,6 +721,27 @@ const LeaveApprovalsPage = () => {
                                     <CardTitle as={'h4'} className="mb-0">
                                         Leave Approvals Management
                                     </CardTitle>
+
+                                    {uiPermissions.canExport && (
+                                        <Button
+                                            variant="primary"
+                                            onClick={handleShowBulkDownloadModal}
+                                            disabled={downloadingBulkPDF}
+                                            className="d-flex align-items-center"
+                                        >
+                                            {downloadingBulkPDF ? (
+                                                <>
+                                                    <Spinner animation="border" size="sm" className="me-2" />
+                                                    Downloading...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <IconifyIcon icon="solar:download-minimalistic-bold" className="me-2" />
+                                                    Bulk Download
+                                                </>
+                                            )}
+                                        </Button>
+                                    )}
                                     {/* <div className="d-flex gap-2">
                                         <Form.Check
                                             type="switch"
@@ -804,6 +959,17 @@ const LeaveApprovalsPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
+                                                                {uiPermissions.canExport && (
+                                                                    <Button
+                                                                        variant="soft-primary"
+                                                                        onClick={() => handleDownloadIndividualPDF(approval)}
+                                                                        disabled={downloadingPDF}
+                                                                        title="Download PDF"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:download-minimalistic-broken" />
+                                                                    </Button>
+                                                                )}
+
                                                                 <Button
                                                                     variant="soft-info"
                                                                     onClick={() => handleShowDetails(approval)}
@@ -1692,6 +1858,213 @@ const LeaveApprovalsPage = () => {
                                 <>
                                     <IconifyIcon icon="solar:forbidden-circle-broken" className="me-1" />
                                     Cancel Leave Request
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                {/* Bulk Download Modal */}
+                <Modal show={showBulkDownloadModal} onHide={handleCloseBulkDownloadModal} centered size="lg">
+                    <Modal.Header closeButton className="border-0 pb-0">
+                        <Modal.Title className="d-flex align-items-center">
+                            <div className="rounded-circle bg-primary bg-opacity-10 p-2 me-3">
+                                <IconifyIcon
+                                    icon="solar:download-minimalistic-bold"
+                                    className="text-primary"
+                                    style={{ fontSize: '24px' }}
+                                />
+                            </div>
+                            <div>
+                                <h5 className="mb-0">Bulk Download Leave Summary</h5>
+                                <small className="text-muted">Generate PDF report for leave requests</small>
+                            </div>
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body className="pt-2">
+                        <Alert variant="info" className="mb-4 border-0" style={{ backgroundColor: '#e3f2fd' }}>
+                            <div className="d-flex align-items-start">
+                                <IconifyIcon
+                                    icon="solar:info-circle-broken"
+                                    className="me-3 mt-1 text-info"
+                                    style={{ fontSize: '20px' }}
+                                />
+                                <div className="flex-grow-1">
+                                    <h6 className="mb-2 text-info">Download Options</h6>
+                                    <p className="mb-0 small">
+                                        Choose to download leave summary for a specific date or a date range.
+                                        The PDF will include all approved leave requests for the selected period.
+                                    </p>
+                                </div>
+                            </div>
+                        </Alert>
+
+                        {/* Download Type Selection */}
+                        <Card className="mb-4 border-0 shadow-sm">
+                            <CardBody>
+                                <Form.Group className="mb-3">
+                                    <Form.Label className="fw-semibold mb-3 d-flex align-items-center">
+                                        <IconifyIcon icon="solar:calendar-search-broken" className="me-2 text-primary" />
+                                        Select Download Type
+                                    </Form.Label>
+                                    <div className="d-flex gap-3">
+                                        <div
+                                            className={`flex-fill p-3 border rounded cursor-pointer ${bulkDownloadType === 'selected' ? 'border-primary bg-primary bg-opacity-10' : 'border-secondary'}`}
+                                            style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                            onClick={() => setBulkDownloadType('selected')}
+                                        >
+                                            <Form.Check
+                                                type="radio"
+                                                id="download-type-selected"
+                                                name="downloadType"
+                                                checked={bulkDownloadType === 'selected'}
+                                                onChange={() => setBulkDownloadType('selected')}
+                                                label={
+                                                    <div>
+                                                        <div className="fw-semibold">Specific Date</div>
+                                                        <small className="text-muted">Download for a single date</small>
+                                                    </div>
+                                                }
+                                            />
+                                        </div>
+                                        <div
+                                            className={`flex-fill p-3 border rounded cursor-pointer ${bulkDownloadType === 'range' ? 'border-primary bg-primary bg-opacity-10' : 'border-secondary'}`}
+                                            style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                            onClick={() => setBulkDownloadType('range')}
+                                        >
+                                            <Form.Check
+                                                type="radio"
+                                                id="download-type-range"
+                                                name="downloadType"
+                                                checked={bulkDownloadType === 'range'}
+                                                onChange={() => setBulkDownloadType('range')}
+                                                label={
+                                                    <div>
+                                                        <div className="fw-semibold">Date Range</div>
+                                                        <small className="text-muted">Download for a period</small>
+                                                    </div>
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                </Form.Group>
+
+                                {/* Date Inputs */}
+                                {bulkDownloadType === 'selected' ? (
+                                    <Form.Group>
+                                        <Form.Label className="d-flex align-items-center">
+                                            <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
+                                            Select Date <span className="text-danger ms-1">*</span>
+                                        </Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={selectedDate}
+                                            onChange={(e) => setSelectedDate(e.target.value)}
+                                            max={new Date().toISOString().split('T')[0]}
+                                        />
+                                        <Form.Text className="text-muted">
+                                            Select the date for which you want to download the leave summary
+                                        </Form.Text>
+                                    </Form.Group>
+                                ) : (
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group>
+                                                <Form.Label className="d-flex align-items-center">
+                                                    <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                                    Start Date <span className="text-danger ms-1">*</span>
+                                                </Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    value={startDate}
+                                                    onChange={(e) => setStartDate(e.target.value)}
+                                                    max={endDate || new Date().toISOString().split('T')[0]}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group>
+                                                <Form.Label className="d-flex align-items-center">
+                                                    <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                                    End Date <span className="text-danger ms-1">*</span>
+                                                </Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    value={endDate}
+                                                    onChange={(e) => setEndDate(e.target.value)}
+                                                    min={startDate}
+                                                    max={new Date().toISOString().split('T')[0]}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col xs={12}>
+                                            <Form.Text className="text-muted">
+                                                Select the date range for the leave summary report
+                                            </Form.Text>
+                                        </Col>
+                                    </Row>
+                                )}
+                            </CardBody>
+                        </Card>
+
+                        {/* Preview Info */}
+                        <Card className="border-0" style={{ backgroundColor: '#f8f9fa' }}>
+                            <CardBody>
+                                <h6 className="mb-3 d-flex align-items-center">
+                                    <IconifyIcon icon="solar:document-text-broken" className="me-2 text-success" />
+                                    PDF Report Will Include:
+                                </h6>
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="d-flex align-items-start mb-2">
+                                            <IconifyIcon icon="solar:check-circle-broken" className="text-success me-2 mt-1" />
+                                            <small>Employee leave details</small>
+                                        </div>
+                                        <div className="d-flex align-items-start mb-2">
+                                            <IconifyIcon icon="solar:check-circle-broken" className="text-success me-2 mt-1" />
+                                            <small>Leave types and durations</small>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="d-flex align-items-start mb-2">
+                                            <IconifyIcon icon="solar:check-circle-broken" className="text-success me-2 mt-1" />
+                                            <small>Approval status</small>
+                                        </div>
+                                        <div className="d-flex align-items-start mb-2">
+                                            <IconifyIcon icon="solar:check-circle-broken" className="text-success me-2 mt-1" />
+                                            <small>Date-wise summary</small>
+                                        </div>
+                                    </Col>
+                                </Row>
+                            </CardBody>
+                        </Card>
+                    </Modal.Body>
+                    <Modal.Footer className="border-0 pt-0">
+                        <Button
+                            variant="outline-secondary"
+                            onClick={handleCloseBulkDownloadModal}
+                            disabled={downloadingBulkPDF}
+                            className="px-4"
+                        >
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleBulkDownloadPDF}
+                            disabled={downloadingBulkPDF ||
+                                (bulkDownloadType === 'selected' && !selectedDate) ||
+                                (bulkDownloadType === 'range' && (!startDate || !endDate))}
+                            className="px-4"
+                        >
+                            {downloadingBulkPDF ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Generating PDF...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:download-minimalistic-bold" className="me-2" />
+                                    Download PDF
                                 </>
                             )}
                         </Button>
