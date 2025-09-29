@@ -143,6 +143,11 @@ export const MENU_ITEMS = [
       url: '/employees/employee-salary-structures',
       parentKey: 'employees'
     }, {
+      key: 'employee-investment',
+      label: 'Employee Investment',
+      url: '/employees/employee-investment',
+      parentKey: 'employees'
+    }, {
       key: 'employee-hierarchy',
       label: 'Employee Hierarchy',
       url: '/employees/employee-hierarchy',
@@ -331,6 +336,21 @@ export const MENU_ITEMS = [
       label: 'Bonus Records',
       url: '/salary/bonus-records',
       parentKey: 'salary'
+    }]
+  }, {
+    key: 'investment',
+    label: 'Investment',
+    icon: 'ri:money-cny-box-line',
+    children: [{
+      key: 'investment-signatory',
+      label: 'Investment Signatory',
+      url: '/investment/investment-signatory',
+      parentKey: 'investment'
+    }, {
+      key: 'investment-approval',
+      label: 'Investment Approval',
+      url: '/investment/investment-approval',
+      parentKey: 'investment'
     }]
   }, {
     key: 'loan',

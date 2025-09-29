@@ -93,6 +93,17 @@ const HRDashboardPage = () => {
     const [showCompanyExcelModal, setShowCompanyExcelModal] = useState(false);
     const [excelExportType, setExcelExportType] = useState('daily'); // 'daily', 'weekly', 'monthly'
 
+    // Pending requests states
+    const [pendingRequests, setPendingRequests] = useState({
+        leave_request: [],
+        regularization_requests: [],
+        payroll_requests: [],
+        investment_requests: []
+    });
+    const [pendingRequestsLoading, setPendingRequestsLoading] = useState(false);
+    const [showPendingRequestsModal, setShowPendingRequestsModal] = useState(false);
+    const [selectedRequestType, setSelectedRequestType] = useState('');
+
     // Modal states
     const [showModal, setShowModal] = useState(false);
     const [selectedStatus, setSelectedStatus] = useState('');
@@ -685,6 +696,38 @@ const HRDashboardPage = () => {
         }
     }, [allLocations]);
 
+
+    const fetchPendingRequests = useCallback(async () => {
+        if (!uiPermissions.canView) return;
+
+        try {
+            setPendingRequestsLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/pending-requests/`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch pending requests');
+            }
+
+            const result = await response.json();
+            setPendingRequests(result.data || {
+                leave_request: [],
+                regularization_requests: [],
+                payroll_requests: [],
+                investment_requests: []
+            });
+            console.log('Fetched pending requests:', result.data);
+        } catch (error) {
+            console.error('Error fetching pending requests:', error);
+        } finally {
+            setPendingRequestsLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, uiPermissions.canView]);
 
 
     // const fetchEmployeesOnLeave = useCallback(async () => {
@@ -1842,8 +1885,9 @@ const HRDashboardPage = () => {
             fetchCompanies();
             fetchAllLocations();
             fetchEmployeeData();
+            fetchPendingRequests(); // ADD THIS LINE
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchAllLocations, fetchEmployeeData]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchAllLocations, fetchEmployeeData, fetchPendingRequests]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView && companies.length > 0 && allLocations.length > 0) {
@@ -1975,6 +2019,352 @@ const HRDashboardPage = () => {
                 }
             }
         };
+    };
+
+    const PendingRequestsCard = () => {
+        const totalPending =
+            (pendingRequests.leave_request?.length || 0) +
+            (pendingRequests.regularization_requests?.length || 0) +
+            (pendingRequests.payroll_requests?.length || 0) +
+            (pendingRequests.investment_requests?.length || 0);
+
+        const requestTypes = [
+            {
+                type: 'leave_request',
+                label: 'Leave Requests',
+                icon: 'solar:calendar-mark-broken',
+                color: 'primary',
+                count: pendingRequests.leave_request?.length || 0,
+                data: pendingRequests.leave_request || []
+            },
+            {
+                type: 'regularization_requests',
+                label: 'Attendance Regularization',
+                icon: 'solar:clock-circle-broken',
+                color: 'warning',
+                count: pendingRequests.regularization_requests?.length || 0,
+                data: pendingRequests.regularization_requests || []
+            },
+            {
+                type: 'payroll_requests',
+                label: 'Payroll Approvals',
+                icon: 'solar:wallet-money-broken',
+                color: 'success',
+                count: pendingRequests.payroll_requests?.length || 0,
+                data: pendingRequests.payroll_requests || []
+            },
+            {
+                type: 'investment_requests',
+                label: 'Investment Approvals',
+                icon: 'solar:chart-square-broken',
+                color: 'info',
+                count: pendingRequests.investment_requests?.length || 0,
+                data: pendingRequests.investment_requests || []
+            }
+        ];
+
+        const handleViewDetails = (type) => {
+            setSelectedRequestType(type);
+            setShowPendingRequestsModal(true);
+        };
+
+        if (pendingRequestsLoading) {
+            return (
+                <Card className="mb-4 border-warning border-2">
+                    <CardBody className="text-center py-4">
+                        <Spinner animation="border" variant="warning" size="sm" className="me-2" />
+                        <span>Loading pending requests...</span>
+                    </CardBody>
+                </Card>
+            );
+        }
+
+        if (totalPending === 0) {
+            return null; // Don't show card if no pending requests
+        }
+
+        return (
+            <Card className="mb-4 border-warning border-2 shadow-lg">
+                <CardBody className="p-4">
+                    <div className="d-flex justify-content-between align-items-center mb-3">
+                        <div className="d-flex align-items-center">
+                            <div className="avatar bg-warning bg-opacity-20 rounded-circle p-3 me-3">
+                                <IconifyIcon icon="solar:bell-bing-broken" className="text-warning fs-24" />
+                            </div>
+                            <div>
+                                <h4 className="mb-1 text-warning">
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                    Action Required
+                                </h4>
+                                <p className="mb-0 text-muted">
+                                    You have <strong className="text-warning">{totalPending}</strong> pending request{totalPending !== 1 ? 's' : ''} awaiting your approval
+                                </p>
+                            </div>
+                        </div>
+                        <Button
+                            variant="outline-warning"
+                            size="sm"
+                            onClick={() => fetchPendingRequests()}
+                            className="d-flex align-items-center"
+                        >
+                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                            Refresh
+                        </Button>
+                    </div>
+
+                    <Row className="g-3">
+                        {requestTypes.map((requestType) => (
+                            requestType.count > 0 && (
+                                <Col lg={3} md={6} key={requestType.type}>
+                                    <Card
+                                        className={`h-100 border-${requestType.color} border-2 cursor-pointer hover-shadow`}
+                                        onClick={() => handleViewDetails(requestType.type)}
+                                        style={{ cursor: 'pointer', transition: 'all 0.3s' }}
+                                    >
+                                        <CardBody className="p-3">
+                                            <div className="d-flex align-items-center justify-content-between mb-2">
+                                                <div className={`avatar-sm bg-${requestType.color} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center`}>
+                                                    <IconifyIcon icon={requestType.icon} className={`text-${requestType.color} fs-20`} />
+                                                </div>
+                                                <Badge bg={requestType.color} pill className="fs-5">
+                                                    {requestType.count}
+                                                </Badge>
+                                            </div>
+                                            <h6 className="mb-1 text-dark">{requestType.label}</h6>
+                                            <small className="text-muted">Click to view details</small>
+                                            <div className="mt-2">
+                                                <IconifyIcon icon="solar:arrow-right-broken" className={`text-${requestType.color}`} />
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                            )
+                        ))}
+                    </Row>
+
+                    <div className="mt-3 text-center">
+                        <small className="text-muted">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                            Click on any card above to view detailed requests and take action
+                        </small>
+                    </div>
+                </CardBody>
+            </Card>
+        );
+    };
+
+    const PendingRequestsModal = () => {
+        const requestTypeConfig = {
+            leave_request: {
+                label: 'Leave Requests',
+                icon: 'solar:calendar-mark-broken',
+                color: 'primary',
+                data: pendingRequests.leave_request || []
+            },
+            regularization_requests: {
+                label: 'Attendance Regularization Requests',
+                icon: 'solar:clock-circle-broken',
+                color: 'warning',
+                data: pendingRequests.regularization_requests || []
+            },
+            payroll_requests: {
+                label: 'Payroll Approval Requests',
+                icon: 'solar:wallet-money-broken',
+                color: 'success',
+                data: pendingRequests.payroll_requests || []
+            },
+            investment_requests: {
+                label: 'Investment Approval Requests',
+                icon: 'solar:chart-square-broken',
+                color: 'info',
+                data: pendingRequests.investment_requests || []
+            }
+        };
+
+        const config = requestTypeConfig[selectedRequestType];
+        if (!config) return null;
+
+        const handleNavigate = (url) => {
+            window.location.href = url;
+        };
+
+        return (
+            <Modal
+                show={showPendingRequestsModal}
+                onHide={() => setShowPendingRequestsModal(false)}
+                size="lg"
+                centered
+            >
+                <Modal.Header closeButton className="border-bottom">
+                    <Modal.Title>
+                        <IconifyIcon icon={config.icon} className={`text-${config.color} me-2`} />
+                        {config.label}
+                        <Badge bg={config.color} className="ms-2">
+                            {config.data.length}
+                        </Badge>
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body style={{ maxHeight: '500px', overflowY: 'auto' }}>
+                    {config.data.length === 0 ? (
+                        <div className="text-center py-5">
+                            <IconifyIcon icon="solar:check-circle-broken" className="fs-48 text-success mb-3" />
+                            <h5>No Pending Requests</h5>
+                            <p className="text-muted">All requests have been processed.</p>
+                        </div>
+                    ) : (
+                        <div className="pending-requests-list">
+                            {/* Leave Requests */}
+                            {selectedRequestType === 'leave_request' && config.data.map((request, index) => (
+                                <Card key={index} className="mb-3 border hover-shadow" style={{ cursor: 'pointer' }}>
+                                    <CardBody onClick={() => handleNavigate(request.url)}>
+                                        <div className="d-flex justify-content-between align-items-start">
+                                            <div className="flex-grow-1">
+                                                <div className="d-flex align-items-center mb-2">
+                                                    <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle me-2 d-flex align-items-center justify-content-center">
+                                                        <IconifyIcon icon="solar:user-broken" className="text-primary" />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="mb-0">{request.leave_taken_by}</h6>
+                                                        <small className="text-muted">#{request.pk}</small>
+                                                    </div>
+                                                </div>
+                                                <div className="row mt-2">
+                                                    <div className="col-6">
+                                                        <small className="text-muted d-block">Leave Type</small>
+                                                        <Badge bg="primary-subtle" text="primary">{request.leave_type}</Badge>
+                                                    </div>
+                                                    <div className="col-6">
+                                                        <small className="text-muted d-block">Duration</small>
+                                                        <strong>{request.number_of_days} day{request.number_of_days !== 1 ? 's' : ''}</strong>
+                                                    </div>
+                                                </div>
+                                                <div className="row mt-2">
+                                                    <div className="col-6">
+                                                        <small className="text-muted d-block">Start Date</small>
+                                                        <span>{new Date(request.start_date).toLocaleDateString()}</span>
+                                                    </div>
+                                                    <div className="col-6">
+                                                        <small className="text-muted d-block">End Date</small>
+                                                        <span>{new Date(request.end_date).toLocaleDateString()}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="text-end">
+                                                <IconifyIcon icon="solar:arrow-right-broken" className="text-primary fs-20" />
+                                            </div>
+                                        </div>
+                                    </CardBody>
+                                </Card>
+                            ))}
+
+                            {/* Regularization Requests */}
+                            {selectedRequestType === 'regularization_requests' && config.data.map((request, index) => (
+                                <Card key={index} className="mb-3 border hover-shadow" style={{ cursor: 'pointer' }}>
+                                    <CardBody onClick={() => handleNavigate(request.url)}>
+                                        <div className="d-flex justify-content-between align-items-start">
+                                            <div className="flex-grow-1">
+                                                <div className="d-flex align-items-center mb-2">
+                                                    <div className="avatar-sm bg-warning bg-opacity-10 rounded-circle me-2 d-flex align-items-center justify-content-center">
+                                                        <IconifyIcon icon="solar:user-broken" className="text-warning" />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="mb-0">{request.requested_by}</h6>
+                                                        <small className="text-muted">#{request.pk}</small>
+                                                    </div>
+                                                </div>
+                                                <div className="row mt-2">
+                                                    <div className="col-12">
+                                                        <small className="text-muted d-block">Date</small>
+                                                        <strong>{new Date(request.date).toLocaleDateString()}</strong>
+                                                    </div>
+                                                </div>
+                                                <div className="row mt-2">
+                                                    <div className="col-12">
+                                                        <small className="text-muted d-block">Reason</small>
+                                                        <p className="mb-0 small">{request.reason}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="text-end">
+                                                <IconifyIcon icon="solar:arrow-right-broken" className="text-warning fs-20" />
+                                            </div>
+                                        </div>
+                                    </CardBody>
+                                </Card>
+                            ))}
+
+                            {/* Payroll Requests */}
+                            {selectedRequestType === 'payroll_requests' && config.data.map((request, index) => (
+                                <Card key={index} className="mb-3 border hover-shadow" style={{ cursor: 'pointer' }}>
+                                    <CardBody onClick={() => handleNavigate(request.url)}>
+                                        <div className="d-flex justify-content-between align-items-start">
+                                            <div className="flex-grow-1">
+                                                <div className="d-flex align-items-center mb-2">
+                                                    <div className="avatar-sm bg-success bg-opacity-10 rounded-circle me-2 d-flex align-items-center justify-content-center">
+                                                        <IconifyIcon icon="solar:wallet-money-broken" className="text-success" />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="mb-0">Payroll Run #{request.payroll_run_id}</h6>
+                                                        <small className="text-muted">Approval #{request.pk}</small>
+                                                    </div>
+                                                </div>
+                                                <div className="row mt-2">
+                                                    <div className="col-12">
+                                                        <small className="text-muted d-block">Company</small>
+                                                        <Badge bg="success-subtle" text="success">{request.company}</Badge>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="text-end">
+                                                <IconifyIcon icon="solar:arrow-right-broken" className="text-success fs-20" />
+                                            </div>
+                                        </div>
+                                    </CardBody>
+                                </Card>
+                            ))}
+
+                            {/* Investment Requests */}
+                            {selectedRequestType === 'investment_requests' && config.data.map((request, index) => (
+                                <Card key={index} className="mb-3 border hover-shadow" style={{ cursor: 'pointer' }}>
+                                    <CardBody onClick={() => handleNavigate(request.url)}>
+                                        <div className="d-flex justify-content-between align-items-start">
+                                            <div className="flex-grow-1">
+                                                <div className="d-flex align-items-center mb-2">
+                                                    <div className="avatar-sm bg-info bg-opacity-10 rounded-circle me-2 d-flex align-items-center justify-content-center">
+                                                        <IconifyIcon icon="solar:user-broken" className="text-info" />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="mb-0">{request.employee}</h6>
+                                                        <small className="text-muted">#{request.pk}</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="text-end">
+                                                <IconifyIcon icon="solar:arrow-right-broken" className="text-info fs-20" />
+                                            </div>
+                                        </div>
+                                    </CardBody>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowPendingRequestsModal(false)}>
+                        Close
+                    </Button>
+                    {config.data.length > 0 && (
+                        <Button
+                            variant={config.color}
+                            onClick={() => handleNavigate(config.data[0].url)}
+                        >
+                            <IconifyIcon icon="solar:list-broken" className="me-1" />
+                            View All {config.label}
+                        </Button>
+                    )}
+                </Modal.Footer>
+            </Modal>
+        );
     };
 
     const SearchableEmployeeDropdown = () => {
@@ -2516,6 +2906,9 @@ const HRDashboardPage = () => {
         <PageAccessGuard featureName="hr-dashboard" requiredAction="view">
             <>
                 <PageTitle subName="Dashboard" title="HR Dashboard" />
+
+                <PendingRequestsCard />
+
 
                 {/* Enhanced Filters Section */}
                 <Card className="mb-4 shadow-sm">
@@ -3792,6 +4185,23 @@ const HRDashboardPage = () => {
 
                 {/* Employee Status Modal */}
                 <EmployeeStatusModal />
+
+                <PendingRequestsModal />
+
+                {/* Add this CSS for hover effects */}
+                <style jsx>{`
+                .hover-shadow {
+                    transition: all 0.3s ease;
+                }
+                .hover-shadow:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
+                }
+                .pending-requests-list .card:hover {
+                    border-color: var(--bs-primary) !important;
+                }
+            `}</style>
+
                 <style jsx>{`
                     .filter-group {
   position: relative;
