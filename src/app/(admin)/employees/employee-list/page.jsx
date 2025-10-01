@@ -125,6 +125,53 @@ const EmployeeListPage = () => {
     const [validationErrors, setValidationErrors] = useState([]);
     const [isValidFile, setIsValidFile] = useState(false);
 
+    // Appointment Letter Generation States
+    const [showAppointmentLetterModal, setShowAppointmentLetterModal] = useState(false);
+    const [appointmentLetterStep, setAppointmentLetterStep] = useState('type'); // 'type', 'details'
+    const [appointmentLetterType, setAppointmentLetterType] = useState(''); // 'existing' or 'new'
+    const [appointmentLetterLoading, setAppointmentLetterLoading] = useState(false);
+    const [appointmentLetterError, setAppointmentLetterError] = useState('');
+    const [appointmentLetterSuccess, setAppointmentLetterSuccess] = useState(null);
+
+    // Search for existing employees
+    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
+
+    // Form data for new employee appointment letter
+    const [newEmployeeLetterData, setNewEmployeeLetterData] = useState({
+        employee_first_name: '',
+        employee_middle_name: '',
+        employee_last_name: '',
+        employee_personal_phone_no: '',
+        employee_email: '',
+        employee_present_address: '',
+        employee_company: '',
+        employee_department: '',
+        employee_designation: '',
+        employee_working_location: '',
+        employee_appointment_location: '',
+        employee_joining_date: '',
+        employee_hiring_date: '',
+        reports_to: '',
+        template: '',
+        salary_structure: '',
+        custom_base_salary: '',
+        mobile_bill: '',
+        overtime: '',
+        notes: ''
+    });
+
+    // Form data for existing employee appointment letter
+    const [existingEmployeeLetterData, setExistingEmployeeLetterData] = useState({
+        employee_id: '',
+        template: ''
+    });
+
+    // Templates and salary structures
+    const [templates, setTemplates] = useState([]);
+    const [templatesLoading, setTemplatesLoading] = useState(false);
+    const [salaryStructures, setSalaryStructures] = useState([]);
+    const [salaryStructuresLoading, setSalaryStructuresLoading] = useState(false);
+
     // Personal Info Bulk Upload States
     const [showBulkPersonalModal, setShowBulkPersonalModal] = useState(false);
     const [selectedPersonalCompany, setSelectedPersonalCompany] = useState('');
@@ -463,6 +510,54 @@ const EmployeeListPage = () => {
         }
     }, []);
 
+    // Fetch document templates
+    const fetchTemplates = useCallback(async () => {
+        try {
+            setTemplatesLoading(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/core_hr/document-templates/`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setTemplates(Array.isArray(data) ? data : []);
+            }
+        } catch (error) {
+            console.error('Error fetching templates:', error);
+        } finally {
+            setTemplatesLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    // Fetch salary structures
+    const fetchSalaryStructures = useCallback(async () => {
+        try {
+            setSalaryStructuresLoading(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/salary-structures/fetch-all/`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setSalaryStructures(Array.isArray(data) ? data : []);
+            }
+        } catch (error) {
+            console.error('Error fetching salary structures:', error);
+        } finally {
+            setSalaryStructuresLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
     useEffect(() => {
         // ✅ PERMISSIONS: Only fetch data if user has view permission
         if (!permissionsLoading && uiPermissions.canView) {
@@ -499,6 +594,188 @@ const EmployeeListPage = () => {
             year: new Date().getFullYear()
         });
     };
+
+    // Appointment Letter Handlers
+    const handleAppointmentLetterOpen = () => {
+        if (!uiPermissions.canCreate) {
+            showPermissionAlert('generate appointment letters');
+            return;
+        }
+
+        setAppointmentLetterStep('type');
+        setAppointmentLetterType('');
+        setAppointmentLetterError('');
+        setAppointmentLetterSuccess(null);
+        setEmployeeSearchTerm('');
+        setShowAppointmentLetterModal(true);
+
+        // Fetch templates and salary structures
+        fetchTemplates();
+        fetchSalaryStructures();
+    };
+
+    const handleAppointmentLetterClose = () => {
+        setShowAppointmentLetterModal(false);
+        setAppointmentLetterStep('type');
+        setAppointmentLetterType('');
+        setAppointmentLetterError('');
+        setAppointmentLetterSuccess(null);
+        setEmployeeSearchTerm('');
+        setExistingEmployeeLetterData({
+            employee_id: '',
+            template: ''
+        });
+        setNewEmployeeLetterData({
+            employee_first_name: '',
+            employee_middle_name: '',
+            employee_last_name: '',
+            employee_personal_phone_no: '',
+            employee_email: '',
+            employee_present_address: '',
+            employee_company: '',
+            employee_department: '',
+            employee_designation: '',
+            employee_working_location: '',
+            employee_appointment_location: '',
+            employee_joining_date: '',
+            employee_hiring_date: '',
+            reports_to: '',
+            template: '',
+            salary_structure: '',
+            custom_base_salary: '',
+            mobile_bill: '',
+            overtime: '',
+            notes: ''
+        });
+    };
+
+    const handleTypeSelection = (type) => {
+        setAppointmentLetterType(type);
+        setAppointmentLetterStep('details');
+        setAppointmentLetterError('');
+    };
+
+    const handleBackToTypeSelection = () => {
+        setAppointmentLetterStep('type');
+        setAppointmentLetterType('');
+        setAppointmentLetterError('');
+    };
+
+    const handleSelectExistingEmployee = (employeeId) => {
+        setExistingEmployeeLetterData(prev => ({
+            ...prev,
+            employee_id: employeeId
+        }));
+    };
+
+    const handleGenerateAppointmentLetter = async () => {
+        try {
+            setAppointmentLetterLoading(true);
+            setAppointmentLetterError('');
+            setAppointmentLetterSuccess(null);
+
+            let endpoint = '';
+            let payload = {};
+
+            if (appointmentLetterType === 'existing') {
+                // Validate existing employee data
+                if (!existingEmployeeLetterData.employee_id || !existingEmployeeLetterData.template) {
+                    setAppointmentLetterError('Employee and Template are required');
+                    return;
+                }
+
+                endpoint = `${API_BASE_URL}/api/core_hr/document-generations/create_for_existing_employee/`;
+                payload = {
+                    employee_id: existingEmployeeLetterData.employee_id,
+                    template: parseInt(existingEmployeeLetterData.template)
+                };
+            } else {
+                // Validate new employee data
+                const requiredFields = [
+                    'employee_first_name',
+                    'employee_last_name',
+                    'employee_personal_phone_no',
+                    'employee_company',
+                    'employee_department',
+                    'employee_designation',
+                    'employee_working_location',
+                    'employee_joining_date',
+                    'template',
+                    'salary_structure'
+                ];
+
+                const missingFields = requiredFields.filter(field => !newEmployeeLetterData[field]);
+                if (missingFields.length > 0) {
+                    setAppointmentLetterError(`Required fields missing: ${missingFields.join(', ')}`);
+                    return;
+                }
+
+                endpoint = `${API_BASE_URL}/api/core_hr/document-generations/create_for_new_employee/`;
+                payload = {
+                    employee_first_name: newEmployeeLetterData.employee_first_name,
+                    employee_middle_name: newEmployeeLetterData.employee_middle_name || '',
+                    employee_last_name: newEmployeeLetterData.employee_last_name,
+                    employee_personal_phone_no: newEmployeeLetterData.employee_personal_phone_no,
+                    employee_email: newEmployeeLetterData.employee_email || '',
+                    employee_present_address: newEmployeeLetterData.employee_present_address || '',
+                    employee_company: parseInt(newEmployeeLetterData.employee_company),
+                    employee_department: parseInt(newEmployeeLetterData.employee_department),
+                    employee_designation: parseInt(newEmployeeLetterData.employee_designation),
+                    employee_working_location: parseInt(newEmployeeLetterData.employee_working_location),
+                    employee_appointment_location: newEmployeeLetterData.employee_appointment_location ? parseInt(newEmployeeLetterData.employee_appointment_location) : null,
+                    employee_joining_date: newEmployeeLetterData.employee_joining_date,
+                    employee_hiring_date: newEmployeeLetterData.employee_hiring_date || newEmployeeLetterData.employee_joining_date,
+                    reports_to: newEmployeeLetterData.reports_to ? parseInt(newEmployeeLetterData.reports_to) : null,
+                    template: parseInt(newEmployeeLetterData.template),
+                    salary_structure: parseInt(newEmployeeLetterData.salary_structure),
+                    custom_base_salary: newEmployeeLetterData.custom_base_salary ? parseFloat(newEmployeeLetterData.custom_base_salary) : null,
+                    mobile_bill: newEmployeeLetterData.mobile_bill ? parseFloat(newEmployeeLetterData.mobile_bill) : null,
+                    overtime: newEmployeeLetterData.overtime || '',
+                    notes: newEmployeeLetterData.notes || ''
+                };
+            }
+
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setAppointmentLetterSuccess(data);
+                showAlert('Appointment letter generated successfully!', 'success');
+
+                // Refresh employee list if new employee was created
+                if (appointmentLetterType === 'new') {
+                    fetchEmployees();
+                }
+            } else {
+                setAppointmentLetterError(data.error || 'Failed to generate appointment letter');
+            }
+        } catch (error) {
+            console.error('Error generating appointment letter:', error);
+            setAppointmentLetterError('Failed to generate appointment letter. Please try again.');
+        } finally {
+            setAppointmentLetterLoading(false);
+        }
+    };
+
+    // Filter employees for search
+    const filteredEmployeesForLetter = useMemo(() => {
+        if (!employeeSearchTerm.trim()) return employeeData;
+
+        return employeeData.filter(employee =>
+            employee.employee_full_name?.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
+            employee.employee_id?.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
+            employee.employee_department_name?.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
+            employee.employee_designation_name?.toLowerCase().includes(employeeSearchTerm.toLowerCase())
+        );
+    }, [employeeData, employeeSearchTerm]);
 
     const handlePayrollExportDownload = async () => {
         if (!payrollExportConfig.month || !payrollExportConfig.year) {
@@ -2632,6 +2909,19 @@ const EmployeeListPage = () => {
                                                 </Button>
                                             </Link>
                                         )}
+
+                                        {/* NEW: Generate Appointment Letter Button */}
+                                        {uiPermissions.canCreate && (
+                                            <Button
+                                                variant="warning"
+                                                size="sm"
+                                                onClick={handleAppointmentLetterOpen}
+                                            >
+                                                <IconifyIcon icon="solar:document-add-broken" className="me-1" />
+                                                Appointment Letter
+                                            </Button>
+                                        )}
+
                                     </div>
                                 </div>
 
@@ -5824,6 +6114,685 @@ const EmployeeListPage = () => {
                             Close
                         </Button>
                     </Modal.Footer>
+                </Modal>
+
+                {/* Appointment Letter Generation Modal */}
+                <Modal
+                    show={showAppointmentLetterModal}
+                    onHide={handleAppointmentLetterClose}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-add-broken" className="me-2" />
+                            Generate Appointment Letter
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {!appointmentLetterSuccess ? (
+                            <div>
+                                {/* Step 1: Type Selection */}
+                                {appointmentLetterStep === 'type' && (
+                                    <div>
+                                        <Alert variant="info" className="mb-4">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                Appointment Letter Generation
+                                            </h6>
+                                            <p className="mb-0">
+                                                Select whether you&apos;re generating a letter for an existing employee or creating a new employee with an appointment letter.
+                                            </p>
+                                        </Alert>
+
+                                        <Row className="g-3">
+                                            <Col md={6}>
+                                                <Card
+                                                    className="h-100 cursor-pointer border-2 hover-card text-center"
+                                                    onClick={() => handleTypeSelection('existing')}
+                                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                                >
+                                                    <CardBody className="p-4">
+                                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-primary mb-3" />
+                                                        <h5 className="mb-2">Existing Employee</h5>
+                                                        <p className="text-muted mb-0">
+                                                            Generate appointment letter for an employee already in the system
+                                                        </p>
+                                                    </CardBody>
+                                                </Card>
+                                            </Col>
+                                            <Col md={6}>
+                                                <Card
+                                                    className="h-100 cursor-pointer border-2 hover-card text-center"
+                                                    onClick={() => handleTypeSelection('new')}
+                                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                                >
+                                                    <CardBody className="p-4">
+                                                        <IconifyIcon icon="solar:user-plus-broken" className="fs-48 text-success mb-3" />
+                                                        <h5 className="mb-2">New Employee</h5>
+                                                        <p className="text-muted mb-0">
+                                                            Create a new employee and generate their appointment letter
+                                                        </p>
+                                                    </CardBody>
+                                                </Card>
+                                            </Col>
+                                        </Row>
+                                    </div>
+                                )}
+
+                                {/* Step 2: Details Form */}
+                                {appointmentLetterStep === 'details' && (
+                                    <div>
+                                        {/* Error Display */}
+                                        {appointmentLetterError && (
+                                            <Alert variant="danger" className="mb-3">
+                                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                {appointmentLetterError}
+                                            </Alert>
+                                        )}
+
+                                        {/* Back Button */}
+                                        <Button
+                                            variant="outline-secondary"
+                                            size="sm"
+                                            onClick={handleBackToTypeSelection}
+                                            className="mb-3"
+                                        >
+                                            <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                            Back to Selection
+                                        </Button>
+
+                                        {/* Existing Employee Form */}
+                                        {appointmentLetterType === 'existing' && (
+                                            <div>
+                                                <h6 className="mb-3">Select Employee and Template</h6>
+
+                                                {/* Search Employees */}
+                                                <Row className="mb-3">
+                                                    <Col md={12}>
+                                                        <Form.Group>
+                                                            <Form.Label>Search Employee</Form.Label>
+                                                            <InputGroup>
+                                                                <InputGroup.Text>
+                                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                                </InputGroup.Text>
+                                                                <Form.Control
+                                                                    type="text"
+                                                                    placeholder="Search by name, ID, department..."
+                                                                    value={employeeSearchTerm}
+                                                                    onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                                                                    disabled={appointmentLetterLoading}
+                                                                />
+                                                            </InputGroup>
+                                                        </Form.Group>
+                                                    </Col>
+                                                </Row>
+
+                                                {/* Employee List */}
+                                                <Row className="mb-3">
+                                                    <Col md={12}>
+                                                        <Form.Group>
+                                                            <Form.Label>Select Employee <span className="text-danger">*</span></Form.Label>
+                                                            <div
+                                                                className="border rounded"
+                                                                style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                            >
+                                                                {filteredEmployeesForLetter.length > 0 ? (
+                                                                    filteredEmployeesForLetter.map((employee) => (
+                                                                        <div
+                                                                            key={employee.employee_id}
+                                                                            className={`p-3 border-bottom cursor-pointer hover-bg-light ${existingEmployeeLetterData.employee_id === employee.employee_id
+                                                                                ? 'bg-primary bg-opacity-10 border-primary border-2'
+                                                                                : ''
+                                                                                }`}
+                                                                            onClick={() => handleSelectExistingEmployee(employee.employee_id)}
+                                                                            style={{ cursor: 'pointer' }}
+                                                                        >
+                                                                            <div className="d-flex align-items-center">
+                                                                                {employee.employee_photo ? (
+                                                                                    <Image
+                                                                                        src={employee.employee_photo}
+                                                                                        alt="employee"
+                                                                                        className="avatar-sm rounded-circle me-3"
+                                                                                        width={40}
+                                                                                        height={40}
+                                                                                    />
+                                                                                ) : (
+                                                                                    <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                                                    </div>
+                                                                                )}
+                                                                                <div className="flex-grow-1">
+                                                                                    <div className="fw-medium">{employee.employee_full_name}</div>
+                                                                                    <small className="text-muted">
+                                                                                        ID: {employee.employee_id} |
+                                                                                        {employee.employee_department_name} |
+                                                                                        {employee.employee_designation_name}
+                                                                                    </small>
+                                                                                    <br />
+                                                                                    <small className="text-muted">
+                                                                                        {employee.employee_company_name}
+                                                                                    </small>
+                                                                                </div>
+                                                                                {existingEmployeeLetterData.employee_id === employee.employee_id && (
+                                                                                    <IconifyIcon
+                                                                                        icon="solar:check-circle-bold"
+                                                                                        className="text-primary fs-24"
+                                                                                    />
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+                                                                    ))
+                                                                ) : (
+                                                                    <div className="p-4 text-center text-muted">
+                                                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 mb-2" />
+                                                                        <p className="mb-0">
+                                                                            {employeeSearchTerm
+                                                                                ? 'No employees match your search'
+                                                                                : 'No employees available'}
+                                                                        </p>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                            {employeeSearchTerm && (
+                                                                <Form.Text className="text-muted">
+                                                                    Showing {filteredEmployeesForLetter.length} of {employeeData.length} employees
+                                                                </Form.Text>
+                                                            )}
+                                                        </Form.Group>
+                                                    </Col>
+                                                </Row>
+
+                                                {/* Template Selection */}
+                                                <Row>
+                                                    <Col md={12}>
+                                                        <Form.Group>
+                                                            <Form.Label>Template <span className="text-danger">*</span></Form.Label>
+                                                            <Form.Select
+                                                                value={existingEmployeeLetterData.template}
+                                                                onChange={(e) => setExistingEmployeeLetterData(prev => ({
+                                                                    ...prev,
+                                                                    template: e.target.value
+                                                                }))}
+                                                                disabled={appointmentLetterLoading || templatesLoading}
+                                                            >
+                                                                <option value="">Select Template...</option>
+                                                                {templates.map(template => (
+                                                                    <option key={template.id} value={template.id}>
+                                                                        {template.name}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                        </Form.Group>
+                                                    </Col>
+                                                </Row>
+                                            </div>
+                                        )}
+
+                                        {/* New Employee Form */}
+                                        {appointmentLetterType === 'new' && (
+                                            <div>
+                                                <h6 className="mb-3">New Employee Details</h6>
+
+                                                {/* Template Selection - FIRST */}
+                                                <Row className="mb-4">
+                                                    <Col md={12}>
+                                                        <Alert variant="warning" className="mb-3">
+                                                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                            <strong>Step 1:</strong> Please select a template first before entering employee details
+                                                        </Alert>
+                                                        <Form.Group>
+                                                            <Form.Label>Template <span className="text-danger">*</span></Form.Label>
+                                                            <Form.Select
+                                                                value={newEmployeeLetterData.template}
+                                                                onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                    ...prev,
+                                                                    template: e.target.value
+                                                                }))}
+                                                                disabled={appointmentLetterLoading || templatesLoading}
+                                                            >
+                                                                <option value="">Select Template...</option>
+                                                                {templates.map(template => (
+                                                                    <option key={template.id} value={template.id}>
+                                                                        {template.name}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                        </Form.Group>
+                                                    </Col>
+                                                </Row>
+
+                                                {/* Rest of the form - only show if template is selected */}
+                                                {newEmployeeLetterData.template && (
+                                                    <>
+                                                        {/* Basic Information */}
+                                                        <h6 className="mb-3 mt-4">Basic Information</h6>
+                                                        <Row>
+                                                            <Col md={4}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>First Name <span className="text-danger">*</span></Form.Label>
+                                                                    <Form.Control
+                                                                        type="text"
+                                                                        value={newEmployeeLetterData.employee_first_name}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_first_name: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    />
+                                                                </Form.Group>
+                                                            </Col>
+                                                            <Col md={4}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Middle Name</Form.Label>
+                                                                    <Form.Control
+                                                                        type="text"
+                                                                        value={newEmployeeLetterData.employee_middle_name}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_middle_name: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    />
+                                                                </Form.Group>
+                                                            </Col>
+                                                            <Col md={4}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Last Name <span className="text-danger">*</span></Form.Label>
+                                                                    <Form.Control
+                                                                        type="text"
+                                                                        value={newEmployeeLetterData.employee_last_name}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_last_name: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    />
+                                                                </Form.Group>
+                                                            </Col>
+                                                        </Row>
+
+                                                        {/* Contact Information */}
+                                                        <h6 className="mb-3">Contact Information</h6>
+                                                        <Row>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Personal Phone <span className="text-danger">*</span></Form.Label>
+                                                                    <Form.Control
+                                                                        type="text"
+                                                                        value={newEmployeeLetterData.employee_personal_phone_no}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_personal_phone_no: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    />
+                                                                </Form.Group>
+                                                            </Col>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Email</Form.Label>
+                                                                    <Form.Control
+                                                                        type="email"
+                                                                        value={newEmployeeLetterData.employee_email}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_email: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    />
+                                                                </Form.Group>
+                                                            </Col>
+                                                        </Row>
+
+                                                        <Row>
+                                                            <Col md={12}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Present Address</Form.Label>
+                                                                    <Form.Control
+                                                                        as="textarea"
+                                                                        rows={2}
+                                                                        value={newEmployeeLetterData.employee_present_address}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_present_address: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    />
+                                                                </Form.Group>
+                                                            </Col>
+                                                        </Row>
+
+                                                        {/* Company Information */}
+                                                        <h6 className="mb-3">Company Information</h6>
+                                                        <Row>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                                                    <Form.Select
+                                                                        value={newEmployeeLetterData.employee_company}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_company: e.target.value,
+                                                                            employee_department: '',
+                                                                            employee_designation: '',
+                                                                            employee_working_location: '',
+                                                                            employee_appointment_location: ''
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    >
+                                                                        <option value="">Select Company...</option>
+                                                                        {companies.map(company => (
+                                                                            <option key={company.id} value={company.id}>
+                                                                                {company.name}
+                                                                            </option>
+                                                                        ))}
+                                                                    </Form.Select>
+                                                                </Form.Group>
+                                                            </Col>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Department <span className="text-danger">*</span></Form.Label>
+                                                                    <Form.Select
+                                                                        value={newEmployeeLetterData.employee_department}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_department: e.target.value
+                                                                        }))}
+                                                                        disabled={!newEmployeeLetterData.employee_company || appointmentLetterLoading}
+                                                                    >
+                                                                        <option value="">Select Department...</option>
+                                                                        {departments
+                                                                            .filter(dept => dept.company?.toString() === newEmployeeLetterData.employee_company)
+                                                                            .map(dept => (
+                                                                                <option key={dept.id} value={dept.id}>
+                                                                                    {dept.name}
+                                                                                </option>
+                                                                            ))}
+                                                                    </Form.Select>
+                                                                </Form.Group>
+                                                            </Col>
+                                                        </Row>
+
+                                                        <Row>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Designation <span className="text-danger">*</span></Form.Label>
+                                                                    <Form.Select
+                                                                        value={newEmployeeLetterData.employee_designation}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_designation: e.target.value
+                                                                        }))}
+                                                                        disabled={!newEmployeeLetterData.employee_company || appointmentLetterLoading}
+                                                                    >
+                                                                        <option value="">Select Designation...</option>
+                                                                        {designations
+                                                                            .filter(desig => desig.company?.toString() === newEmployeeLetterData.employee_company)
+                                                                            .map(desig => (
+                                                                                <option key={desig.id} value={desig.id}>
+                                                                                    {desig.title}
+                                                                                </option>
+                                                                            ))}
+                                                                    </Form.Select>
+                                                                </Form.Group>
+                                                            </Col>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Reports To</Form.Label>
+                                                                    <Form.Select
+                                                                        value={newEmployeeLetterData.reports_to}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            reports_to: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    >
+                                                                        <option value="">Select Manager...</option>
+                                                                        {employeeData
+                                                                            .filter(emp => emp.employee_company?.toString() === newEmployeeLetterData.employee_company)
+                                                                            .map(emp => (
+                                                                                <option key={emp.id} value={emp.id}>
+                                                                                    {emp.employee_full_name} ({emp.employee_id})
+                                                                                </option>
+                                                                            ))}
+                                                                    </Form.Select>
+                                                                </Form.Group>
+                                                            </Col>
+                                                        </Row>
+
+                                                        <Row>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Working Location <span className="text-danger">*</span></Form.Label>
+                                                                    <Form.Select
+                                                                        value={newEmployeeLetterData.employee_working_location}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_working_location: e.target.value
+                                                                        }))}
+                                                                        disabled={!newEmployeeLetterData.employee_company || appointmentLetterLoading}
+                                                                    >
+                                                                        <option value="">Select Location...</option>
+                                                                        {locations
+                                                                            .filter(loc => loc.company?.toString() === newEmployeeLetterData.employee_company)
+                                                                            .map(loc => (
+                                                                                <option key={loc.id} value={loc.id}>
+                                                                                    {loc.name} - {loc.location_type}
+                                                                                </option>
+                                                                            ))}
+                                                                    </Form.Select>
+                                                                </Form.Group>
+                                                            </Col>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Appointment Location</Form.Label>
+                                                                    <Form.Select
+                                                                        value={newEmployeeLetterData.employee_appointment_location}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_appointment_location: e.target.value
+                                                                        }))}
+                                                                        disabled={!newEmployeeLetterData.employee_company || appointmentLetterLoading}
+                                                                    >
+                                                                        <option value="">Select Location...</option>
+                                                                        {locations
+                                                                            .filter(loc => loc.company?.toString() === newEmployeeLetterData.employee_company)
+                                                                            .map(loc => (
+                                                                                <option key={loc.id} value={loc.id}>
+                                                                                    {loc.name} - {loc.location_type}
+                                                                                </option>
+                                                                            ))}
+                                                                    </Form.Select>
+                                                                </Form.Group>
+                                                            </Col>
+                                                        </Row>
+
+                                                        {/* Dates */}
+                                                        <h6 className="mb-3">Employment Dates</h6>
+                                                        <Row>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Joining Date <span className="text-danger">*</span></Form.Label>
+                                                                    <Form.Control
+                                                                        type="date"
+                                                                        value={newEmployeeLetterData.employee_joining_date}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_joining_date: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    />
+                                                                </Form.Group>
+                                                            </Col>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Hiring Date</Form.Label>
+                                                                    <Form.Control
+                                                                        type="date"
+                                                                        value={newEmployeeLetterData.employee_hiring_date}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            employee_hiring_date: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    />
+                                                                    <Form.Text className="text-muted">
+                                                                        Leave empty to use joining date
+                                                                    </Form.Text>
+                                                                </Form.Group>
+                                                            </Col>
+                                                        </Row>
+
+                                                        {/* Salary Information */}
+                                                        <h6 className="mb-3">Salary Information</h6>
+                                                        <Row>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Salary Structure <span className="text-danger">*</span></Form.Label>
+                                                                    <Form.Select
+                                                                        value={newEmployeeLetterData.salary_structure}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            salary_structure: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading || salaryStructuresLoading}
+                                                                    >
+                                                                        <option value="">Select Salary Structure...</option>
+                                                                        {salaryStructures.map(structure => (
+                                                                            <option key={structure.id} value={structure.id}>
+                                                                                {structure.name}
+                                                                            </option>
+                                                                        ))}
+                                                                    </Form.Select>
+                                                                </Form.Group>
+                                                            </Col>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Custom Base Salary</Form.Label>
+                                                                    <Form.Control
+                                                                        type="number"
+                                                                        value={newEmployeeLetterData.custom_base_salary}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            custom_base_salary: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                        placeholder="Leave empty to use structure default"
+                                                                    />
+                                                                </Form.Group>
+                                                            </Col>
+                                                        </Row>
+
+                                                        {/* Additional Benefits */}
+                                                        <h6 className="mb-3">Additional Benefits</h6>
+                                                        <Row>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Mobile Bill</Form.Label>
+                                                                    <Form.Control
+                                                                        type="number"
+                                                                        value={newEmployeeLetterData.mobile_bill}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            mobile_bill: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    />
+                                                                </Form.Group>
+                                                            </Col>
+                                                            <Col md={6}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Overtime</Form.Label>
+                                                                    <Form.Control
+                                                                        type="text"
+                                                                        value={newEmployeeLetterData.overtime}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            overtime: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                        placeholder="e.g., No overtime is considered"
+                                                                    />
+                                                                </Form.Group>
+                                                            </Col>
+                                                        </Row>
+
+                                                        {/* Notes */}
+                                                        <Row>
+                                                            <Col md={12}>
+                                                                <Form.Group className="mb-3">
+                                                                    <Form.Label>Notes</Form.Label>
+                                                                    <Form.Control
+                                                                        as="textarea"
+                                                                        rows={2}
+                                                                        value={newEmployeeLetterData.notes}
+                                                                        onChange={(e) => setNewEmployeeLetterData(prev => ({
+                                                                            ...prev,
+                                                                            notes: e.target.value
+                                                                        }))}
+                                                                        disabled={appointmentLetterLoading}
+                                                                    />
+                                                                </Form.Group>
+                                                            </Col>
+                                                        </Row>
+                                                    </>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            // Success Display
+                            <div>
+                                <Alert variant="success">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                        Appointment Letter Generated Successfully!
+                                    </h6>
+                                    <p className="mb-2">
+                                        The appointment letter has been generated and saved.
+                                    </p>
+                                    {appointmentLetterSuccess.document_number && (
+                                        <p className="mb-0">
+                                            <strong>Document Number:</strong> {appointmentLetterSuccess.document_number}
+                                        </p>
+                                    )}
+                                </Alert>
+
+                                <div className="text-center mt-3">
+                                    <Button variant="primary" onClick={handleAppointmentLetterClose}>
+                                        Close
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    {!appointmentLetterSuccess && appointmentLetterStep === 'details' && (
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={handleAppointmentLetterClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleGenerateAppointmentLetter}
+                                disabled={appointmentLetterLoading}
+                            >
+                                {appointmentLetterLoading ? (
+                                    <>
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Generating...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:document-add-broken" className="me-1" />
+                                        Generate Letter
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    )}
                 </Modal>
             </>
         </PageAccessGuard>

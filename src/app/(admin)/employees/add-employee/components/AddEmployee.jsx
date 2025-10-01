@@ -1,7 +1,7 @@
 'use client';
 
 import { useForm, Controller } from 'react-hook-form';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react'; // Add useRef here
 import TextAreaFormInput from '@/components/from/TextAreaFormInput';
 import TextFormInput from '@/components/from/TextFormInput';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -525,6 +525,9 @@ const AddEmployee = ({
     }
   }, [selectedCompany, selectedAppointmentLocation, selectedWorkingLocation, selectedDepartment, uiPermissions.isReadOnly, isIdManuallyChanged, handleAutoGenerateEmployeeId]);
 
+  // Track previous company to detect actual changes
+  const prevCompanyRef = useRef(null);
+
   // Company selection handler - filters locations only
   useEffect(() => {
     // Filter locations based on selected company
@@ -537,16 +540,16 @@ const AddEmployee = ({
       setFilteredLocations([]);
     }
 
-    // ✅ UPDATED: Filter work shifts based on selected company (handle array format)
+    // Filter work shifts based on selected company
     if (selectedCompany && workShifts.length > 0) {
       const filtered = filterWorkShiftsByContext(workShifts, {
         companyId: selectedCompany,
-        locationId: selectedWorkingLocation, // Optional
-        departmentId: selectedDepartment      // Optional
+        locationId: selectedWorkingLocation,
+        departmentId: selectedDepartment
       });
       setFilteredWorkShifts(filtered);
     } else {
-      setFilteredWorkShifts(workShifts); // Show all if no company selected
+      setFilteredWorkShifts(workShifts);
     }
 
     // Filter salary structures based on selected company
@@ -559,13 +562,11 @@ const AddEmployee = ({
       setFilteredSalaryStructures(allSalaryStructures);
     }
 
-    // Reset salary structure when company changes
-    if (selectedCompany && !uiPermissions.isReadOnly) {
-      setValue('salary_structure', '');
-    }
+    // Only reset fields if company has ACTUALLY changed (not just re-render)
+    const companyActuallyChanged = prevCompanyRef.current !== null &&
+      prevCompanyRef.current !== selectedCompany;
 
-    // Reset dependent fields when company changes (but not on initial load)
-    if (selectedCompany && !uiPermissions.isReadOnly) {
+    if (companyActuallyChanged && !uiPermissions.isReadOnly) {
       setValue('employee_appointment_location', '');
       setValue('employee_working_location', '');
       setValue('employee_department', '');
@@ -575,13 +576,15 @@ const AddEmployee = ({
       setIsIdManuallyChanged(false);
       setGeneratedId('');
       setValue('employee_id', '');
+
+      // Reset filtered departments and designations
+      setFilteredDepartments([]);
+      setFilteredDesignations([]);
     }
 
-    // Reset filtered departments and designations when company changes
-    setFilteredDepartments([]);
-    setFilteredDesignations([]);
+    // Update the previous company reference
+    prevCompanyRef.current = selectedCompany;
   }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, uiPermissions.isReadOnly, filterWorkShiftsByContext, selectedDepartment, selectedWorkingLocation]);
-
   useEffect(() => {
     setFilteredWorkShifts(workShifts);
   }, [workShifts]);
@@ -589,26 +592,33 @@ const AddEmployee = ({
 
   // Department selection handler - filters designations based on working location, not company
   useEffect(() => {
-    // console.log('Working location selection changed:', selectedWorkingLocation);
-
     // Filter departments based on selected working location (not company)
     if (selectedWorkingLocation && departments.length > 0) {
       const filtered = departments.filter(department =>
         department.location && department.location.toString() === selectedWorkingLocation.toString()
       );
       setFilteredDepartments(filtered);
-      // console.log('Filtered departments by working location:', filtered.length, filtered);
     } else {
       setFilteredDepartments([]);
-      // console.log('No working location selected or no departments available');
     }
 
-    // Reset department and designation when working location changes
+    // Only reset department and designation if working location actually changed from a previous value
+    // Don't reset on initial load or when just setting the value for the first time
     if (selectedWorkingLocation && !uiPermissions.isReadOnly) {
-      setValue('employee_department', '');
-      setValue('employee_designation', '');
+      const currentDept = watch('employee_department');
+      // Only reset if department is already set and might be incompatible
+      if (currentDept) {
+        const isDeptCompatible = departments.some(d =>
+          d.id.toString() === currentDept.toString() &&
+          d.location && d.location.toString() === selectedWorkingLocation.toString()
+        );
+        if (!isDeptCompatible) {
+          setValue('employee_department', '');
+          setValue('employee_designation', '');
+        }
+      }
     }
-  }, [selectedWorkingLocation, departments, setValue, uiPermissions.isReadOnly]);
+  }, [selectedWorkingLocation, departments, setValue, uiPermissions.isReadOnly, watch]);
 
   // Designation selection handler - filters based on department
   useEffect(() => {
@@ -932,26 +942,33 @@ const AddEmployee = ({
 
       // Step 11: Create work schedule assignment
       if (data.employee_workshift && data.schedule_effective_from) {
+        const isCurrentValue = data.schedule_is_current === true ? true : false;
+
         const workScheduleData = {
           employee: employeeId,
-          workshift: data.employee_workshift,
+          workshift: parseInt(data.employee_workshift), // Ensure it's an integer
           effective_from: formatDate(data.schedule_effective_from),
-          effective_to: formatDate(data.schedule_effective_to),
-          is_current: data.schedule_is_current || true
+          effective_to: formatDate(data.schedule_effective_to) || null,
+          is_current: isCurrentValue
         };
 
-        const workScheduleResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/create/`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`,
-          },
-          body: JSON.stringify(workScheduleData),
-        });
+        try {
+          const workScheduleResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/create/`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify(workScheduleData),
+          });
 
-        if (!workScheduleResponse.ok) {
-          const errorData = await workScheduleResponse.json();
-          console.warn('Work schedule assignment failed:', errorData);
+          if (!workScheduleResponse.ok) {
+            const errorData = await workScheduleResponse.json();
+            console.error('Work schedule assignment failed:', errorData);
+            throw new Error(errorData.error || errorData.detail || 'Failed to create work schedule');
+          }
+        } catch (scheduleError) {
+          console.warn('Work schedule creation failed:', scheduleError.message);
           // Don't fail the entire employee creation if work schedule fails
         }
       }
@@ -2442,7 +2459,7 @@ const AddEmployee = ({
                 type="checkbox"
                 id="schedule_is_current"
                 label="Set as Current Active Schedule"
-                checked={field.value || false}
+                checked={!!field.value}
                 onChange={(e) => field.onChange(e.target.checked)}
                 disabled={uiPermissions.isReadOnly}
               />

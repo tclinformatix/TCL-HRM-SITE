@@ -1190,20 +1190,48 @@ const EditEmployee = ({
 
             // Step 11: Create or update work schedule assignment
             if (data.employee_workshift && data.schedule_effective_from) {
+                // Explicitly convert to boolean - handle all cases
+                const isCurrentValue = data.schedule_is_current === true ? true : false;
+
                 const workScheduleData = {
-                    workshift: data.employee_workshift,
+                    employee: employeeId,
+                    workshift: parseInt(data.employee_workshift),
                     effective_from: formatDate(data.schedule_effective_from),
-                    effective_to: formatDate(data.schedule_effective_to),
-                    is_current: data.schedule_is_current || true
+                    effective_to: formatDate(data.schedule_effective_to) || null,
+                    is_current: isCurrentValue
                 };
 
                 try {
                     if (currentWorkSchedule?.id) {
-                        // ✅ Use helper function instead of direct fetch
-                        await updateEmployeeWorkSchedule(employeeId, workScheduleData);
+                        // Update existing work schedule
+                        const updateResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/update/`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${API_TOKEN}`,
+                            },
+                            body: JSON.stringify(workScheduleData),
+                        });
+
+                        if (!updateResponse.ok) {
+                            const errorData = await updateResponse.json();
+                            throw new Error(errorData.error || errorData.detail || 'Failed to update work schedule');
+                        }
                     } else {
-                        // ✅ Use helper function instead of direct fetch
-                        await createEmployeeWorkSchedule(employeeId, workScheduleData);
+                        // Create new work schedule
+                        const createResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/create/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${API_TOKEN}`,
+                            },
+                            body: JSON.stringify(workScheduleData),
+                        });
+
+                        if (!createResponse.ok) {
+                            const errorData = await createResponse.json();
+                            throw new Error(errorData.error || errorData.detail || 'Failed to create work schedule');
+                        }
                     }
                 } catch (scheduleError) {
                     console.error('Work schedule assignment failed:', scheduleError.message);
@@ -2848,7 +2876,7 @@ const EditEmployee = ({
                                 type="checkbox"
                                 id="schedule_is_current"
                                 label="Set as Current Active Schedule"
-                                checked={field.value || false}
+                                checked={!!field.value}
                                 onChange={(e) => field.onChange(e.target.checked)}
                                 disabled={uiPermissions.isReadOnly}
                             />
