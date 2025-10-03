@@ -155,6 +155,7 @@ const AttendanceRecordPage = () => {
     const [reportType, setReportType] = useState('daily'); // 'daily' or 'monthly'
     const [showReportSelectionModal, setShowReportSelectionModal] = useState(false);
     const [selectedEmployeeForReport, setSelectedEmployeeForReport] = useState(null);
+    const [selectedSyncLocation, setSelectedSyncLocation] = useState('');
 
     // Add these new state variables after the existing ones
     const [showCustomRangeModal, setShowCustomRangeModal] = useState(false);
@@ -808,6 +809,13 @@ const AttendanceRecordPage = () => {
 
         try {
             updateLoadingState('sync', true);
+
+            const requestBody = {
+                date: selectedDate,
+                company_id: selectedCompany,
+                location_id: selectedSyncLocation || null  // Send null if not selected
+            };
+
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-records/sync-biotime/`,
                 {
@@ -816,10 +824,7 @@ const AttendanceRecordPage = () => {
                         'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({
-                        date: selectedDate,
-                        company_id: selectedCompany
-                    })
+                    body: JSON.stringify(requestBody)
                 }
             );
 
@@ -844,8 +849,9 @@ const AttendanceRecordPage = () => {
         } finally {
             updateLoadingState('sync', false);
             setShowSyncModal(false);
+            setSelectedSyncLocation(''); // Reset location after sync
         }
-    }, [uiPermissions.canSync, selectedCompany, selectedDate, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
+    }, [uiPermissions.canSync, selectedCompany, selectedDate, selectedSyncLocation, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
 
     const getWeekStartDate = useCallback((date) => {
         const d = new Date(date);
@@ -3584,7 +3590,10 @@ const AttendanceRecordPage = () => {
                 </Modal>
 
                 {/* ✅ PERMISSIONS: Protected Sync BioTime Modal */}
-                <Modal show={showSyncModal} onHide={() => setShowSyncModal(false)} centered>
+                <Modal show={showSyncModal} onHide={() => {
+                    setShowSyncModal(false);
+                    setSelectedSyncLocation(''); // Reset on close
+                }} centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:refresh-broken" className="me-2" />
@@ -3592,12 +3601,15 @@ const AttendanceRecordPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
-                        <div className="text-center">
-                            <IconifyIcon icon="solar:server-broken" className="fs-48 text-primary mb-3" />
-                            <h5>Sync Attendance Data</h5>
-                            <p className="text-muted mb-3">
-                                This will fetch and process attendance data from BioTime for:
-                            </p>
+                        <div>
+                            <div className="text-center mb-4">
+                                <IconifyIcon icon="solar:server-broken" className="fs-48 text-primary mb-3" />
+                                <h5>Sync Attendance Data</h5>
+                                <p className="text-muted mb-3">
+                                    This will fetch and process attendance data from BioTime for:
+                                </p>
+                            </div>
+
                             <div className="bg-light rounded p-3 mb-3">
                                 <div className="row text-start">
                                     <div className="col-6">
@@ -3619,16 +3631,44 @@ const AttendanceRecordPage = () => {
                                     </div>
                                 </div>
                             </div>
-                            <Alert variant="info" className="text-start">
+
+                            {/* Location Selection */}
+                            <Form.Group className="mb-3">
+                                <Form.Label>
+                                    Location <small className="text-muted">(Optional)</small>
+                                </Form.Label>
+                                <Form.Select
+                                    value={selectedSyncLocation}
+                                    onChange={(e) => setSelectedSyncLocation(e.target.value)}
+                                >
+                                    <option value="">All Locations</option>
+                                    {locations
+                                        .filter(location => !selectedCompany || safeCompare(location.company, selectedCompany))
+                                        .map(location => (
+                                            <option key={location.id} value={location.id}>
+                                                {location.name}
+                                            </option>
+                                        ))}
+                                </Form.Select>
+                                <Form.Text className="text-muted">
+                                    Select a specific location to sync only its employees, or leave blank to sync all locations.
+                                </Form.Text>
+                            </Form.Group>
+
+                            <Alert variant="info" className="mb-0">
                                 <small>
                                     <strong>Note:</strong> This process may take a few moments depending on the amount of data.
+                                    {selectedSyncLocation ? ' Only employees from the selected location will be synced.' : ' All employees from the company will be synced.'}
                                     Existing records will be updated with new information from BioTime.
                                 </small>
                             </Alert>
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowSyncModal(false)}>
+                        <Button variant="secondary" onClick={() => {
+                            setShowSyncModal(false);
+                            setSelectedSyncLocation('');
+                        }}>
                             Cancel
                         </Button>
                         <Button
