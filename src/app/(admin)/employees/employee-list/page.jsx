@@ -1764,10 +1764,10 @@ const EmployeeListPage = () => {
             // Get headers and validate structure
             const headers = jsonData[0];
             const expectedHeaders = [
-                'Employee ID', 'Employee First Name', 'Employee Middle Name', 'Employee Last Name',
-                'Department Code', 'Designation Code',
-                'Appointment Location Code', 'Working Location Code',
-                'Employee Hiring Date', 'Employee Joining Date'
+                'Employee ID*', 'First Name', 'Middle Name', 'Last Name',
+                'Department Code*', 'Designation Code*',
+                'Appointment Location Code*', 'Working Location Code*',
+                'Hiring Date*', 'Joining Date*'
             ];
 
             // Check header structure
@@ -2602,6 +2602,11 @@ const EmployeeListPage = () => {
             if (result.msg && result.msg.includes('Successfully created')) {
                 fetchEmployees();
             }
+
+            setTimeout(function() {
+                window.location.reload();
+            }, 2000);
+
         } catch (error) {
             setBulkResults({
                 error: error.message || 'Failed to upload employees'
