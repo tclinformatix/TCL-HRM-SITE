@@ -2026,11 +2026,9 @@ const PayrollRunManagementPage = () => {
 
         // For leave subcategory updates
         if (field === 'leave' && subcategory) {
-            // Get the current record first
             const currentRecord = excelData.find(r => r.id === recordId);
             if (!currentRecord) return;
 
-            // Update the leave data first
             setExcelData(prev => {
                 return prev.map(record => {
                     if (record.id === recordId) {
@@ -2045,7 +2043,6 @@ const PayrollRunManagementPage = () => {
                 });
             });
 
-            // Then validate with the updated leave data
             const currentLeave = currentRecord.leave || {};
             const updatedLeaveData = { ...currentLeave, [subcategory]: parseFloat(value) || 0 };
             updateValidationErrorsEnhanced(recordId, 'leave', updatedLeaveData);
@@ -2077,13 +2074,13 @@ const PayrollRunManagementPage = () => {
         const isAttendanceDeductionChange = field === 'attendance_deductions' &&
             (subcategory === 'Absent Deduction' || subcategory === 'Late Deduction');
 
-        // Immediate field update for better responsiveness
+        // IMMEDIATE UPDATE - Update field and recalculate total_working_days synchronously
         setExcelData(prev => {
             return prev.map(record => {
                 if (record.id === recordId) {
                     const updatedRecord = { ...record };
 
-                    // Handle direct field updates first
+                    // Update the field first
                     if (subcategory) {
                         if (!updatedRecord[field] || typeof updatedRecord[field] !== 'object') {
                             updatedRecord[field] = {};
@@ -2091,6 +2088,15 @@ const PayrollRunManagementPage = () => {
                         updatedRecord[field][subcategory] = parseFloat(value) || 0;
                     } else {
                         updatedRecord[field] = parseFloat(value) || 0;
+                    }
+
+                    // IMMEDIATELY recalculate total_working_days if attendance fields changed
+                    if (['days_present', 'days_half_day', 'days_late'].includes(field)) {
+                        const daysPresent = field === 'days_present' ? (parseFloat(value) || 0) : (parseFloat(updatedRecord.days_present) || 0);
+                        const daysHalfDay = field === 'days_half_day' ? (parseFloat(value) || 0) : (parseFloat(updatedRecord.days_half_day) || 0);
+                        const daysLate = field === 'days_late' ? (parseFloat(value) || 0) : (parseFloat(updatedRecord.days_late) || 0);
+
+                        updatedRecord.total_working_days = daysPresent + daysHalfDay + daysLate;
                     }
 
                     return updatedRecord;
@@ -2101,12 +2107,15 @@ const PayrollRunManagementPage = () => {
 
         setHasExcelChanges(true);
 
-        // Trigger validation for attendance-related fields
+        // NOW trigger validation AFTER the synchronous update with the NEW calculated values
         if (['days_present', 'days_half_day', 'days_late', 'days_absent', 'total_days_in_the_month'].includes(field)) {
-            updateValidationErrorsEnhanced(recordId, field, value);
+            // Get the updated record to validate with new total_working_days
+            setTimeout(() => {
+                updateValidationErrorsEnhanced(recordId, field, value);
+            }, 0);
         }
 
-        // Enhanced debounced calculation for attendance logic
+        // THEN trigger debounced calculation for complex calculations (deductions, salary components)
         debouncedCalculateRecordEnhanced(recordId, field, value, subcategory, isAttendanceFieldChange, isAttendanceDeductionChange);
     };
 
@@ -2117,24 +2126,8 @@ const PayrollRunManagementPage = () => {
                 if (record.id === recordId) {
                     const updatedRecord = { ...record };
 
-                    // Ensure the field is updated with latest value
-                    if (subcategory) {
-                        if (!updatedRecord[field] || typeof updatedRecord[field] !== 'object') {
-                            updatedRecord[field] = {};
-                        }
-                        updatedRecord[field][subcategory] = parseFloat(value) || 0;
-                    } else {
-                        updatedRecord[field] = parseFloat(value) || 0;
-                    }
-
-                    // RECALCULATE TOTAL WORKING DAYS based on Present + Half Day + Late
-                    if (['days_present', 'days_half_day', 'days_late'].includes(field)) {
-                        const daysPresent = field === 'days_present' ? (parseFloat(value) || 0) : (parseFloat(updatedRecord.days_present) || 0);
-                        const daysHalfDay = field === 'days_half_day' ? (parseFloat(value) || 0) : (parseFloat(updatedRecord.days_half_day) || 0);
-                        const daysLate = field === 'days_late' ? (parseFloat(value) || 0) : (parseFloat(updatedRecord.days_late) || 0);
-
-                        updatedRecord.total_working_days = daysPresent + daysHalfDay + daysLate;
-                    }
+                    // Field value is already updated in the immediate update above
+                    // NO NEED to recalculate total_working_days here - it's done synchronously above
 
                     // ATTENDANCE DEDUCTION LOGIC
                     if (isAttendanceFieldChange && !isAttendanceDeductionChange) {
@@ -2143,15 +2136,12 @@ const PayrollRunManagementPage = () => {
                         const daysAbsent = parseFloat(updatedRecord.days_absent) || 0;
                         const daysLate = parseFloat(updatedRecord.days_late) || 0;
 
-                        // Get payroll settings for the company
                         const companyPayrollSettings = payrollSettings.find(ps => ps.company === currentPayrollRun?.company);
 
-                        // Calculate attendance deduction based on new attendance values
                         let absentDeduction = 0;
                         let lateDeduction = 0;
 
                         if (companyPayrollSettings) {
-                            // Backend logic: Calculate total_working_days_in_the_current_month
                             let totalWorkingDaysInCurrentMonth;
                             if (companyPayrollSettings.use_fixed_30_days) {
                                 totalWorkingDaysInCurrentMonth = 30;
@@ -2159,15 +2149,12 @@ const PayrollRunManagementPage = () => {
                                 totalWorkingDaysInCurrentMonth = parseFloat(updatedRecord.total_days_in_the_month) || 30;
                             }
 
-                            // Calculate salary per day for this month
                             const salaryPerDayThisMonth = totalWorkingDaysInCurrentMonth > 0
                                 ? Math.round(baseSalary / totalWorkingDaysInCurrentMonth)
                                 : 0;
 
-                            // Absent deduction calculation
                             absentDeduction = daysAbsent > 0 ? Math.round(salaryPerDayThisMonth * daysAbsent) : 0;
 
-                            // Late penalty calculation
                             if (daysLate > 0 && companyPayrollSettings.allow_late_penalty) {
                                 const lateDaysThreshold = parseFloat(companyPayrollSettings.late_days_threshold) || 1;
                                 const lateDaysAmount = parseFloat(companyPayrollSettings.late_days_amount) || 1;
@@ -2184,7 +2171,6 @@ const PayrollRunManagementPage = () => {
                             }
                         }
 
-                        // Update attendance deductions with calculated values
                         if (!updatedRecord.attendance_deductions) {
                             updatedRecord.attendance_deductions = {};
                         }
@@ -2223,11 +2209,9 @@ const PayrollRunManagementPage = () => {
                         updatedRecord.gross_salary = baseSalary + totalAllowances;
                         updatedRecord.net_salary = updatedRecord.gross_salary - totalDeductions;
 
-                        // Round to 2 decimal places
                         updatedRecord.gross_salary = Math.round(updatedRecord.gross_salary * 100) / 100;
                         updatedRecord.net_salary = Math.round(updatedRecord.net_salary * 100) / 100;
 
-                        // Ensure non-negative values
                         updatedRecord.gross_salary = Math.max(0, updatedRecord.gross_salary);
                         updatedRecord.net_salary = Math.max(0, updatedRecord.net_salary);
                     }
