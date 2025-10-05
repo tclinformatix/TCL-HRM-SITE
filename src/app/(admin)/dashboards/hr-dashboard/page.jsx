@@ -1106,7 +1106,7 @@ const HRDashboardPage = () => {
             });
 
             if (reportType === 'monthly') {
-                params.append('month', date.slice(0, 7)); // YYYY-MM format
+                params.append('month', date); // YYYY-MM format
             } else {
                 params.append('date', date);
             }
@@ -1167,7 +1167,7 @@ const HRDashboardPage = () => {
             });
 
             if (reportType === 'monthly') {
-                params.append('month', date.slice(0, 7));
+                params.append('month', date);
             } else {
                 params.append('date', date);
             }
