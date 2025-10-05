@@ -1567,8 +1567,8 @@ const PayrollRunManagementPage = () => {
     };
 
     // Update validation errors state with enhanced validation
-    const updateValidationErrorsEnhanced = (recordId, field, value) => {
-        const updatedData = { [field]: value };
+    const updateValidationErrorsEnhanced = (recordId, field, value, additionalData = {}) => {
+        const updatedData = { [field]: value, ...additionalData };
         const validation = validateAttendanceAndLeaveEquation(recordId, updatedData);
 
         setValidationErrors(prev => {
@@ -2069,12 +2069,26 @@ const PayrollRunManagementPage = () => {
             return;
         }
 
+        // Get current record to calculate new total_working_days
+        const currentRecord = excelData.find(r => r.id === recordId);
+        if (!currentRecord) return;
+
         // Track if this is an attendance field change vs deduction field change
         const isAttendanceFieldChange = ['days_present', 'days_absent', 'days_on_leave', 'days_half_day', 'days_late'].includes(field);
         const isAttendanceDeductionChange = field === 'attendance_deductions' &&
             (subcategory === 'Absent Deduction' || subcategory === 'Late Deduction');
 
-        // IMMEDIATE UPDATE - Update field and recalculate total_working_days synchronously
+        // Calculate new total_working_days BEFORE updating state
+        let calculatedWorkingDays = currentRecord.total_working_days;
+        if (['days_present', 'days_half_day', 'days_late'].includes(field)) {
+            const daysPresent = field === 'days_present' ? (parseFloat(value) || 0) : (parseFloat(currentRecord.days_present) || 0);
+            const daysHalfDay = field === 'days_half_day' ? (parseFloat(value) || 0) : (parseFloat(currentRecord.days_half_day) || 0);
+            const daysLate = field === 'days_late' ? (parseFloat(value) || 0) : (parseFloat(currentRecord.days_late) || 0);
+            
+            calculatedWorkingDays = daysPresent + daysHalfDay + daysLate;
+        }
+
+        // Update state with new values including calculated total_working_days
         setExcelData(prev => {
             return prev.map(record => {
                 if (record.id === recordId) {
@@ -2090,13 +2104,9 @@ const PayrollRunManagementPage = () => {
                         updatedRecord[field] = parseFloat(value) || 0;
                     }
 
-                    // IMMEDIATELY recalculate total_working_days if attendance fields changed
+                    // Set the calculated total_working_days
                     if (['days_present', 'days_half_day', 'days_late'].includes(field)) {
-                        const daysPresent = field === 'days_present' ? (parseFloat(value) || 0) : (parseFloat(updatedRecord.days_present) || 0);
-                        const daysHalfDay = field === 'days_half_day' ? (parseFloat(value) || 0) : (parseFloat(updatedRecord.days_half_day) || 0);
-                        const daysLate = field === 'days_late' ? (parseFloat(value) || 0) : (parseFloat(updatedRecord.days_late) || 0);
-
-                        updatedRecord.total_working_days = daysPresent + daysHalfDay + daysLate;
+                        updatedRecord.total_working_days = calculatedWorkingDays;
                     }
 
                     return updatedRecord;
@@ -2107,15 +2117,17 @@ const PayrollRunManagementPage = () => {
 
         setHasExcelChanges(true);
 
-        // NOW trigger validation AFTER the synchronous update with the NEW calculated values
+        // NOW trigger validation with the calculated working days
         if (['days_present', 'days_half_day', 'days_late', 'days_absent', 'total_days_in_the_month'].includes(field)) {
-            // Get the updated record to validate with new total_working_days
-            setTimeout(() => {
-                updateValidationErrorsEnhanced(recordId, field, value);
-            }, 0);
+            // Pass the calculated total_working_days to validation
+            const updatedData = { [field]: value };
+            if (['days_present', 'days_half_day', 'days_late'].includes(field)) {
+                updatedData.total_working_days = calculatedWorkingDays;
+            }
+            updateValidationErrorsEnhanced(recordId, field, value, updatedData);
         }
 
-        // THEN trigger debounced calculation for complex calculations (deductions, salary components)
+        // Debounced calculation for complex calculations
         debouncedCalculateRecordEnhanced(recordId, field, value, subcategory, isAttendanceFieldChange, isAttendanceDeductionChange);
     };
 
@@ -5340,11 +5352,11 @@ const PayrollRunManagementPage = () => {
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Designation</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Joining Date</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Days</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Work Days</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Holiday</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Pay Period</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Payroll Run</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Any Column Starting with **Paid Outstanding**</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Outstanding This Month</li>
                                         </ul>
                                     </div>
                                     <div className="col-md-6">
@@ -5362,7 +5374,6 @@ const PayrollRunManagementPage = () => {
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Overtime Hours</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Holidays</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Adjust</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Outstanding This Month</li>
                                         </ul>
                                     </div>
                                 </div>
