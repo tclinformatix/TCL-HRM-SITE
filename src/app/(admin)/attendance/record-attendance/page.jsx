@@ -1560,7 +1560,7 @@ const AttendanceRecordPage = () => {
 
         if (currentReportType === 'monthly') {
             // For monthly report, extract YYYY-MM from selectedDate
-            const month = selectedDate; // Extract YYYY-MM
+            const month = selectedDate.slice(0, 7); // Extract YYYY-MM
             fetchEmployeeMonthlyReport(employeeId, month);
         } else if (currentReportType === 'weekly') {
             // For weekly report, use the exact selectedDate as the week start
@@ -1844,7 +1844,7 @@ const AttendanceRecordPage = () => {
         } else if (reportType === 'weekly') {
             fetchEmployeeWeeklyReport(selectedEmployeeForReport, selectedDate);
         } else if (reportType === 'monthly') {
-            const month = selectedDate; // Extract YYYY-MM
+            const month = selectedDate.slice(0, 7); // Extract YYYY-MM
             fetchEmployeeMonthlyReport(selectedEmployeeForReport, month);
         }
 
@@ -3450,7 +3450,7 @@ const AttendanceRecordPage = () => {
                                     onClick={() => {
                                         const employeeId = reportData.employee_info.employee_id;
                                         const date = reportData.report_type === 'monthly'
-                                            ? selectedDate
+                                            ? selectedDate.slice(0, 7)
                                             : selectedDate;
                                         exportEmployeePDF(reportData.report_type, employeeId, date);
                                     }}
@@ -3467,7 +3467,7 @@ const AttendanceRecordPage = () => {
                                         onClick={() => {
                                             const employeeId = reportData.employee_info.employee_id;
                                             const date = reportData.report_type === 'monthly'
-                                                ? selectedDate
+                                                ? selectedDate.slice(0, 7)
                                                 : selectedDate;
                                             exportEmployeeExcel(reportData.report_type, employeeId, date);
                                         }}
@@ -3490,7 +3490,7 @@ const AttendanceRecordPage = () => {
                                     } else if (reportData.report_type === 'weekly') {
                                         fetchEmployeeWeeklyReport(reportData.employee_info.employee_id, selectedDate);
                                     } else {
-                                        fetchEmployeeMonthlyReport(reportData.employee_info.employee_id, selectedDate);
+                                        fetchEmployeeMonthlyReport(reportData.employee_info.employee_id, selectedDate.slice(0, 7));
                                     }
                                 }}
                                 disabled={loadingStates.report}
