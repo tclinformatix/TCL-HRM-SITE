@@ -6145,31 +6145,33 @@ const PayrollRunManagementPage = () => {
                                                                         </Button>
                                                                     )}
                                                                     {/* View Details Button - Always visible */}
-                                                                    <Button
-                                                                        variant="soft-primary"
-                                                                        onClick={async () => {
-                                                                            setLoadingExcelView(true);
-                                                                            try {
-                                                                                await loadCalculationResults(run.id);
-                                                                                setCurrentPayrollRun(run);
-                                                                                setCurrentView('excel');
-                                                                            } catch (error) {
-                                                                                showAlert('Failed to load payroll details', 'danger');
-                                                                            } finally {
-                                                                                setLoadingExcelView(false);
-                                                                            }
-                                                                        }}
-                                                                        disabled={loadingExcelView}
-                                                                        title="View Details"
-                                                                    >
-                                                                        {loadingExcelView ? (
-                                                                            <>
-                                                                                <Spinner animation="border" size="sm" />
-                                                                            </>
-                                                                        ) : (
-                                                                            <IconifyIcon icon="solar:eye-broken" />
-                                                                        )}
-                                                                    </Button>
+                                                                    {!(run.status === 'DRAFT') && (
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            onClick={async () => {
+                                                                                setLoadingExcelView(true);
+                                                                                try {
+                                                                                    await loadCalculationResults(run.id);
+                                                                                    setCurrentPayrollRun(run);
+                                                                                    setCurrentView('excel');
+                                                                                } catch (error) {
+                                                                                    showAlert('Failed to load payroll details', 'danger');
+                                                                                } finally {
+                                                                                    setLoadingExcelView(false);
+                                                                                }
+                                                                            }}
+                                                                            disabled={loadingExcelView}
+                                                                            title="View Details"
+                                                                        >
+                                                                            {loadingExcelView ? (
+                                                                                <>
+                                                                                    <Spinner animation="border" size="sm" />
+                                                                                </>
+                                                                            ) : (
+                                                                                <IconifyIcon icon="solar:eye-broken" />
+                                                                            )}
+                                                                        </Button>
+                                                                    )}
 
                                                                     {/* Calculate Button - Only for DRAFT/PROCESSING */}
                                                                     {(run.status === 'DRAFT' || run.status === 'PROCESSING') && uiPermissions.canCalculate && (
