@@ -3450,7 +3450,7 @@ const AttendanceRecordPage = () => {
                                     onClick={() => {
                                         const employeeId = reportData.employee_info.employee_id;
                                         const date = reportData.report_type === 'monthly'
-                                            ? selectedDate.slice(0, 7)
+                                            ? selectedDate
                                             : selectedDate;
                                         exportEmployeePDF(reportData.report_type, employeeId, date);
                                     }}
