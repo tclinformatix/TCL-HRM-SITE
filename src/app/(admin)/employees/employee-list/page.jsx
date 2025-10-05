@@ -735,7 +735,8 @@ const EmployeeListPage = () => {
                 };
             }
 
-            const response = await fetch(endpoint, {
+            // Step 1: Create document generation
+            const createResponse = await fetch(endpoint, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -744,19 +745,85 @@ const EmployeeListPage = () => {
                 body: JSON.stringify(payload)
             });
 
-            const data = await response.json();
+            const createData = await createResponse.json();
 
-            if (response.ok) {
-                setAppointmentLetterSuccess(data);
-                showAlert('Appointment letter generated successfully!', 'success');
+            if (!createResponse.ok) {
+                setAppointmentLetterError(createData.error || 'Failed to create document generation');
+                return;
+            }
+
+            const documentGenerationId = createData.id;
+
+            // Step 2: Generate the document
+            const generateResponse = await fetch(
+                `${API_BASE_URL}/api/core_hr/document-generations/${documentGenerationId}/generate_document/`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ document_generation_id: documentGenerationId })
+                }
+            );
+
+            const generateData = await generateResponse.json();
+
+            if (!generateResponse.ok) {
+                setAppointmentLetterError(generateData.error || 'Failed to generate document');
+                return;
+            }
+
+            // Step 3: Download the DOCX file
+            const downloadResponse = await fetch(
+                `${API_BASE_URL}/api/core_hr/document-generations/${documentGenerationId}/download_docx/`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (downloadResponse.ok) {
+                // Get filename from Content-Disposition header
+                const contentDisposition = downloadResponse.headers.get('content-disposition');
+                let filename = `${createData.document_number}.docx`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                // Create blob and download
+                const blob = await downloadResponse.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(url);
+
+                // Set success state
+                setAppointmentLetterSuccess({
+                    document_number: createData.document_number,
+                    message: 'Appointment letter generated and downloaded successfully!'
+                });
+
+                showAlert('Appointment letter generated and downloaded successfully!', 'success');
 
                 // Refresh employee list if new employee was created
                 if (appointmentLetterType === 'new') {
                     fetchEmployees();
                 }
             } else {
-                setAppointmentLetterError(data.error || 'Failed to generate appointment letter');
+                const errorData = await downloadResponse.json().catch(() => ({}));
+                setAppointmentLetterError(errorData.error || 'Failed to download document');
             }
+
         } catch (error) {
             console.error('Error generating appointment letter:', error);
             setAppointmentLetterError('Failed to generate appointment letter. Please try again.');
@@ -2603,7 +2670,7 @@ const EmployeeListPage = () => {
                 fetchEmployees();
             }
 
-            setTimeout(function() {
+            setTimeout(function () {
                 window.location.reload();
             }, 2000);
 
