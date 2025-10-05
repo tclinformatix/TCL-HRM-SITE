@@ -927,7 +927,7 @@ const PayrollSignatoryPage = () => {
                                                     <div>
                                                         <div className="fw-medium">{employee.employee_full_name}</div>
                                                         <small className="text-muted">
-                                                            ID: {employee.employee_id} • {employee.employee_designation?.title || 'No Designation'}
+                                                            ID: {employee.employee_id} • {employee.employee_designation_name || 'No Designation'}
                                                         </small>
                                                     </div>
                                                 }
