@@ -384,6 +384,7 @@ const ManualAttendancePage = () => {
                         workhours: workhours,
                         overtime_hours: overtimeHours,
                         existing_record: hasExistingRecord,
+                        is_holiday: employee.is_holiday,
                         original_leave_id: originalLeaveId // Add this new field
                     };
                 });
@@ -1268,6 +1269,17 @@ const ManualAttendancePage = () => {
                                                             </div>
                                                         </td>
                                                         <td>
+                                                            {employee.is_holiday ? (
+                                                                <Button
+                                                                    variant={`outline-info`}
+                                                                    size="sm"
+                                                                    disabled={submitting || uiPermissions.isReadOnly}
+                                                                    style={{ minWidth: '90px' }}
+                                                                    title={uiPermissions.isReadOnly ? "Read-only access" : "Today is Holiday"}
+                                                                >
+                                                                    Holiday
+                                                                </Button>
+                                                            ) : (
                                                             <Button
                                                                 variant={`outline-${getStatusColor(employee.status)}`}
                                                                 size="sm"
@@ -1278,6 +1290,7 @@ const ManualAttendancePage = () => {
                                                             >
                                                                 {employee.status}
                                                             </Button>
+                                                            )}
                                                         </td>
 
                                                         {/* NEW: Leave Type Selection Column - conditionally render */}
