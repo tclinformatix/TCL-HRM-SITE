@@ -548,7 +548,7 @@ const PayrollRecordManagementPage = () => {
 
                 // Set filename based on format
                 const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
-                const filename = `payroll_export_${timestamp}.${exportFormat}`;
+                const filename = `payroll_export_${timestamp}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
                 link.download = filename;
 
                 document.body.appendChild(link);
@@ -1408,15 +1408,6 @@ const PayrollRecordManagementPage = () => {
                                         label="Excel (.xlsx)"
                                         value="excel"
                                         checked={exportFormat === 'excel'}
-                                        onChange={(e) => setExportFormat(e.target.value)}
-                                    />
-                                    <Form.Check
-                                        type="radio"
-                                        id="csv"
-                                        name="exportFormat"
-                                        label="CSV (.csv)"
-                                        value="csv"
-                                        checked={exportFormat === 'csv'}
                                         onChange={(e) => setExportFormat(e.target.value)}
                                     />
                                     <Form.Check
