@@ -3356,34 +3356,13 @@ const EmployeeDashboardPage = () => {
                               onChange={() => { }}
                               className="me-2"
                             />
-                            <h6 className="mb-0">{run.pay_period?.period_name || 'N/A'}</h6>
-                          </div>
-                          <div className="text-muted small">
-                            <div>
-                              <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                              Period: {run.pay_period?.start_date} to {run.pay_period?.end_date}
-                            </div>
-                            <div>
-                              <IconifyIcon icon="solar:calendar-mark-broken" className="me-1" />
-                              Payment Date: {run.payment_date || 'Not set'}
-                            </div>
-                            {run.run_name && (
-                              <div>
-                                <IconifyIcon icon="solar:document-text-broken" className="me-1" />
-                                Run Name: {run.run_name}
-                              </div>
-                            )}
+                            <h6 className="mb-0">{run.pay_period_name || 'N/A'}</h6>
                           </div>
                         </div>
                         <div className="text-end">
                           <Badge bg="success" className="mb-1">
                             {run.status || 'APPROVED'}
                           </Badge>
-                          {run.total_employees && (
-                            <div className="text-muted small">
-                              {run.total_employees} employees
-                            </div>
-                          )}
                         </div>
                       </div>
                     </div>
