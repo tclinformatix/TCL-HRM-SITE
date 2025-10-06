@@ -44,6 +44,12 @@ const EmployeeDashboardPage = () => {
   const [workScheduleData, setWorkScheduleData] = useState(null);
   const [workScheduleLoading, setWorkScheduleLoading] = useState(false);
 
+  // Add these new states after the existing payrollExportConfig state
+  const [availablePayrollRuns, setAvailablePayrollRuns] = useState([]);
+  const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
+  const [payrollRunsLoading, setPayrollRunsLoading] = useState(false);
+  const [payrollRunsError, setPayrollRunsError] = useState('');
+
   const [salaryVisible, setSalaryVisible] = useState(false);
   const salaryTimeoutRef = useRef(null);
 
@@ -274,6 +280,58 @@ const EmployeeDashboardPage = () => {
     }
   }, [API_BASE_URL, API_TOKEN, profileData?.employee_company]);
 
+
+  // Add this function after handlePayrollExportModalClose
+  const fetchPayrollRuns = async (month, year) => {
+    if (!month || !year) {
+      setAvailablePayrollRuns([]);
+      setSelectedPayrollRun(null);
+      return;
+    }
+
+    try {
+      setPayrollRunsLoading(true);
+      setPayrollRunsError('');
+
+      const params = new URLSearchParams({
+        company_id: profileData.employee_company,
+        month: month.toString(),
+        year: year.toString(),
+        is_approved: 'true'
+      });
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/?${params.toString()}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${API_TOKEN}`,
+            'Content-Type': 'application/json',
+          }
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        setAvailablePayrollRuns(data);
+        setSelectedPayrollRun(null); // Reset selection when new runs are fetched
+
+        if (data.length === 0) {
+          setPayrollRunsError('No approved payroll runs found for this period');
+        }
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        setPayrollRunsError(errorData.error || 'Failed to fetch payroll runs');
+        setAvailablePayrollRuns([]);
+      }
+    } catch (error) {
+      console.error('Error fetching payroll runs:', error);
+      setPayrollRunsError('Failed to fetch payroll runs. Please try again.');
+      setAvailablePayrollRuns([]);
+    } finally {
+      setPayrollRunsLoading(false);
+    }
+  };
+
   // NEW: Report handlers
   const handlePresentDaysClick = useCallback(() => {
     if (!profileData?.employee_id) {
@@ -327,26 +385,41 @@ const EmployeeDashboardPage = () => {
   };
 
   const handlePayrollExportModalOpen = () => {
+    const currentMonth = new Date().getMonth() + 1;
+    const currentYear = new Date().getFullYear();
+
     setShowPayrollExportModal(true);
     setPayrollExportError('');
+    setPayrollRunsError('');
     setPayrollExportConfig({
-      month: new Date().getMonth() + 1,
-      year: new Date().getFullYear()
+      month: currentMonth,
+      year: currentYear
     });
+
+    // Fetch payroll runs for current month/year
+    fetchPayrollRuns(currentMonth, currentYear);
   };
 
   const handlePayrollExportModalClose = () => {
     setShowPayrollExportModal(false);
     setPayrollExportError('');
+    setPayrollRunsError('');
     setPayrollExportConfig({
       month: new Date().getMonth() + 1,
       year: new Date().getFullYear()
     });
+    setAvailablePayrollRuns([]);
+    setSelectedPayrollRun(null);
   };
 
   const handlePayrollExportDownload = async () => {
     if (!payrollExportConfig.month || !payrollExportConfig.year) {
       setPayrollExportError('Please select both month and year');
+      return;
+    }
+
+    if (!selectedPayrollRun) {
+      setPayrollExportError('Please select a payroll run');
       return;
     }
 
@@ -369,7 +442,8 @@ const EmployeeDashboardPage = () => {
       queryParams.append('year', payrollExportConfig.year);
       queryParams.append('company', profileData.employee_company);
       queryParams.append('employee_id', profileData.employee_id);
-      queryParams.append('file_format', 'pdf'); // Specify PDF format
+      queryParams.append('payroll_run_id', selectedPayrollRun.id); // Add payroll_run_id
+      queryParams.append('file_format', 'pdf');
 
       if (profileData.employee_working_location) {
         queryParams.append('location', profileData.employee_working_location);
@@ -3138,6 +3212,7 @@ const EmployeeDashboardPage = () => {
         show={showPayrollExportModal}
         onHide={handlePayrollExportModalClose}
         centered
+        size="lg"
       >
         <Modal.Header closeButton>
           <Modal.Title>
@@ -3158,7 +3233,7 @@ const EmployeeDashboardPage = () => {
               <strong>Employee ID:</strong> {profileData?.employee_id}
             </div>
             <div className="mb-0">
-              Select the month and year for the payroll statement you want to export.
+              Select the month, year, and payroll run for the statement you want to export.
             </div>
           </Alert>
 
@@ -3178,13 +3253,16 @@ const EmployeeDashboardPage = () => {
                 <Form.Select
                   value={payrollExportConfig.month}
                   onChange={(e) => {
+                    const newMonth = e.target.value;
                     setPayrollExportConfig(prev => ({
                       ...prev,
-                      month: e.target.value
+                      month: newMonth
                     }));
                     setPayrollExportError('');
+                    // Fetch payroll runs when month changes
+                    fetchPayrollRuns(newMonth, payrollExportConfig.year);
                   }}
-                  disabled={payrollExportLoading}
+                  disabled={payrollExportLoading || payrollRunsLoading}
                 >
                   <option value="">Select Month...</option>
                   <option value="1">January</option>
@@ -3210,13 +3288,16 @@ const EmployeeDashboardPage = () => {
                 <Form.Select
                   value={payrollExportConfig.year}
                   onChange={(e) => {
+                    const newYear = e.target.value;
                     setPayrollExportConfig(prev => ({
                       ...prev,
-                      year: e.target.value
+                      year: newYear
                     }));
                     setPayrollExportError('');
+                    // Fetch payroll runs when year changes
+                    fetchPayrollRuns(payrollExportConfig.month, newYear);
                   }}
-                  disabled={payrollExportLoading}
+                  disabled={payrollExportLoading || payrollRunsLoading}
                 >
                   <option value="">Select Year...</option>
                   {Array.from({ length: 5 }, (_, i) => {
@@ -3229,6 +3310,88 @@ const EmployeeDashboardPage = () => {
               </Form.Group>
             </Col>
           </Row>
+
+          {/* Payroll Runs Section */}
+          {payrollExportConfig.month && payrollExportConfig.year && (
+            <div className="mt-4">
+              <h6 className="mb-3">
+                <IconifyIcon icon="solar:checklist-minimalistic-broken" className="me-2" />
+                Select Payroll Run <span className="text-danger">*</span>
+              </h6>
+
+              {payrollRunsLoading ? (
+                <div className="text-center py-4">
+                  <Spinner animation="border" variant="primary" size="sm" className="me-2" />
+                  <span className="text-muted">Loading approved payroll runs...</span>
+                </div>
+              ) : payrollRunsError ? (
+                <Alert variant="warning" className="mb-0">
+                  <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                  {payrollRunsError}
+                </Alert>
+              ) : availablePayrollRuns.length === 0 ? (
+                <Alert variant="info" className="mb-0">
+                  <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                  No approved payroll runs found for the selected period
+                </Alert>
+              ) : (
+                <div className="border rounded p-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                  {availablePayrollRuns.map((run) => (
+                    <div
+                      key={run.id}
+                      className={`border rounded p-3 mb-2 cursor-pointer ${selectedPayrollRun?.id === run.id ? 'border-primary bg-primary bg-opacity-10' : ''
+                        }`}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => {
+                        setSelectedPayrollRun(run);
+                        setPayrollExportError('');
+                      }}
+                    >
+                      <div className="d-flex justify-content-between align-items-start">
+                        <div className="flex-grow-1">
+                          <div className="d-flex align-items-center mb-2">
+                            <Form.Check
+                              type="radio"
+                              checked={selectedPayrollRun?.id === run.id}
+                              onChange={() => { }}
+                              className="me-2"
+                            />
+                            <h6 className="mb-0">{run.pay_period?.period_name || 'N/A'}</h6>
+                          </div>
+                          <div className="text-muted small">
+                            <div>
+                              <IconifyIcon icon="solar:calendar-broken" className="me-1" />
+                              Period: {run.pay_period?.start_date} to {run.pay_period?.end_date}
+                            </div>
+                            <div>
+                              <IconifyIcon icon="solar:calendar-mark-broken" className="me-1" />
+                              Payment Date: {run.payment_date || 'Not set'}
+                            </div>
+                            {run.run_name && (
+                              <div>
+                                <IconifyIcon icon="solar:document-text-broken" className="me-1" />
+                                Run Name: {run.run_name}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-end">
+                          <Badge bg="success" className="mb-1">
+                            {run.status || 'APPROVED'}
+                          </Badge>
+                          {run.total_employees && (
+                            <div className="text-muted small">
+                              {run.total_employees} employees
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={handlePayrollExportModalClose}>
@@ -3237,7 +3400,13 @@ const EmployeeDashboardPage = () => {
           <Button
             variant="primary"
             onClick={handlePayrollExportDownload}
-            disabled={!payrollExportConfig.month || !payrollExportConfig.year || payrollExportLoading}
+            disabled={
+              !payrollExportConfig.month ||
+              !payrollExportConfig.year ||
+              !selectedPayrollRun ||
+              payrollExportLoading ||
+              payrollRunsLoading
+            }
           >
             {payrollExportLoading ? (
               <>
