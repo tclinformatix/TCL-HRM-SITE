@@ -48,6 +48,13 @@ const EmployeeLoanPage = () => {
     const [createEmployeeSearchTerm, setCreateEmployeeSearchTerm] = useState('');
     const [editEmployeeSearchTerm, setEditEmployeeSearchTerm] = useState('');
 
+    // Bulk Upload States - Add after existing modal states
+    const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
+    const [bulkFile, setBulkFile] = useState(null);
+    const [bulkLoading, setBulkLoading] = useState(false);
+    const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+    const [bulkResults, setBulkResults] = useState(null);
+
     // Form states - Updated to match backend model
     const [selectedLoan, setSelectedLoan] = useState(null);
     const [loanDetail, setLoanDetail] = useState(null);
@@ -89,7 +96,7 @@ const EmployeeLoanPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('employee-loans', [
-        'view', 'approve', 'reject', 'create', 'update', 'delete'
+        'view', 'approve', 'reject', 'create', 'update', 'delete', 'bulk_upload'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -99,6 +106,7 @@ const EmployeeLoanPage = () => {
         canDelete: hasPermission('delete'),
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
+        canBulkUpload: hasPermission('bulk_upload'), // Add this line
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         canProcess: hasAnyPermission(['approve', 'reject']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject']),
@@ -655,6 +663,139 @@ const EmployeeLoanPage = () => {
         checkEligibility(loan.employee, loan.loan_type, loan.loan_amount);
     };
 
+
+    // Bulk Upload Functions
+    const handleDownloadLoanTemplate = async () => {
+        try {
+            setDownloadingTemplate(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/download-template/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = `Employee_Loan_Template_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
+                    if (filenameMatch) {
+                        filename = filenameMatch[1];
+                    }
+                }
+
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showAlert('Template downloaded successfully', 'success');
+            } else {
+                throw new Error('Failed to download template');
+            }
+        } catch (error) {
+            console.error('Error downloading template:', error);
+            showAlert('Failed to download template', 'danger');
+        } finally {
+            setDownloadingTemplate(false);
+        }
+    };
+
+    const handleBulkFileChange = (e) => {
+        const file = e.target.files[0];
+        if (!file) {
+            setBulkFile(null);
+            return;
+        }
+
+        // Basic file validation
+        const maxSize = 10 * 1024 * 1024; // 10MB
+        if (file.size > maxSize) {
+            showAlert('File size should not exceed 10MB', 'danger');
+            e.target.value = '';
+            return;
+        }
+
+        const allowedTypes = [
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-excel'
+        ];
+        if (!allowedTypes.includes(file.type)) {
+            showAlert('Please select a valid Excel file (.xlsx or .xls)', 'danger');
+            e.target.value = '';
+            return;
+        }
+
+        setBulkFile(file);
+    };
+
+    const handleBulkLoanUpload = async () => {
+        if (!bulkFile) {
+            showAlert('Please select a file to upload', 'warning');
+            return;
+        }
+
+        try {
+            setBulkLoading(true);
+            const formData = new FormData();
+            formData.append('file', bulkFile);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/upload-bulk-loans/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                setBulkResults({
+                    success: true,
+                    message: result.message || 'Bulk upload completed successfully',
+                    summary: result.summary || {},
+                    created_loans: result.created_loans || [],
+                    failed_rows: result.failed_rows || []
+                });
+
+                // Refresh the loans list
+                await fetchLoans();
+                await fetchSummary();
+
+                showAlert(result.message || 'Bulk upload completed successfully', 'success');
+            } else {
+                setBulkResults({
+                    success: false,
+                    error: result.error || 'Upload failed'
+                });
+                showAlert(result.error || 'Upload failed', 'danger');
+            }
+        } catch (error) {
+            console.error('Error uploading file:', error);
+            setBulkResults({
+                success: false,
+                error: 'Failed to upload file. Please try again.'
+            });
+            showAlert('Failed to upload file. Please try again.', 'danger');
+        } finally {
+            setBulkLoading(false);
+        }
+    };
+
+    const handleBulkUploadModalClose = () => {
+        setShowBulkUploadModal(false);
+        setBulkFile(null);
+        setBulkResults(null);
+    };
+
     // Form handlers
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -1030,6 +1171,12 @@ const EmployeeLoanPage = () => {
                                         Employee Loans
                                     </CardTitle>
                                     <div className="d-flex gap-2">
+                                        {uiPermissions.canBulkUpload && (
+                                            <Button variant="info" onClick={() => setShowBulkUploadModal(true)}>
+                                                <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                                Bulk Upload
+                                            </Button>
+                                        )}
                                         {uiPermissions.canCreate && (
                                             <Button variant="primary" onClick={handleAddClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
@@ -2631,7 +2778,276 @@ const EmployeeLoanPage = () => {
                     </Modal.Footer>
                 </Modal>
 
+                {/* Bulk Upload Modal */}
+                <Modal
+                    show={showBulkUploadModal}
+                    onHide={handleBulkUploadModalClose}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:upload-broken" className="me-2" />
+                            Bulk Upload Employee Loans
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {!bulkResults ? (
+                            <div>
+                                <Alert variant="info" className="mb-4">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        How to bulk upload employee loans:
+                                    </h6>
+                                    <ol className="mb-0 ps-3">
+                                        <li>Download the Excel template</li>
+                                        <li>Fill in loan information for employees (FIXED loan types only)</li>
+                                        <li>Upload the completed file</li>
+                                        <li>All loans will be automatically approved upon upload</li>
+                                    </ol>
+                                </Alert>
 
+                                {/* Template Download */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <div className="bg-light p-3 rounded">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 className="mb-1">Step 1: Download Template</h6>
+                                                    <small className="text-muted">
+                                                        Download the Excel template with available FIXED loan types and sample data
+                                                    </small>
+                                                </div>
+                                                <Button
+                                                    variant="outline-primary"
+                                                    onClick={handleDownloadLoanTemplate}
+                                                    disabled={downloadingTemplate}
+                                                >
+                                                    {downloadingTemplate ? (
+                                                        <>
+                                                            <Spinner animation="border" size="sm" className="me-2" />
+                                                            Downloading...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Download Template
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {/* File Upload */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Step 2: Upload Completed File <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                type="file"
+                                                accept=".xlsx,.xls"
+                                                onChange={handleBulkFileChange}
+                                                disabled={bulkLoading}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                Supported formats: .xlsx, .xls (Max size: 10MB)
+                                            </Form.Text>
+
+                                            {/* File Selection Status */}
+                                            {bulkFile && (
+                                                <div className="mt-2">
+                                                    <small className="text-info">
+                                                        <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                                        Selected: {bulkFile.name} ({(bulkFile.size / 1024 / 1024).toFixed(2)} MB)
+                                                    </small>
+                                                </div>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                <Alert variant="warning" className="mb-0">
+                                    <IconifyIcon icon="solar:danger-broken" className="me-2" />
+                                    <strong>Important:</strong> All uploaded loans will be automatically APPROVED. Only FIXED loan types are supported for bulk upload.
+                                </Alert>
+                            </div>
+                        ) : (
+                            // Results Display
+                            <div>
+                                {!bulkResults.success ? (
+                                    <Alert variant="danger">
+                                        <h6 className="alert-heading">
+                                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                            Upload Failed
+                                        </h6>
+                                        <p className="mb-0">{bulkResults.error}</p>
+                                    </Alert>
+                                ) : (
+                                    <div>
+                                        <Alert variant="success">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Upload Successful!
+                                            </h6>
+                                            <p className="mb-0">{bulkResults.message}</p>
+                                        </Alert>
+
+                                        {/* Summary */}
+                                        {bulkResults.summary && (
+                                            <div className="bg-light p-3 rounded mb-3">
+                                                <h6 className="mb-3">Upload Summary</h6>
+                                                <Row>
+                                                    <Col md={4}>
+                                                        <div className="text-center">
+                                                            <div className="fw-medium text-primary fs-4">
+                                                                {bulkResults.summary.total_processed || 0}
+                                                            </div>
+                                                            <small className="text-muted">Total Processed</small>
+                                                        </div>
+                                                    </Col>
+                                                    <Col md={4}>
+                                                        <div className="text-center">
+                                                            <div className="fw-medium text-success fs-4">
+                                                                {bulkResults.summary.successful || 0}
+                                                            </div>
+                                                            <small className="text-muted">Successful</small>
+                                                        </div>
+                                                    </Col>
+                                                    <Col md={4}>
+                                                        <div className="text-center">
+                                                            <div className="fw-medium text-danger fs-4">
+                                                                {bulkResults.summary.failed || 0}
+                                                            </div>
+                                                            <small className="text-muted">Failed</small>
+                                                        </div>
+                                                    </Col>
+                                                </Row>
+                                            </div>
+                                        )}
+
+                                        {/* Created Loans */}
+                                        {bulkResults.created_loans && bulkResults.created_loans.length > 0 && (
+                                            <div className="mb-3">
+                                                <h6 className="text-success mb-2">
+                                                    <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                    Successfully Created Loans ({bulkResults.created_loans.length})
+                                                </h6>
+                                                <div
+                                                    className="border rounded p-3 bg-light"
+                                                    style={{ maxHeight: '200px', overflowY: 'auto' }}
+                                                >
+                                                    {bulkResults.created_loans.map((loan, index) => (
+                                                        <div key={index} className="mb-2 pb-2 border-bottom">
+                                                            <div className="d-flex justify-content-between align-items-start">
+                                                                <div>
+                                                                    <strong>Row {loan.row}</strong>
+                                                                    <div className="small text-muted">
+                                                                        Employee: {loan.employee_id} | 
+                                                                        Loan Type: {loan.loan_type} | 
+                                                                        Amount: ৳{formatCurrency(loan.loan_amount)}
+                                                                    </div>
+                                                                </div>
+                                                                <Badge bg="success">Created</Badge>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Failed Rows */}
+                                        {bulkResults.failed_rows && bulkResults.failed_rows.length > 0 && (
+                                            <div className="mb-3">
+                                                <h6 className="text-danger mb-2">
+                                                    <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                    Failed Rows ({bulkResults.failed_rows.length})
+                                                </h6>
+                                                <div
+                                                    className="border rounded p-3 bg-light"
+                                                    style={{ maxHeight: '250px', overflowY: 'auto' }}
+                                                >
+                                                    {bulkResults.failed_rows.map((failure, index) => (
+                                                        <div key={index} className="mb-3 pb-2 border-bottom">
+                                                            <div className="d-flex justify-content-between align-items-start mb-1">
+                                                                <strong className="text-danger">Row {failure.row}</strong>
+                                                                {failure.employee_id && (
+                                                                    <small className="text-muted">ID: {failure.employee_id}</small>
+                                                                )}
+                                                            </div>
+                                                            <div className="small text-danger">
+                                                                {failure.error}
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+
+                                                <div className="mt-3 p-3 bg-warning bg-opacity-10 rounded">
+                                                    <h6 className="text-warning mb-2">
+                                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                        How to fix these errors:
+                                                    </h6>
+                                                    <ul className="small mb-0">
+                                                        <li>Download a fresh template to ensure correct format</li>
+                                                        <li>Verify all employee IDs exist in your company</li>
+                                                        <li>Ensure loan type codes are correct (FIXED types only)</li>
+                                                        <li>Check that loan amounts don't exceed maximum limits</li>
+                                                        <li>Verify dates are in YYYY-MM-DD format</li>
+                                                        <li>Ensure installments don't exceed maximum period</li>
+                                                        <li>Check for duplicate active loans</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="text-center mt-3">
+                                    <Button
+                                        variant="outline-primary"
+                                        onClick={() => {
+                                            setBulkResults(null);
+                                            setBulkFile(null);
+                                        }}
+                                        className="me-2"
+                                    >
+                                        Upload Another File
+                                    </Button>
+                                    <Button variant="primary" onClick={handleBulkUploadModalClose}>
+                                        Close
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    {!bulkResults && (
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={handleBulkUploadModalClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleBulkLoanUpload}
+                                disabled={!bulkFile || bulkLoading}
+                            >
+                                {bulkLoading ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-2" />
+                                        Processing...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                        Upload Loans
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    )}
+                </Modal>
 
                 <style jsx>{`
                     .cursor-pointer {
