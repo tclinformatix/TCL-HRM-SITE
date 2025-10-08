@@ -23,7 +23,7 @@ const SalaryAdvanceManagementPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('salary-advance-management', [
-        'view', 'create', 'update', 'delete', 'approve', 'reject'
+        'view', 'create', 'update', 'delete', 'approve', 'reject', 'excel_export', 'export'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -33,10 +33,27 @@ const SalaryAdvanceManagementPage = () => {
         canDelete: hasPermission('delete'),
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
+        canExport: hasPermission('export'),
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
-        isSuperUser: isSuperUser
+        isSuperUser: isSuperUser,
+        canExportExcel: hasPermission('excel_export')  // ✅ Add this
     }), [hasPermission, hasAnyPermission, isSuperUser]);
+
+    // Add these new states after existing modal states
+    const [showExportModal, setShowExportModal] = useState(false);
+    const [exportFilters, setExportFilters] = useState({
+        company_id: '',
+        employee_id: '',
+        status: '',
+        start_date: '',
+        end_date: '',
+        location_id: ''
+    });
+    const [locations, setLocations] = useState([]);
+    const [exportLoading, setExportLoading] = useState(false);
+    const [showExportEmployeeDropdown, setShowExportEmployeeDropdown] = useState(false);
+    const [exportEmployeeSearchTerm, setExportEmployeeSearchTerm] = useState('');
 
     // States
     const [loading, setLoading] = useState(true);
@@ -117,6 +134,26 @@ const SalaryAdvanceManagementPage = () => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
     }, []);
+
+
+    const fetchLocations = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(data || []);
+            }
+        } catch (error) {
+            // console.error('Error fetching locations:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
 
     const fetchSalaryAdvances = useCallback(async () => {
         try {
@@ -284,7 +321,8 @@ const SalaryAdvanceManagementPage = () => {
                 fetchEmployees(),
                 fetchCompanies(),
                 fetchPayPeriods(),
-                fetchStatistics()
+                fetchStatistics(),
+                fetchLocations()  // ✅ Add this
             ]);
         } catch (error) {
             // console.error('Error fetching initial data:', error);
@@ -292,7 +330,7 @@ const SalaryAdvanceManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [fetchSalaryAdvances, fetchEmployees, fetchCompanies, fetchPayPeriods, fetchStatistics, showAlert]);
+    }, [fetchSalaryAdvances, fetchEmployees, fetchCompanies, fetchPayPeriods, fetchStatistics, fetchLocations, showAlert]);
 
     const createSalaryAdvance = async () => {
         if (!uiPermissions.canCreate) {
@@ -515,6 +553,168 @@ const SalaryAdvanceManagementPage = () => {
         }
     };
 
+    const handleExportFilterChange = (e) => {
+        const { name, value } = e.target;
+        
+        if (name === "company_id") {
+            setExportFilters(prev => ({
+                ...prev,
+                company_id: value,
+                employee_id: "",
+                location_id: ""
+            }));
+            setExportEmployeeSearchTerm("");
+        } else if (name === "location_id") {
+            setExportFilters(prev => ({
+                ...prev,
+                location_id: value,
+                employee_id: ""
+            }));
+            setExportEmployeeSearchTerm("");
+        } else {
+            setExportFilters(prev => ({
+                ...prev,
+                [name]: value
+            }));
+        }
+    };
+
+    const handleExportEmployeeSelect = (employeeId) => {
+        setExportFilters(prev => ({ ...prev, employee_id: employeeId }));
+        setExportEmployeeSearchTerm('');
+        setShowExportEmployeeDropdown(false);
+    };
+
+    const getFilteredLocations = () => {
+        if (!exportFilters.company_id) return [];
+        return locations.filter(loc => String(loc.company) === String(exportFilters.company_id));
+    };
+
+    const getFilteredEmployeesForExport = (searchTerm) => {
+        let filtered = employees;
+
+        // Filter by company
+        if (exportFilters.company_id) {
+            filtered = filtered.filter(emp => String(emp.employee_company) === String(exportFilters.company_id));
+        }
+
+        // Filter by location if selected
+        if (exportFilters.location_id) {
+            filtered = filtered.filter(emp => String(emp.employee_working_location) === String(exportFilters.location_id));
+        }
+
+        // Apply search if provided
+        if (searchTerm.trim()) {
+            const searchLower = searchTerm.toLowerCase();
+            filtered = filtered.filter(employee =>
+                `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
+                employee.employee_id.toLowerCase().includes(searchLower)
+            );
+        }
+
+        return filtered;
+    };
+
+    const exportAdvances = async (format = 'pdf') => {
+        if (!exportFilters.company_id) {
+            showAlert('Please select a company', 'warning');
+            return;
+        }
+
+        try {
+            setExportLoading(true);
+            
+            const params = new URLSearchParams();
+            params.append('company_id', exportFilters.company_id);
+            
+            if (exportFilters.employee_id) params.append('employee_id', exportFilters.employee_id);
+            if (exportFilters.status) params.append('status', exportFilters.status);
+            if (exportFilters.start_date) params.append('start_date', exportFilters.start_date);
+            if (exportFilters.end_date) params.append('end_date', exportFilters.end_date);
+            if (exportFilters.location_id) params.append('location_id', exportFilters.location_id);
+
+            const endpoint = format === 'excel' ? 'export-excel' : 'export-pdf';
+            const url = `${API_BASE_URL}/api/service_payroll/salary-advances/${endpoint}/?${params.toString()}`;
+
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = `Salary_Advances_${new Date().getTime()}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+                    if (filenameMatch) filename = filenameMatch[1];
+                }
+                
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(downloadUrl);
+                
+                showAlert(`${format.toUpperCase()} exported successfully`, 'success');
+                setShowExportModal(false);
+            } else {
+                const error = await response.json();
+                showAlert(error.error || `Failed to export ${format.toUpperCase()}`, 'danger');
+            }
+        } catch (error) {
+            console.error(`Error exporting ${format}:`, error);
+            showAlert(`Failed to export ${format.toUpperCase()}`, 'danger');
+        } finally {
+            setExportLoading(false);
+        }
+    };
+
+    const openExportModalForEmployee = (employeeId) => {
+        const employee = employees.find(emp => emp.employee_id === employeeId);
+        
+        if (employee) {
+            setExportFilters({
+                company_id: String(employee.employee_company),
+                location_id: String(employee.employee_working_location),
+                employee_id: employeeId,
+                status: '',
+                start_date: '',
+                end_date: ''
+            });
+        } else {
+            setExportFilters({
+                company_id: filters.companyId || '',
+                employee_id: employeeId,
+                status: '',
+                start_date: '',
+                end_date: '',
+                location_id: ''
+            });
+        }
+        
+        setExportEmployeeSearchTerm('');
+        setShowExportModal(true);
+    };
+
+    const clearExportFilters = () => {
+        setExportFilters({
+            company_id: '',
+            employee_id: '',
+            status: '',
+            start_date: '',
+            end_date: '',
+            location_id: ''
+        });
+        setExportEmployeeSearchTerm('');
+    };
+
     const handleRejectionChange = (e) => {
         const { name, value } = e.target;
         setRejectionData(prev => ({
@@ -527,7 +727,7 @@ const SalaryAdvanceManagementPage = () => {
         if (!employeeSearchTerm.trim()) return employees;
         const searchLower = employeeSearchTerm.toLowerCase();
         return employees.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
     }, [employees, employeeSearchTerm]);
@@ -536,7 +736,7 @@ const SalaryAdvanceManagementPage = () => {
         if (!createEmployeeSearchTerm.trim()) return employees;
         const searchLower = createEmployeeSearchTerm.toLowerCase();
         return employees.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
     }, [employees, createEmployeeSearchTerm]);
@@ -544,7 +744,7 @@ const SalaryAdvanceManagementPage = () => {
 
     const getEmployeeName = (employeeId) => {
         const employee = employees.find(emp => emp.employee_id === employeeId);
-        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
+        return employee ? `${employee.employee_full_name} (${employee.employee_id})` : '';
     };
 
     const handleEmployeeSelect = (employeeId, type) => {
@@ -576,7 +776,7 @@ const SalaryAdvanceManagementPage = () => {
         if (searchTerm.trim()) {
             const searchLower = searchTerm.toLowerCase();
             filtered = filtered.filter(employee =>
-                `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+                `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
                 employee.employee_id.toLowerCase().includes(searchLower)
             );
         }
@@ -843,7 +1043,21 @@ const SalaryAdvanceManagementPage = () => {
                                         Salary Advances
                                     </CardTitle>
                                     <div className="d-flex gap-2">
-
+                                        {uiPermissions.canExport && (
+                                            <Button
+                                                variant="outline-primary"
+                                                onClick={() => {
+                                                    setExportFilters(prev => ({
+                                                        ...prev,
+                                                        company_id: filters.companyId || ''
+                                                    }));
+                                                    setShowExportModal(true);
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
+                                                Export Report
+                                            </Button>
+                                        )}
                                         <Dropdown>
                                             <Dropdown.Toggle variant="outline-primary" id="table-dropdown">
                                                 <IconifyIcon icon="solar:document-text-broken" className="me-1" />
@@ -951,7 +1165,7 @@ const SalaryAdvanceManagementPage = () => {
                                                                     className="py-2 px-3 cursor-pointer hover-bg-light"
                                                                     onClick={() => handleEmployeeSelect(employee.employee_id, 'filter')}
                                                                 >
-                                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                    {employee.employee_full_name} ({employee.employee_id})
                                                                 </div>
                                                             ))}
                                                         </div>
@@ -1149,6 +1363,15 @@ const SalaryAdvanceManagementPage = () => {
                                                                             <IconifyIcon icon="solar:trash-bin-trash-broken" />
                                                                         </Button>
                                                                     )}
+                                                                    {uiPermissions.canExport && (
+                                                                        <Button
+                                                                            variant="soft-info"
+                                                                            title="Export Employee Report"
+                                                                            onClick={() => openExportModalForEmployee(advance.employee_id)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:download-minimalistic-broken" />
+                                                                        </Button>
+                                                                    )}
                                                                 </div>
                                                             </td>
                                                         </tr>
@@ -1244,7 +1467,7 @@ const SalaryAdvanceManagementPage = () => {
                                                                 className="py-2 px-3 cursor-pointer hover-bg-light"
                                                                 onClick={() => handleEmployeeSelect(employee.employee_id, 'create')}
                                                             >
-                                                                {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                {employee.employee_full_name} ({employee.employee_id})
                                                             </div>
                                                         ))}
                                                         {getFilteredEmployees(createEmployeeSearchTerm).length === 0 && (
@@ -2032,6 +2255,240 @@ const SalaryAdvanceManagementPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
+
+                {/* Export Modal */}
+                <Modal show={showExportModal} onHide={() => setShowExportModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2" />
+                            Export Salary Advances Report
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Row className="g-3">
+                                <Col md={12}>
+                                    <Alert variant="info">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                        Fill in the filters below to generate your report. PDF export is always available, 
+                                        Excel export requires additional permission.
+                                    </Alert>
+                                </Col>
+
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="company_id"
+                                            value={exportFilters.company_id}
+                                            onChange={handleExportFilterChange}
+                                            required
+                                        >
+                                            <option value="">Select Company</option>
+                                            {companies.map((company) => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Location (Optional)</Form.Label>
+                                        <Form.Select
+                                            name="location_id"
+                                            value={exportFilters.location_id}
+                                            onChange={handleExportFilterChange}
+                                            disabled={!exportFilters.company_id}
+                                        >
+                                            <option value="">All Locations</option>
+                                            {getFilteredLocations().map((location) => (
+                                                <option key={location.id} value={location.id}>
+                                                    {location.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Text className="text-muted">
+                                            Select location to filter employees
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label>Employee (Optional)</Form.Label>
+                                        <div className="position-relative">
+                                            <InputGroup>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder={!exportFilters.company_id ? "Select company first..." : "Search employee..."}
+                                                    value={exportFilters.employee_id ? getEmployeeName(exportFilters.employee_id) : exportEmployeeSearchTerm}
+                                                    onChange={(e) => {
+                                                        setExportEmployeeSearchTerm(e.target.value);
+                                                        if (exportFilters.employee_id) {
+                                                            setExportFilters(prev => ({ ...prev, employee_id: "" }));
+                                                        }
+                                                    }}
+                                                    onFocus={() => setShowExportEmployeeDropdown(true)}
+                                                    onBlur={() => setTimeout(() => setShowExportEmployeeDropdown(false), 200)}
+                                                    disabled={!exportFilters.company_id}
+                                                />
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                            </InputGroup>
+                                            {showExportEmployeeDropdown && exportFilters.company_id && (
+                                                <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                    <div className="p-2">
+                                                        <div
+                                                            className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                            onClick={() => handleExportEmployeeSelect('')}
+                                                        >
+                                                            <em>All Employees</em>
+                                                        </div>
+                                                        {getFilteredEmployeesForExport(exportEmployeeSearchTerm).length > 0 ? (
+                                                            getFilteredEmployeesForExport(exportEmployeeSearchTerm).map(employee => (
+                                                                <div
+                                                                    key={employee.employee_id}
+                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                    onClick={() => handleExportEmployeeSelect(employee.employee_id)}
+                                                                >
+                                                                    <div className="fw-medium">{employee.employee_full_name}</div>
+                                                                    <small className="text-muted">{employee.employee_id} | {employee.employee_department_name}</small>
+                                                                </div>
+                                                            ))
+                                                        ) : (
+                                                            <div className="py-2 px-3 text-muted">
+                                                                <em>No employees found{exportFilters.location_id ? ' in selected location' : ''}</em>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                        <Form.Text className="text-muted">
+                                            {exportFilters.location_id 
+                                                ? 'Showing employees from selected location only' 
+                                                : 'Leave empty to export all employees'}
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Status (Optional)</Form.Label>
+                                        <Form.Select
+                                            name="status"
+                                            value={exportFilters.status}
+                                            onChange={handleExportFilterChange}
+                                        >
+                                            <option value="">All Status</option>
+                                            <option value="PENDING">Pending</option>
+                                            <option value="APPROVED">Approved</option>
+                                            <option value="PAID">Paid</option>
+                                            <option value="RECOVERED">Recovered</option>
+                                            <option value="REJECTED">Rejected</option>
+                                            <option value="CANCELLED">Cancelled</option>
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Start Date (Optional)</Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            name="start_date"
+                                            value={exportFilters.start_date}
+                                            onChange={handleExportFilterChange}
+                                            max={today}
+                                        />
+                                    </Form.Group>
+                                </Col>
+
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>End Date (Optional)</Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            name="end_date"
+                                            value={exportFilters.end_date}
+                                            onChange={handleExportFilterChange}
+                                            max={today}
+                                            min={exportFilters.start_date || undefined}
+                                        />
+                                    </Form.Group>
+                                </Col>
+
+                                {exportFilters.employee_id && (
+                                    <Col md={12}>
+                                        <Alert variant="success">
+                                            <IconifyIcon icon="solar:user-check-broken" className="me-1" />
+                                            <strong>Exporting for:</strong>
+                                            <div className="mt-2">
+                                                <div>Employee: <strong>{getEmployeeName(exportFilters.employee_id)}</strong></div>
+                                                {exportFilters.company_id && (
+                                                    <div>Company: <strong>{companies.find(c => String(c.id) === String(exportFilters.company_id))?.name}</strong></div>
+                                                )}
+                                                {exportFilters.location_id && (
+                                                    <div>Location: <strong>{locations.find(l => String(l.id) === String(exportFilters.location_id))?.name}</strong></div>
+                                                )}
+                                            </div>
+                                        </Alert>
+                                    </Col>
+                                )}
+                            </Row>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={clearExportFilters}>
+                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                            Clear Filters
+                        </Button>
+                        <Button variant="secondary" onClick={() => setShowExportModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={() => exportAdvances('pdf')}
+                            disabled={exportLoading || !exportFilters.company_id}
+                        >
+                            {exportLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Exporting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:file-text-broken" className="me-1" />
+                                    Export PDF
+                                </>
+                            )}
+                        </Button>
+                        {uiPermissions.canExportExcel && (
+                            <Button
+                                variant="success"
+                                onClick={() => exportAdvances('excel')}
+                                disabled={exportLoading || !exportFilters.company_id}
+                            >
+                                {exportLoading ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-1" />
+                                        Exporting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                                        Export Excel
+                                    </>
+                                )}
+                            </Button>
+                        )}
+                    </Modal.Footer>
+                </Modal>
+
                 <style jsx>{`
                     .cursor-pointer {
                         cursor: pointer;
