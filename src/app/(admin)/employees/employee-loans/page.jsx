@@ -2738,7 +2738,7 @@ const EmployeeLoanPage = () => {
                                     <div className="d-flex align-items-center">
                                         <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-18" />
                                         <div>
-                                            Activating this loan will begin the repayment schedule and start deductions from the employee's salary.
+                                            Activating this loan will begin the repayment schedule and start deductions from the employee&apos;s salary.
                                         </div>
                                     </div>
                                 </Alert>
@@ -2994,9 +2994,9 @@ const EmployeeLoanPage = () => {
                                                         <li>Download a fresh template to ensure correct format</li>
                                                         <li>Verify all employee IDs exist in your company</li>
                                                         <li>Ensure loan type codes are correct (FIXED types only)</li>
-                                                        <li>Check that loan amounts don't exceed maximum limits</li>
+                                                        <li>Check that loan amounts don&apos;t exceed maximum limits</li>
                                                         <li>Verify dates are in YYYY-MM-DD format</li>
-                                                        <li>Ensure installments don't exceed maximum period</li>
+                                                        <li>Ensure installments don&apos;t exceed maximum period</li>
                                                         <li>Check for duplicate active loans</li>
                                                     </ul>
                                                 </div>
