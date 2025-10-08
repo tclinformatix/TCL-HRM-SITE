@@ -43,13 +43,13 @@ const PayrollRecordManagementPage = () => {
     const [payrollRecords, setPayrollRecords] = useState([]);
     const [payrollRuns, setPayrollRuns] = useState([]);
     const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
-    const [exportPayrollRun, setExportPayrollRun] = useState(null);    
+    const [exportPayrollRun, setExportPayrollRun] = useState(null);
     const [loadingRecords, setLoadingRecords] = useState(false);
     const [recordsSearchTerm, setRecordsSearchTerm] = useState('');
     const [showExportModal, setShowExportModal] = useState(false);
     const [exportFormat, setExportFormat] = useState('excel');
     const [exporting, setExporting] = useState(false);
-    const [exportLocations, setExportLocations] = useState(''); 
+    const [exportLocations, setExportLocations] = useState('');
     const [showRecordsModal, setShowRecordsModal] = useState(false); // Add this
     const [exportType, setExportType] = useState('summary'); // Add this (summary or statement)
 
@@ -346,7 +346,7 @@ const PayrollRecordManagementPage = () => {
 
         // Filter by location
         if (filters.locationId) {
-            filtered = filtered.filter(run => 
+            filtered = filtered.filter(run =>
                 run.location?.includes(parseInt(filters.locationId))  // Changed from locations to location
             );
         }
@@ -375,7 +375,7 @@ const PayrollRecordManagementPage = () => {
                 url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll-batch-doc/`;
                 params.append('company', selectedPayrollRun.company);
                 params.append('payroll_run_id', selectedPayrollRun.id);
-                
+
                 // // Add location if selected
                 // if (exportLocations.length > 0) {
                 //     params.append('location', exportLocations[0]); // Backend accepts single location
@@ -386,7 +386,7 @@ const PayrollRecordManagementPage = () => {
                 params.append('company', selectedPayrollRun.company);
                 params.append('type', exportFormat);
                 params.append('payroll_run', selectedPayrollRun.id);
-                
+
                 // if (exportLocations.length > 0) {
                 //     params.append('locations', exportLocations.join(','));
                 // }
@@ -401,31 +401,31 @@ const PayrollRecordManagementPage = () => {
 
             if (response.ok) {
                 const blob = await response.blob();
-                
+
                 // Extract filename from Content-Disposition header
                 const contentDisposition = response.headers.get('Content-Disposition');
                 let filename;
-                
+
                 if (contentDisposition) {
                     const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
                     if (filenameMatch && filenameMatch[1]) {
                         filename = filenameMatch[1].replace(/"/g, ''); // Remove any quotes
                     }
                 }
-                
+
                 // Fallback filename if not provided by backend
                 if (!filename) {
                     const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
                     const fileExtension = exportType === 'statement' ? 'pdf' : (exportFormat === 'excel' ? 'xlsx' : 'pdf');
                     filename = `payroll_${exportType}_${selectedPayrollRun.run_name}_${timestamp}.${fileExtension}`;
                 }
-                
+
                 // Create download link
                 const url = window.URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = url;
                 link.download = filename;
-                
+
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
@@ -456,7 +456,7 @@ const PayrollRecordManagementPage = () => {
     // Add this useMemo for filtering records in the modal
     const filteredModalRecords = useMemo(() => {
         if (!recordsSearchTerm.trim()) return payrollRecords;
-        
+
         const searchLower = recordsSearchTerm.toLowerCase().trim();
         return payrollRecords.filter(record =>
             record.employee_name?.toLowerCase().includes(searchLower) ||
@@ -645,8 +645,8 @@ const PayrollRecordManagementPage = () => {
                                                                     <p className="text-muted mb-2 small">{run.company_name}</p>
                                                                     <Badge bg={
                                                                         run.status === 'APPROVED' ? 'success' :
-                                                                        run.status === 'PAID' ? 'info' :
-                                                                        run.status === 'PENDING' ? 'warning' : 'secondary'
+                                                                            run.status === 'PAID' ? 'info' :
+                                                                                run.status === 'PENDING' ? 'warning' : 'secondary'
                                                                     }>
                                                                         {run.status_display}
                                                                     </Badge>
@@ -1148,57 +1148,57 @@ const PayrollRecordManagementPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
-{/* Export Modal */}
-<Modal show={showExportModal} onHide={() => setShowExportModal(false)} centered>
-    <Modal.Header closeButton>
-        <Modal.Title>
-            <IconifyIcon icon="solar:download-broken" className="me-2" />
-            Export Payroll
-        </Modal.Title>
-    </Modal.Header>
-    <Modal.Body>
-        <Form>
-            <Col md={12}>
-                <Form.Group>
-                    <Form.Label>Export Type <span className="text-danger">*</span></Form.Label>
-                    <Form.Select
-                        value={exportType}
-                        onChange={(e) => setExportType(e.target.value)}
-                        required
-                    >
-                        <option value="summary">Export Payroll Summary</option>
-                        {(selectedPayrollRun?.status === 'APPROVED' || selectedPayrollRun?.status === 'PAID') && (
-                            <option value="statement">Export Payroll Statement (Batch PDF)</option>
-                        )}
-                    </Form.Select>
-                    <Form.Text className="text-muted">
-                        {exportType === 'summary' && "Export payroll summary with salary details"}
-                        {exportType === 'statement' && "Export individual payroll statements for all employees in a single PDF"}
-                    </Form.Text>
-                </Form.Group>
-            </Col>
+                {/* Export Modal */}
+                <Modal show={showExportModal} onHide={() => setShowExportModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:download-broken" className="me-2" />
+                            Export Payroll
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Col md={12}>
+                                <Form.Group>
+                                    <Form.Label>Export Type <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        value={exportType}
+                                        onChange={(e) => setExportType(e.target.value)}
+                                        required
+                                    >
+                                        <option value="summary">Payroll Summary</option>
+                                        {(selectedPayrollRun?.status === 'APPROVED' || selectedPayrollRun?.status === 'PAID') && (
+                                            <option value="statement">Salary Statement for Everyone</option>
+                                        )}
+                                    </Form.Select>
+                                    <Form.Text className="text-muted">
+                                        {exportType === 'summary' && "Export payroll summary with salary details"}
+                                        {exportType === 'statement' && "Export individual payroll statements for all employees in a single PDF"}
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
 
-            {/* Only show format selection for summary */}
-            {exportType === 'summary' && (
-                <Col md={12} className='mt-3'>
-                    <Form.Group>
-                        <Form.Label>Export Format <span className="text-danger">*</span></Form.Label>
-                        <Form.Select
-                            value={exportFormat}
-                            onChange={(e) => setExportFormat(e.target.value)}
-                            required
-                        >
-                            <option value="pdf">PDF (.pdf)</option>
-                            {uiPermissions.canExport && (
-                                <option value="excel">Excel (.xlsx)</option>
+                            {/* Only show format selection for summary */}
+                            {exportType === 'summary' && (
+                                <Col md={12} className='mt-3'>
+                                    <Form.Group>
+                                        <Form.Label>Export Format <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            value={exportFormat}
+                                            onChange={(e) => setExportFormat(e.target.value)}
+                                            required
+                                        >
+                                            <option value="pdf">PDF (.pdf)</option>
+                                            {uiPermissions.canExport && (
+                                                <option value="excel">Excel (.xlsx)</option>
+                                            )}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
                             )}
-                        </Form.Select>
-                    </Form.Group>
-                </Col>
-            )}
 
-            {/* Location selection - optional for both types */}
-            {/* <Col md={12}>
+                            {/* Location selection - optional for both types */}
+                            {/* <Col md={12}>
                 <Form.Group>
                     <Form.Label>Location (Optional)</Form.Label>
                     <Form.Select
@@ -1229,285 +1229,285 @@ const PayrollRecordManagementPage = () => {
                 </Form.Group>
             </Col> */}
 
-            {selectedPayrollRun && (
-                <div className="bg-light p-3 rounded mt-3">
-                    <h6 className="mb-2">Payroll Run Details:</h6>
-                    <ul className="mb-0 small">
-                        <li>Run Name: {selectedPayrollRun.run_name}</li>
-                        <li>Company: {selectedPayrollRun.company_name}</li>
-                        <li>Pay Period: {selectedPayrollRun.pay_period_name}</li>
-                        <li>Locations: {selectedPayrollRun.location_names}</li>
-                        <li>Employees: {selectedPayrollRun.total_employees || 0}</li>
-                        <li>Status: {selectedPayrollRun.status_display}</li>
-                        <li>Export Type: {exportType === 'summary' ? 'Summary' : 'Statement'}</li>
-                    </ul>
-                </div>
-            )}
-        </Form>
-    </Modal.Body>
-    <Modal.Footer>
-        <Button variant="secondary" onClick={() => setShowExportModal(false)} disabled={exporting}>
-            Cancel
-        </Button>
-        <Button variant="success" onClick={handleExport} disabled={exporting}>
-            {exporting ? (
-                <>
-                    <Spinner animation="border" size="sm" className="me-1" />
-                    Exporting...
-                </>
-            ) : (
-                <>
-                    <IconifyIcon icon="solar:download-broken" className="me-1" />
-                    Export
-                </>
-            )}
-        </Button>
-    </Modal.Footer>
-</Modal>
-                {/* Payroll Records Modal */}
-<Modal 
-    show={showRecordsModal} 
-    onHide={() => {
-        setShowRecordsModal(false);
-        setRecordsSearchTerm('');
-        setPayrollRecords([]);
-    }} 
-    size="xl" 
-    centered 
-    fullscreen
->
-    <Modal.Header closeButton className="border-bottom">
-        <Modal.Title>
-            <IconifyIcon icon="solar:document-broken" className="me-2" />
-            {selectedPayrollRun?.run_name} - Payroll Records
-        </Modal.Title>
-    </Modal.Header>
-    <Modal.Body className="p-0">
-        {selectedPayrollRun && (
-            <>
-                {/* Fixed Header Section */}
-                <div className="p-3 border-bottom" style={{ 
-                    position: 'sticky', 
-                    top: 0, 
-                    zIndex: 100, 
-                    backgroundColor: 'var(--bs-body-bg)' 
-                }}>
-                    {/* Payroll Run Info */}
-                    <div className="bg-light p-3 rounded mb-3">
-                        <Row>
-                            <Col md={2}>
-                                <small className="text-muted">Company:</small>
-                                <div className="fw-medium">{selectedPayrollRun.company_name}</div>
-                            </Col>
-                            <Col md={2}>
-                                <small className="text-muted">Pay Period:</small>
-                                <div className="fw-medium">{selectedPayrollRun.pay_period_name}</div>
-                            </Col>
-                            <Col md={2}>
-                                <small className="text-muted">Locations:</small>
-                                <div className="fw-medium">{selectedPayrollRun.location_names}</div>
-                            </Col>
-                            <Col md={2}>
-                                <small className="text-muted">Status:</small>
-                                <div>
-                                    <Badge bg={
-                                        selectedPayrollRun.status === 'APPROVED' ? 'success' :
-                                        selectedPayrollRun.status === 'PAID' ? 'info' :
-                                        selectedPayrollRun.status === 'PENDING' ? 'warning' : 'secondary'
-                                    }>
-                                        {selectedPayrollRun.status_display}
-                                    </Badge>
-                                </div>
-                            </Col>
-                            <Col md={2}>
-                                <small className="text-muted">Employees:</small>
-                                <div className="fw-medium">{filteredModalRecords.length || 0}</div>
-                            </Col>
-                            <Col md={2}>
-                                <small className="text-muted">Total Net Pay:</small>
-                                <div className="fw-medium text-primary">{formatCurrency(modalSummaryStats.totalNetPay || 0)}</div>
-                            </Col>
-                        </Row>
-                    </div>
-
-                    {/* Search and Export */}
-                    <div className="d-flex align-items-center justify-content-between mb-3">
-                        <div className="position-relative" style={{ minWidth: '300px' }}>
-                            <Form.Control
-                                type="text"
-                                placeholder="Search by employee name or ID..."
-                                value={recordsSearchTerm}
-                                onChange={(e) => setRecordsSearchTerm(e.target.value)}
-                                size="sm"
-                                style={{
-                                    paddingLeft: '2.5rem',
-                                    border: '1px solid var(--bs-border-color)',
-                                    borderRadius: '6px'
-                                }}
-                            />
-                            <IconifyIcon
-                                icon="solar:magnifer-broken"
-                                className="position-absolute top-50 translate-middle-y text-muted"
-                                style={{ left: '0.75rem', fontSize: '16px' }}
-                            />
-                            {recordsSearchTerm && (
-                                <Button
-                                    variant="link"
-                                    size="sm"
-                                    className="position-absolute top-50 translate-middle-y p-0 text-muted"
-                                    style={{ right: '0.5rem', fontSize: '14px' }}
-                                    onClick={() => setRecordsSearchTerm('')}
-                                    title="Clear search"
-                                >
-                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                </Button>
-                            )}
-                        </div>
-
-                        <div className="d-flex align-items-center gap-2">
-                            {recordsSearchTerm && (
-                                <div className="text-muted small">
-                                    {filteredModalRecords.length} of {payrollRecords.length} employees
+                            {selectedPayrollRun && (
+                                <div className="bg-light p-3 rounded mt-3">
+                                    <h6 className="mb-2">Payroll Run Details:</h6>
+                                    <ul className="mb-0 small">
+                                        <li>Run Name: {selectedPayrollRun.run_name}</li>
+                                        <li>Company: {selectedPayrollRun.company_name}</li>
+                                        <li>Pay Period: {selectedPayrollRun.pay_period_name}</li>
+                                        <li>Locations: {selectedPayrollRun.location_names}</li>
+                                        <li>Employees: {selectedPayrollRun.total_employees || 0}</li>
+                                        <li>Status: {selectedPayrollRun.status_display}</li>
+                                        <li>Export Type: {exportType === 'summary' ? 'Summary' : 'Statement'}</li>
+                                    </ul>
                                 </div>
                             )}
-                            
-                            {uiPermissions.canExport && !loadingRecords && (
-                                <Button
-                                    variant="success"
-                                    size="sm"
-                                    onClick={() => {
-                                        setExportPayrollRun(selectedPayrollRun);
-                                        setShowExportModal(true);
-                                    }}
-                                >
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowExportModal(false)} disabled={exporting}>
+                            Cancel
+                        </Button>
+                        <Button variant="success" onClick={handleExport} disabled={exporting}>
+                            {exporting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Exporting...
+                                </>
+                            ) : (
+                                <>
                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                    Export Data
-                                </Button>
+                                    Export
+                                </>
                             )}
-                        </div>
-                    </div>
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                {/* Payroll Records Modal */}
+                <Modal
+                    show={showRecordsModal}
+                    onHide={() => {
+                        setShowRecordsModal(false);
+                        setRecordsSearchTerm('');
+                        setPayrollRecords([]);
+                    }}
+                    size="xl"
+                    centered
+                    fullscreen
+                >
+                    <Modal.Header closeButton className="border-bottom">
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-broken" className="me-2" />
+                            {selectedPayrollRun?.run_name} - Payroll Records
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body className="p-0">
+                        {selectedPayrollRun && (
+                            <>
+                                {/* Fixed Header Section */}
+                                <div className="p-3 border-bottom" style={{
+                                    position: 'sticky',
+                                    top: 0,
+                                    zIndex: 100,
+                                    backgroundColor: 'var(--bs-body-bg)'
+                                }}>
+                                    {/* Payroll Run Info */}
+                                    <div className="bg-light p-3 rounded mb-3">
+                                        <Row>
+                                            <Col md={2}>
+                                                <small className="text-muted">Company:</small>
+                                                <div className="fw-medium">{selectedPayrollRun.company_name}</div>
+                                            </Col>
+                                            <Col md={2}>
+                                                <small className="text-muted">Pay Period:</small>
+                                                <div className="fw-medium">{selectedPayrollRun.pay_period_name}</div>
+                                            </Col>
+                                            <Col md={2}>
+                                                <small className="text-muted">Locations:</small>
+                                                <div className="fw-medium">{selectedPayrollRun.location_names}</div>
+                                            </Col>
+                                            <Col md={2}>
+                                                <small className="text-muted">Status:</small>
+                                                <div>
+                                                    <Badge bg={
+                                                        selectedPayrollRun.status === 'APPROVED' ? 'success' :
+                                                            selectedPayrollRun.status === 'PAID' ? 'info' :
+                                                                selectedPayrollRun.status === 'PENDING' ? 'warning' : 'secondary'
+                                                    }>
+                                                        {selectedPayrollRun.status_display}
+                                                    </Badge>
+                                                </div>
+                                            </Col>
+                                            <Col md={2}>
+                                                <small className="text-muted">Employees:</small>
+                                                <div className="fw-medium">{filteredModalRecords.length || 0}</div>
+                                            </Col>
+                                            <Col md={2}>
+                                                <small className="text-muted">Total Net Pay:</small>
+                                                <div className="fw-medium text-primary">{formatCurrency(modalSummaryStats.totalNetPay || 0)}</div>
+                                            </Col>
+                                        </Row>
+                                    </div>
 
-                    {/* Summary Cards */}
-                    <Row className="g-2">
-                        <Col md={3}>
-                            <Card className="border-0 bg-secondary bg-opacity-10">
-                                <CardBody className="text-center py-2">
-                                    <small className="text-muted d-block">Gross Salary</small>
-                                    <div className="fw-bold text-secondary">{formatCurrency(modalSummaryStats.totalGrossSalary)}</div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                        <Col md={3}>
-                            <Card className="border-0 bg-primary bg-opacity-10">
-                                <CardBody className="text-center py-2">
-                                    <small className="text-muted d-block">Gross Pay</small>
-                                    <div className="fw-bold text-primary">{formatCurrency(modalSummaryStats.totalGrossPay)}</div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                        <Col md={3}>
-                            <Card className="border-0 bg-danger bg-opacity-10">
-                                <CardBody className="text-center py-2">
-                                    <small className="text-muted d-block">Total Deductions</small>
-                                    <div className="fw-bold text-danger">{formatCurrency(modalSummaryStats.totalDeductions)}</div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                        <Col md={3}>
-                            <Card className="border-0 bg-success bg-opacity-10">
-                                <CardBody className="text-center py-2">
-                                    <small className="text-muted d-block">Net Pay</small>
-                                    <div className="fw-bold text-success">{formatCurrency(modalSummaryStats.totalNetPay)}</div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-                </div>
-
-                {/* Scrollable Table Content */}
-                <div style={{ 
-                    height: 'calc(100vh - 450px)', 
-                    overflowY: 'auto',
-                    overflowX: 'auto'  // Add horizontal scroll
-                }}>
-                    {loadingRecords ? (
-                        <div className="text-center py-5">
-                            <Spinner animation="border" variant="primary" />
-                            <p className="mt-2 text-muted">Loading payroll records...</p>
-                        </div>
-                    ) : filteredModalRecords.length === 0 ? (
-                        <div className="text-center py-5">
-                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                            <h5 className="text-muted">No Records Found</h5>
-                            <p className="text-muted">
-                                {recordsSearchTerm ? 'No employees match your search criteria.' : 'No payroll records available.'}
-                            </p>
-                        </div>
-                    ) : (
-                        <Table striped hover className="mb-0" style={{ minWidth: '1400px' }}>  {/* Add minWidth for horizontal scroll */}
-                            <thead className="table-light" style={{ 
-                                position: 'sticky', 
-                                top: 0, 
-                                zIndex: 10,
-                                boxShadow: '0 2px 2px -1px rgba(0, 0, 0, 0.1)'  // Add shadow to sticky header
-                            }}>
-                                <tr>
-                                    <th style={{ minWidth: '150px', position: 'sticky', left: 0, backgroundColor: 'var(--bs-table-bg)', zIndex: 11 }}>Employee</th>
-                                    <th style={{ minWidth: '150px' }}>Location</th>
-                                    <th style={{ minWidth: '120px' }}>Department</th>
-                                    <th style={{ minWidth: '120px' }}>Designation</th>
-                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Gross Salary</th>
-                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Gross Pay</th>
-                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Deductions</th>
-                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Net Wages</th>
-                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Days Worked</th>
-                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Absent</th>
-                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>OT Hours</th>
-                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Status</th>
-                                    {/* <th style={{ minWidth: '80px', textAlign: 'center', position: 'sticky', right: 0, backgroundColor: 'var(--bs-table-bg)', zIndex: 11 }}>Actions</th> */}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {filteredModalRecords.map((record, index) => (
-                                    <tr key={record.id}>
-                                        <td style={{ position: 'sticky', left: 0, backgroundColor: index % 2 === 0 ? 'var(--bs-table-striped-bg)' : 'var(--bs-table-bg)', zIndex: 9 }}>
-                                            <div className="fw-medium">{record.employee_name}</div>
-                                            <small className="text-muted">ID: {record.employee_id_display}</small>
-                                        </td>
-                                        <td>{record.employee_working_location}</td>
-                                        <td>{record.employee_department || '-'}</td>
-                                        <td>{record.employee_designation || '-'}</td>
-                                        <td style={{ textAlign: 'right' }}>{formatCurrency(record.base_salary)}</td>
-                                        <td style={{ textAlign: 'right' }} className="fw-bold text-primary">
-                                            {formatCurrency(record.gross_salary)}
-                                        </td>
-                                        <td style={{ textAlign: 'right' }} className="text-danger">
-                                            {formatCurrency(record.total_deductions)}
-                                        </td>
-                                        <td style={{ textAlign: 'right' }} className="fw-bold text-success">
-                                            {formatCurrency(record.net_salary)}
-                                        </td>
-                                        <td style={{ textAlign: 'center' }}>
-                                            <div>{record.days_worked}</div>
-                                        </td>
-                                        <td style={{ textAlign: 'center' }}>
-                                            {record.days_absent > 0 ? (
-                                                <Badge bg="warning">{record.days_absent}</Badge>
-                                            ) : (
-                                                <span className="text-muted">0</span>
+                                    {/* Search and Export */}
+                                    <div className="d-flex align-items-center justify-content-between mb-3">
+                                        <div className="position-relative" style={{ minWidth: '300px' }}>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search by employee name or ID..."
+                                                value={recordsSearchTerm}
+                                                onChange={(e) => setRecordsSearchTerm(e.target.value)}
+                                                size="sm"
+                                                style={{
+                                                    paddingLeft: '2.5rem',
+                                                    border: '1px solid var(--bs-border-color)',
+                                                    borderRadius: '6px'
+                                                }}
+                                            />
+                                            <IconifyIcon
+                                                icon="solar:magnifer-broken"
+                                                className="position-absolute top-50 translate-middle-y text-muted"
+                                                style={{ left: '0.75rem', fontSize: '16px' }}
+                                            />
+                                            {recordsSearchTerm && (
+                                                <Button
+                                                    variant="link"
+                                                    size="sm"
+                                                    className="position-absolute top-50 translate-middle-y p-0 text-muted"
+                                                    style={{ right: '0.5rem', fontSize: '14px' }}
+                                                    onClick={() => setRecordsSearchTerm('')}
+                                                    title="Clear search"
+                                                >
+                                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                                </Button>
                                             )}
-                                        </td>
-                                        <td style={{ textAlign: 'center' }}>
-                                            <Badge bg={record.overtime_hours > 0 ? "info" : "secondary"}>
-                                                {parseFloat(record.overtime_hours || 0).toFixed(1)}h
-                                            </Badge>
-                                        </td>
-                                        <td style={{ textAlign: 'center' }}>
-                                            <Badge bg={record.is_paid ? 'success' : 'warning'}>
-                                                {record.is_paid ? 'Paid' : 'Pending'}
-                                            </Badge>
-                                        </td>
-                                        {/* <td style={{ textAlign: 'center', position: 'sticky', right: 0, backgroundColor: index % 2 === 0 ? 'var(--bs-table-striped-bg)' : 'var(--bs-table-bg)', zIndex: 9 }}>
+                                        </div>
+
+                                        <div className="d-flex align-items-center gap-2">
+                                            {recordsSearchTerm && (
+                                                <div className="text-muted small">
+                                                    {filteredModalRecords.length} of {payrollRecords.length} employees
+                                                </div>
+                                            )}
+
+                                            {uiPermissions.canExport && !loadingRecords && (
+                                                <Button
+                                                    variant="success"
+                                                    size="sm"
+                                                    onClick={() => {
+                                                        setExportPayrollRun(selectedPayrollRun);
+                                                        setShowExportModal(true);
+                                                    }}
+                                                >
+                                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                    Export Data
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Summary Cards */}
+                                    <Row className="g-2">
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-secondary bg-opacity-10">
+                                                <CardBody className="text-center py-2">
+                                                    <small className="text-muted d-block">Gross Salary</small>
+                                                    <div className="fw-bold text-secondary">{formatCurrency(modalSummaryStats.totalGrossSalary)}</div>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-primary bg-opacity-10">
+                                                <CardBody className="text-center py-2">
+                                                    <small className="text-muted d-block">Gross Pay</small>
+                                                    <div className="fw-bold text-primary">{formatCurrency(modalSummaryStats.totalGrossPay)}</div>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-danger bg-opacity-10">
+                                                <CardBody className="text-center py-2">
+                                                    <small className="text-muted d-block">Total Deductions</small>
+                                                    <div className="fw-bold text-danger">{formatCurrency(modalSummaryStats.totalDeductions)}</div>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-success bg-opacity-10">
+                                                <CardBody className="text-center py-2">
+                                                    <small className="text-muted d-block">Net Pay</small>
+                                                    <div className="fw-bold text-success">{formatCurrency(modalSummaryStats.totalNetPay)}</div>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                    </Row>
+                                </div>
+
+                                {/* Scrollable Table Content */}
+                                <div style={{
+                                    height: 'calc(100vh - 450px)',
+                                    overflowY: 'auto',
+                                    overflowX: 'auto'  // Add horizontal scroll
+                                }}>
+                                    {loadingRecords ? (
+                                        <div className="text-center py-5">
+                                            <Spinner animation="border" variant="primary" />
+                                            <p className="mt-2 text-muted">Loading payroll records...</p>
+                                        </div>
+                                    ) : filteredModalRecords.length === 0 ? (
+                                        <div className="text-center py-5">
+                                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                            <h5 className="text-muted">No Records Found</h5>
+                                            <p className="text-muted">
+                                                {recordsSearchTerm ? 'No employees match your search criteria.' : 'No payroll records available.'}
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <Table striped hover className="mb-0" style={{ minWidth: '1400px' }}>  {/* Add minWidth for horizontal scroll */}
+                                            <thead className="table-light" style={{
+                                                position: 'sticky',
+                                                top: 0,
+                                                zIndex: 10,
+                                                boxShadow: '0 2px 2px -1px rgba(0, 0, 0, 0.1)'  // Add shadow to sticky header
+                                            }}>
+                                                <tr>
+                                                    <th style={{ minWidth: '150px', position: 'sticky', left: 0, backgroundColor: 'var(--bs-table-bg)', zIndex: 11 }}>Employee</th>
+                                                    <th style={{ minWidth: '150px' }}>Location</th>
+                                                    <th style={{ minWidth: '120px' }}>Department</th>
+                                                    <th style={{ minWidth: '120px' }}>Designation</th>
+                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Gross Salary</th>
+                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Gross Pay</th>
+                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Deductions</th>
+                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Net Wages</th>
+                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Days Worked</th>
+                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Absent</th>
+                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>OT Hours</th>
+                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Status</th>
+                                                    {/* <th style={{ minWidth: '80px', textAlign: 'center', position: 'sticky', right: 0, backgroundColor: 'var(--bs-table-bg)', zIndex: 11 }}>Actions</th> */}
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {filteredModalRecords.map((record, index) => (
+                                                    <tr key={record.id}>
+                                                        <td style={{ position: 'sticky', left: 0, backgroundColor: index % 2 === 0 ? 'var(--bs-table-striped-bg)' : 'var(--bs-table-bg)', zIndex: 9 }}>
+                                                            <div className="fw-medium">{record.employee_name}</div>
+                                                            <small className="text-muted">ID: {record.employee_id_display}</small>
+                                                        </td>
+                                                        <td>{record.employee_working_location}</td>
+                                                        <td>{record.employee_department || '-'}</td>
+                                                        <td>{record.employee_designation || '-'}</td>
+                                                        <td style={{ textAlign: 'right' }}>{formatCurrency(record.base_salary)}</td>
+                                                        <td style={{ textAlign: 'right' }} className="fw-bold text-primary">
+                                                            {formatCurrency(record.gross_salary)}
+                                                        </td>
+                                                        <td style={{ textAlign: 'right' }} className="text-danger">
+                                                            {formatCurrency(record.total_deductions)}
+                                                        </td>
+                                                        <td style={{ textAlign: 'right' }} className="fw-bold text-success">
+                                                            {formatCurrency(record.net_salary)}
+                                                        </td>
+                                                        <td style={{ textAlign: 'center' }}>
+                                                            <div>{record.days_worked}</div>
+                                                        </td>
+                                                        <td style={{ textAlign: 'center' }}>
+                                                            {record.days_absent > 0 ? (
+                                                                <Badge bg="warning">{record.days_absent}</Badge>
+                                                            ) : (
+                                                                <span className="text-muted">0</span>
+                                                            )}
+                                                        </td>
+                                                        <td style={{ textAlign: 'center' }}>
+                                                            <Badge bg={record.overtime_hours > 0 ? "info" : "secondary"}>
+                                                                {parseFloat(record.overtime_hours || 0).toFixed(1)}h
+                                                            </Badge>
+                                                        </td>
+                                                        <td style={{ textAlign: 'center' }}>
+                                                            <Badge bg={record.is_paid ? 'success' : 'warning'}>
+                                                                {record.is_paid ? 'Paid' : 'Pending'}
+                                                            </Badge>
+                                                        </td>
+                                                        {/* <td style={{ textAlign: 'center', position: 'sticky', right: 0, backgroundColor: index % 2 === 0 ? 'var(--bs-table-striped-bg)' : 'var(--bs-table-bg)', zIndex: 9 }}>
                                             <Button
                                                 variant="soft-primary"
                                                 size="sm"
@@ -1520,36 +1520,36 @@ const PayrollRecordManagementPage = () => {
                                                 <IconifyIcon icon="solar:eye-broken" />
                                             </Button>
                                         </td> */}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </Table>
-                    )}
-                </div>
-            </>
-        )}
-    </Modal.Body>
-    <Modal.Footer className="border-top">
-        <div className="d-flex justify-content-between align-items-center w-100">
-            <div className="text-muted small">
-                {filteredModalRecords.length} employees
-                {recordsSearchTerm && filteredModalRecords.length !== payrollRecords.length && (
-                    <span className="text-info ms-1">(filtered from {payrollRecords.length})</span>
-                )}
-            </div>
-            <Button 
-                variant="secondary" 
-                onClick={() => {
-                    setShowRecordsModal(false);
-                    setRecordsSearchTerm('');
-                    setPayrollRecords([]);
-                }}
-            >
-                Close
-            </Button>
-        </div>
-    </Modal.Footer>
-</Modal>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer className="border-top">
+                        <div className="d-flex justify-content-between align-items-center w-100">
+                            <div className="text-muted small">
+                                {filteredModalRecords.length} employees
+                                {recordsSearchTerm && filteredModalRecords.length !== payrollRecords.length && (
+                                    <span className="text-info ms-1">(filtered from {payrollRecords.length})</span>
+                                )}
+                            </div>
+                            <Button
+                                variant="secondary"
+                                onClick={() => {
+                                    setShowRecordsModal(false);
+                                    setRecordsSearchTerm('');
+                                    setPayrollRecords([]);
+                                }}
+                            >
+                                Close
+                            </Button>
+                        </div>
+                    </Modal.Footer>
+                </Modal>
             </>
         </PageAccessGuard>
     );

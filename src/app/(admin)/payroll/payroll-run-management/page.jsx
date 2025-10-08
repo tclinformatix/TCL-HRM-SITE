@@ -2084,7 +2084,7 @@ const PayrollRunManagementPage = () => {
             const daysPresent = field === 'days_present' ? (parseFloat(value) || 0) : (parseFloat(currentRecord.days_present) || 0);
             const daysHalfDay = field === 'days_half_day' ? (parseFloat(value) || 0) : (parseFloat(currentRecord.days_half_day) || 0);
             const daysLate = field === 'days_late' ? (parseFloat(value) || 0) : (parseFloat(currentRecord.days_late) || 0);
-            
+
             calculatedWorkingDays = daysPresent + daysHalfDay + daysLate;
         }
 
@@ -5095,8 +5095,8 @@ const PayrollRunManagementPage = () => {
                                                 }}
                                                 required
                                             >
-                                                <option value="basic_export">Basic Export (Payroll Records)</option>
-                                                <option value="main_report">Main Report (Detailed Employee Data)</option>
+                                                <option value="basic_export">Payroll Report</option>
+                                                <option value="main_report">Disbursement Report</option>
                                                 <option value="location_reports">Location-wise Reports</option>
                                                 <option value="tax_report">Tax Reports by Location</option>
                                                 <option value="compare_payroll">Compare Payroll Runs</option>
@@ -7122,8 +7122,8 @@ const PayrollRunManagementPage = () => {
                                             }}
                                             required
                                         >
-                                            <option value="basic_export">Basic Export (Payroll Records)</option>
-                                            <option value="main_report">Main Report (Detailed Employee Data)</option>
+                                            <option value="basic_export">Payroll Report</option>
+                                            <option value="main_report">Disbursement Report</option>
                                             <option value="location_reports">Location-wise Reports</option>
                                             <option value="tax_report">Tax Reports by Location</option>
                                             <option value="compare_payroll">Compare Payroll Runs</option>

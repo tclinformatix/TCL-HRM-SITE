@@ -89,7 +89,7 @@ const EmployeeLoanPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('employee-loans', [
-        'view', 'approve', 'reject'
+        'view', 'approve', 'reject', 'create', 'update', 'delete'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -300,6 +300,12 @@ const EmployeeLoanPage = () => {
         }
     }, [formData.company, fetchLoanTypes]);
 
+    useEffect(() => {
+        if (formData.employee && formData.company) {
+            fetchEmployeeSpecificLoanAmounts(formData.employee);
+        }
+    }, [formData.employee, formData.company, fetchEmployeeSpecificLoanAmounts]);
+
     const fetchLoanDetail = async (id) => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/${id}/fetch-loan-detail/`, {
@@ -428,7 +434,7 @@ const EmployeeLoanPage = () => {
 
     const getEmployeeName = (employeeId) => {
         const employee = employees.find(emp => emp.employee_id === employeeId);
-        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
+        return employee ? `${employee.employee_full_name} (${employee.employee_id})` : '';
     };
 
     // Update the handleEmployeeSelect function
@@ -460,7 +466,7 @@ const EmployeeLoanPage = () => {
         if (!searchTerm.trim()) return employees;
         const searchLower = searchTerm.toLowerCase();
         return employees.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
     };
@@ -476,7 +482,6 @@ const EmployeeLoanPage = () => {
             loan_date: new Date().toISOString().split('T')[0],
             repayment_start_date: new Date().toISOString().split('T')[0],
             total_installments: '',
-            installment_amount: '',
             remarks: ''
         });
         setFormErrors({});
@@ -519,9 +524,6 @@ const EmployeeLoanPage = () => {
         if (!formData.interest_rate || formData.interest_rate < 0) {
             errors.interest_rate = 'Interest rate must be zero or greater';
         }
-        if (!formData.installment_amount || formData.installment_amount <= 0) {
-            errors.installment_amount = 'Installment amount must be greater than zero';
-        }
         if (!formData.total_installments || formData.total_installments <= 0) {
             errors.total_installments = 'Total installments must be greater than zero';
         }
@@ -534,6 +536,14 @@ const EmployeeLoanPage = () => {
         if (formData.loan_date && formData.repayment_start_date &&
             new Date(formData.repayment_start_date) < new Date(formData.loan_date)) {
             errors.repayment_start_date = 'Repayment start date must be after loan date';
+        }
+
+        // Validate decimal places for loan amount
+        if (formData.loan_amount && formData.loan_amount.toString().includes('.')) {
+            const decimalPart = formData.loan_amount.toString().split('.')[1];
+            if (decimalPart && decimalPart.length > 2) {
+                errors.loan_amount = 'Loan amount cannot have more than 2 decimal places';
+            }
         }
 
         setFormErrors(errors);
@@ -570,7 +580,6 @@ const EmployeeLoanPage = () => {
             loan_date: loan.loan_date,
             repayment_start_date: loan.repayment_start_date,
             total_installments: loan.total_installments,
-            installment_amount: loan.installment_amount,
             remarks: loan.remarks || ''
         });
         setFormErrors({});
@@ -649,15 +658,54 @@ const EmployeeLoanPage = () => {
     // Form handlers
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
+
+        // Handle decimal formatting for loan_amount and installment_amount
+        if ((name === 'loan_amount' || name === 'installment_amount') && type === 'number') {
+            const inputValue = e.target.value;
+            if (inputValue.includes('.')) {
+                const parts = inputValue.split('.');
+                if (parts.length > 2) {
+                    e.target.value = inputValue.slice(0, -1);
+                    return;
+                }
+                if (parts[1] && parts[1].length > 2) {
+                    e.target.value = parts[0] + '.' + parts[1].slice(0, 2);
+                }
+            }
+        }
+
         setFormData(prev => ({
             ...prev,
-            [name]: type === 'checkbox' ? checked : value
+            [name]: type === 'checkbox' ? checked : e.target.value
         }));
 
         if (formErrors[name]) {
             setFormErrors(prev => ({
                 ...prev,
                 [name]: ''
+            }));
+        }
+    };
+
+    // Handle loan type change - add after handleInputChange
+    const handleLoanTypeChange = (loanTypeId) => {
+        const loanType = loanTypes.find(type => type.id.toString() === loanTypeId);
+
+        setFormData(prev => ({
+            ...prev,
+            loan_type: loanTypeId,
+            interest_rate: loanType ? loanType.interest_rate : '',
+            loan_amount: '', // Clear amount when loan type changes
+            installment_amount: '' // Clear installment when loan type changes
+        }));
+
+        // Clear errors when loan type changes
+        if (formErrors.loan_amount || formErrors.loan_type || formErrors.installment_amount) {
+            setFormErrors(prev => ({
+                ...prev,
+                loan_amount: '',
+                loan_type: '',
+                installment_amount: ''
             }));
         }
     };
@@ -807,7 +855,7 @@ const EmployeeLoanPage = () => {
         if (!searchTerm.trim()) return filteredEmps;
         const searchLower = searchTerm.toLowerCase();
         return filteredEmps.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
     };
@@ -982,6 +1030,12 @@ const EmployeeLoanPage = () => {
                                         Employee Loans
                                     </CardTitle>
                                     <div className="d-flex gap-2">
+                                        {uiPermissions.canCreate && (
+                                            <Button variant="primary" onClick={handleAddClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Add Loan
+                                            </Button>
+                                        )}
                                         <Button variant="outline-info" onClick={handleSummaryClick}>
                                             <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
                                             Summary
@@ -1044,7 +1098,7 @@ const EmployeeLoanPage = () => {
                                                                     className="py-2 px-3 cursor-pointer hover-bg-light"
                                                                     onClick={() => handleEmployeeSelect(employee.employee_id, 'filter')}
                                                                 >
-                                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                    {employee.employee_full_name} ({employee.employee_id})
                                                                 </div>
                                                             ))}
                                                         </div>
@@ -1108,7 +1162,7 @@ const EmployeeLoanPage = () => {
                                         <small className="text-muted">
                                             Showing {filteredLoans.length} of {loans.length} loans
                                             {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                            {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_last_name}</span>}
+                                            {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_full_name}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
                                         </small>
                                     </div>
@@ -1250,11 +1304,21 @@ const EmployeeLoanPage = () => {
                                                                     </Button>
                                                                 )}
 
+                                                                {loan.status === 'PENDING' && uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-secondary"
+                                                                        onClick={() => handleEditClick(loan)}
+                                                                        className="d-flex align-items-center"
+                                                                        title="Edit Loan"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:pen-broken" />
+                                                                    </Button>
+                                                                )}
+
                                                                 {loan.status === 'PENDING' && uiPermissions.canProcess && (
                                                                     <>
                                                                         <Button
                                                                             variant="soft-success"
-
                                                                             onClick={() => handleApproveClick(loan)}
                                                                             className="d-flex align-items-center"
                                                                             title="Approve Loan"
@@ -1263,7 +1327,6 @@ const EmployeeLoanPage = () => {
                                                                         </Button>
                                                                         <Button
                                                                             variant="soft-warning"
-
                                                                             onClick={() => handleRejectClick(loan)}
                                                                             className="d-flex align-items-center"
                                                                             title="Reject Loan"
@@ -1271,6 +1334,28 @@ const EmployeeLoanPage = () => {
                                                                             <IconifyIcon icon="solar:close-circle-broken" />
                                                                         </Button>
                                                                     </>
+                                                                )}
+
+                                                                {loan.status === 'APPROVED' && uiPermissions.canApprove && (
+                                                                    <Button
+                                                                        variant="soft-info"
+                                                                        onClick={() => handleActivateClick(loan)}
+                                                                        className="d-flex align-items-center"
+                                                                        title="Activate Loan"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:play-circle-broken" />
+                                                                    </Button>
+                                                                )}
+
+                                                                {loan.status === 'PENDING' && uiPermissions.canDelete && (
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        onClick={() => handleDeleteClick(loan)}
+                                                                        className="d-flex align-items-center"
+                                                                        title="Delete Loan"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                                                    </Button>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -1887,6 +1972,666 @@ const EmployeeLoanPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
+
+                {/* Add Loan Modal */}
+                <Modal show={showAddModal} onHide={() => setShowAddModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+                            Create New Loan
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Row className="g-3">
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="company"
+                                            value={formData.company}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.company}
+                                        >
+                                            <option value="">Select Company</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.company}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+                                        <div className="position-relative">
+                                            <InputGroup>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search and select employee..."
+                                                    value={formData.employee ? getEmployeeName(formData.employee) : createEmployeeSearchTerm}
+                                                    onChange={(e) => {
+                                                        setCreateEmployeeSearchTerm(e.target.value);
+                                                        if (formData.employee) {
+                                                            setFormData(prev => ({ ...prev, employee: '' }));
+                                                        }
+                                                    }}
+                                                    onFocus={() => setShowCreateEmployeeDropdown(true)}
+                                                    onBlur={() => setTimeout(() => setShowCreateEmployeeDropdown(false), 200)}
+                                                    isInvalid={!!formErrors.employee}
+                                                />
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                            </InputGroup>
+                                            {showCreateEmployeeDropdown && formData.company && (
+                                                <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                    <div className="p-2">
+                                                        {getFilteredEmployees(createEmployeeSearchTerm)
+                                                            .filter(emp => emp.employee_company?.toString() === formData.company)
+                                                            .map(employee => (
+                                                                <div
+                                                                    key={employee.employee_id}
+                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                    onClick={() => handleEmployeeSelect(employee.employee_id, 'create')}
+                                                                >
+                                                                    {employee.employee_full_name} ({employee.employee_id})
+                                                                </div>
+                                                            ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.employee}
+                                            </Form.Control.Feedback>
+                                        </div>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="g-3 mt-2">
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Loan Type <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="loan_type"
+                                            value={formData.loan_type}
+                                            onChange={(e) => handleLoanTypeChange(e.target.value)}
+                                            isInvalid={!!formErrors.loan_type}
+                                            disabled={!formData.employee}
+                                        >
+                                            <option value="">Select Loan Type</option>
+                                            {loanTypes.map(type => {
+                                                const maxAmount = employeeSpecificLoanAmounts[type.id] || type.max_loan_amount;
+                                                return (
+                                                    <option key={type.id} value={type.id}>
+                                                        {type.loan_name} (Max: ৳{formatCurrency(maxAmount)})
+                                                    </option>
+                                                );
+                                            })}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.loan_type}
+                                        </Form.Control.Feedback>
+                                        {!formData.employee && (
+                                            <Form.Text className="text-muted">
+                                                Please select an employee first
+                                            </Form.Text>
+                                        )}
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Interest Rate (%)</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            value={formData.loan_type && formData.interest_rate ? `${formData.interest_rate}%` : 'Select loan type first'}
+                                            disabled
+                                            className="bg-light"
+                                        />
+                                        <Form.Text className="text-muted">
+                                            Interest rate is automatically set based on loan type
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="g-3 mt-2">
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Loan Amount <span className="text-danger">*</span></Form.Label>
+                                        <InputGroup>
+                                            <InputGroup.Text>৳</InputGroup.Text>
+                                            <Form.Control
+                                                type="number"
+                                                name="loan_amount"
+                                                value={formData.loan_amount}
+                                                onChange={handleInputChange}
+                                                placeholder="0.00"
+                                                isInvalid={!!formErrors.loan_amount}
+                                                step="0.01"
+                                                min="0"
+                                            />
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.loan_amount}
+                                            </Form.Control.Feedback>
+                                        </InputGroup>
+                                        {formData.loan_type && (
+                                            <Form.Text className="text-muted">
+                                                Maximum eligible: ৳{formatCurrency(employeeSpecificLoanAmounts[formData.loan_type] || loanTypes.find(t => t.id.toString() === formData.loan_type)?.max_loan_amount || 0)}
+                                            </Form.Text>
+                                        )}
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Total Installments <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            name="total_installments"
+                                            value={formData.total_installments}
+                                            onChange={handleInputChange}
+                                            placeholder="0"
+                                            isInvalid={!!formErrors.total_installments}
+                                            min="1"
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.total_installments}
+                                        </Form.Control.Feedback>
+                                        {formData.loan_type && loanTypes.find(t => t.id.toString() === formData.loan_type) && (
+                                            <Form.Text className="text-muted">
+                                                Maximum period: {loanTypes.find(t => t.id.toString() === formData.loan_type).max_repayment_period_months} months
+                                            </Form.Text>
+                                        )}
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="g-3 mt-2">
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Loan Date <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            name="loan_date"
+                                            value={formData.loan_date}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.loan_date}
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.loan_date}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Repayment Start Date <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            name="repayment_start_date"
+                                            value={formData.repayment_start_date}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.repayment_start_date}
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.repayment_start_date}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="g-3 mt-2">
+                                <Col md={6}>
+                                    {/* Show calculated installment amount */}
+                                    {formData.loan_amount && formData.total_installments && formData.interest_rate && (
+                                        <Form.Group>
+                                            <Form.Label>Estimated Monthly Installment</Form.Label>
+                                            <InputGroup>
+                                                <InputGroup.Text>৳</InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    value={formatCurrency(
+                                                        (parseFloat(formData.loan_amount) * (1 + parseFloat(formData.interest_rate) / 100)) /
+                                                        parseInt(formData.total_installments)
+                                                    )}
+                                                    disabled
+                                                    className="bg-light"
+                                                />
+                                            </InputGroup>
+                                            <Form.Text className="text-muted">
+                                                Auto-calculated based on amount, interest rate, and installments
+                                            </Form.Text>
+                                        </Form.Group>
+                                    )}
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Remarks</Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={2}
+                                            name="remarks"
+                                            value={formData.remarks}
+                                            onChange={handleInputChange}
+                                            placeholder="Add any remarks..."
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleAddSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                    Create Loan
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Edit Loan Modal */}
+                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-broken" className="me-2" />
+                            Edit Loan Request
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Row className="g-3">
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="company"
+                                            value={formData.company}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.company}
+                                        >
+                                            <option value="">Select Company</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.company}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+                                        <div className="position-relative">
+                                            <InputGroup>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search and select employee..."
+                                                    value={formData.employee ? getEmployeeName(formData.employee) : editEmployeeSearchTerm}
+                                                    onChange={(e) => {
+                                                        setEditEmployeeSearchTerm(e.target.value);
+                                                        if (formData.employee) {
+                                                            setFormData(prev => ({ ...prev, employee: '' }));
+                                                        }
+                                                    }}
+                                                    onFocus={() => setShowEditEmployeeDropdown(true)}
+                                                    onBlur={() => setTimeout(() => setShowEditEmployeeDropdown(false), 200)}
+                                                    isInvalid={!!formErrors.employee}
+                                                />
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                            </InputGroup>
+                                            {showEditEmployeeDropdown && formData.company && (
+                                                <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                    <div className="p-2">
+                                                        {getFilteredEmployees(editEmployeeSearchTerm)
+                                                            .filter(emp => emp.employee_company?.toString() === formData.company)
+                                                            .map(employee => (
+                                                                <div
+                                                                    key={employee.employee_id}
+                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                    onClick={() => handleEmployeeSelect(employee.employee_id, 'edit')}
+                                                                >
+                                                                    {employee.employee_full_name} ({employee.employee_id})
+                                                                </div>
+                                                            ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.employee}
+                                            </Form.Control.Feedback>
+                                        </div>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="g-3 mt-2">
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Loan Type <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="loan_type"
+                                            value={formData.loan_type}
+                                            onChange={(e) => handleLoanTypeChange(e.target.value)}
+                                            isInvalid={!!formErrors.loan_type}
+                                            disabled={!formData.employee}
+                                        >
+                                            <option value="">Select Loan Type</option>
+                                            {loanTypes.map(type => {
+                                                const maxAmount = employeeSpecificLoanAmounts[type.id] || type.max_loan_amount;
+                                                return (
+                                                    <option key={type.id} value={type.id}>
+                                                        {type.loan_name} (Max: ৳{formatCurrency(maxAmount)})
+                                                    </option>
+                                                );
+                                            })}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.loan_type}
+                                        </Form.Control.Feedback>
+                                        {!formData.employee && (
+                                            <Form.Text className="text-muted">
+                                                Please select an employee first
+                                            </Form.Text>
+                                        )}
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Interest Rate (%)</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            value={formData.loan_type && formData.interest_rate ? `${formData.interest_rate}%` : 'Select loan type first'}
+                                            disabled
+                                            className="bg-light"
+                                        />
+                                        <Form.Text className="text-muted">
+                                            Interest rate is automatically set based on loan type
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="g-3 mt-2">
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Loan Amount <span className="text-danger">*</span></Form.Label>
+                                        <InputGroup>
+                                            <InputGroup.Text>৳</InputGroup.Text>
+                                            <Form.Control
+                                                type="number"
+                                                name="loan_amount"
+                                                value={formData.loan_amount}
+                                                onChange={handleInputChange}
+                                                placeholder="0.00"
+                                                isInvalid={!!formErrors.loan_amount}
+                                                step="0.01"
+                                                min="0"
+                                            />
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.loan_amount}
+                                            </Form.Control.Feedback>
+                                        </InputGroup>
+                                        {formData.loan_type && (
+                                            <Form.Text className="text-muted">
+                                                Maximum eligible: ৳{formatCurrency(employeeSpecificLoanAmounts[formData.loan_type] || loanTypes.find(t => t.id.toString() === formData.loan_type)?.max_loan_amount || 0)}
+                                            </Form.Text>
+                                        )}
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Total Installments <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            name="total_installments"
+                                            value={formData.total_installments}
+                                            onChange={handleInputChange}
+                                            placeholder="0"
+                                            isInvalid={!!formErrors.total_installments}
+                                            min="1"
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.total_installments}
+                                        </Form.Control.Feedback>
+                                        {formData.loan_type && loanTypes.find(t => t.id.toString() === formData.loan_type) && (
+                                            <Form.Text className="text-muted">
+                                                Maximum period: {loanTypes.find(t => t.id.toString() === formData.loan_type).max_repayment_period_months} months
+                                            </Form.Text>
+                                        )}
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="g-3 mt-2">
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Loan Date <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            name="loan_date"
+                                            value={formData.loan_date}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.loan_date}
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.loan_date}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Repayment Start Date <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            name="repayment_start_date"
+                                            value={formData.repayment_start_date}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.repayment_start_date}
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.repayment_start_date}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="g-3 mt-2">
+                                <Col md={6}>
+                                    {/* Show calculated installment amount */}
+                                    {formData.loan_amount && formData.total_installments && formData.interest_rate && (
+                                        <Form.Group>
+                                            <Form.Label>Estimated Monthly Installment</Form.Label>
+                                            <InputGroup>
+                                                <InputGroup.Text>৳</InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    value={formatCurrency(
+                                                        (parseFloat(formData.loan_amount) * (1 + parseFloat(formData.interest_rate) / 100)) /
+                                                        parseInt(formData.total_installments)
+                                                    )}
+                                                    disabled
+                                                    className="bg-light"
+                                                />
+                                            </InputGroup>
+                                            <Form.Text className="text-muted">
+                                                Auto-calculated based on amount, interest rate, and installments
+                                            </Form.Text>
+                                        </Form.Group>
+                                    )}
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Remarks</Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={2}
+                                            name="remarks"
+                                            value={formData.remarks}
+                                            onChange={handleInputChange}
+                                            placeholder="Add any remarks..."
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleEditSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:pen-broken" className="me-1" />
+                                    Update Loan
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Loan Modal */}
+                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-2" />
+                            Confirm Delete
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLoan && (
+                            <div>
+                                <Alert variant="warning" className="mb-3">
+                                    <div className="d-flex align-items-center">
+                                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2 fs-18" />
+                                        <div>
+                                            <strong>Warning!</strong> This action cannot be undone.
+                                        </div>
+                                    </div>
+                                </Alert>
+                                <p>Are you sure you want to delete this loan request?</p>
+                                <div className="bg-light p-3 rounded">
+                                    <div><strong>Employee:</strong> {selectedLoan.employee_name}</div>
+                                    <div><strong>Loan Type:</strong> {selectedLoan.loan_type_name}</div>
+                                    <div><strong>Amount:</strong> ৳{formatCurrency(selectedLoan.loan_amount)}</div>
+                                    <div><strong>Status:</strong> {getStatusBadge(selectedLoan.status)}</div>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleDeleteConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                                    Delete Loan
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Activate Loan Modal */}
+                <Modal show={showActivateModal} onHide={() => setShowActivateModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:play-circle-broken" className="me-2" />
+                            Activate Loan
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLoan && (
+                            <div>
+                                <Alert variant="info" className="mb-3">
+                                    <div className="d-flex align-items-center">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-18" />
+                                        <div>
+                                            Activating this loan will begin the repayment schedule and start deductions from the employee's salary.
+                                        </div>
+                                    </div>
+                                </Alert>
+                                <p>Are you sure you want to activate this loan?</p>
+                                <div className="bg-light p-3 rounded">
+                                    <div><strong>Employee:</strong> {selectedLoan.employee_name}</div>
+                                    <div><strong>Loan Type:</strong> {selectedLoan.loan_type_name}</div>
+                                    <div><strong>Amount:</strong> ৳{formatCurrency(selectedLoan.loan_amount)}</div>
+                                    <div><strong>Installment:</strong> ৳{formatCurrency(selectedLoan.installment_amount)}</div>
+                                    <div><strong>Total Installments:</strong> {selectedLoan.total_installments}</div>
+                                    <div><strong>Repayment Start:</strong> {new Date(selectedLoan.repayment_start_date).toLocaleDateString()}</div>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowActivateModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="success"
+                            onClick={handleActivateConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Activating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:play-circle-broken" className="me-1" />
+                                    Activate Loan
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+
 
                 <style jsx>{`
                     .cursor-pointer {
