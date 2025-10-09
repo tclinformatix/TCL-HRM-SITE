@@ -170,7 +170,7 @@ const HRLeaveRequestsPage = () => {
         const filteredEmployees = useMemo(() => {
             if (!searchTerm) return employees;
             return employees.filter(employee =>
-                `${employee.employee_first_name} ${employee.employee_last_name}`
+                `${employee.employee_full_name}`
                     .toLowerCase().includes(searchTerm.toLowerCase()) ||
                 employee.employee_id?.toString().includes(searchTerm)
             );
@@ -197,7 +197,7 @@ const HRLeaveRequestsPage = () => {
                 >
                     <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
                         {selectedEmployee ?
-                            `${selectedEmployee.employee_first_name} ${selectedEmployee.employee_last_name} (ID: ${selectedEmployee.employee_id})` :
+                            `${selectedEmployee.employee_full_name} (ID: ${selectedEmployee.employee_id})` :
                             placeholder
                         }
                     </span>
@@ -247,7 +247,7 @@ const HRLeaveRequestsPage = () => {
                                     </div>
                                     <div className="flex-grow-1">
                                         <div className="fw-medium">
-                                            {employee.employee_first_name} {employee.employee_last_name}
+                                            {employee.employee_full_name}
                                         </div>
                                         <small className="text-muted">ID: {employee.employee_id}</small>
                                     </div>
@@ -827,7 +827,7 @@ const HRLeaveRequestsPage = () => {
 
     const getEmployeeName = (empId) => {
         const emp = employees.find(e => e.employee_id === empId);
-        return emp ? `${emp.employee_first_name} ${emp.employee_last_name}` : 'Unknown';
+        return emp ? `${emp.employee_full_name}` : 'Unknown';
     };
 
     const getPolicyName = (policyId) => {
@@ -861,6 +861,14 @@ const HRLeaveRequestsPage = () => {
             fetchCompanyHolidays(selectedCompany);
         }
     }, [selectedCompany, fetchCompanyHolidays]);
+
+    useEffect(() => {
+        // Set the first company as default when companies are loaded
+        if (companies.length > 0 && !selectedCompany) {
+            const firstCompany = companies[0];
+            setSelectedCompany(firstCompany.id.toString());
+        }
+    }, [companies, selectedCompany]);
 
     // Add this useEffect after existing useEffects
     useEffect(() => {
@@ -1067,7 +1075,7 @@ const HRLeaveRequestsPage = () => {
                                                     )
                                                     .map(emp => (
                                                         <option key={emp.employee_id} value={emp.employee_id}>
-                                                            {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
+                                                            {emp.employee_full_name} ({emp.employee_id})
                                                         </option>
                                                     ))}
                                             </Form.Select>
