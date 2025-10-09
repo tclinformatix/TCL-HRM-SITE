@@ -161,6 +161,9 @@ const LeaveApprovalsPage = () => {
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to approve request: ${error.detail || 'Unknown error'}`, 'danger');
@@ -201,6 +204,9 @@ const LeaveApprovalsPage = () => {
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to reject request: ${error.detail || 'Unknown error'}`, 'danger');
@@ -237,6 +243,9 @@ const LeaveApprovalsPage = () => {
                 setShowCancelModal(false);
                 setCancelReason('');
                 setSelectedApproval(null);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to cancel request: ${error.detail || 'Unknown error'}`, 'danger');
