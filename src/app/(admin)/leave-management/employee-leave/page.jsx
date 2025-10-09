@@ -7,6 +7,7 @@ import {
     InputGroup, Alert, Badge, Table, Spinner, Modal, ProgressBar, Nav
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
@@ -44,6 +45,14 @@ const EmployeeLeavePage = () => {
 
     const [modalError, setModalError] = useState({ show: false, message: '' });
     const [cancelModalError, setCancelModalError] = useState({ show: false, message: '' });
+
+    // Single Request View States
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const [singleViewMode, setSingleViewMode] = useState(false);
+    const [singleRequestId, setSingleRequestId] = useState(null);
+    const [singleRequestData, setSingleRequestData] = useState(null);
+    const [notFound, setNotFound] = useState(false);
 
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [cancelRequestId, setCancelRequestId] = useState(null);
@@ -105,6 +114,35 @@ const EmployeeLeavePage = () => {
     }, []);
 
     // API Functions
+    const fetchSingleRequest = useCallback(async (requestId) => {
+        try {
+            setLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${requestId}/request/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                setSingleRequestData(data);
+                setNotFound(false);
+            } else if (response.status === 404) {
+                setNotFound(true);
+                setSingleRequestData(null);
+            } else {
+                throw new Error('Failed to fetch request');
+            }
+        } catch (error) {
+            console.error('Error fetching single request:', error);
+            setNotFound(true);
+            setSingleRequestData(null);
+        } finally {
+            setLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
     const fetchMyLeaveRequests = useCallback(async () => {
         try {
             const params = new URLSearchParams();
@@ -437,6 +475,14 @@ const EmployeeLeavePage = () => {
         }
     };
 
+    const handleSeeAll = () => {
+        router.push('/leave-management/employee-leave');
+        setSingleViewMode(false);
+        setSingleRequestId(null);
+        setSingleRequestData(null);
+        setNotFound(false);
+    };
+
     const getStatusBadge = (status) => {
         const statusMap = {
             'Pending': 'warning',
@@ -505,8 +551,7 @@ const EmployeeLeavePage = () => {
 
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading data...');
+        if (!permissionsLoading && uiPermissions.canView && !singleViewMode) {
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
@@ -518,10 +563,27 @@ const EmployeeLeavePage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchMyLeaveRequests, fetchMyLeaveBalance, fetchAvailableLeaveTypes]);
+    }, [permissionsLoading, uiPermissions.canView, fetchMyLeaveRequests, fetchMyLeaveBalance, fetchAvailableLeaveTypes, singleViewMode]);
+
+    // Check for single ID parameter
+    useEffect(() => {
+        const id = searchParams.get('id');
+        
+        if (id && !permissionsLoading && uiPermissions.canView) {
+            if (!singleViewMode || singleRequestId !== id) {
+                setSingleViewMode(true);
+                setSingleRequestId(id);
+                fetchSingleRequest(id);
+            }
+        } else if (!id && singleViewMode) {
+            setSingleViewMode(false);
+            setSingleRequestId(null);
+            setSingleRequestData(null);
+            setNotFound(false);
+        }
+    }, [searchParams, permissionsLoading, uiPermissions.canView]);
 
     // Refresh data when filters change
     useEffect(() => {
@@ -533,6 +595,19 @@ const EmployeeLeavePage = () => {
 
     // Filter requests
     useEffect(() => {
+        // If in single view mode with data, use only that request
+        if (singleViewMode && singleRequestData) {
+            setFilteredRequests([singleRequestData]);
+            return;
+        }
+        
+        // If in single view mode but loading or no data, show empty
+        if (singleViewMode) {
+            setFilteredRequests([]);
+            return;
+        }
+
+        // Normal list view filtering
         let filtered = leaveRequests;
 
         if (searchTerm.trim()) {
@@ -545,7 +620,7 @@ const EmployeeLeavePage = () => {
         }
 
         setFilteredRequests(filtered);
-    }, [leaveRequests, searchTerm]);
+    }, [leaveRequests, searchTerm, singleViewMode, singleRequestData]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -647,99 +722,124 @@ const EmployeeLeavePage = () => {
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
-                                        My Leave Management
+                                        {singleViewMode ? `Leave Request Details - #${singleRequestId}` : 'My Leave Management'}
                                     </CardTitle>
-                                    {uiPermissions.canCreate && (
-                                        <Button
-                                            variant="primary"
-                                            onClick={() => handleShowModal('create')}
-                                            disabled={submitting}
-                                        >
-                                            <IconifyIcon icon="solar:plus-broken" className="me-1" />
-                                            Request Leave
-                                        </Button>
-                                    )}
+                                    <div className="d-flex gap-2">
+                                        {singleViewMode && (
+                                            <Button variant="primary" onClick={handleSeeAll}>
+                                                <IconifyIcon icon="solar:list-check-broken" className="me-2" />
+                                                See All Requests
+                                            </Button>
+                                        )}
+                                        {!singleViewMode && uiPermissions.canCreate && (
+                                            <Button
+                                                variant="primary"
+                                                onClick={() => handleShowModal('create')}
+                                                disabled={submitting}
+                                            >
+                                                <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                                Request Leave
+                                            </Button>
+                                        )}
+                                    </div>
                                 </div>
 
-                                {/* Tabs */}
-                                <Nav variant="tabs">
-                                    <Nav.Item>
-                                        <Nav.Link
-                                            active={activeTab === 'requests'}
-                                            onClick={() => setActiveTab('requests')}
-                                            className="cursor-pointer"
-                                        >
-                                            <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                                            My Requests
-                                        </Nav.Link>
-                                    </Nav.Item>
-                                    <Nav.Item>
-                                        <Nav.Link
-                                            active={activeTab === 'balance'}
-                                            onClick={() => setActiveTab('balance')}
-                                            className="cursor-pointer"
-                                        >
-                                            <IconifyIcon icon="solar:pie-chart-broken" className="me-1" />
-                                            Leave Balance
-                                        </Nav.Link>
-                                    </Nav.Item>
-                                </Nav>
+                                {/* Only show tabs if NOT in single view mode */}
+                                {!singleViewMode && (
+                                    <Nav variant="tabs">
+                                        <Nav.Item>
+                                            <Nav.Link
+                                                active={activeTab === 'requests'}
+                                                onClick={() => setActiveTab('requests')}
+                                                className="cursor-pointer"
+                                            >
+                                                <IconifyIcon icon="solar:calendar-broken" className="me-1" />
+                                                My Requests
+                                            </Nav.Link>
+                                        </Nav.Item>
+                                        <Nav.Item>
+                                            <Nav.Link
+                                                active={activeTab === 'balance'}
+                                                onClick={() => setActiveTab('balance')}
+                                                className="cursor-pointer"
+                                            >
+                                                <IconifyIcon icon="solar:pie-chart-broken" className="me-1" />
+                                                Leave Balance
+                                            </Nav.Link>
+                                        </Nav.Item>
+                                    </Nav>
+                                )}
                             </CardHeader>
 
                             <CardBody className="p-0">
-                                {activeTab === 'requests' && (
+                                {/* Show 404 error if in single view mode and not found */}
+                                {singleViewMode && notFound ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:file-remove-broken" className="fs-48 text-danger mb-3" />
+                                        <h5 className="text-danger">404 - Leave Request Not Found</h5>
+                                        <p className="text-muted mb-3">
+                                            The leave request with ID #{singleRequestId} does not exist or you don't have permission to view it.
+                                        </p>
+                                        <Button variant="primary" onClick={handleSeeAll}>
+                                            <IconifyIcon icon="solar:list-check-broken" className="me-2" />
+                                            View All Requests
+                                        </Button>
+                                    </div>
+                                ) : singleViewMode || activeTab === 'requests' ? (
                                     <>
-                                        {/* Filters for Requests Tab */}
-                                        <div className="p-3 border-bottom">
-                                            <Row className="g-3">
-                                                <Col md={3}>
-                                                    <Form.Group>
-                                                        <Form.Label className="small">Status</Form.Label>
-                                                        <Form.Select
-                                                            value={selectedStatus}
-                                                            onChange={(e) => setSelectedStatus(e.target.value)}
-                                                        >
-                                                            {statusOptions.map(option => (
-                                                                <option key={option.value} value={option.value}>
-                                                                    {option.label}
-                                                                </option>
-                                                            ))}
-                                                        </Form.Select>
-                                                    </Form.Group>
-                                                </Col>
-                                                <Col md={3}>
-                                                    <Form.Group>
-                                                        <Form.Label className="small">Year</Form.Label>
-                                                        <Form.Select
-                                                            value={selectedYear}
-                                                            onChange={(e) => setSelectedYear(e.target.value)}
-                                                        >
-                                                            {yearOptions.map(year => (
-                                                                <option key={year.value} value={year.value}>
-                                                                    {year.label}
-                                                                </option>
-                                                            ))}
-                                                        </Form.Select>
-                                                    </Form.Group>
-                                                </Col>
-                                                <Col md={6}>
-                                                    <Form.Group>
-                                                        <Form.Label className="small">Search</Form.Label>
-                                                        <InputGroup>
-                                                            <InputGroup.Text>
-                                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                                            </InputGroup.Text>
-                                                            <Form.Control
-                                                                type="text"
-                                                                placeholder="Search by leave type or reason..."
-                                                                value={searchTerm}
-                                                                onChange={(e) => setSearchTerm(e.target.value)}
-                                                            />
-                                                        </InputGroup>
-                                                    </Form.Group>
-                                                </Col>
-                                            </Row>
-                                        </div>
+                                        {/* Only show filters if NOT in single view mode */}
+                                        {!singleViewMode && (
+                                            <div className="p-3 border-bottom">
+                                                <Row className="g-3">
+                                                    <Col md={3}>
+                                                        <Form.Group>
+                                                            <Form.Label className="small">Status</Form.Label>
+                                                            <Form.Select
+                                                                value={selectedStatus}
+                                                                onChange={(e) => setSelectedStatus(e.target.value)}
+                                                            >
+                                                                {statusOptions.map(option => (
+                                                                    <option key={option.value} value={option.value}>
+                                                                        {option.label}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                        </Form.Group>
+                                                    </Col>
+                                                    <Col md={3}>
+                                                        <Form.Group>
+                                                            <Form.Label className="small">Year</Form.Label>
+                                                            <Form.Select
+                                                                value={selectedYear}
+                                                                onChange={(e) => setSelectedYear(e.target.value)}
+                                                            >
+                                                                {yearOptions.map(year => (
+                                                                    <option key={year.value} value={year.value}>
+                                                                        {year.label}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                        </Form.Group>
+                                                    </Col>
+                                                    <Col md={6}>
+                                                        <Form.Group>
+                                                            <Form.Label className="small">Search</Form.Label>
+                                                            <InputGroup>
+                                                                <InputGroup.Text>
+                                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                                </InputGroup.Text>
+                                                                <Form.Control
+                                                                    type="text"
+                                                                    placeholder="Search by leave type or reason..."
+                                                                    value={searchTerm}
+                                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                                />
+                                                            </InputGroup>
+                                                        </Form.Group>
+                                                    </Col>
+                                                </Row>
+                                            </div>
+                                        )}
 
                                         {/* Requests Table */}
                                         {filteredRequests.length === 0 ? (
@@ -747,12 +847,14 @@ const EmployeeLeavePage = () => {
                                                 <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
                                                 <h5 className="text-muted">No Leave Requests Found</h5>
                                                 <p className="text-muted">
-                                                    {leaveRequests.length === 0 ?
-                                                        'You haven\'t submitted any leave requests yet.' :
-                                                        'No requests match your current search criteria.'
+                                                    {singleViewMode 
+                                                        ? 'Loading request details...'
+                                                        : leaveRequests.length === 0 
+                                                            ? 'You haven\'t submitted any leave requests yet.' 
+                                                            : 'No requests match your current search criteria.'
                                                     }
                                                 </p>
-                                                {uiPermissions.canCreate && leaveRequests.length === 0 && (
+                                                {!singleViewMode && uiPermissions.canCreate && leaveRequests.length === 0 && (
                                                     <Button
                                                         variant="primary"
                                                         onClick={() => handleShowModal('create')}
@@ -840,9 +942,7 @@ const EmployeeLeavePage = () => {
                                             </div>
                                         )}
                                     </>
-                                )}
-
-                                {activeTab === 'balance' && (
+                                ) : (
                                     <>
                                         {/* Filters for Balance Tab */}
                                         <div className="p-3 border-bottom">
@@ -956,16 +1056,18 @@ const EmployeeLeavePage = () => {
                                 )}
                             </CardBody>
 
-                            <CardFooter>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <span className="text-muted">
-                                        {activeTab === 'requests'
-                                            ? `Showing ${filteredRequests.length} of ${leaveRequests.length} requests`
-                                            : `Showing ${leaveBalances.length} leave types for ${selectedYear}`
-                                        }
-                                    </span>
-                                </div>
-                            </CardFooter>
+                            {!singleViewMode && (
+                                <CardFooter>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <span className="text-muted">
+                                            {activeTab === 'requests'
+                                                ? `Showing ${filteredRequests.length} of ${leaveRequests.length} requests`
+                                                : `Showing ${leaveBalances.length} leave types for ${selectedYear}`
+                                            }
+                                        </span>
+                                    </div>
+                                </CardFooter>
+                            )}
                         </Card>
                     </Col>
                 </Row>
