@@ -7,6 +7,7 @@ import {
     InputGroup, Alert, Badge, Table, Spinner, Modal
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
@@ -56,6 +57,14 @@ const PayrollApprovalPage = () => {
     const [selectedApproval, setSelectedApproval] = useState(null);
     const [approvalAction, setApprovalAction] = useState('');
     const [comments, setComments] = useState('');
+
+    // Single Approval View States
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const [singleViewMode, setSingleViewMode] = useState(false);
+    const [singleApprovalId, setSingleApprovalId] = useState(null);
+    const [singleApprovalData, setSingleApprovalData] = useState(null);
+    const [notFound, setNotFound] = useState(false);
 
     // Override Confirmation Modal States
     const [showOverrideModal, setShowOverrideModal] = useState(false);
@@ -371,12 +380,12 @@ const PayrollApprovalPage = () => {
         if (!comments || typeof comments !== 'object' || Object.keys(comments).length === 0) {
             return '-';
         }
-        
+
         // Get the latest comment (most recent timestamp)
         const timestamps = Object.keys(comments).sort().reverse();
         const latestTimestamp = timestamps[0];
         const latestComment = comments[latestTimestamp];
-        
+
         if (timestamps.length === 1) {
             return `${latestComment} (${latestTimestamp})`;
         } else {
@@ -388,7 +397,7 @@ const PayrollApprovalPage = () => {
         if (!comments || typeof comments !== 'object' || Object.keys(comments).length === 0) {
             return [];
         }
-        
+
         // Sort by timestamp descending (newest first)
         return Object.keys(comments)
             .sort()
@@ -415,7 +424,61 @@ const PayrollApprovalPage = () => {
         return approval.signatory_layer_number === approval.highest_layer_number;
     }, []);
 
+    const fetchSingleApproval = useCallback(async (approvalId) => {
+        try {
+            setLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-approval/${approvalId}/fetch-approval/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                data.can_override = calculateCanOverride(data);
+                setSingleApprovalData(data);
+
+                // Fetch additional data
+                if (data.payroll_run) {
+                    try {
+                        await Promise.all([
+                            fetchPayrollRunData(data.payroll_run),
+                            fetchApprovalStatusData(data.payroll_run)
+                        ]);
+                    } catch (error) {
+                        console.error('Error fetching additional data:', error);
+                    }
+                }
+
+                setNotFound(false);
+            } else if (response.status === 404) {
+                setNotFound(true);
+                setSingleApprovalData(null);
+            } else {
+                throw new Error('Failed to fetch approval');
+            }
+        } catch (error) {
+            console.error('Error fetching single approval:', error);
+            setNotFound(true);
+            setSingleApprovalData(null);
+        } finally {
+            setLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, calculateCanOverride]);
+
     const filteredApprovals = useMemo(() => {
+        // If in single view mode with data, return only that approval
+        if (singleViewMode && singleApprovalData) {
+            return [singleApprovalData];
+        }
+
+        // If in single view mode but loading or no data, return empty
+        if (singleViewMode) {
+            return [];
+        }
+
+        // Normal list view filtering
         const dataToFilter = allApprovals;
 
         if (!Array.isArray(dataToFilter)) {
@@ -446,7 +509,7 @@ const PayrollApprovalPage = () => {
         });
 
         return filtered;
-    }, [allApprovals, searchTerm, selectedStatus, calculateCanOverride]);
+    }, [allApprovals, searchTerm, selectedStatus, calculateCanOverride, singleViewMode, singleApprovalData]);
 
     // Pagination
     const totalPages = Math.ceil(filteredApprovals.length / itemsPerPage);
@@ -458,8 +521,34 @@ const PayrollApprovalPage = () => {
         setCurrentPage(1);
     }, [searchTerm, selectedStatus]);
 
+    // Check for single ID parameter
     useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
+        const id = searchParams.get('id');
+
+        if (id && !permissionsLoading && uiPermissions.canView) {
+            if (!singleViewMode || singleApprovalId !== id) {
+                setSingleViewMode(true);
+                setSingleApprovalId(id);
+                fetchSingleApproval(id);
+            }
+        } else if (!id && singleViewMode) {
+            setSingleViewMode(false);
+            setSingleApprovalId(null);
+            setSingleApprovalData(null);
+            setNotFound(false);
+        }
+    }, [searchParams, permissionsLoading, uiPermissions.canView]);
+
+    const handleSeeAll = () => {
+        router.push('/payroll/payroll-approval');
+        setSingleViewMode(false);
+        setSingleApprovalId(null);
+        setSingleApprovalData(null);
+        setNotFound(false);
+    };
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView && !singleViewMode) {
             const loadData = async () => {
                 setLoading(true);
                 await fetchAllApprovals();
@@ -469,7 +558,7 @@ const PayrollApprovalPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals]);
+    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals, singleViewMode]);
 
     if (permissionsLoading) {
         return (
@@ -530,108 +619,134 @@ const PayrollApprovalPage = () => {
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
-                                        Payroll Approvals Management
+                                        {singleViewMode ? `Payroll Approval Details - #${singleApprovalId}` : 'Payroll Approvals Management'}
                                     </CardTitle>
+                                    {singleViewMode && (
+                                        <Button variant="primary" onClick={handleSeeAll}>
+                                            <IconifyIcon icon="solar:list-check-broken" className="me-2" />
+                                            See All Approvals
+                                        </Button>
+                                    )}
                                 </div>
 
-                                {/* Filters */}
-                                <Row className="g-3">
-                                    <Col md={4}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Search</Form.Label>
-                                            <InputGroup>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search by payroll run, company, or period..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                                />
-                                            </InputGroup>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Status</Form.Label>
-                                            <Form.Select
-                                                value={selectedStatus}
-                                                onChange={(e) => setSelectedStatus(e.target.value)}
-                                            >
-                                                {statusOptions.map(option => (
-                                                    <option key={option.value} value={option.value}>
-                                                        {option.label}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">&nbsp;</Form.Label>
-                                            <Button
-                                                variant="outline-secondary"
-                                                className="w-100"
-                                                onClick={clearFilters}
-                                                disabled={!searchTerm && !selectedStatus}
-                                            >
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear
-                                            </Button>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
+                                {/* Only show filters if NOT in single view mode */}
+                                {!singleViewMode && (
+                                    <>
+                                        {/* Filters */}
+                                        <Row className="g-3">
+                                            <Col md={4}>
+                                                <Form.Group>
+                                                    <Form.Label className="small">Search</Form.Label>
+                                                    <InputGroup>
+                                                        <InputGroup.Text>
+                                                            <IconifyIcon icon="solar:magnifer-broken" />
+                                                        </InputGroup.Text>
+                                                        <Form.Control
+                                                            type="text"
+                                                            placeholder="Search by payroll run, company, or period..."
+                                                            value={searchTerm}
+                                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                                        />
+                                                    </InputGroup>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={3}>
+                                                <Form.Group>
+                                                    <Form.Label className="small">Status</Form.Label>
+                                                    <Form.Select
+                                                        value={selectedStatus}
+                                                        onChange={(e) => setSelectedStatus(e.target.value)}
+                                                    >
+                                                        {statusOptions.map(option => (
+                                                            <option key={option.value} value={option.value}>
+                                                                {option.label}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={2}>
+                                                <Form.Group>
+                                                    <Form.Label className="small">&nbsp;</Form.Label>
+                                                    <Button
+                                                        variant="outline-secondary"
+                                                        className="w-100"
+                                                        onClick={clearFilters}
+                                                        disabled={!searchTerm && !selectedStatus}
+                                                    >
+                                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                        Clear
+                                                    </Button>
+                                                </Form.Group>
+                                            </Col>
+                                        </Row>
 
-                                {/* Override Authority Information */}
-                                {filteredApprovals.some(approval => approval.can_override) && (
-                                    <div className="mt-3">
-                                        <Alert variant="info" className="mb-0">
-                                            <div className="d-flex align-items-start">
-                                                <IconifyIcon icon="solar:shield-star-broken" className="me-2 mt-1" />
-                                                <div>
-                                                    <strong>Override Authority Detected</strong>
-                                                    <p className="mb-0 small">
-                                                        As a highest-layer approver, you have override authority for some requests. This means you can:
-                                                    </p>
-                                                    <ul className="small mb-0 mt-1">
-                                                        <li>Approve already rejected payroll runs</li>
-                                                        <li>Reject already approved payroll runs</li>
-                                                        <li>Bypass the sequential approval workflow</li>
-                                                    </ul>
-                                                    <small className="text-muted">
-                                                        Look for the &quot;Highest Layer&quot; badge and additional action buttons on relevant requests.
-                                                    </small>
-                                                </div>
+                                        {/* Override Authority Information */}
+                                        {filteredApprovals.some(approval => approval.can_override) && (
+                                            <div className="mt-3">
+                                                <Alert variant="info" className="mb-0">
+                                                    <div className="d-flex align-items-start">
+                                                        <IconifyIcon icon="solar:shield-star-broken" className="me-2 mt-1" />
+                                                        <div>
+                                                            <strong>Override Authority Detected</strong>
+                                                            <p className="mb-0 small">
+                                                                As a highest-layer approver, you have override authority for some requests. This means you can:
+                                                            </p>
+                                                            <ul className="small mb-0 mt-1">
+                                                                <li>Approve already rejected payroll runs</li>
+                                                                <li>Reject already approved payroll runs</li>
+                                                                <li>Bypass the sequential approval workflow</li>
+                                                            </ul>
+                                                            <small className="text-muted">
+                                                                Look for the &quot;Highest Layer&quot; badge and additional action buttons on relevant requests.
+                                                            </small>
+                                                        </div>
+                                                    </div>
+                                                </Alert>
                                             </div>
-                                        </Alert>
-                                    </div>
-                                )}
+                                        )}
 
-                                {/* Filter Summary */}
-                                {(searchTerm || selectedStatus) && (
-                                    <div className="mt-3">
-                                        <small className="text-muted">
-                                            Showing {filteredApprovals.length} of {allApprovals.length} approvals
-                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                            {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
-                                        </small>
-                                    </div>
+                                        {/* Filter Summary */}
+                                        {(searchTerm || selectedStatus) && (
+                                            <div className="mt-3">
+                                                <small className="text-muted">
+                                                    Showing {filteredApprovals.length} of {allApprovals.length} approvals
+                                                    {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                                    {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
+                                                </small>
+                                            </div>
+                                        )}
+                                    </>
                                 )}
                             </CardHeader>
 
                             <CardBody className="p-0">
-                                {currentApprovals.length === 0 ? (
+                                {/* Show 404 error if in single view mode and not found */}
+                                {singleViewMode && notFound ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:file-remove-broken" className="fs-48 text-danger mb-3" />
+                                        <h5 className="text-danger">404 - Approval Not Found</h5>
+                                        <p className="text-muted mb-3">
+                                            The payroll approval with ID #{singleApprovalId} does not exist or you don't have permission to view it.
+                                        </p>
+                                        <Button variant="primary" onClick={handleSeeAll}>
+                                            <IconifyIcon icon="solar:list-check-broken" className="me-2" />
+                                            View All Approvals
+                                        </Button>
+                                    </div>
+                                ) : currentApprovals.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Approvals Found</h5>
                                         <p className="text-muted mb-3">
-                                            {filteredApprovals.length === 0 && allApprovals.length > 0
-                                                ? 'Try adjusting your search or filter criteria'
-                                                : 'No payroll approvals found in the system.'
+                                            {singleViewMode
+                                                ? 'Loading approval details...'
+                                                : filteredApprovals.length === 0 && allApprovals.length > 0
+                                                    ? 'Try adjusting your search or filter criteria'
+                                                    : 'No payroll approvals found in the system.'
                                             }
                                         </p>
-                                        {filteredApprovals.length === 0 && allApprovals.length > 0 && (
+                                        {!singleViewMode && filteredApprovals.length === 0 && allApprovals.length > 0 && (
                                             <Button variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
@@ -722,17 +837,7 @@ const PayrollApprovalPage = () => {
                                                                     <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
 
-                                                                {/* <Button
-                                                                    variant="soft-secondary"
-                                                                    size="sm"
-                                                                    onClick={() => handleShowPayrollView(approval)}
-                                                                    title="View Payroll Run"
-                                                                >
-                                                                    <IconifyIcon icon="solar:document-text-broken" />
-                                                                </Button> */}
-
-                                                                {/* Approve Button */}
-                                                                {uiPermissions.canApprove &&  (
+                                                                {uiPermissions.canApprove && (
                                                                     (approval.status === 'Pending' ||
                                                                         (approval.can_override && approval.status === 'Rejected')) && (
                                                                         <Button
@@ -749,8 +854,7 @@ const PayrollApprovalPage = () => {
                                                                     )
                                                                 )}
 
-                                                                {/* Reject Button */}
-                                                                {uiPermissions.canReject &&  (
+                                                                {uiPermissions.canReject && (
                                                                     (approval.status === 'Pending' ||
                                                                         (approval.can_override && approval.status === 'Approved')) && (
                                                                         <Button
@@ -777,7 +881,7 @@ const PayrollApprovalPage = () => {
                             </CardBody>
 
                             {/* Pagination */}
-                            {totalPages > 1 && (
+                            {!singleViewMode && totalPages > 1 && (
                                 <CardFooter>
                                     <div className="d-flex justify-content-between align-items-center">
                                         <div className="text-muted">
@@ -920,36 +1024,36 @@ const PayrollApprovalPage = () => {
                                                     {selectedApprovalData
                                                         .sort((a, b) => (b.signatory_layer_number || 0) - (a.signatory_layer_number || 0))
                                                         .map((approvalItem, idx) => (
-                                                        <tr key={idx}>
-                                                            <td>Layer {approvalItem.signatory_layer_number}</td>
-                                                            <td>
-                                                                <div>
-                                                                    {approvalItem.signatory_details?.map(emp => emp.name).join(', ') || 'Not Assigned'}
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                <div>
-                                                                    {approvalItem.action_by || '-'}
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                <Badge bg={getStatusBadge(approvalItem.status)}>
-                                                                    {approvalItem.status}
-                                                                </Badge>
-                                                            </td>
-                                                            <td>
-                                                                <small>{formatComments(approvalItem.comments)}</small>
-                                                            </td>
-                                                            <td>
-                                                                <small>
-                                                                    {approvalItem.updated_at ?
-                                                                        new Date(approvalItem.updated_at).toLocaleDateString() :
-                                                                        '-'
-                                                                    }
-                                                                </small>
-                                                            </td>
-                                                        </tr>
-                                                    ))}
+                                                            <tr key={idx}>
+                                                                <td>Layer {approvalItem.signatory_layer_number}</td>
+                                                                <td>
+                                                                    <div>
+                                                                        {approvalItem.signatory_details?.map(emp => emp.name).join(', ') || 'Not Assigned'}
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <div>
+                                                                        {approvalItem.action_by || '-'}
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <Badge bg={getStatusBadge(approvalItem.status)}>
+                                                                        {approvalItem.status}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>
+                                                                    <small>{formatComments(approvalItem.comments)}</small>
+                                                                </td>
+                                                                <td>
+                                                                    <small>
+                                                                        {approvalItem.updated_at ?
+                                                                            new Date(approvalItem.updated_at).toLocaleDateString() :
+                                                                            '-'
+                                                                        }
+                                                                    </small>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
                                                 </tbody>
                                             </Table>
                                         </div>
@@ -1136,36 +1240,36 @@ const PayrollApprovalPage = () => {
                                                     {selectedApprovalData
                                                         .sort((a, b) => (b.signatory_layer_number || 0) - (a.signatory_layer_number || 0))
                                                         .map((approvalItem, idx) => (
-                                                        <tr key={idx}>
-                                                            <td>Layer {approvalItem.signatory_layer_number}</td>
-                                                            <td>
-                                                                <div>
-                                                                    {approvalItem.signatory_details?.map(emp => emp.name).join(', ') || 'Not Assigned'}
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                <div>
-                                                                    {approvalItem.action_by || '-'}
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                <Badge bg={getStatusBadge(approvalItem.status)}>
-                                                                    {approvalItem.status}
-                                                                </Badge>
-                                                            </td>
-                                                            <td>
-                                                                <small>{formatComments(approvalItem.comments)}</small>
-                                                            </td>
-                                                            <td>
-                                                                <small>
-                                                                    {approvalItem.updated_at ?
-                                                                        new Date(approvalItem.updated_at).toLocaleDateString() :
-                                                                        '-'
-                                                                    }
-                                                                </small>
-                                                            </td>
-                                                        </tr>
-                                                    ))}
+                                                            <tr key={idx}>
+                                                                <td>Layer {approvalItem.signatory_layer_number}</td>
+                                                                <td>
+                                                                    <div>
+                                                                        {approvalItem.signatory_details?.map(emp => emp.name).join(', ') || 'Not Assigned'}
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <div>
+                                                                        {approvalItem.action_by || '-'}
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <Badge bg={getStatusBadge(approvalItem.status)}>
+                                                                        {approvalItem.status}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>
+                                                                    <small>{formatComments(approvalItem.comments)}</small>
+                                                                </td>
+                                                                <td>
+                                                                    <small>
+                                                                        {approvalItem.updated_at ?
+                                                                            new Date(approvalItem.updated_at).toLocaleDateString() :
+                                                                            '-'
+                                                                        }
+                                                                    </small>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
                                                 </tbody>
                                             </Table>
                                         </div>
@@ -1259,36 +1363,36 @@ const PayrollApprovalPage = () => {
                                                         {selectedApprovalData
                                                             .sort((a, b) => (b.signatory_layer_number || 0) - (a.signatory_layer_number || 0))
                                                             .map((approvalItem, idx) => (
-                                                            <tr key={idx}>
-                                                                <td>Layer {approvalItem.signatory_layer_number}</td>
-                                                                <td>
-                                                                    <div>
-                                                                        {approvalItem.signatory_details?.map(emp => emp.name).join(', ') || 'Not Assigned'}
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <div>
-                                                                        {approvalItem.action_by || '-'}
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <Badge bg={getStatusBadge(approvalItem.status)}>
-                                                                        {approvalItem.status}
-                                                                    </Badge>
-                                                                </td>
-                                                                <td>
-                                                                    <small>{formatComments(approvalItem.comments)}</small>
-                                                                </td>
-                                                                <td>
-                                                                    <small>
-                                                                        {approvalItem.updated_at ?
-                                                                            new Date(approvalItem.updated_at).toLocaleDateString() :
-                                                                            '-'
-                                                                        }
-                                                                    </small>
-                                                                </td>
-                                                            </tr>
-                                                        ))}
+                                                                <tr key={idx}>
+                                                                    <td>Layer {approvalItem.signatory_layer_number}</td>
+                                                                    <td>
+                                                                        <div>
+                                                                            {approvalItem.signatory_details?.map(emp => emp.name).join(', ') || 'Not Assigned'}
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <div>
+                                                                            {approvalItem.action_by || '-'}
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge bg={getStatusBadge(approvalItem.status)}>
+                                                                            {approvalItem.status}
+                                                                        </Badge>
+                                                                    </td>
+                                                                    <td>
+                                                                        <small>{formatComments(approvalItem.comments)}</small>
+                                                                    </td>
+                                                                    <td>
+                                                                        <small>
+                                                                            {approvalItem.updated_at ?
+                                                                                new Date(approvalItem.updated_at).toLocaleDateString() :
+                                                                                '-'
+                                                                            }
+                                                                        </small>
+                                                                    </td>
+                                                                </tr>
+                                                            ))}
                                                     </tbody>
                                                 </Table>
                                             </div>
