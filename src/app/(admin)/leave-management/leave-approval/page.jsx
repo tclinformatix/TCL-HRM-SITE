@@ -2,6 +2,7 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
     InputGroup, Alert, Badge, Table, Spinner, Modal
@@ -33,6 +34,14 @@ const LeaveApprovalsPage = () => {
         isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
+
+    // Single Approval View States
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const [singleViewMode, setSingleViewMode] = useState(false);
+    const [singleApprovalId, setSingleApprovalId] = useState(null);
+    const [singleApprovalData, setSingleApprovalData] = useState(null);
+    const [notFound, setNotFound] = useState(false);
 
     // State Management
     const [allApprovals, setAllApprovals] = useState([]);
@@ -152,6 +161,9 @@ const LeaveApprovalsPage = () => {
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to approve request: ${error.detail || 'Unknown error'}`, 'danger');
@@ -192,6 +204,9 @@ const LeaveApprovalsPage = () => {
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to reject request: ${error.detail || 'Unknown error'}`, 'danger');
@@ -228,6 +243,9 @@ const LeaveApprovalsPage = () => {
                 setShowCancelModal(false);
                 setCancelReason('');
                 setSelectedApproval(null);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to cancel request: ${error.detail || 'Unknown error'}`, 'danger');
@@ -462,10 +480,19 @@ const LeaveApprovalsPage = () => {
     }, []);
 
     const filteredApprovals = useMemo(() => {
-        // Always use allApprovals data
+        // If in single view mode with data, return only that approval
+        if (singleViewMode && singleApprovalData) {
+            return [singleApprovalData];
+        }
+        
+        // If in single view mode but loading or no data, return empty
+        if (singleViewMode) {
+            return [];
+        }
+
+        // Normal list view filtering
         const dataToFilter = allApprovals;
 
-        // Ensure we're working with an array
         if (!Array.isArray(dataToFilter)) {
             return [];
         }
@@ -481,13 +508,11 @@ const LeaveApprovalsPage = () => {
             return matchesSearch && matchesStatus;
         });
 
-        // Add can_override property to each approval
         filtered = filtered.map(approval => ({
             ...approval,
             can_override: calculateCanOverride(approval)
         }));
 
-        // Sort by status: pending first, then others
         filtered.sort((a, b) => {
             const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2, 'cancelled': 3 };
             const aOrder = statusOrder[a.status?.toLowerCase()] ?? 3;
@@ -496,7 +521,108 @@ const LeaveApprovalsPage = () => {
         });
 
         return filtered;
-    }, [allApprovals, searchTerm, selectedStatus, calculateCanOverride]);
+    }, [allApprovals, searchTerm, selectedStatus, calculateCanOverride, singleViewMode, singleApprovalData]);
+
+    // const filteredApprovals = useMemo(() => {
+    //     // Always use allApprovals data
+    //     const dataToFilter = allApprovals;
+
+    //     // Ensure we're working with an array
+    //     if (!Array.isArray(dataToFilter)) {
+    //         return [];
+    //     }
+
+    //     let filtered = dataToFilter.filter(approval => {
+    //         const matchesSearch = searchTerm === '' ||
+    //             approval.leave_request_details?.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    //             approval.leave_request_details?.employee_id?.toString().includes(searchTerm) ||
+    //             approval.leave_request_details?.leave_type?.toLowerCase().includes(searchTerm.toLowerCase());
+
+    //         const matchesStatus = selectedStatus === '' || approval.status === selectedStatus;
+
+    //         return matchesSearch && matchesStatus;
+    //     });
+
+    //     // Add can_override property to each approval
+    //     filtered = filtered.map(approval => ({
+    //         ...approval,
+    //         can_override: calculateCanOverride(approval)
+    //     }));
+
+    //     // Sort by status: pending first, then others
+    //     filtered.sort((a, b) => {
+    //         const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2, 'cancelled': 3 };
+    //         const aOrder = statusOrder[a.status?.toLowerCase()] ?? 3;
+    //         const bOrder = statusOrder[b.status?.toLowerCase()] ?? 3;
+    //         return aOrder - bOrder;
+    //     });
+
+    //     return filtered;
+    // }, [allApprovals, searchTerm, selectedStatus, calculateCanOverride]);
+
+    const fetchSingleApproval = useCallback(async (approvalId) => {
+        try {
+            setLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/fetch-approval/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                data.can_override = calculateCanOverride(data);
+                setSingleApprovalData(data);
+                
+                // Fetch detailed request data separately
+                if (data.leave_request_details?.id) {
+                    try {
+                        setLoadingDetailedData(true);
+                        const detailResponse = await fetch(
+                            `${API_BASE_URL}/api/service_leave_management/hr/requests/${data.leave_request_details.id}/fetch-request/`, 
+                            {
+                                headers: {
+                                    'Authorization': `Bearer ${API_TOKEN}`,
+                                    'Content-Type': 'application/json',
+                                },
+                            }
+                        );
+                        
+                        if (detailResponse.ok) {
+                            const detailData = await detailResponse.json();
+                            setDetailedApprovalData(detailData);
+                        }
+                    } catch (error) {
+                        console.error('Error fetching detailed data:', error);
+                    } finally {
+                        setLoadingDetailedData(false);
+                    }
+                }
+                
+                setNotFound(false);
+            } else if (response.status === 404) {
+                setNotFound(true);
+                setSingleApprovalData(null);
+            } else {
+                throw new Error('Failed to fetch approval');
+            }
+        } catch (error) {
+            console.error('Error fetching single approval:', error);
+            setNotFound(true);
+            setSingleApprovalData(null);
+        } finally {
+            setLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, calculateCanOverride]);
+
+    const handleSeeAll = () => {
+        router.push('/leave-management/leave-approval');
+        setSingleViewMode(false);
+        setSingleApprovalId(null);
+        setSingleApprovalData(null);
+        setNotFound(false);
+    };
 
     // ✅ NEW: Pagination logic
     const totalPages = Math.ceil(filteredApprovals.length / itemsPerPage);
@@ -511,8 +637,8 @@ const LeaveApprovalsPage = () => {
 
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading data...');
+        if (!permissionsLoading && uiPermissions.canView && !singleViewMode) {
+            // Only load list data when NOT in single view mode
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
@@ -520,10 +646,29 @@ const LeaveApprovalsPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals, fetchPendingApprovals]);
+    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals, fetchPendingApprovals, singleViewMode]);
+
+    // Check for single ID parameter
+    useEffect(() => {
+        const id = searchParams.get('id');
+        
+        if (id && !permissionsLoading && uiPermissions.canView) {
+            // Only fetch if we're entering single view mode or the ID changed
+            if (!singleViewMode || singleApprovalId !== id) {
+                setSingleViewMode(true);
+                setSingleApprovalId(id);
+                fetchSingleApproval(id);
+            }
+        } else if (!id && singleViewMode) {
+            // Clear single view mode when ID is removed
+            setSingleViewMode(false);
+            setSingleApprovalId(null);
+            setSingleApprovalData(null);
+            setNotFound(false);
+        }
+    }, [searchParams, permissionsLoading, uiPermissions.canView]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -578,372 +723,947 @@ const LeaveApprovalsPage = () => {
                     </Row>
                 )}
 
-                {/* Main Content */}
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardHeader className="border-bottom">
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <CardTitle as={'h4'} className="mb-0">
-                                        Leave Approvals Management
-                                    </CardTitle>
+                {singleViewMode ? (
+<Row>
+    <Col xl={12}>
+        <Card>
+            <CardHeader className="border-bottom">
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                    <CardTitle as={'h4'} className="mb-0">
+                        {singleViewMode ? `Approval Details - #${singleApprovalId}` : 'Leave Approvals Management'}
+                    </CardTitle>
 
-                                    {/* <div className="d-flex gap-2">
-                                        <Form.Check
-                                            type="switch"
-                                            id="show-pending-only"
-                                            label="Show Pending Only"
-                                            checked={showPendingOnly}
-                                            onChange={(e) => setShowPendingOnly(e.target.checked)}
+                    {singleViewMode && (
+                        <Button variant="primary" onClick={handleSeeAll}>
+                            <IconifyIcon icon="solar:list-check-broken" className="me-2" />
+                            See All Approvals
+                        </Button>
+                    )}
+                </div>
+
+                {/* Only show filters if NOT in single view mode */}
+                {!singleViewMode && (
+                    <>
+                        {/* Filters */}
+                        <Row className="g-3">
+                            <Col md={6}>
+                                <Form.Group>
+                                    <Form.Label className="small">Search</Form.Label>
+                                    <InputGroup>
+                                        <InputGroup.Text>
+                                            <IconifyIcon icon="solar:magnifer-broken" />
+                                        </InputGroup.Text>
+                                        <Form.Control
+                                            type="text"
+                                            placeholder="Search by employee name or ID..."
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
                                         />
-                                    </div> */}
-                                </div>
+                                    </InputGroup>
+                                </Form.Group>
+                            </Col>
+                            <Col md={2}>
+                                <Form.Group>
+                                    <Form.Label className="small">&nbsp;</Form.Label>
+                                    <Button
+                                        variant="outline-secondary"
+                                        className="w-100"
+                                        onClick={clearFilters}
+                                        disabled={!searchTerm && !selectedStatus}
+                                    >
+                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                        Clear
+                                    </Button>
+                                </Form.Group>
+                            </Col>
+                        </Row>
 
-                                {/* Filters */}
-                                <Row className="g-3">
-                                    <Col md={6}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Search</Form.Label>
-                                            <InputGroup>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search by employee name or ID..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                                />
-                                            </InputGroup>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">&nbsp;</Form.Label>
-                                            <Button
-                                                variant="outline-secondary"
-                                                className="w-100"
-                                                onClick={clearFilters}
-                                                disabled={!searchTerm && !selectedStatus}
-                                            >
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear
-                                            </Button>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                {/* Override Authority Information */}
-                                {filteredApprovals.some(approval => approval.can_override) && (
-                                    <div className="mt-3">
-                                        <Alert variant="info" className="mb-0">
-                                            <div className="d-flex align-items-start">
-                                                <IconifyIcon icon="solar:shield-star-broken" className="me-2 mt-1" />
-                                                <div>
-                                                    <strong>Override Authority Detected</strong>
-                                                    <p className="mb-0 small">
-                                                        As a highest-layer approver, you have override authority for some requests. This means you can:
-                                                    </p>
-                                                    <ul className="small mb-0 mt-1">
-                                                        <li>Approve already rejected requests</li>
-                                                        <li>Reject already approved requests</li>
-                                                        <li>Bypass the sequential approval workflow</li>
-                                                    </ul>
-                                                    <small className="text-muted">
-                                                        Look for the &quot;Highest Layer&quot; badge and additional action buttons on relevant requests.
-                                                    </small>
-                                                </div>
-                                            </div>
-                                        </Alert>
-                                    </div>
-                                )}
-
-                                {/* Filter Summary */}
-                                {(searchTerm || selectedStatus) && (
-                                    <div className="mt-3">
-                                        <small className="text-muted">
-                                            Showing {filteredApprovals.length} of {allApprovals.length} approvals
-                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                            {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
-                                        </small>
-                                    </div>
-                                )}
-
-                                {/* {showPendingOnly && (
-                                    <div className="mt-3">
-                                        <div className="bg-light rounded p-3">
-                                            <h6 className="mb-2">
-                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                                Your Pending Approvals
-                                            </h6>
+                        {/* Override Authority Information */}
+                        {filteredApprovals.some(approval => approval.can_override) && (
+                            <div className="mt-3">
+                                <Alert variant="info" className="mb-0">
+                                    <div className="d-flex align-items-start">
+                                        <IconifyIcon icon="solar:shield-star-broken" className="me-2 mt-1" />
+                                        <div>
+                                            <strong>Override Authority Detected</strong>
+                                            <p className="mb-0 small">
+                                                As a highest-layer approver, you have override authority for some requests. This means you can:
+                                            </p>
+                                            <ul className="small mb-0 mt-1">
+                                                <li>Approve already rejected requests</li>
+                                                <li>Reject already approved requests</li>
+                                                <li>Bypass the sequential approval workflow</li>
+                                            </ul>
                                             <small className="text-muted">
-                                                These are leave requests waiting for your approval. Higher layer approvers can override lower layer decisions.
+                                                Look for the &quot;Highest Layer&quot; badge and additional action buttons on relevant requests.
                                             </small>
                                         </div>
                                     </div>
-                                )} */}
-                            </CardHeader>
+                                </Alert>
+                            </div>
+                        )}
 
-                            <CardBody className="p-0">
-                                {currentApprovals.length === 0 ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:clipboard-check-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Approvals Found</h5>
-                                        <p className="text-muted mb-3">
-                                            {filteredApprovals.length === 0 && allApprovals.length > 0
-                                                ? 'Try adjusting your search or filter criteria'
-                                                : 'No approvals found in the system.'
-                                            }
-                                        </p>
-                                        {filteredApprovals.length === 0 && allApprovals.length > 0 && (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear Filters
-                                            </Button>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <div className="table-responsive">
-                                        <Table className="align-middle text-nowrap table-hover mb-0">
-                                            <thead className="bg-light-subtle">
-                                                <tr>
-                                                    <th>#</th>
-                                                    <th>Employee</th>
-                                                    <th>Leave Details</th>
-                                                    <th>Duration</th>
-                                                    <th>Layer</th>
-                                                    <th>Status</th>
-                                                    <th>Request Status</th>
-                                                    <th style={{ width: '180px' }}>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {currentApprovals.map((approval, idx) => (
-                                                    <tr key={approval.id}>
-                                                        <td>{startIndex + idx + 1}</td>
-                                                        <td>
-                                                            <div className="d-flex align-items-center">
-                                                                <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
-                                                                    <IconifyIcon icon="solar:user-broken" className="text-muted" />
-                                                                </div>
-                                                                <div>
-                                                                    <div className="fw-medium">
-                                                                        {approval.leave_request_details?.employee_name}
-                                                                    </div>
-                                                                    <small className="text-muted">
-                                                                        ID: {approval.leave_request_details?.employee_id}
-                                                                    </small>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div>
-                                                                <Badge bg="info" className="mb-1">
-                                                                    {approval.leave_request_details?.leave_type}
-                                                                </Badge>
-                                                                <div className="small text-muted">
-                                                                    Request #{approval.leave_request_details?.id}
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div className="small">
-                                                                <div>
-                                                                    {new Date(approval.leave_request_details?.start_date).toLocaleDateString()}
-                                                                </div>
-                                                                <div className="text-muted">
-                                                                    to {new Date(approval.leave_request_details?.end_date).toLocaleDateString()}
-                                                                </div>
-                                                                <Badge bg="secondary" className="mt-1">
-                                                                    {approval.leave_request_details?.days} days
-                                                                </Badge>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div>
-                                                                <Badge bg="primary">
-                                                                    Layer {approval.signatory_layer}
-                                                                </Badge>
-                                                                {approval.can_override && (
-                                                                    <div className="mt-1">
-                                                                        <Badge bg="warning" className="small d-flex align-items-center justify-content-center">
-                                                                            <IconifyIcon icon="solar:shield-star-broken" className="me-1" style={{ fontSize: '10px' }} />
-                                                                            Highest Layer
-                                                                        </Badge>
-                                                                    </div>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex flex-column align-items-start">
-                                                                <Badge bg={getStatusBadge(approval.status)}>
-                                                                    {approval.status}
-                                                                </Badge>
-                                                                {approval.can_override && (
-                                                                    <div className="mt-1">
-                                                                        <Badge bg="warning" className="small d-flex align-items-center">
-                                                                            <IconifyIcon icon="solar:shield-star-broken" className="me-1" style={{ fontSize: '10px' }} />
-                                                                            Can Override
-                                                                        </Badge>
-                                                                    </div>
-                                                                )}
-                                                                {/* Show additional context for override scenarios */}
-                                                                {approval.can_override && approval.status !== 'Pending' && (
-                                                                    <small className="text-muted mt-1" style={{ fontSize: '10px' }}>
-                                                                        {approval.status === 'Approved'
-                                                                            ? 'Can still reject'
-                                                                            : 'Can re-approve'
-                                                                        }
-                                                                    </small>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg={getStatusBadge(approval.leave_request_details?.status)}>
-                                                                {approval.leave_request_details?.status}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex gap-1">
+                        {/* Filter Summary */}
+                        {(searchTerm || selectedStatus) && (
+                            <div className="mt-3">
+                                <small className="text-muted">
+                                    Showing {filteredApprovals.length} of {allApprovals.length} approvals
+                                    {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                    {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
+                                </small>
+                            </div>
+                        )}
+                    </>
+                )}
+            </CardHeader>
 
+            <CardBody className="p-0">
+                {/* Show 404 error if in single view mode and not found */}
+                {singleViewMode && notFound ? (
+                    <div className="text-center py-5">
+                        <IconifyIcon icon="solar:file-remove-broken" className="fs-48 text-danger mb-3" />
+                        <h5 className="text-danger">404 - Approval Not Found</h5>
+                        <p className="text-muted mb-3">
+                            The approval with ID #{singleApprovalId} does not exist or you don't have permission to view it.
+                        </p>
+                        <Button variant="primary" onClick={handleSeeAll}>
+                            <IconifyIcon icon="solar:list-check-broken" className="me-2" />
+                            View All Approvals
+                        </Button>
+                    </div>
+                ) : currentApprovals.length === 0 ? (
+                    <div className="text-center py-5">
+                        <IconifyIcon icon="solar:clipboard-check-broken" className="fs-48 text-muted mb-3" />
+                        <h5 className="text-muted">No Approvals Found</h5>
+                        <p className="text-muted mb-3">
+                            {filteredApprovals.length === 0 && allApprovals.length > 0
+                                ? 'Try adjusting your search or filter criteria'
+                                : 'No approvals found in the system.'
+                            }
+                        </p>
+                        {filteredApprovals.length === 0 && allApprovals.length > 0 && !singleViewMode && (
+                            <Button variant="outline-primary" onClick={clearFilters}>
+                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                Clear Filters
+                            </Button>
+                        )}
+                    </div>
+                ) : (
+                    <div className="table-responsive">
+                        <Table className="align-middle text-nowrap table-hover mb-0">
+                            <thead className="bg-light-subtle">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Employee</th>
+                                    <th>Leave Details</th>
+                                    <th>Duration</th>
+                                    <th>Layer</th>
+                                    <th>Status</th>
+                                    <th>Request Status</th>
+                                    <th style={{ width: '180px' }}>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {currentApprovals.map((approval, idx) => (
+                                    <tr key={approval.id}>
+                                        <td>{startIndex + idx + 1}</td>
+                                        <td>
+                                            <div className="d-flex align-items-center">
+                                                <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                    <IconifyIcon icon="solar:user-broken" className="text-muted" />
+                                                </div>
+                                                <div>
+                                                    <div className="fw-medium">
+                                                        {approval.leave_request_details?.employee_name}
+                                                    </div>
+                                                    <small className="text-muted">
+                                                        ID: {approval.leave_request_details?.employee_id}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <Badge bg="info" className="mb-1">
+                                                    {approval.leave_request_details?.leave_type}
+                                                </Badge>
+                                                <div className="small text-muted">
+                                                    Request #{approval.leave_request_details?.id}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div className="small">
+                                                <div>
+                                                    {new Date(approval.leave_request_details?.start_date).toLocaleDateString()}
+                                                </div>
+                                                <div className="text-muted">
+                                                    to {new Date(approval.leave_request_details?.end_date).toLocaleDateString()}
+                                                </div>
+                                                <Badge bg="secondary" className="mt-1">
+                                                    {approval.leave_request_details?.days} days
+                                                </Badge>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <Badge bg="primary">
+                                                    Layer {approval.signatory_layer}
+                                                </Badge>
+                                                {approval.can_override && (
+                                                    <div className="mt-1">
+                                                        <Badge bg="warning" className="small d-flex align-items-center justify-content-center">
+                                                            <IconifyIcon icon="solar:shield-star-broken" className="me-1" style={{ fontSize: '10px' }} />
+                                                            Highest Layer
+                                                        </Badge>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div className="d-flex flex-column align-items-start">
+                                                <Badge bg={getStatusBadge(approval.status)}>
+                                                    {approval.status}
+                                                </Badge>
+                                                {approval.can_override && (
+                                                    <div className="mt-1">
+                                                        <Badge bg="warning" className="small d-flex align-items-center">
+                                                            <IconifyIcon icon="solar:shield-star-broken" className="me-1" style={{ fontSize: '10px' }} />
+                                                            Can Override
+                                                        </Badge>
+                                                    </div>
+                                                )}
+                                                {approval.can_override && approval.status !== 'Pending' && (
+                                                    <small className="text-muted mt-1" style={{ fontSize: '10px' }}>
+                                                        {approval.status === 'Approved'
+                                                            ? 'Can still reject'
+                                                            : 'Can re-approve'
+                                                        }
+                                                    </small>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <Badge bg={getStatusBadge(approval.leave_request_details?.status)}>
+                                                {approval.leave_request_details?.status}
+                                            </Badge>
+                                        </td>
+                                        <td>
+                                            <div className="d-flex gap-1">
+                                                <Button
+                                                    variant="soft-info"
+                                                    onClick={() => handleShowDetails(approval)}
+                                                    title="View Details"
+                                                >
+                                                    <IconifyIcon icon="solar:eye-broken" />
+                                                </Button>
+
+                                                {approval.leave_request_details?.status !== 'Cancelled' && (
+                                                    <>
+                                                        {uiPermissions.canApprove && (
+                                                            (approval.status === 'Pending' ||
+                                                                (approval.can_override && approval.status === 'Rejected')) && (
                                                                 <Button
-                                                                    variant="soft-info"
-                                                                    onClick={() => handleShowDetails(approval)}
-                                                                    title="View Details"
+                                                                    variant={approval.status === 'Rejected' ? 'success' : 'soft-success'}
+                                                                    onClick={() => handleShowApprovalModal('approve', approval)}
+                                                                    disabled={submitting}
+                                                                    title={approval.can_override && approval.status === 'Rejected'
+                                                                        ? "Override and Approve Request"
+                                                                        : "Approve Request"}
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" />
+                                                                    <IconifyIcon icon="solar:check-circle-broken" />
                                                                 </Button>
+                                                            )
+                                                        )}
 
-                                                                {/* Only show action buttons if the request is not cancelled */}
-                                                                {approval.leave_request_details?.status !== 'Cancelled' && (
-                                                                    <>
-                                                                        {/* Approve Button Logic */}
-                                                                        {uiPermissions.canApprove && (
-                                                                            // Show approve button if:
-                                                                            // 1. Status is Pending, OR
-                                                                            // 2. User can override (highest layer) and status is Rejected
-                                                                            (approval.status === 'Pending' ||
-                                                                                (approval.can_override && approval.status === 'Rejected')) && (
-                                                                                <Button
-                                                                                    variant={approval.status === 'Rejected' ? 'success' : 'soft-success'}
-                                                                                    onClick={() => handleShowApprovalModal('approve', approval)}
-                                                                                    disabled={submitting}
-                                                                                    title={approval.can_override && approval.status === 'Rejected'
-                                                                                        ? "Override and Approve Request"
-                                                                                        : "Approve Request"}
-                                                                                >
-                                                                                    <IconifyIcon icon="solar:check-circle-broken" />
-                                                                                </Button>
-                                                                            )
-                                                                        )}
+                                                        {uiPermissions.canReject && (
+                                                            (approval.status === 'Pending' ||
+                                                                (approval.can_override && approval.status === 'Approved')) && (
+                                                                <Button
+                                                                    variant={approval.status === 'Approved' ? 'danger' : 'soft-danger'}
+                                                                    onClick={() => handleShowApprovalModal('reject', approval)}
+                                                                    disabled={submitting}
+                                                                    title={approval.can_override && approval.status === 'Approved'
+                                                                        ? "Override and Reject Request"
+                                                                        : "Reject Request"}
+                                                                >
+                                                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                                                </Button>
+                                                            )
+                                                        )}
 
-                                                                        {/* Reject Button Logic */}
-                                                                        {uiPermissions.canReject && (
-                                                                            // Show reject button if:
-                                                                            // 1. Status is Pending, OR  
-                                                                            // 2. User can override (highest layer) and status is Approved
-                                                                            (approval.status === 'Pending' ||
-                                                                                (approval.can_override && approval.status === 'Approved')) && (
-                                                                                <Button
-                                                                                    variant={approval.status === 'Approved' ? 'danger' : 'soft-danger'}
-                                                                                    onClick={() => handleShowApprovalModal('reject', approval)}
-                                                                                    disabled={submitting}
-                                                                                    title={approval.can_override && approval.status === 'Approved'
-                                                                                        ? "Override and Reject Request"
-                                                                                        : "Reject Request"}
-                                                                                >
-                                                                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                                                                </Button>
-                                                                            )
-                                                                        )}
+                                                        {approval.can_override &&
+                                                            approval.leave_request_details?.status === 'Approved' && (
+                                                                <Button
+                                                                    variant="warning"
+                                                                    onClick={() => handleShowCancelModal(approval)}
+                                                                    disabled={submitting}
+                                                                    title="Cancel Approved Leave Request"
+                                                                >
+                                                                    <IconifyIcon icon="solar:forbidden-circle-broken" />
+                                                                </Button>
+                                                            )}
+                                                    </>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </Table>
+                    </div>
+                )}
+            </CardBody>
 
-                                                                        {/* Cancel Button Logic - Only for highest layer when request is approved */}
-                                                                        {approval.can_override &&
-                                                                            approval.leave_request_details?.status === 'Approved' && (
-                                                                                <Button
-                                                                                    variant="warning"
-                                                                                    onClick={() => handleShowCancelModal(approval)}
-                                                                                    disabled={submitting}
-                                                                                    title="Cancel Approved Leave Request"
-                                                                                >
-                                                                                    <IconifyIcon icon="solar:forbidden-circle-broken" />
-                                                                                </Button>
-                                                                            )}
-                                                                    </>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </Table>
-                                    </div>
-                                )}
-                            </CardBody>
+            {/* Only show pagination if NOT in single view mode */}
+            {!singleViewMode && totalPages > 1 && (
+               <CardFooter>
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <div className="text-muted">
+                                                Showing {startIndex + 1} to {Math.min(endIndex, filteredApprovals.length)} of {filteredApprovals.length} approvals
+                                            </div>
+                                            <nav aria-label="Page navigation">
+                                                <ul className="pagination justify-content-end mb-0">
+                                                    <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                        <Button
+                                                            className="page-link"
+                                                            variant="link"
+                                                            onClick={() => setCurrentPage(currentPage - 1)}
+                                                            disabled={currentPage === 1}
+                                                        >
+                                                            Previous
+                                                        </Button>
+                                                    </li>
 
-                            {/* Pagination */}
-                            {totalPages > 1 && (
-                                <CardFooter>
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <div className="text-muted">
-                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredApprovals.length)} of {filteredApprovals.length} approvals
+                                                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                        let pageNum;
+                                                        if (totalPages <= 5) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage <= 3) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage >= totalPages - 2) {
+                                                            pageNum = totalPages - 4 + i;
+                                                        } else {
+                                                            pageNum = currentPage - 2 + i;
+                                                        }
+
+                                                        return (
+                                                            <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                                <Button
+                                                                    className="page-link"
+                                                                    variant="link"
+                                                                    onClick={() => setCurrentPage(pageNum)}
+                                                                >
+                                                                    {pageNum}
+                                                                </Button>
+                                                            </li>
+                                                        );
+                                                    })}
+
+                                                    <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                        <Button
+                                                            className="page-link"
+                                                            variant="link"
+                                                            onClick={() => setCurrentPage(currentPage + 1)}
+                                                            disabled={currentPage === totalPages}
+                                                        >
+                                                            Next
+                                                        </Button>
+                                                    </li>
+                                                </ul>
+                                            </nav>
                                         </div>
-                                        <nav aria-label="Page navigation">
-                                            <ul className="pagination justify-content-end mb-0">
-                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage - 1)}
-                                                        disabled={currentPage === 1}
-                                                    >
-                                                        Previous
-                                                    </Button>
-                                                </li>
+                                    </CardFooter>
+            )}
+        </Card>
+    </Col>
+</Row>
+                    // Single Approval View
+                    // <Row>
+                    //     <Col xl={12}>
+                    //         {notFound ? (
+                    //             <Card>
+                    //                 <CardBody className="text-center py-5">
+                    //                     <IconifyIcon icon="solar:file-remove-broken" className="fs-48 text-danger mb-3" />
+                    //                     <h3 className="text-danger mb-2">404 - Approval Not Found</h3>
+                    //                     <p className="text-muted mb-4">
+                    //                         The approval with ID #{singleApprovalId} does not exist or you don't have permission to view it.
+                    //                     </p>
+                    //                     <Button variant="primary" onClick={handleSeeAll}>
+                    //                         <IconifyIcon icon="solar:list-check-broken" className="me-2" />
+                    //                         View All Approvals
+                    //                     </Button>
+                    //                 </CardBody>
+                    //             </Card>
+                    //         ) : singleApprovalData ? (
+                    //             <Card>
+                    //                 <CardHeader className="border-bottom">
+                    //                     <div className="d-flex justify-content-between align-items-center">
+                    //                         <CardTitle as={'h4'} className="mb-0">
+                    //                             Approval Details - #{singleApprovalId}
+                    //                         </CardTitle>
+                    //                         <Button variant="outline-primary" onClick={handleSeeAll}>
+                    //                             <IconifyIcon icon="solar:list-check-broken" className="me-2" />
+                    //                             See All Approvals
+                    //                         </Button>
+                    //                     </div>
+                    //                 </CardHeader>
+                    //                 <CardBody>
+                    //                     <Row>
+                    //                         <Col md={6}>
+                    //                             <h6 className="mb-3">Employee Information</h6>
+                    //                             <div className="mb-4">
+                    //                                 <div className="d-flex align-items-center mb-3">
+                    //                                     <div className="avatar-lg bg-light rounded-circle d-flex align-items-center justify-content-center me-3">
+                    //                                         <IconifyIcon icon="solar:user-broken" className="text-muted fs-32" />
+                    //                                     </div>
+                    //                                     <div>
+                    //                                         <h5 className="mb-0">{singleApprovalData.leave_request_details?.employee_name}</h5>
+                    //                                         <small className="text-muted">ID: {singleApprovalData.leave_request_details?.employee_id}</small>
+                    //                                     </div>
+                    //                                 </div>
+                    //                             </div>
+                    //                         </Col>
+                    //                         <Col md={6}>
+                    //                             <h6 className="mb-3">Approval Information</h6>
+                    //                             <div className="mb-4">
+                    //                                 <div className="mb-2">
+                    //                                     <strong>Layer:</strong> 
+                    //                                     <Badge bg="primary" className="ms-2">Layer {singleApprovalData.signatory_layer}</Badge>
+                    //                                 </div>
+                    //                                 <div className="mb-2">
+                    //                                     <strong>Status:</strong> 
+                    //                                     <Badge bg={getStatusBadge(singleApprovalData.status)} className="ms-2">
+                    //                                         {singleApprovalData.status}
+                    //                                     </Badge>
+                    //                                 </div>
+                    //                                 {singleApprovalData.can_override && (
+                    //                                     <div className="mt-2">
+                    //                                         <Badge bg="warning" className="d-inline-flex align-items-center">
+                    //                                             <IconifyIcon icon="solar:shield-star-broken" className="me-1" />
+                    //                                             Override Authority
+                    //                                         </Badge>
+                    //                                     </div>
+                    //                                 )}
+                    //                             </div>
+                    //                         </Col>
+                    //                     </Row>
 
-                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                    let pageNum;
-                                                    if (totalPages <= 5) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage <= 3) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage >= totalPages - 2) {
-                                                        pageNum = totalPages - 4 + i;
-                                                    } else {
-                                                        pageNum = currentPage - 2 + i;
-                                                    }
+                    //                     <div className="mb-4">
+                    //                         <h6 className="mb-3">Leave Request Details</h6>
+                    //                         <div className="bg-light p-4 rounded">
+                    //                             <Row>
+                    //                                 <Col md={6}>
+                    //                                     <div className="mb-3">
+                    //                                         <strong>Leave Type:</strong>
+                    //                                         <Badge bg="info" className="ms-2">{singleApprovalData.leave_request_details?.leave_type}</Badge>
+                    //                                     </div>
+                    //                                     <div className="mb-3">
+                    //                                         <strong>Duration:</strong> {singleApprovalData.leave_request_details?.days} days
+                    //                                     </div>
+                    //                                     <div className="mb-3">
+                    //                                         <strong>Request Status:</strong>
+                    //                                         <Badge bg={getStatusBadge(singleApprovalData.leave_request_details?.status)} className="ms-2">
+                    //                                             {singleApprovalData.leave_request_details?.status}
+                    //                                         </Badge>
+                    //                                     </div>
+                    //                                 </Col>
+                    //                                 <Col md={6}>
+                    //                                     <div className="mb-3">
+                    //                                         <strong>Start Date:</strong> {new Date(singleApprovalData.leave_request_details?.start_date).toLocaleDateString()}
+                    //                                     </div>
+                    //                                     <div className="mb-3">
+                    //                                         <strong>End Date:</strong> {new Date(singleApprovalData.leave_request_details?.end_date).toLocaleDateString()}
+                    //                                     </div>
+                    //                                     <div className="mb-3">
+                    //                                         <strong>Request #:</strong> {singleApprovalData.leave_request_details?.id}
+                    //                                     </div>
+                    //                                 </Col>
+                    //                                 <Col md={12}>
+                    //                                     <div>
+                    //                                         <strong>Reason:</strong>
+                    //                                         <p className="mb-0 mt-2">{singleApprovalData.leave_request_details?.reason}</p>
+                    //                                     </div>
+                    //                                 </Col>
+                    //                             </Row>
+                    //                         </div>
+                    //                     </div>
 
-                                                    return (
-                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
-                                                                className="page-link"
-                                                                variant="link"
-                                                                onClick={() => setCurrentPage(pageNum)}
-                                                            >
-                                                                {pageNum}
-                                                            </Button>
-                                                        </li>
-                                                    );
-                                                })}
+                    //                     {singleApprovalData.comments && (
+                    //                         <div className="mb-4">
+                    //                             <h6 className="mb-3">Approval Comments</h6>
+                    //                             <Alert variant="light" className="mb-0">
+                    //                                 {singleApprovalData.comments}
+                    //                             </Alert>
+                    //                         </div>
+                    //                     )}
 
-                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage + 1)}
-                                                        disabled={currentPage === totalPages}
-                                                    >
-                                                        Next
-                                                    </Button>
-                                                </li>
-                                            </ul>
-                                        </nav>
+                    //                     {detailedApprovalData && detailedApprovalData.approvals && detailedApprovalData.approvals.length > 0 && (
+                    //                         <div className="mb-4">
+                    //                             <h6 className="mb-3">All Layer Status</h6>
+                    //                             <div className="table-responsive">
+                    //                                 <Table>
+                    //                                     <thead className="bg-light-subtle">
+                    //                                         <tr>
+                    //                                             <th>Layer</th>
+                    //                                             <th>Approver</th>
+                    //                                             <th>Status</th>
+                    //                                             <th>Comments</th>
+                    //                                             <th>Date</th>
+                    //                                         </tr>
+                    //                                     </thead>
+                    //                                     <tbody>
+                    //                                         {detailedApprovalData.approvals.map((approvalItem, idx) => (
+                    //                                             <tr key={idx}>
+                    //                                                 <td>
+                    //                                                     {approvalItem.signatory_layer === "Department Head" ?
+                    //                                                         "Dept Head" :
+                    //                                                         `Layer ${approvalItem.signatory_layer}`
+                    //                                                     }
+                    //                                                 </td>
+                    //                                                 <td>{approvalItem.signatory_name || 'Not Assigned'}</td>
+                    //                                                 <td>
+                    //                                                     <Badge bg={getStatusBadge(approvalItem.status)}>
+                    //                                                         {approvalItem.status}
+                    //                                                     </Badge>
+                    //                                                 </td>
+                    //                                                 <td>
+                    //                                                     <small>{approvalItem.comments || '-'}</small>
+                    //                                                 </td>
+                    //                                                 <td>
+                    //                                                     <small>
+                    //                                                         {approvalItem.updated_at ?
+                    //                                                             new Date(approvalItem.updated_at).toLocaleDateString() :
+                    //                                                             '-'
+                    //                                                         }
+                    //                                                     </small>
+                    //                                                 </td>
+                    //                                             </tr>
+                    //                                         ))}
+                    //                                     </tbody>
+                    //                                 </Table>
+                    //                             </div>
+                    //                         </div>
+                    //                     )}
+
+                    //                     {/* Action Buttons */}
+                    //                     {singleApprovalData.leave_request_details?.status !== 'Cancelled' && (
+                    //                         <div className="d-flex gap-2 justify-content-end mt-4">
+                    //                             {uiPermissions.canApprove && 
+                    //                                 (singleApprovalData.status === 'Pending' ||
+                    //                                     (singleApprovalData.can_override && singleApprovalData.status === 'Rejected')) && (
+                    //                                 <Button
+                    //                                     variant="success"
+                    //                                     onClick={() => handleShowApprovalModal('approve', singleApprovalData)}
+                    //                                     disabled={submitting}
+                    //                                 >
+                    //                                     <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                    //                                     {singleApprovalData.can_override && singleApprovalData.status === 'Rejected' 
+                    //                                         ? 'Override and Approve' 
+                    //                                         : 'Approve Request'}
+                    //                                 </Button>
+                    //                             )}
+
+                    //                             {uiPermissions.canReject && 
+                    //                                 (singleApprovalData.status === 'Pending' ||
+                    //                                     (singleApprovalData.can_override && singleApprovalData.status === 'Approved')) && (
+                    //                                 <Button
+                    //                                     variant="danger"
+                    //                                     onClick={() => handleShowApprovalModal('reject', singleApprovalData)}
+                    //                                     disabled={submitting}
+                    //                                 >
+                    //                                     <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                    //                                     {singleApprovalData.can_override && singleApprovalData.status === 'Approved' 
+                    //                                         ? 'Override and Reject' 
+                    //                                         : 'Reject Request'}
+                    //                                 </Button>
+                    //                             )}
+
+                    //                             {singleApprovalData.can_override &&
+                    //                                 singleApprovalData.leave_request_details?.status === 'Approved' && (
+                    //                                 <Button
+                    //                                     variant="warning"
+                    //                                     onClick={() => handleShowCancelModal(singleApprovalData)}
+                    //                                     disabled={submitting}
+                    //                                 >
+                    //                                     <IconifyIcon icon="solar:forbidden-circle-broken" className="me-2" />
+                    //                                     Cancel Leave Request
+                    //                                 </Button>
+                    //                             )}
+                    //                         </div>
+                    //                     )}
+                    //                 </CardBody>
+                    //             </Card>
+                    //         ) : null}
+                    //     </Col>
+                    // </Row>
+                ) : (
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardHeader className="border-bottom">
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <CardTitle as={'h4'} className="mb-0">
+                                            Leave Approvals Management
+                                        </CardTitle>
+
+                                        {/* <div className="d-flex gap-2">
+                                            <Form.Check
+                                                type="switch"
+                                                id="show-pending-only"
+                                                label="Show Pending Only"
+                                                checked={showPendingOnly}
+                                                onChange={(e) => setShowPendingOnly(e.target.checked)}
+                                            />
+                                        </div> */}
                                     </div>
-                                </CardFooter>
-                            )}
-                        </Card>
-                    </Col>
-                </Row>
+
+                                    {/* Filters */}
+                                    <Row className="g-3">
+                                        <Col md={6}>
+                                            <Form.Group>
+                                                <Form.Label className="small">Search</Form.Label>
+                                                <InputGroup>
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search by employee name or ID..."
+                                                        value={searchTerm}
+                                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                                    />
+                                                </InputGroup>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Label className="small">&nbsp;</Form.Label>
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    className="w-100"
+                                                    onClick={clearFilters}
+                                                    disabled={!searchTerm && !selectedStatus}
+                                                >
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    Clear
+                                                </Button>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    {/* Override Authority Information */}
+                                    {filteredApprovals.some(approval => approval.can_override) && (
+                                        <div className="mt-3">
+                                            <Alert variant="info" className="mb-0">
+                                                <div className="d-flex align-items-start">
+                                                    <IconifyIcon icon="solar:shield-star-broken" className="me-2 mt-1" />
+                                                    <div>
+                                                        <strong>Override Authority Detected</strong>
+                                                        <p className="mb-0 small">
+                                                            As a highest-layer approver, you have override authority for some requests. This means you can:
+                                                        </p>
+                                                        <ul className="small mb-0 mt-1">
+                                                            <li>Approve already rejected requests</li>
+                                                            <li>Reject already approved requests</li>
+                                                            <li>Bypass the sequential approval workflow</li>
+                                                        </ul>
+                                                        <small className="text-muted">
+                                                            Look for the &quot;Highest Layer&quot; badge and additional action buttons on relevant requests.
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                            </Alert>
+                                        </div>
+                                    )}
+
+                                    {/* Filter Summary */}
+                                    {(searchTerm || selectedStatus) && (
+                                        <div className="mt-3">
+                                            <small className="text-muted">
+                                                Showing {filteredApprovals.length} of {allApprovals.length} approvals
+                                                {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                                {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
+                                            </small>
+                                        </div>
+                                    )}
+
+                                    {/* {showPendingOnly && (
+                                        <div className="mt-3">
+                                            <div className="bg-light rounded p-3">
+                                                <h6 className="mb-2">
+                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                    Your Pending Approvals
+                                                </h6>
+                                                <small className="text-muted">
+                                                    These are leave requests waiting for your approval. Higher layer approvers can override lower layer decisions.
+                                                </small>
+                                            </div>
+                                        </div>
+                                    )} */}
+                                </CardHeader>
+
+                                <CardBody className="p-0">
+                                    {currentApprovals.length === 0 ? (
+                                        <div className="text-center py-5">
+                                            <IconifyIcon icon="solar:clipboard-check-broken" className="fs-48 text-muted mb-3" />
+                                            <h5 className="text-muted">No Approvals Found</h5>
+                                            <p className="text-muted mb-3">
+                                                {filteredApprovals.length === 0 && allApprovals.length > 0
+                                                    ? 'Try adjusting your search or filter criteria'
+                                                    : 'No approvals found in the system.'
+                                                }
+                                            </p>
+                                            {filteredApprovals.length === 0 && allApprovals.length > 0 && (
+                                                <Button variant="outline-primary" onClick={clearFilters}>
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    Clear Filters
+                                                </Button>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div className="table-responsive">
+                                            <Table className="align-middle text-nowrap table-hover mb-0">
+                                                <thead className="bg-light-subtle">
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th>Employee</th>
+                                                        <th>Leave Details</th>
+                                                        <th>Duration</th>
+                                                        <th>Layer</th>
+                                                        <th>Status</th>
+                                                        <th>Request Status</th>
+                                                        <th style={{ width: '180px' }}>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {currentApprovals.map((approval, idx) => (
+                                                        <tr key={approval.id}>
+                                                            <td>{startIndex + idx + 1}</td>
+                                                            <td>
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                                        <IconifyIcon icon="solar:user-broken" className="text-muted" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <div className="fw-medium">
+                                                                            {approval.leave_request_details?.employee_name}
+                                                                        </div>
+                                                                        <small className="text-muted">
+                                                                            ID: {approval.leave_request_details?.employee_id}
+                                                                        </small>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div>
+                                                                    <Badge bg="info" className="mb-1">
+                                                                        {approval.leave_request_details?.leave_type}
+                                                                    </Badge>
+                                                                    <div className="small text-muted">
+                                                                        Request #{approval.leave_request_details?.id}
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div className="small">
+                                                                    <div>
+                                                                        {new Date(approval.leave_request_details?.start_date).toLocaleDateString()}
+                                                                    </div>
+                                                                    <div className="text-muted">
+                                                                        to {new Date(approval.leave_request_details?.end_date).toLocaleDateString()}
+                                                                    </div>
+                                                                    <Badge bg="secondary" className="mt-1">
+                                                                        {approval.leave_request_details?.days} days
+                                                                    </Badge>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div>
+                                                                    <Badge bg="primary">
+                                                                        Layer {approval.signatory_layer}
+                                                                    </Badge>
+                                                                    {approval.can_override && (
+                                                                        <div className="mt-1">
+                                                                            <Badge bg="warning" className="small d-flex align-items-center justify-content-center">
+                                                                                <IconifyIcon icon="solar:shield-star-broken" className="me-1" style={{ fontSize: '10px' }} />
+                                                                                Highest Layer
+                                                                            </Badge>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div className="d-flex flex-column align-items-start">
+                                                                    <Badge bg={getStatusBadge(approval.status)}>
+                                                                        {approval.status}
+                                                                    </Badge>
+                                                                    {approval.can_override && (
+                                                                        <div className="mt-1">
+                                                                            <Badge bg="warning" className="small d-flex align-items-center">
+                                                                                <IconifyIcon icon="solar:shield-star-broken" className="me-1" style={{ fontSize: '10px' }} />
+                                                                                Can Override
+                                                                            </Badge>
+                                                                        </div>
+                                                                    )}
+                                                                    {/* Show additional context for override scenarios */}
+                                                                    {approval.can_override && approval.status !== 'Pending' && (
+                                                                        <small className="text-muted mt-1" style={{ fontSize: '10px' }}>
+                                                                            {approval.status === 'Approved'
+                                                                                ? 'Can still reject'
+                                                                                : 'Can re-approve'
+                                                                            }
+                                                                        </small>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <Badge bg={getStatusBadge(approval.leave_request_details?.status)}>
+                                                                    {approval.leave_request_details?.status}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <div className="d-flex gap-1">
+
+                                                                    <Button
+                                                                        variant="soft-info"
+                                                                        onClick={() => handleShowDetails(approval)}
+                                                                        title="View Details"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:eye-broken" />
+                                                                    </Button>
+
+                                                                    {/* Only show action buttons if the request is not cancelled */}
+                                                                    {approval.leave_request_details?.status !== 'Cancelled' && (
+                                                                        <>
+                                                                            {/* Approve Button Logic */}
+                                                                            {uiPermissions.canApprove && (
+                                                                                // Show approve button if:
+                                                                                // 1. Status is Pending, OR
+                                                                                // 2. User can override (highest layer) and status is Rejected
+                                                                                (approval.status === 'Pending' ||
+                                                                                    (approval.can_override && approval.status === 'Rejected')) && (
+                                                                                    <Button
+                                                                                        variant={approval.status === 'Rejected' ? 'success' : 'soft-success'}
+                                                                                        onClick={() => handleShowApprovalModal('approve', approval)}
+                                                                                        disabled={submitting}
+                                                                                        title={approval.can_override && approval.status === 'Rejected'
+                                                                                            ? "Override and Approve Request"
+                                                                                            : "Approve Request"}
+                                                                                    >
+                                                                                        <IconifyIcon icon="solar:check-circle-broken" />
+                                                                                    </Button>
+                                                                                )
+                                                                            )}
+
+                                                                            {/* Reject Button Logic */}
+                                                                            {uiPermissions.canReject && (
+                                                                                // Show reject button if:
+                                                                                // 1. Status is Pending, OR  
+                                                                                // 2. User can override (highest layer) and status is Approved
+                                                                                (approval.status === 'Pending' ||
+                                                                                    (approval.can_override && approval.status === 'Approved')) && (
+                                                                                    <Button
+                                                                                        variant={approval.status === 'Approved' ? 'danger' : 'soft-danger'}
+                                                                                        onClick={() => handleShowApprovalModal('reject', approval)}
+                                                                                        disabled={submitting}
+                                                                                        title={approval.can_override && approval.status === 'Approved'
+                                                                                            ? "Override and Reject Request"
+                                                                                            : "Reject Request"}
+                                                                                    >
+                                                                                        <IconifyIcon icon="solar:close-circle-broken" />
+                                                                                    </Button>
+                                                                                )
+                                                                            )}
+
+                                                                            {/* Cancel Button Logic - Only for highest layer when request is approved */}
+                                                                            {approval.can_override &&
+                                                                                approval.leave_request_details?.status === 'Approved' && (
+                                                                                    <Button
+                                                                                        variant="warning"
+                                                                                        onClick={() => handleShowCancelModal(approval)}
+                                                                                        disabled={submitting}
+                                                                                        title="Cancel Approved Leave Request"
+                                                                                    >
+                                                                                        <IconifyIcon icon="solar:forbidden-circle-broken" />
+                                                                                    </Button>
+                                                                                )}
+                                                                        </>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    )}
+                                </CardBody>
+
+                                {/* Pagination */}
+                                {totalPages > 1 && (
+                                    <CardFooter>
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <div className="text-muted">
+                                                Showing {startIndex + 1} to {Math.min(endIndex, filteredApprovals.length)} of {filteredApprovals.length} approvals
+                                            </div>
+                                            <nav aria-label="Page navigation">
+                                                <ul className="pagination justify-content-end mb-0">
+                                                    <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                        <Button
+                                                            className="page-link"
+                                                            variant="link"
+                                                            onClick={() => setCurrentPage(currentPage - 1)}
+                                                            disabled={currentPage === 1}
+                                                        >
+                                                            Previous
+                                                        </Button>
+                                                    </li>
+
+                                                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                        let pageNum;
+                                                        if (totalPages <= 5) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage <= 3) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage >= totalPages - 2) {
+                                                            pageNum = totalPages - 4 + i;
+                                                        } else {
+                                                            pageNum = currentPage - 2 + i;
+                                                        }
+
+                                                        return (
+                                                            <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                                <Button
+                                                                    className="page-link"
+                                                                    variant="link"
+                                                                    onClick={() => setCurrentPage(pageNum)}
+                                                                >
+                                                                    {pageNum}
+                                                                </Button>
+                                                            </li>
+                                                        );
+                                                    })}
+
+                                                    <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                        <Button
+                                                            className="page-link"
+                                                            variant="link"
+                                                            onClick={() => setCurrentPage(currentPage + 1)}
+                                                            disabled={currentPage === totalPages}
+                                                        >
+                                                            Next
+                                                        </Button>
+                                                    </li>
+                                                </ul>
+                                            </nav>
+                                        </div>
+                                    </CardFooter>
+                                )}
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
 
                 {/* Approval Action Modal */}
                 <Modal show={showApprovalModal} onHide={handleCloseApprovalModal} centered>
@@ -1565,6 +2285,7 @@ const LeaveApprovalsPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
+
                 {/* Cancel Leave Request Modal */}
                 <Modal show={showCancelModal} onHide={handleCloseCancelModal} centered>
                     <Modal.Header closeButton>
