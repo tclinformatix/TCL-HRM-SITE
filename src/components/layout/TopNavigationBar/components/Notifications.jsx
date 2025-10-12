@@ -113,7 +113,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
 
     // Navigate to link if provided
     if (notification.link) {
-      window.open(notification.link, '_blank');
+      window.location.href = notification.link; // Changed from window.open(..., '_blank')
     }
   };
 

@@ -168,9 +168,19 @@ const NotificationCard = ({ userNotification, onMarkAsRead, onSelect, isSelected
     const { notification, read, time_ago, id, read_at } = userNotification;
     const config = getNotificationConfig(notification.notification_type);
 
-    const handleCardClick = () => {
+    const handleCardClick = async () => {
+        // Mark as read if unread
+        if (!read) {
+            try {
+                await onMarkAsRead([id]);
+            } catch (error) {
+                console.error('Failed to mark notification as read:', error);
+            }
+        }
+
+        // Navigate to link if provided
         if (notification.link) {
-            window.open(notification.link, '_blank');
+            window.location.href = notification.link; // Changed from window.open(..., '_blank')
         }
     };
 
