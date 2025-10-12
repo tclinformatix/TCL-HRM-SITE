@@ -546,6 +546,8 @@ const AttendanceRecordPage = () => {
                 company_id: companyId,
             });
 
+            if (selectedLocation) params.append('location_id', selectedLocation);
+
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-records/list-by-date/?${params}`,
                 {
@@ -618,7 +620,7 @@ const AttendanceRecordPage = () => {
         } finally {
             updateLoadingState('attendance', false);
         }
-    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, abortAttendanceRequest, departments, locations]);
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, abortAttendanceRequest, departments, locations, selectedLocation]);
 
     // ✅ PERMISSIONS: Initial data loading with permission check
     useEffect(() => {

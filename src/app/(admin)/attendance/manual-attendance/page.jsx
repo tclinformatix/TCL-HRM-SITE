@@ -10,7 +10,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
-const STATUS_CYCLE = ['absent', 'present', 'late', 'half day', 'on leave', 'exchanged leave'];
+const STATUS_CYCLE = ['absent', 'present', 'late', 'half day', 'on leave', 'exchanged leave', 'holiday'];
 
 const tableStyles = `
 .manual-attendance-table-container {
@@ -363,6 +363,9 @@ const ManualAttendancePage = () => {
                         if (status === 'on leave') {
                             originalLeaveId = attendanceRecord.leave_id || null;
                         }
+                    } else if (employee.is_holiday) {
+                        // If no existing record and it's a holiday, set status to 'holiday'
+                        status = 'holiday';
                     }
 
                     return {
@@ -925,6 +928,7 @@ const ManualAttendancePage = () => {
             'half day': 'info',
             'on leave': 'secondary',
             'exchanged leave': 'primary',
+            'holiday': 'info',
         };
         return statusColors[status] || 'secondary';
     };
@@ -1163,7 +1167,7 @@ const ManualAttendancePage = () => {
                                             </h6>
                                             <small className="text-muted">
                                                 1. Use department filter and search to find specific employees<br />
-                                                2. Click on status buttons to cycle through: absent → present → late → half day → on leave → exchanged leave → absent<br />
+                                                2. Click on status buttons to cycle through: absent → present → late → half day → on leave → exchanged leave → holiday → absent<br />
                                                 3. Edit attendance details directly in the table fields<br />
                                                 4. <strong>On laptops:</strong> Use horizontal scroll or swipe gestures to view all columns<br />
                                                 5. Review all entries before clicking &quot;{operationMode === 'create' ? 'Create' : 'Update'} Attendance&quot;<br />
@@ -1269,17 +1273,6 @@ const ManualAttendancePage = () => {
                                                             </div>
                                                         </td>
                                                         <td>
-                                                            {employee.is_holiday ? (
-                                                                <Button
-                                                                    variant={`outline-info`}
-                                                                    size="sm"
-                                                                    disabled={submitting || uiPermissions.isReadOnly}
-                                                                    style={{ minWidth: '90px' }}
-                                                                    title={uiPermissions.isReadOnly ? "Read-only access" : "Today is Holiday"}
-                                                                >
-                                                                    Holiday
-                                                                </Button>
-                                                            ) : (
                                                             <Button
                                                                 variant={`outline-${getStatusColor(employee.status)}`}
                                                                 size="sm"
@@ -1290,7 +1283,6 @@ const ManualAttendancePage = () => {
                                                             >
                                                                 {employee.status}
                                                             </Button>
-                                                            )}
                                                         </td>
 
                                                         {/* NEW: Leave Type Selection Column - conditionally render */}
