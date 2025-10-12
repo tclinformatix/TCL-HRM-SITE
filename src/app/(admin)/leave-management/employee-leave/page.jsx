@@ -123,7 +123,7 @@ const EmployeeLeavePage = () => {
                     'Content-Type': 'application/json',
                 },
             });
-            
+
             if (response.ok) {
                 const data = await response.json();
                 setSingleRequestData(data);
@@ -570,7 +570,7 @@ const EmployeeLeavePage = () => {
     // Check for single ID parameter
     useEffect(() => {
         const id = searchParams.get('id');
-        
+
         if (id && !permissionsLoading && uiPermissions.canView) {
             if (!singleViewMode || singleRequestId !== id) {
                 setSingleViewMode(true);
@@ -583,7 +583,7 @@ const EmployeeLeavePage = () => {
             setSingleRequestData(null);
             setNotFound(false);
         }
-    }, [searchParams, permissionsLoading, uiPermissions.canView]);
+    }, [searchParams, permissionsLoading, uiPermissions.canView, singleViewMode, singleRequestId, fetchSingleRequest]);
 
     // Refresh data when filters change
     useEffect(() => {
@@ -600,7 +600,7 @@ const EmployeeLeavePage = () => {
             setFilteredRequests([singleRequestData]);
             return;
         }
-        
+
         // If in single view mode but loading or no data, show empty
         if (singleViewMode) {
             setFilteredRequests([]);
@@ -778,7 +778,7 @@ const EmployeeLeavePage = () => {
                                         <IconifyIcon icon="solar:file-remove-broken" className="fs-48 text-danger mb-3" />
                                         <h5 className="text-danger">404 - Leave Request Not Found</h5>
                                         <p className="text-muted mb-3">
-                                            The leave request with ID #{singleRequestId} does not exist or you don't have permission to view it.
+                                            The leave request with ID #{singleRequestId} does not exist or you don&apos;t have permission to view it.
                                         </p>
                                         <Button variant="primary" onClick={handleSeeAll}>
                                             <IconifyIcon icon="solar:list-check-broken" className="me-2" />
@@ -847,10 +847,10 @@ const EmployeeLeavePage = () => {
                                                 <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
                                                 <h5 className="text-muted">No Leave Requests Found</h5>
                                                 <p className="text-muted">
-                                                    {singleViewMode 
+                                                    {singleViewMode
                                                         ? 'Loading request details...'
-                                                        : leaveRequests.length === 0 
-                                                            ? 'You haven\'t submitted any leave requests yet.' 
+                                                        : leaveRequests.length === 0
+                                                            ? 'You haven\'t submitted any leave requests yet.'
                                                             : 'No requests match your current search criteria.'
                                                     }
                                                 </p>

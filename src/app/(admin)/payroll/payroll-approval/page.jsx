@@ -108,7 +108,7 @@ const PayrollApprovalPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchPayrollRunData = async (payrollRunId) => {
+    const fetchPayrollRunData = useCallback(async (payrollRunId) => {
         if (!payrollRunId) return null;
 
         setLoadingPayrollData(true);
@@ -134,7 +134,7 @@ const PayrollApprovalPage = () => {
         } finally {
             setLoadingPayrollData(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     const approveRequest = async (approvalId, approvalComments) => {
         if (!uiPermissions.canApprove) {
@@ -209,7 +209,7 @@ const PayrollApprovalPage = () => {
         }
     };
 
-    const fetchApprovalStatusData = async (payrollRunId) => {
+    const fetchApprovalStatusData = useCallback(async (payrollRunId) => {
         if (!payrollRunId) return null;
 
         try {
@@ -232,7 +232,7 @@ const PayrollApprovalPage = () => {
             showAlert('Failed to load approval status information', 'warning');
             return null;
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     // Modal Handlers
     const handleShowApprovalModal = async (action, approval) => {
@@ -465,7 +465,7 @@ const PayrollApprovalPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN, calculateCanOverride]);
+    }, [API_BASE_URL, API_TOKEN, calculateCanOverride, fetchPayrollRunData, fetchApprovalStatusData]);
 
     const filteredApprovals = useMemo(() => {
         // If in single view mode with data, return only that approval
@@ -537,7 +537,7 @@ const PayrollApprovalPage = () => {
             setSingleApprovalData(null);
             setNotFound(false);
         }
-    }, [searchParams, permissionsLoading, uiPermissions.canView]);
+    }, [searchParams, permissionsLoading, uiPermissions.canView, singleViewMode, singleApprovalId, fetchSingleApproval]);
 
     const handleSeeAll = () => {
         router.push('/payroll/payroll-approval');
@@ -727,7 +727,7 @@ const PayrollApprovalPage = () => {
                                         <IconifyIcon icon="solar:file-remove-broken" className="fs-48 text-danger mb-3" />
                                         <h5 className="text-danger">404 - Approval Not Found</h5>
                                         <p className="text-muted mb-3">
-                                            The payroll approval with ID #{singleApprovalId} does not exist or you don't have permission to view it.
+                                            The payroll approval with ID #{singleApprovalId} does not exist or you don&apos;t have permission to view it.
                                         </p>
                                         <Button variant="primary" onClick={handleSeeAll}>
                                             <IconifyIcon icon="solar:list-check-broken" className="me-2" />
