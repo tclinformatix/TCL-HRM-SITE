@@ -1167,7 +1167,7 @@ const PayrollRecordManagementPage = () => {
                                         required
                                     >
                                         <option value="summary">Payroll Summary</option>
-                                        {(selectedPayrollRun?.status === 'APPROVED' || selectedPayrollRun?.status === 'PAID') && (
+                                        {(selectedPayrollRun?.status === 'APPROVED' || selectedPayrollRun?.status === 'PAID' || selectedPayrollRun?.status === 'FINALIZED') && (
                                             <option value="statement">Salary Statement for Everyone</option>
                                         )}
                                     </Form.Select>
