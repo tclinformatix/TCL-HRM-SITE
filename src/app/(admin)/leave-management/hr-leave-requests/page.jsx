@@ -447,12 +447,29 @@ const HRLeaveRequestsPage = () => {
     };
 
     const calculateLeaveDays = useCallback(() => {
-        if (formData.leave_start_date && formData.leave_end_date) {
+        if (formData.leave_start_date && formData.leave_end_date && formData.leave_policy) {
             const startDate = new Date(formData.leave_start_date);
             const endDate = new Date(formData.leave_end_date);
 
             if (startDate > endDate) return 0;
 
+            // Find the selected policy
+            const selectedPolicy = leavePolicies.find(p => p.id.toString() === formData.leave_policy.toString());
+            
+            // If policy includes holidays, count all days
+            if (selectedPolicy && selectedPolicy.include_holidays) {
+                let totalDays = 0;
+                const currentDate = new Date(startDate);
+                
+                while (currentDate <= endDate) {
+                    totalDays++;
+                    currentDate.setDate(currentDate.getDate() + 1);
+                }
+                
+                return totalDays;
+            }
+
+            // If policy doesn't include holidays, exclude them from count
             let workingDays = 0;
             const currentDate = new Date(startDate);
 
@@ -466,7 +483,7 @@ const HRLeaveRequestsPage = () => {
             return workingDays;
         }
         return 0;
-    }, [formData.leave_start_date, formData.leave_end_date, isHoliday]);
+    }, [formData.leave_start_date, formData.leave_end_date, formData.leave_policy, isHoliday, leavePolicies]);
 
     const updateRequest = async () => {
         if (!uiPermissions.canUpdate) {
@@ -1373,16 +1390,26 @@ const HRLeaveRequestsPage = () => {
                                 <Alert variant="info" className="mb-3">
                                     <small>
                                         <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                        Total working days: <strong>{calculateLeaveDays()} days</strong>
+                                        Total {(() => {
+                                            const policy = filteredLeavePolicies.find(p => p.id.toString() === formData.leave_policy.toString());
+                                            return policy?.include_holidays ? 'calendar' : 'working';
+                                        })()} days: <strong>{calculateLeaveDays()} days</strong>
                                         {loadingHolidays && (
                                             <span className="ms-2">
                                                 <Spinner animation="border" size="sm" />
                                                 <span className="ms-1">Checking holidays...</span>
                                             </span>
                                         )}
-                                        {/* <div className="mt-1 text-muted">
-                                            (Holidays and non-working days are excluded from the calculation)
-                                        </div> */}
+                                        {formData.leave_policy && (() => {
+                                            const policy = filteredLeavePolicies.find(p => p.id.toString() === formData.leave_policy.toString());
+                                            return policy && (
+                                                <div className="mt-1 text-muted">
+                                                    {policy.include_holidays 
+                                                        ? '(All calendar days are counted including holidays)'
+                                                        : '(Holidays and non-working days are excluded from the calculation)'}
+                                                </div>
+                                            );
+                                        })()}
                                     </small>
                                 </Alert>
                             )}
