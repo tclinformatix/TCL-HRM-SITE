@@ -278,15 +278,7 @@ export const MENU_ITEMS = [
       label: 'Tax Management',
       url: '/payroll/tax-management',
       parentKey: 'payroll'
-    }
-      // Payment Method module is temporarily removed
-      // , {
-      //   key: 'payment-method-management',
-      //   label: 'Payment Method',
-      //   url: '/payroll/payment-method-management',
-      //   parentKey: 'payroll'
-      // }
-      , {
+    }, {
       key: 'tax-brackets',
       label: 'Tax Brackets',
       url: '/payroll/tax-brackets',
@@ -336,6 +328,26 @@ export const MENU_ITEMS = [
       label: 'Bonus Records',
       url: '/salary/bonus-records',
       parentKey: 'salary'
+    }]
+  }, {
+    key: 'salary-appraisal',
+    label: 'Salary Appraisal',
+    icon: 'ri:increase-decrease-line',
+    children: [{
+      key: 'employee-salary-increment-request',
+      label: 'Increment Request',
+      url: '/salary-appraisal/employee-salary-increment-request',
+      parentKey: 'salary-appraisal'
+    }, {
+      key: 'salary-increment-signatory-layer',
+      label: 'Signatory Layer',
+      url: '/salary-appraisal/salary-increment-signatory-layer',
+      parentKey: 'salary-appraisal'
+    }, {
+      key: 'salary-increment-approval',
+      label: 'Approval',
+      url: '/salary-appraisal/salary-increment-approval',
+      parentKey: 'salary-appraisal'
     }]
   }, {
     key: 'investment',
