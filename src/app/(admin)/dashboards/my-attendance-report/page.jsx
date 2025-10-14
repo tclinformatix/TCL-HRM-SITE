@@ -80,10 +80,10 @@ const EmployeeAttendanceReportPage = () => {
     });
 
     // Filter states
-    const [selectedPeriod, setSelectedPeriod] = useState('daily');
+    const [selectedPeriod, setSelectedPeriod] = useState('monthly');
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
     const [downloadFormat, setDownloadFormat] = useState('excel');
-    const [downloadPeriod, setDownloadPeriod] = useState('daily');
+    const [downloadPeriod, setDownloadPeriod] = useState('monthly');
 
     const [recordsFilter, setRecordsFilter] = useState({
         search: '',
@@ -96,7 +96,7 @@ const EmployeeAttendanceReportPage = () => {
     const [selectedNotes, setSelectedNotes] = useState('');
 
     // Current report period (only updates when report is actually fetched)
-    const [currentReportPeriod, setCurrentReportPeriod] = useState('daily');
+    const [currentReportPeriod, setCurrentReportPeriod] = useState('monthly');
 
     // Helper function to update section loading states
     const updateSectionLoading = useCallback((section, isLoading) => {
@@ -123,7 +123,6 @@ const EmployeeAttendanceReportPage = () => {
     // Format options for download
     const formatOptions = [
         { value: 'excel', label: 'Excel (.xlsx)', icon: 'solar:file-excel-broken' },
-        { value: 'csv', label: 'CSV (.csv)', icon: 'solar:file-text-broken' },
         { value: 'pdf', label: 'PDF (.pdf)', icon: 'solar:file-broken' }
     ];
 
@@ -381,7 +380,6 @@ const EmployeeAttendanceReportPage = () => {
             if (!filename) {
                 const fileExtensions = {
                     'excel': 'xlsx',
-                    'csv': 'csv',
                     'pdf': 'pdf'
                 };
                 filename = `attendance_report_${downloadPeriod}_${selectedDate}.${fileExtensions[downloadFormat]}`;
@@ -469,13 +467,39 @@ const EmployeeAttendanceReportPage = () => {
     const formatTime = (timeString) => {
         if (!timeString) return '--:--';
         try {
-            return new Date(`2000-01-01T${timeString}`).toLocaleTimeString('en-US', {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true
-            });
+            // Check if it's a full ISO datetime string (contains 'T' and possibly timezone)
+            if (timeString.includes('T')) {
+                // It's a full datetime, parse it directly
+                return new Date(timeString).toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+            } else {
+                // It's just a time string, use the original logic
+                return new Date(`2000-01-01T${timeString}`).toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+            }
         } catch {
             return timeString;
+        }
+    };
+
+    const formatTimeHours = (decimalHours) => {
+        if (!decimalHours || decimalHours === 0) return '0 hours';
+
+        const hours = Math.floor(decimalHours);
+        const minutes = Math.round((decimalHours - hours) * 60);
+
+        if (hours === 0) {
+            return `${minutes} minutes`;
+        } else if (minutes === 0) {
+            return `${hours} hour${hours > 1 ? 's' : ''}`;
+        } else {
+            return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
         }
     };
 
@@ -621,6 +645,13 @@ const EmployeeAttendanceReportPage = () => {
             }]
         };
     }, [attendanceData]);
+
+    // Auto-fetch data when filters change
+    useEffect(() => {
+        if (!userLoading && !permissionsLoading && uiPermissions.canView && profileData?.employee_id && selectedPeriod && selectedDate) {
+            fetchAttendanceData(selectedPeriod, selectedDate);
+        }
+    }, [selectedPeriod, selectedDate, userLoading, permissionsLoading, uiPermissions.canView, profileData?.employee_id, fetchAttendanceData]);
 
     // Stat Card Component
     const StatCard = ({ title, value, icon, iconColor, bgColor, subtitle, trend }) => (
@@ -779,7 +810,7 @@ const EmployeeAttendanceReportPage = () => {
                 <Card className="mb-4">
                     <CardBody>
                         <Row className="g-3 align-items-end">
-                            <Col md={4}>
+                            <Col md={6}>
                                 <Form.Group>
                                     <Form.Label className="fw-semibold">
                                         <IconifyIcon icon="solar:calendar-broken" className="me-1" />
@@ -797,7 +828,7 @@ const EmployeeAttendanceReportPage = () => {
                                     </Form.Select>
                                 </Form.Group>
                             </Col>
-                            <Col md={4}>
+                            <Col md={6}>
                                 <Form.Group>
                                     <Form.Label className="fw-semibold">
                                         <IconifyIcon icon="solar:calendar-date-broken" className="me-1" />
@@ -810,17 +841,6 @@ const EmployeeAttendanceReportPage = () => {
                                         max={new Date().toISOString().split('T')[0]}
                                     />
                                 </Form.Group>
-                            </Col>
-                            <Col md={4}>
-                                <Button
-                                    variant="primary"
-                                    onClick={handleUpdateReport}
-                                    disabled={isAnySectionLoading}
-                                    className="w-100"
-                                >
-                                    <IconifyIcon icon={isAnySectionLoading ? "solar:refresh-broken" : "solar:magnifier-broken"} className="me-1" />
-                                    {isAnySectionLoading ? 'Updating...' : 'Update Report'}
-                                </Button>
                             </Col>
                         </Row>
                     </CardBody>
@@ -990,13 +1010,13 @@ const EmployeeAttendanceReportPage = () => {
                                                     </div>
                                                 ) : (
                                                     <>
-                                                        <h3 className="text-dark fw-bold mb-0">{attendanceData?.summary?.total_work_hours || 0}h</h3>
+                                                        <h3 className="text-dark fw-bold mb-0">{formatTimeHours(attendanceData?.summary?.total_work_hours || 0)}</h3>
                                                         <p className="text-muted mb-0">Total Work Hours</p>
                                                         <small className="text-muted">logged hours</small>
                                                         <div className="mt-1">
                                                             <small className="text-info">
                                                                 <IconifyIcon icon="solar:chart-broken" className="me-1" />
-                                                                {attendanceData?.summary?.average_work_hours || 0}h avg/day
+                                                                {formatTimeHours(attendanceData?.summary?.average_work_hours || 0)} avg/day
                                                             </small>
                                                         </div>
                                                     </>
@@ -1031,7 +1051,7 @@ const EmployeeAttendanceReportPage = () => {
                                                     </div>
                                                 ) : (
                                                     <>
-                                                        <h3 className="text-dark fw-bold mb-0">{attendanceData?.summary?.total_overtime_hours || 0}h</h3>
+                                                        <h3 className="text-dark fw-bold mb-0">{formatTimeHours(attendanceData?.summary?.total_overtime_hours || 0)}</h3>
                                                         <p className="text-muted mb-0">Overtime Hours</p>
                                                         <small className="text-muted">extra hours</small>
                                                     </>
@@ -1206,7 +1226,7 @@ const EmployeeAttendanceReportPage = () => {
                                 {attendanceData?.records && attendanceData.records.length > 0 && (
                                     <div className="mb-4">
                                         <Row className="g-3">
-                                            <Col md={4}>
+                                            {/* <Col md={4}>
                                                 <Form.Group>
                                                     <Form.Label className="fw-semibold">
                                                         <IconifyIcon icon="solar:magnifier-broken" className="me-1" />
@@ -1219,8 +1239,8 @@ const EmployeeAttendanceReportPage = () => {
                                                         onChange={(e) => handleFilterChange('search', e.target.value)}
                                                     />
                                                 </Form.Group>
-                                            </Col>
-                                            <Col md={2}>
+                                            </Col> */}
+                                            <Col md={3}>
                                                 <Form.Group>
                                                     <Form.Label className="fw-semibold">Status</Form.Label>
                                                     <Form.Select
@@ -1236,7 +1256,7 @@ const EmployeeAttendanceReportPage = () => {
                                                     </Form.Select>
                                                 </Form.Group>
                                             </Col>
-                                            <Col md={2}>
+                                            <Col md={3}>
                                                 <Form.Group>
                                                     <Form.Label className="fw-semibold">Method</Form.Label>
                                                     <Form.Select
@@ -1252,7 +1272,7 @@ const EmployeeAttendanceReportPage = () => {
                                                     </Form.Select>
                                                 </Form.Group>
                                             </Col>
-                                            <Col md={2}>
+                                            <Col md={3}>
                                                 <Form.Group>
                                                     <Form.Label className="fw-semibold">Location</Form.Label>
                                                     <Form.Select
@@ -1268,7 +1288,7 @@ const EmployeeAttendanceReportPage = () => {
                                                     </Form.Select>
                                                 </Form.Group>
                                             </Col>
-                                            <Col md={2}>
+                                            <Col md={3}>
                                                 <Form.Group>
                                                     <Form.Label className="fw-semibold">Regularized</Form.Label>
                                                     <Form.Select
@@ -1328,7 +1348,7 @@ const EmployeeAttendanceReportPage = () => {
                                                                 </Badge>
                                                             </td>
                                                             <td>
-                                                                <div className="text-center">
+                                                                <div className="">
                                                                     <div className="fw-semibold text-success">
                                                                         {formatDateTime(record.check_in_time)}
                                                                     </div>
@@ -1342,7 +1362,7 @@ const EmployeeAttendanceReportPage = () => {
                                                                 </div>
                                                             </td>
                                                             <td>
-                                                                <div className="text-center">
+                                                                <div className="">
                                                                     <div className="fw-semibold text-info">
                                                                         {formatDateTime(record.check_out_time)}
                                                                     </div>
@@ -1355,22 +1375,22 @@ const EmployeeAttendanceReportPage = () => {
                                                                     </small>
                                                                 </div>
                                                             </td>
-                                                            <td className="text-center">
+                                                            <td className="">
                                                                 <Badge bg="primary" className="fs-12 px-2 py-1">
                                                                     <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
-                                                                    {record.workhours || 0}h
+                                                                    {formatTimeHours(record.workhours || 0)}
                                                                 </Badge>
                                                             </td>
-                                                            <td className="text-center">
+                                                            <td className="">
                                                                 <Badge
                                                                     bg={parseFloat(record.overtime_hours || 0) > 0 ? "warning" : "secondary"}
                                                                     className="fs-12 px-2 py-1"
                                                                 >
                                                                     <IconifyIcon icon="solar:clock-square-broken" className="me-1" />
-                                                                    {record.overtime_hours || 0}h
+                                                                    {formatTimeHours(record.overtime_hours || 0)}
                                                                 </Badge>
                                                             </td>
-                                                            <td className="text-center">
+                                                            <td className="">
                                                                 <Badge bg={getStatusBadgeVariant(record.status)} className="px-2 py-1">
                                                                     <IconifyIcon
                                                                         icon={
@@ -1384,7 +1404,7 @@ const EmployeeAttendanceReportPage = () => {
                                                                     {record.status ? record.status.charAt(0).toUpperCase() + record.status.slice(1) : 'No Status'}
                                                                 </Badge>
                                                             </td>
-                                                            <td className="text-center">
+                                                            <td className="">
                                                                 <div className="d-flex flex-column gap-1">
                                                                     <small className="text-muted">
                                                                         <IconifyIcon icon="solar:login-broken" className="me-1 text-success" />
@@ -1396,7 +1416,7 @@ const EmployeeAttendanceReportPage = () => {
                                                                     </small>
                                                                 </div>
                                                             </td>
-                                                            <td className="text-center">
+                                                            <td className="">
                                                                 <div className="d-flex flex-column gap-1">
                                                                     <small className="text-muted">
                                                                         <IconifyIcon icon="solar:map-point-broken" className="me-1 text-success" />
@@ -1408,7 +1428,7 @@ const EmployeeAttendanceReportPage = () => {
                                                                     </small>
                                                                 </div>
                                                             </td>
-                                                            <td className="text-center">
+                                                            <td className="">
                                                                 <Badge
                                                                     bg={record.is_regularized ? "success" : "secondary"}
                                                                     className="px-2 py-1"
@@ -1420,7 +1440,7 @@ const EmployeeAttendanceReportPage = () => {
                                                                     {record.is_regularized ? 'Yes' : 'No'}
                                                                 </Badge>
                                                             </td>
-                                                            <td className="text-center">
+                                                            <td className="">
                                                                 {hasNotes ? (
                                                                     <Button
                                                                         variant="outline-primary"
