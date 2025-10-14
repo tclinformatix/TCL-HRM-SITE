@@ -77,8 +77,17 @@ export const MENU_ITEMS = [
       url: '/business-company/company-relationship',
       parentKey: 'business-company'
     }]
-  },
-  {
+  }, {
+    key: 'core-hr',
+    label: 'Core HR',
+    icon: 'ri:building-4-line',
+    children: [{
+      key: 'generate-documents',
+      label: 'Generate Documents',
+      url: '/core-hr/generate-documents',
+      parentKey: 'core-hr'
+    }]
+  }, {
     key: 'employees',
     label: 'Employees',
     icon: 'ri:team-line',

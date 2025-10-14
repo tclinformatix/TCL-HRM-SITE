@@ -168,7 +168,7 @@ const EmployeeListPage = () => {
 
     // Form data for existing employee appointment letter
     const [existingEmployeeLetterData, setExistingEmployeeLetterData] = useState({
-        employee_id: '',
+        employee_ids: [],
         template: ''
     });
 
@@ -732,10 +732,17 @@ const EmployeeListPage = () => {
     };
 
     const handleSelectExistingEmployee = (employeeId) => {
-        setExistingEmployeeLetterData(prev => ({
-            ...prev,
-            employee_id: employeeId
-        }));
+        setExistingEmployeeLetterData(prev => {
+            const currentIds = prev.employee_ids || [];
+            const isSelected = currentIds.includes(employeeId);
+
+            return {
+                ...prev,
+                employee_ids: isSelected
+                    ? currentIds.filter(id => id !== employeeId)
+                    : [...currentIds, employeeId]
+            };
+        });
     };
 
     const handleGenerateAppointmentLetter = async () => {
@@ -744,22 +751,171 @@ const EmployeeListPage = () => {
             setAppointmentLetterError('');
             setAppointmentLetterSuccess(null);
 
-            let endpoint = '';
-            let payload = {};
-
             if (appointmentLetterType === 'existing') {
                 // Validate existing employee data
-                if (!existingEmployeeLetterData.employee_id || !existingEmployeeLetterData.template) {
-                    setAppointmentLetterError('Employee and Template are required');
+                if (!existingEmployeeLetterData.employee_ids || existingEmployeeLetterData.employee_ids.length === 0) {
+                    setAppointmentLetterError('Please select at least one employee');
+                    return;
+                }
+                if (!existingEmployeeLetterData.template) {
+                    setAppointmentLetterError('Template is required');
                     return;
                 }
 
-                endpoint = `${API_BASE_URL}/api/core_hr/document-generations/create_for_existing_employee/`;
-                payload = {
-                    employee_id: existingEmployeeLetterData.employee_id,
-                    template: parseInt(existingEmployeeLetterData.template)
-                };
-            } else {
+                const selectedIds = existingEmployeeLetterData.employee_ids;
+                const isSingleEmployee = selectedIds.length === 1;
+
+                // Determine endpoint based on single or multiple
+                const endpoint = `${API_BASE_URL}/api/core_hr/document-generations/create_for_existing_employee/`;
+
+                // Prepare payload - single vs bulk
+                const payload = isSingleEmployee
+                    ? {
+                        employee_id: selectedIds[0],
+                        template: parseInt(existingEmployeeLetterData.template)
+                    }
+                    : {
+                        employee_ids: selectedIds,
+                        template: parseInt(existingEmployeeLetterData.template)
+                    };
+
+                // Step 1: Create document generation(s)
+                const createResponse = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const createData = await createResponse.json();
+
+                if (!createResponse.ok) {
+                    setAppointmentLetterError(createData.error || 'Failed to create document generation');
+                    return;
+                }
+
+                // Step 2: Download document(s)
+                if (isSingleEmployee) {
+                    // Single employee - direct download
+                    const documentGenerationId = createData.data.id;
+
+                    const downloadEndpoint = `${API_BASE_URL}/api/core_hr/document-generations/download-appointment-docx/`;
+                    const downloadPayload = {
+                        document_generation_id: documentGenerationId
+                    };
+
+                    const downloadResponse = await fetch(downloadEndpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${API_TOKEN}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(downloadPayload)
+                    });
+
+                    if (downloadResponse.ok) {
+                        // Get filename from Content-Disposition header
+                        const contentDisposition = downloadResponse.headers.get('content-disposition');
+                        let filename = `${createData.data.document_number}.docx`;
+
+                        if (contentDisposition) {
+                            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                            if (filenameMatch && filenameMatch[1]) {
+                                filename = filenameMatch[1].replace(/['"]/g, '');
+                            }
+                        }
+
+                        // Create blob and download
+                        const blob = await downloadResponse.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = filename;
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        window.URL.revokeObjectURL(url);
+
+                        setAppointmentLetterSuccess({
+                            document_number: createData.data.document_number,
+                            message: createData.message || 'Document generated and downloaded successfully!'
+                        });
+
+                        showAlert('Document generated and downloaded successfully!', 'success');
+                    } else {
+                        const errorData = await downloadResponse.json().catch(() => ({}));
+                        setAppointmentLetterError(errorData.error || 'Failed to download document');
+                    }
+
+                } else {
+                    // Multiple employees - bulk download
+                    const documentIds = createData.results.map(doc => doc.id);
+
+                    const downloadEndpoint = `${API_BASE_URL}/api/core_hr/document-generations/download-appointment-docx/`;
+                    const downloadPayload = {
+                        document_generation_ids: documentIds
+                    };
+
+                    const downloadResponse = await fetch(downloadEndpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${API_TOKEN}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(downloadPayload)
+                    });
+
+                    if (downloadResponse.ok) {
+                        const downloadData = await downloadResponse.json();
+
+                        // Download each file from base64
+                        if (downloadData.files && Array.isArray(downloadData.files)) {
+                            downloadData.files.forEach((file, index) => {
+                                // Convert base64 to blob
+                                const byteCharacters = atob(file.content);
+                                const byteNumbers = new Array(byteCharacters.length);
+                                for (let i = 0; i < byteCharacters.length; i++) {
+                                    byteNumbers[i] = byteCharacters.charCodeAt(i);
+                                }
+                                const byteArray = new Uint8Array(byteNumbers);
+                                const blob = new Blob([byteArray], {
+                                    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                                });
+
+                                // Create download link
+                                const url = window.URL.createObjectURL(blob);
+                                const link = document.createElement('a');
+                                link.href = url;
+                                link.download = file.filename;
+                                document.body.appendChild(link);
+                                link.click();
+                                link.remove();
+                                window.URL.revokeObjectURL(url);
+
+                                // Small delay between downloads
+                                setTimeout(() => { }, index * 500);
+                            });
+
+                            setAppointmentLetterSuccess({
+                                message: createData.message || `Successfully generated and downloaded ${downloadData.files.length} documents!`,
+                                count: downloadData.files.length
+                            });
+
+                            showAlert(`${downloadData.files.length} documents generated and downloaded successfully!`, 'success');
+                        }
+                    } else {
+                        const errorData = await downloadResponse.json().catch(() => ({}));
+                        setAppointmentLetterError(errorData.error || 'Failed to download documents');
+                    }
+                }
+
+                // Refresh employee list
+                fetchEmployees();
+
+            } else if (appointmentLetterType === 'new') {
+                // NEW EMPLOYEE - Always single
                 // Validate new employee data
                 const requiredFields = [
                     'employee_first_name',
@@ -780,8 +936,8 @@ const EmployeeListPage = () => {
                     return;
                 }
 
-                endpoint = `${API_BASE_URL}/api/core_hr/document-generations/create_for_new_employee/`;
-                payload = {
+                const endpoint = `${API_BASE_URL}/api/core_hr/document-generations/create_for_new_employee/`;
+                const payload = {
                     employee_first_name: newEmployeeLetterData.employee_first_name,
                     employee_middle_name: newEmployeeLetterData.employee_middle_name || '',
                     employee_last_name: newEmployeeLetterData.employee_last_name,
@@ -803,95 +959,78 @@ const EmployeeListPage = () => {
                     overtime: newEmployeeLetterData.overtime || '',
                     notes: newEmployeeLetterData.notes || ''
                 };
-            }
 
-            // Step 1: Create document generation
-            const createResponse = await fetch(endpoint, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            });
-
-            const createData = await createResponse.json();
-
-            if (!createResponse.ok) {
-                setAppointmentLetterError(createData.error || 'Failed to create document generation');
-                return;
-            }
-
-            const documentGenerationId = createData.id;
-
-            // Step 2: Generate the document
-            const generateResponse = await fetch(
-                `${API_BASE_URL}/api/core_hr/document-generations/${documentGenerationId}/generate_document/`,
-                {
+                // Step 1: Create document generation
+                const createResponse = await fetch(endpoint, {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ document_generation_id: documentGenerationId })
-                }
-            );
-
-            const generateData = await generateResponse.json();
-
-            if (!generateResponse.ok) {
-                setAppointmentLetterError(generateData.error || 'Failed to generate document');
-                return;
-            }
-
-            // Step 3: Download the DOCX file
-            const downloadResponse = await fetch(
-                `${API_BASE_URL}/api/core_hr/document-generations/${documentGenerationId}/download_docx/`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`
-                    }
-                }
-            );
-
-            if (downloadResponse.ok) {
-                // Get filename from Content-Disposition header
-                const contentDisposition = downloadResponse.headers.get('content-disposition');
-                let filename = `${createData.document_number}.docx`;
-
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                    if (filenameMatch && filenameMatch[1]) {
-                        filename = filenameMatch[1].replace(/['"]/g, '');
-                    }
-                }
-
-                // Create blob and download
-                const blob = await downloadResponse.blob();
-                const url = window.URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = filename;
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                window.URL.revokeObjectURL(url);
-
-                // Set success state
-                setAppointmentLetterSuccess({
-                    document_number: createData.document_number,
-                    message: 'Appointment letter generated and downloaded successfully!'
+                    body: JSON.stringify(payload)
                 });
 
-                showAlert('Appointment letter generated and downloaded successfully!', 'success');
+                const createData = await createResponse.json();
 
-                // Refresh employee list if new employee was created
-                if (appointmentLetterType === 'new') {
-                    fetchEmployees();
+                if (!createResponse.ok) {
+                    setAppointmentLetterError(createData.error || 'Failed to create document generation');
+                    return;
                 }
-            } else {
-                const errorData = await downloadResponse.json().catch(() => ({}));
-                setAppointmentLetterError(errorData.error || 'Failed to download document');
+
+                const documentGenerationId = createData.id;
+
+                // Step 2: Download the DOCX file
+                const downloadEndpoint = `${API_BASE_URL}/api/core_hr/document-generations/download-appointment-docx/`;
+                const downloadPayload = {
+                    document_generation_id: documentGenerationId
+                };
+
+                const downloadResponse = await fetch(downloadEndpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(downloadPayload)
+                });
+
+                if (downloadResponse.ok) {
+                    // Get filename from Content-Disposition header
+                    const contentDisposition = downloadResponse.headers.get('content-disposition');
+                    let filename = `${createData.document_number}.docx`;
+
+                    if (contentDisposition) {
+                        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                        if (filenameMatch && filenameMatch[1]) {
+                            filename = filenameMatch[1].replace(/['"]/g, '');
+                        }
+                    }
+
+                    // Create blob and download
+                    const blob = await downloadResponse.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    window.URL.revokeObjectURL(url);
+
+                    // Set success state
+                    setAppointmentLetterSuccess({
+                        document_number: createData.document_number,
+                        message: 'Appointment letter generated and downloaded successfully!'
+                    });
+
+                    showAlert('Appointment letter generated and downloaded successfully!', 'success');
+
+                    // Refresh employee list
+                    fetchEmployees();
+                } else {
+                    const errorData = await downloadResponse.json().catch(() => ({}));
+                    setAppointmentLetterError(errorData.error || 'Failed to download document');
+                }
             }
 
         } catch (error) {
@@ -6438,7 +6577,12 @@ const EmployeeListPage = () => {
                                                 <Row className="mb-3">
                                                     <Col md={12}>
                                                         <Form.Group>
-                                                            <Form.Label>Select Employee <span className="text-danger">*</span></Form.Label>
+                                                            <Form.Label>
+                                                                Select Employees <span className="text-danger">*</span>
+                                                                <Badge bg="info" className="ms-2">
+                                                                    {existingEmployeeLetterData.employee_ids?.length || 0} selected
+                                                                </Badge>
+                                                            </Form.Label>
                                                             <div
                                                                 className="border rounded"
                                                                 style={{ maxHeight: '300px', overflowY: 'auto' }}
@@ -6447,14 +6591,21 @@ const EmployeeListPage = () => {
                                                                     filteredEmployeesForLetter.map((employee) => (
                                                                         <div
                                                                             key={employee.employee_id}
-                                                                            className={`p-3 border-bottom cursor-pointer hover-bg-light ${existingEmployeeLetterData.employee_id === employee.employee_id
-                                                                                ? 'bg-primary bg-opacity-10 border-primary border-2'
+                                                                            className={`p-3 border-bottom cursor-pointer hover-bg-light ${existingEmployeeLetterData.employee_ids?.includes(employee.employee_id)
+                                                                                ? 'bg-primary bg-opacity-10'
                                                                                 : ''
                                                                                 }`}
                                                                             onClick={() => handleSelectExistingEmployee(employee.employee_id)}
                                                                             style={{ cursor: 'pointer' }}
                                                                         >
                                                                             <div className="d-flex align-items-center">
+                                                                                <Form.Check
+                                                                                    type="checkbox"
+                                                                                    checked={existingEmployeeLetterData.employee_ids?.includes(employee.employee_id)}
+                                                                                    onChange={() => { }}
+                                                                                    className="me-3"
+                                                                                    onClick={(e) => e.stopPropagation()}
+                                                                                />
                                                                                 {employee.employee_photo ? (
                                                                                     <Image
                                                                                         src={employee.employee_photo}
@@ -6480,12 +6631,6 @@ const EmployeeListPage = () => {
                                                                                         {employee.employee_company_name}
                                                                                     </small>
                                                                                 </div>
-                                                                                {existingEmployeeLetterData.employee_id === employee.employee_id && (
-                                                                                    <IconifyIcon
-                                                                                        icon="solar:check-circle-bold"
-                                                                                        className="text-primary fs-24"
-                                                                                    />
-                                                                                )}
                                                                             </div>
                                                                         </div>
                                                                     ))
