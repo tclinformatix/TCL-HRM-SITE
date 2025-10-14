@@ -348,6 +348,11 @@ export const MENU_ITEMS = [
       label: 'Approval',
       url: '/salary-appraisal/salary-increment-approval',
       parentKey: 'salary-appraisal'
+    }, {
+      key: 'hr-salary-appraisal',
+      label: 'HR Salary Appraisal',
+      url: '/salary-appraisal/hr-salary-appraisal',
+      parentKey: 'salary-appraisal'
     }]
   }, {
     key: 'investment',

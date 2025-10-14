@@ -36,6 +36,8 @@ const EmployeeSalaryIncrementPage = () => {
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
+    const [hasActiveSalaryAssignment, setHasActiveSalaryAssignment] = useState(false);
+
     // State Management
     const [activeTab, setActiveTab] = useState('requests');
     const [incrementRequests, setIncrementRequests] = useState([]);
@@ -150,6 +152,7 @@ const EmployeeSalaryIncrementPage = () => {
             if (!currentEmployeeId) {
                 console.error('Current employee ID not found');
                 showAlert('Unable to identify current employee', 'danger');
+                setHasActiveSalaryAssignment(false);
                 return;
             }
             
@@ -185,15 +188,18 @@ const EmployeeSalaryIncrementPage = () => {
                     assignment_id: data.id,
                     is_active: data.is_active
                 });
+                setHasActiveSalaryAssignment(true); // ✅ Set to true on success
             } else if (response.status === 404) {
                 console.warn('No active salary structure found for current employee');
                 showAlert('No salary structure assigned to your account', 'warning');
+                setHasActiveSalaryAssignment(false); // ✅ Set to false on 404
             } else {
                 throw new Error('Failed to fetch salary structure assignment');
             }
         } catch (error) {
             console.error('Error fetching salary info:', error);
             showAlert('Failed to load salary information', 'danger');
+            setHasActiveSalaryAssignment(false); // ✅ Set to false on error
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
@@ -587,7 +593,7 @@ const EmployeeSalaryIncrementPage = () => {
                                     <CardTitle as={'h4'} className="mb-0">
                                         My Increment Requests
                                     </CardTitle>
-                                    {uiPermissions.canCreate && (
+                                    {uiPermissions.canCreate && hasActiveSalaryAssignment && (
                                         <Button
                                             variant="primary"
                                             onClick={() => handleShowModal('create')}
@@ -661,7 +667,7 @@ const EmployeeSalaryIncrementPage = () => {
                                                 : 'No requests match your current search criteria.'
                                             }
                                         </p>
-                                        {uiPermissions.canCreate && incrementRequests.length === 0 && (
+                                        {uiPermissions.canCreate && hasActiveSalaryAssignment && incrementRequests.length === 0 && (
                                             <Button
                                                 variant="primary"
                                                 onClick={() => handleShowModal('create')}

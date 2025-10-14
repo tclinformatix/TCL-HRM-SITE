@@ -40,6 +40,11 @@ const SalaryIncrementApprovalPage = () => {
     const [designations, setDesignations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
+    const [locations, setLocations] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [filteredDesignations, setFilteredDesignations] = useState([]);
+    const [recommendedLocation, setRecommendedLocation] = useState('');
+    const [recommendedDepartment, setRecommendedDepartment] = useState('');
 
     // Filter States
     const [selectedStatus, setSelectedStatus] = useState('');
@@ -90,6 +95,40 @@ const SalaryIncrementApprovalPage = () => {
     };
 
     // API Functions
+    const fetchLocations = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(Array.isArray(data) ? data : []);
+            }
+        } catch (error) {
+            console.error('Error fetching locations:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchDepartments = useCallback(async (locationId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/?location_id=${locationId}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setDepartments(Array.isArray(data) ? data : []);
+            }
+        } catch (error) {
+            console.error('Error fetching departments:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
     const fetchAllApprovals = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/fetch-all/`, {
@@ -112,7 +151,7 @@ const SalaryIncrementApprovalPage = () => {
 
     const fetchSalaryStructures = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -129,7 +168,7 @@ const SalaryIncrementApprovalPage = () => {
 
     const fetchDesignations = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/designations/`, {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -273,6 +312,9 @@ const SalaryIncrementApprovalPage = () => {
         setRecommendedIncrement('');
         setRecommendedSalaryStructure('');
         setRecommendedDesignation('');
+        setRecommendedLocation('');        // Add this
+        setRecommendedDepartment('');      // Add this
+        setFilteredDesignations([]);       // Add this
         setShowApprovalModal(true);
     };
 
@@ -350,6 +392,9 @@ const SalaryIncrementApprovalPage = () => {
         setRecommendedIncrement('');
         setRecommendedSalaryStructure('');
         setRecommendedDesignation('');
+        setRecommendedLocation('');        // Add this
+        setRecommendedDepartment('');      // Add this
+        setFilteredDesignations([]);       // Add this
     };
 
     const handleCloseDetailsModal = () => {
@@ -471,7 +516,8 @@ const SalaryIncrementApprovalPage = () => {
                 await Promise.all([
                     fetchAllApprovals(),
                     fetchSalaryStructures(),
-                    fetchDesignations()
+                    fetchLocations(),
+                    fetchDesignations()  // Make sure this is called
                 ]);
                 setLoading(false);
             };
@@ -479,7 +525,53 @@ const SalaryIncrementApprovalPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals, fetchSalaryStructures, fetchDesignations]);
+    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals, fetchSalaryStructures, fetchDesignations, fetchLocations]);
+
+    // Filter designations based on selected department
+    useEffect(() => {
+        if (recommendedDepartment && designations.length > 0) {
+            const filtered = designations.filter(
+                designation => designation.department?.toString() === recommendedDepartment.toString()
+            );
+            setFilteredDesignations(filtered);
+            
+            // Clear designation if current selection is not in filtered list
+            if (recommendedDesignation && !filtered.some(d => d.id.toString() === recommendedDesignation.toString())) {
+                setRecommendedDesignation('');
+            }
+        } else {
+            setFilteredDesignations([]);
+            setRecommendedDesignation('');
+        }
+    }, [recommendedDepartment, designations, recommendedDesignation]);
+
+    // Fetch locations when company is available
+    useEffect(() => {
+        fetchLocations();
+    }, [fetchLocations]);
+
+    // Fetch departments when location changes
+    useEffect(() => {
+        if (recommendedLocation) {
+            fetchDepartments(recommendedLocation);
+        } else {
+            setDepartments([]);
+            setRecommendedDepartment('');
+            setFilteredDesignations([]);
+            setRecommendedDesignation('');
+        }
+    }, [recommendedLocation, fetchDepartments]);
+
+    // Clear downstream selections when location changes
+    useEffect(() => {
+        setRecommendedDepartment('');
+        setRecommendedDesignation('');
+    }, [recommendedLocation]);
+
+    // Clear designation when department changes
+    useEffect(() => {
+        setRecommendedDesignation('');
+    }, [recommendedDepartment]);
 
     if (permissionsLoading) {
         return (
@@ -991,7 +1083,7 @@ const SalaryIncrementApprovalPage = () => {
                                             </Alert>
 
                                             <Row>
-                                                <Col md={4}>
+                                                <Col md={12}>
                                                     <Form.Group className="mb-3">
                                                         <Form.Label>
                                                             Recommended Increment Amount (৳)
@@ -1011,7 +1103,10 @@ const SalaryIncrementApprovalPage = () => {
                                                         </Form.Text>
                                                     </Form.Group>
                                                 </Col>
-                                                <Col md={4}>
+                                            </Row>
+
+                                            <Row>
+                                                <Col md={6}>
                                                     <Form.Group className="mb-3">
                                                         <Form.Label>
                                                             Recommended Salary Structure
@@ -1032,28 +1127,88 @@ const SalaryIncrementApprovalPage = () => {
                                                         </Form.Text>
                                                     </Form.Group>
                                                 </Col>
-                                                <Col md={4}>
-                                                    <Form.Group className="mb-3">
-                                                        <Form.Label>
-                                                            Recommended Designation
-                                                        </Form.Label>
-                                                        <Form.Select
-                                                            value={recommendedDesignation}
-                                                            onChange={(e) => setRecommendedDesignation(e.target.value)}
-                                                        >
-                                                            <option value="">No change</option>
-                                                            {designations.map(designation => (
-                                                                <option key={designation.id} value={designation.id}>
-                                                                    {designation.title}
-                                                                </option>
-                                                            ))}
-                                                        </Form.Select>
-                                                        <Form.Text className="text-muted">
-                                                            Optional: Recommend promotion
-                                                        </Form.Text>
-                                                    </Form.Group>
-                                                </Col>
                                             </Row>
+
+                                            {/* Cascading Designation Selection */}
+                                            <div className="border rounded p-3 bg-light mb-3">
+                                                <h6 className="mb-3">Recommended Designation (Optional)</h6>
+                                                <Row>
+                                                    <Col md={4}>
+                                                        <Form.Group className="mb-3">
+                                                            <Form.Label>Location</Form.Label>
+                                                            <Form.Select
+                                                                value={recommendedLocation}
+                                                                onChange={(e) => setRecommendedLocation(e.target.value)}
+                                                            >
+                                                                <option value="">Select Location</option>
+                                                                {locations.map(location => (
+                                                                    <option key={location.id} value={location.id}>
+                                                                        {location.name}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                            <Form.Text className="text-muted">
+                                                                Step 1: Choose location
+                                                            </Form.Text>
+                                                        </Form.Group>
+                                                    </Col>
+                                                    <Col md={4}>
+                                                        <Form.Group className="mb-3">
+                                                            <Form.Label>Department</Form.Label>
+                                                            <Form.Select
+                                                                value={recommendedDepartment}
+                                                                onChange={(e) => setRecommendedDepartment(e.target.value)}
+                                                                disabled={!recommendedLocation}
+                                                            >
+                                                                <option value="">Select Department</option>
+                                                                {departments.map(department => (
+                                                                    <option key={department.id} value={department.id}>
+                                                                        {department.name}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                            <Form.Text className="text-muted">
+                                                                Step 2: Choose department
+                                                            </Form.Text>
+                                                        </Form.Group>
+                                                    </Col>
+                                                    <Col md={4}>
+                                                        <Form.Group className="mb-3">
+                                                            <Form.Label>Designation</Form.Label>
+                                                            <Form.Select
+                                                                value={recommendedDesignation}
+                                                                onChange={(e) => setRecommendedDesignation(e.target.value)}
+                                                                disabled={!recommendedDepartment}
+                                                            >
+                                                                <option value="">Select Designation</option>
+                                                                {filteredDesignations.map(designation => (
+                                                                    <option key={designation.id} value={designation.id}>
+                                                                        {designation.title}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                            <Form.Text className="text-muted">
+                                                                Step 3: Choose designation
+                                                            </Form.Text>
+                                                        </Form.Group>
+                                                    </Col>
+                                                </Row>
+                                                {!recommendedLocation && (
+                                                    <Alert variant="secondary" className="mb-0">
+                                                        <small>Select a location to start choosing a designation</small>
+                                                    </Alert>
+                                                )}
+                                                {recommendedLocation && !recommendedDepartment && (
+                                                    <Alert variant="secondary" className="mb-0">
+                                                        <small>Select a department to see available designations</small>
+                                                    </Alert>
+                                                )}
+                                                {recommendedDepartment && filteredDesignations.length === 0 && (
+                                                    <Alert variant="warning" className="mb-0">
+                                                        <small>No designations found for the selected department</small>
+                                                    </Alert>
+                                                )}
+                                            </div>
 
                                             {/* Calculation Preview */}
                                             {recommendedIncrement && (
@@ -1063,6 +1218,16 @@ const SalaryIncrementApprovalPage = () => {
                                                         Increment: <strong>+৳{formatCurrency(recommendedIncrement)}</strong>
                                                         {' '}→ New Salary: <strong>৳{formatCurrency(parseFloat(selectedApproval.current_salary) + parseFloat(recommendedIncrement))}</strong>
                                                     </div>
+                                                    {recommendedSalaryStructure && (
+                                                        <div className="mt-1">
+                                                            Salary Structure: <strong>{salaryStructures.find(s => s.id.toString() === recommendedSalaryStructure)?.structure_name}</strong>
+                                                        </div>
+                                                    )}
+                                                    {recommendedDesignation && (
+                                                        <div className="mt-1">
+                                                            New Designation: <strong>{filteredDesignations.find(d => d.id.toString() === recommendedDesignation)?.title}</strong>
+                                                        </div>
+                                                    )}
                                                 </Alert>
                                             )}
                                         </CardBody>
