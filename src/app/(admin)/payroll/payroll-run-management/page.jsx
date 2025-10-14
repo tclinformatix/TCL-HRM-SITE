@@ -232,6 +232,7 @@ const PayrollRunManagementPage = () => {
     const [selectedEmployeeForOutstanding, setSelectedEmployeeForOutstanding] = useState('');
     const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
     const [systemGenerated, setSystemGenerated] = useState(false);
+    const [includeZeroTaxEmployees, setIncludeZeroTaxEmployees] = useState(false);
 
 
     // View states
@@ -1087,6 +1088,7 @@ const PayrollRunManagementPage = () => {
                     params.append('company', exportPayrollRun.company.toString());
                     params.append('payroll_run', exportPayrollRun.id.toString());
                     params.append('system_generated', systemGenerated.toString()); // ADD THIS LINE
+                    params.append('include_zero_tax', includeZeroTaxEmployees.toString()); // ADD THIS LINE
                     if (exportLocations.length > 0) {
                         params.append('locations', exportLocations.join(','));
                     }
@@ -1278,6 +1280,7 @@ const PayrollRunManagementPage = () => {
         setExportType('basic_export');
         setSelectedCompareRuns([]);
         setSystemGenerated(false);
+        setIncludeZeroTaxEmployees(false);
     };
 
     // Add this function to fetch compare runs
@@ -5202,6 +5205,23 @@ const PayrollRunManagementPage = () => {
                                         </>
                                     )}
 
+                                    {(exportType === 'tax_report') && (
+                                        <Col md={12}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    id="include-zero-tax-employees"
+                                                    label="Include Zero Tax Employees"
+                                                    checked={includeZeroTaxEmployees}
+                                                    onChange={(e) => setIncludeZeroTaxEmployees(e.target.checked)}
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    Check this to include employees with zero tax 
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                    )}
+
                                     {(exportType === 'basic_export' || exportType === 'location_reports' || exportType === 'tax_report') && (
                                         <Col md={12}>
                                             <Form.Group>
@@ -7227,6 +7247,23 @@ const PayrollRunManagementPage = () => {
                                             </Form.Group>
                                         </Col>
                                     </>
+                                )}
+
+                                {(exportType === 'tax_report') && (
+                                    <Col md={12}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Check
+                                                type="checkbox"
+                                                id="include-zero-tax-employees"
+                                                label="Include Zero Tax Employees"
+                                                checked={includeZeroTaxEmployees}
+                                                onChange={(e) => setIncludeZeroTaxEmployees(e.target.checked)}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                Check this to include employees with zero tax 
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
                                 )}
 
                                 {(exportType === 'basic_export' || exportType === 'location_reports' || exportType === 'tax_report') && (
