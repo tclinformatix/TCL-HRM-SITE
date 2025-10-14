@@ -707,7 +707,7 @@ const SalaryIncrementApprovalPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredApprovals.length} of {allApprovals.length} approvals
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
                                         </small>
                                     </div>
@@ -1004,7 +1004,7 @@ const SalaryIncrementApprovalPage = () => {
                                                                         </small>
                                                                     </>
                                                                 ) : (
-                                                                    <div className="text-muted">Using employee's request</div>
+                                                                    <div className="text-muted">Using employee&apos;s request</div>
                                                                 )}
                                                             </div>
                                                         </Col>
@@ -1078,7 +1078,7 @@ const SalaryIncrementApprovalPage = () => {
                                                 <small>
                                                     <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
                                                     You can modify the increment amount, salary structure, or designation. 
-                                                    Leave blank to approve the employee's original request or previous recommendations.
+                                                    Leave blank to approve the employee&apos;s original request or previous recommendations.
                                                 </small>
                                             </Alert>
 
@@ -1443,7 +1443,7 @@ const SalaryIncrementApprovalPage = () => {
                                                                 </small>
                                                             </>
                                                         ) : (
-                                                            <div className="text-muted">Using employee's request</div>
+                                                            <div className="text-muted">Using employee&apos;s request</div>
                                                         )}
                                                     </div>
                                                 </Col>
