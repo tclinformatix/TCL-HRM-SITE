@@ -58,8 +58,18 @@ const AttendanceSettingsPage = () => {
         geolocation_required: false,
         strict_attendance: false,
         auto_lock_enabled: true,
-        lock_day_of_month: 5
+        lock_day_of_month: 5,
+        week_start_date: 5
     });
+    const weekStartOptions = [
+        { value: 0, label: 'Monday' },
+        { value: 1, label: 'Tuesday' },
+        { value: 2, label: 'Wednesday' },
+        { value: 3, label: 'Thursday' },
+        { value: 4, label: 'Friday' },
+        { value: 5, label: 'Saturday' },
+        { value: 6, label: 'Sunday' }
+    ];
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -228,7 +238,8 @@ const AttendanceSettingsPage = () => {
             geolocation_required: false,
             strict_attendance: false,
             auto_lock_enabled: true,
-            lock_day_of_month: 5
+            lock_day_of_month: 5,
+            week_start_date: 5
         });
         setFormErrors({});
         setSelectedSettings(null);
@@ -282,14 +293,14 @@ const AttendanceSettingsPage = () => {
         setFormData({
             company: setting.company || '',
             tracking_methods: setting.tracking_methods || [],
-            // Convert working days to lowercase to match workingDayOptions values
             working_days: setting.working_days?.map(day => day.toLowerCase()) || [],
             standard_work_hours: parseFloat(setting.standard_work_hours) || 8,
             overtime_enabled: setting.overtime_enabled || false,
             geolocation_required: setting.geolocation_required || false,
             strict_attendance: setting.strict_attendance || false,
             auto_lock_enabled: setting.auto_lock_enabled || true,
-            lock_day_of_month: setting.lock_day_of_month || 5
+            lock_day_of_month: setting.lock_day_of_month || 5,
+            week_start_date: setting.week_start_date ?? 5
         });
         setFormErrors({});
         setShowEditModal(true);
@@ -834,6 +845,24 @@ const AttendanceSettingsPage = () => {
                                         </Form.Control.Feedback>
                                     </Form.Group>
 
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Week Start Day</Form.Label>
+                                        <Form.Select
+                                            name="week_start_date"
+                                            value={formData.week_start_date}
+                                            onChange={handleInputChange}
+                                        >
+                                            {weekStartOptions.map(option => (
+                                                <option key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Text className="text-muted">
+                                            Select which day the work week starts
+                                        </Form.Text>
+                                    </Form.Group>
+
                                     <div className="row">
                                         <div className="col-md-6">
                                             <Form.Check
@@ -1057,6 +1086,24 @@ const AttendanceSettingsPage = () => {
                                         </Form.Control.Feedback>
                                     </Form.Group>
 
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Week Start Day</Form.Label>
+                                        <Form.Select
+                                            name="week_start_date"
+                                            value={formData.week_start_date}
+                                            onChange={handleInputChange}
+                                        >
+                                            {weekStartOptions.map(option => (
+                                                <option key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Text className="text-muted">
+                                            Select which day the work week starts
+                                        </Form.Text>
+                                    </Form.Group>
+
                                     <div className="row">
                                         <div className="col-md-6">
                                             <Form.Check
@@ -1252,6 +1299,16 @@ const AttendanceSettingsPage = () => {
                                             <p className="mb-0">
                                                 <Badge bg="info" className="fs-12">
                                                     {selectedSettings.standard_work_hours} hours/day
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Week Start Day</label>
+                                            <p className="mb-0">
+                                                <Badge bg="secondary" className="fs-12">
+                                                    {weekStartOptions.find(opt => opt.value === selectedSettings.week_start_date)?.label || 'Saturday'}
                                                 </Badge>
                                             </p>
                                         </div>
