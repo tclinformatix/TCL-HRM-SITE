@@ -26,7 +26,7 @@ const SearchableEmployeeDropdown = ({
 
     useEffect(() => {
         if (value) {
-            const employee = employees.find(emp => emp.employee_id.toString() === value.toString());
+            const employee = employees.find(emp => emp.employee_id === value || emp.employee_id?.toString() === value?.toString());
             setSelectedEmployee(employee);
         } else {
             setSelectedEmployee(null);
@@ -54,6 +54,17 @@ const SearchableEmployeeDropdown = ({
         setSearchTerm('');
     };
 
+    const handleClear = (e) => {
+        e.stopPropagation();
+        setSelectedEmployee(null);
+        onChange({
+            target: {
+                name: name,
+                value: '' // This should remain empty string for clearing
+            }
+        });
+    };
+
     return (
         <div className="position-relative">
             <div
@@ -67,7 +78,17 @@ const SearchableEmployeeDropdown = ({
                         placeholder
                     }
                 </span>
-                <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                <div className="d-flex align-items-center gap-2">
+                    {selectedEmployee && !disabled && (
+                        <IconifyIcon 
+                            icon="solar:close-circle-broken" 
+                            className="text-danger"
+                            onClick={handleClear}
+                            style={{ cursor: 'pointer' }}
+                        />
+                    )}
+                    <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                </div>
             </div>
 
             {isOpen && !disabled && (
@@ -133,11 +154,11 @@ const DocumentTemplatesPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('generate-documents', ['view', 'download']);
+    } = usePagePermissions('generate-documents', ['view', 'export']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
-        canDownload: hasPermission('download'),
+        canDownload: hasPermission('export'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
 
@@ -158,6 +179,7 @@ const DocumentTemplatesPage = () => {
     const [designations, setDesignations] = useState([]);
     const [salaryStructures, setSalaryStructures] = useState([]);
     const [salaryStructuresLoading, setSalaryStructuresLoading] = useState(false);
+    const [selectedSalaryStructureDetails, setSelectedSalaryStructureDetails] = useState(null);
 
     // Form data for new employee
     const [newEmployeeData, setNewEmployeeData] = useState({
@@ -260,7 +282,7 @@ const DocumentTemplatesPage = () => {
         try {
             setSalaryStructuresLoading(true);
             const response = await fetch(
-                `${API_BASE_URL}/api/service_payroll/salary-structures/fetch-all/`,
+                `${API_BASE_URL}/api/service_payroll/employee-salary-structures/related-data/`,
                 {
                     headers: {
                         'Authorization': `Bearer ${API_TOKEN}`
@@ -270,7 +292,7 @@ const DocumentTemplatesPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setSalaryStructures(Array.isArray(data) ? data : []);
+                setSalaryStructures(Array.isArray(data.salary_structures) ? data.salary_structures : []);
             }
         } catch (error) {
             console.error('Error fetching salary structures:', error);
@@ -326,6 +348,23 @@ const DocumentTemplatesPage = () => {
             fetchSalaryStructures(); // Add this line
         }
     }, [permissionsLoading, uiPermissions.canView, fetchTemplates, fetchEmployees, fetchDropdownData, fetchSalaryStructures]);
+
+    // // Deselect all employees when filters change
+    // useEffect(() => {
+    //     if (generationStep === 'selection' && generationType === 'existing') {
+    //         setSelectedEmployeeIds([]);
+    //     }
+    // }, [employeeSearchTerm, companyFilter, departmentFilter, locationFilter]);
+
+    // Fetch and set selected salary structure details
+    useEffect(() => {
+        if (newEmployeeData.salary_structure) {
+            const structure = salaryStructures.find(s => s.id.toString() === newEmployeeData.salary_structure.toString());
+            setSelectedSalaryStructureDetails(structure || null);
+        } else {
+            setSelectedSalaryStructureDetails(null);
+        }
+    }, [newEmployeeData.salary_structure, salaryStructures]);
 
     // Filtered templates
     const filteredTemplates = useMemo(() => {
@@ -442,13 +481,25 @@ const DocumentTemplatesPage = () => {
                     'employee_designation',
                     'employee_working_location',
                     'employee_joining_date',
-                    'salary_structure'
+                    'salary_structure',
+                    'reports_to'
                 ];
 
                 const missingFields = requiredFields.filter(field => !newEmployeeData[field]);
                 if (missingFields.length > 0) {
                     setGenerationError(`Required fields missing: ${missingFields.join(', ')}`);
                     return;
+                }
+
+                // Validate hiring date vs joining date
+                if (newEmployeeData.employee_hiring_date && newEmployeeData.employee_joining_date) {
+                    const hiringDate = new Date(newEmployeeData.employee_hiring_date);
+                    const joiningDate = new Date(newEmployeeData.employee_joining_date);
+                    
+                    if (hiringDate > joiningDate) {
+                        setGenerationError('Hiring date cannot be after joining date');
+                        return;
+                    }
                 }
 
                 const endpoint = `${API_BASE_URL}/api/core_hr/document-generations/create_for_new_employee/`;
@@ -466,7 +517,7 @@ const DocumentTemplatesPage = () => {
                     employee_appointment_location: newEmployeeData.employee_appointment_location ? parseInt(newEmployeeData.employee_appointment_location) : null,
                     employee_joining_date: newEmployeeData.employee_joining_date,
                     employee_hiring_date: newEmployeeData.employee_hiring_date || newEmployeeData.employee_joining_date,
-                    reports_to: newEmployeeData.reports_to ? parseInt(newEmployeeData.reports_to) : null,
+                    reports_to: newEmployeeData.reports_to || null,
                     template: parseInt(selectedTemplate.id),
                     salary_structure: parseInt(newEmployeeData.salary_structure),
                     custom_base_salary: newEmployeeData.custom_base_salary ? parseFloat(newEmployeeData.custom_base_salary) : null,
@@ -662,59 +713,36 @@ const DocumentTemplatesPage = () => {
                     });
 
                     if (downloadResponse.ok) {
-                        const downloadData = await downloadResponse.json();
+                        // Get the ZIP file as blob
+                        const blob = await downloadResponse.blob();
+                        
+                        // Get summary info from headers
+                        const totalRequested = downloadResponse.headers.get('X-Total-Requested');
+                        const successful = downloadResponse.headers.get('X-Successful');
+                        const newlyGenerated = downloadResponse.headers.get('X-Newly-Generated');
+                        const failed = downloadResponse.headers.get('X-Failed');
+                        
+                        // Create download link for ZIP file
+                        const url = window.URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = 'documents.zip';
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        window.URL.revokeObjectURL(url);
 
-                        if (downloadData.files && Array.isArray(downloadData.files)) {
-                            let successCount = 0;
-                            let failedCount = 0;
-                            const errors = [];
+                        setGenerationSuccess({
+                            message: `Successfully generated document(s).${failed > 0 ? ` ${failed} failed.` : ''}`,
+                            successCount: parseInt(successful) || 0,
+                            failedCount: parseInt(failed) || 0,
+                            errors: null
+                        });
 
-                            for (let i = 0; i < downloadData.files.length; i++) {
-                                const file = downloadData.files[i];
-                                try {
-                                    const byteCharacters = atob(file.content);
-                                    const byteNumbers = new Array(byteCharacters.length);
-                                    for (let j = 0; j < byteCharacters.length; j++) {
-                                        byteNumbers[j] = byteCharacters.charCodeAt(j);
-                                    }
-                                    const byteArray = new Uint8Array(byteNumbers);
-                                    const blob = new Blob([byteArray], {
-                                        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-                                    });
-
-                                    const url = window.URL.createObjectURL(blob);
-                                    const link = document.createElement('a');
-                                    link.href = url;
-                                    link.download = file.filename;
-                                    document.body.appendChild(link);
-                                    link.click();
-                                    link.remove();
-                                    window.URL.revokeObjectURL(url);
-
-                                    successCount++;
-
-                                    await new Promise(resolve => setTimeout(resolve, 500));
-                                } catch (error) {
-                                    console.error(`Error downloading file ${file.filename}:`, error);
-                                    failedCount++;
-                                    errors.push(`Failed to download ${file.filename}`);
-                                }
-                            }
-
-                            setGenerationSuccess({
-                                message: createData.message || `Successfully generated ${successCount} document(s). ${failedCount > 0 ? `${failedCount} failed.` : ''}`,
-                                successCount,
-                                failedCount,
-                                errors: errors.length > 0 ? errors : null
-                            });
-
-                            showAlert(
-                                `Documents generated: ${successCount} successful${failedCount > 0 ? `, ${failedCount} failed` : ''}`,
-                                failedCount > 0 ? 'warning' : 'success'
-                            );
-                        } else {
-                            setGenerationError('Invalid response format from server');
-                        }
+                        showAlert(
+                            `Documents generated: ${successful} successful${failed > 0 ? `, ${failed} failed` : ''}`,
+                            failed > 0 ? 'warning' : 'success'
+                        );
                     } else {
                         const errorData = await downloadResponse.json().catch(() => ({}));
                         setGenerationError(errorData.error || 'Failed to download documents');
@@ -967,7 +995,10 @@ const DocumentTemplatesPage = () => {
                                         <Button
                                             variant="outline-secondary"
                                             size="sm"
-                                            onClick={() => setGenerationStep('type')}
+                                            onClick={() => {
+                                                setGenerationStep('type');
+                                                setSelectedEmployeeIds([]); // Add this line
+                                            }}
                                             className="mb-3"
                                         >
                                             <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
@@ -1035,16 +1066,16 @@ const DocumentTemplatesPage = () => {
                                             <Col md={4}>
                                                 <Form.Select
                                                     size="sm"
-                                                    value={departmentFilter}
-                                                    onChange={(e) => setDepartmentFilter(e.target.value)}
+                                                    value={locationFilter}
+                                                    onChange={(e) => setLocationFilter(e.target.value)}
                                                     disabled={!companyFilter}
                                                 >
-                                                    <option value="">All Departments</option>
-                                                    {departments
-                                                        .filter(dept => !companyFilter || dept.company?.toString() === companyFilter)
-                                                        .map(dept => (
-                                                            <option key={dept.id} value={dept.id}>
-                                                                {dept.name}
+                                                    <option value="">All Locations</option>
+                                                    {locations
+                                                        .filter(loc => loc.company?.toString() === companyFilter)
+                                                        .map(loc => (
+                                                            <option key={loc.id} value={loc.id}>
+                                                                {loc.name}
                                                             </option>
                                                         ))}
                                                 </Form.Select>
@@ -1052,16 +1083,16 @@ const DocumentTemplatesPage = () => {
                                             <Col md={4}>
                                                 <Form.Select
                                                     size="sm"
-                                                    value={locationFilter}
-                                                    onChange={(e) => setLocationFilter(e.target.value)}
-                                                    disabled={!companyFilter}
+                                                    value={departmentFilter}
+                                                    onChange={(e) => setDepartmentFilter(e.target.value)}
+                                                    disabled={!locationFilter || !companyFilter}
                                                 >
-                                                    <option value="">All Locations</option>
-                                                    {locations
-                                                        .filter(loc => !companyFilter || loc.company?.toString() === companyFilter)
-                                                        .map(loc => (
-                                                            <option key={loc.id} value={loc.id}>
-                                                                {loc.name}
+                                                    <option value="">All Departments</option>
+                                                    {departments
+                                                        .filter(dept =>dept.location?.toString() === locationFilter)
+                                                        .map(dept => (
+                                                            <option key={dept.id} value={dept.id}>
+                                                                {dept.name}
                                                             </option>
                                                         ))}
                                                 </Form.Select>
@@ -1363,10 +1394,10 @@ const DocumentTemplatesPage = () => {
                                                     >
                                                         <option value="">Select Designation...</option>
                                                         {designations
-                                                            .filter(desig => desig.department?.toString() === newEmployeeData.employee_designation)
+                                                            .filter(desig => desig.department?.toString() === newEmployeeData.employee_department)
                                                             .map(desig => (
                                                                 <option key={desig.id} value={desig.id}>
-                                                                    {desig.name}
+                                                                    {desig.title}
                                                                 </option>
                                                             ))}
                                                     </Form.Select>
@@ -1393,6 +1424,7 @@ const DocumentTemplatesPage = () => {
                                                         searchByBothKeys={true}
                                                         showLabelAndValue={true}
                                                     /> */}
+                                                    <Form.Label>Reports To <span className='text-danger'>*</span></Form.Label>
                                                     <SearchableEmployeeDropdown
                                                         employees={employeeData.filter(emp => emp.employee_company?.toString() === newEmployeeData.employee_company)}
                                                         value={newEmployeeData.reports_to}
@@ -1402,7 +1434,8 @@ const DocumentTemplatesPage = () => {
                                                         }))}
                                                         placeholder={newEmployeeData.employee_company ? "Select Employee" : "Select Company First"}
                                                         isInvalid={false}
-                                                        disabled={!newEmployeeData.employee_company}
+                                                        disabled={!newEmployeeData.employee_company || generationLoading}
+                                                        name="reports_to"
                                                     />
                                                 </Form.Group>
                                             </Col>
@@ -1464,7 +1497,7 @@ const DocumentTemplatesPage = () => {
                                                         <option value="">Select Salary Structure...</option>
                                                         {salaryStructures.map(structure => (
                                                             <option key={structure.id} value={structure.id}>
-                                                                {structure.structure_name}
+                                                                {structure.structure_name} - {structure.company_name} - {structure.base_salary} (Range: {structure.min_salary} - {structure.max_salary})
                                                             </option>
                                                         ))}
                                                     </Form.Select>
@@ -1486,6 +1519,53 @@ const DocumentTemplatesPage = () => {
                                                 </Form.Group>
                                             </Col>
                                         </Row>
+
+                                        {/* Salary Structure Details */}
+                                        {selectedSalaryStructureDetails && (
+                                            <Alert variant="info" className="mb-3">
+                                                <h6 className="alert-heading mb-2">
+                                                    <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                                                    Salary Structure Details
+                                                </h6>
+                                                <Row>
+                                                    <Col md={6}>
+                                                        <div className="mb-2">
+                                                            <strong>Structure Name:</strong> {selectedSalaryStructureDetails.structure_name}
+                                                        </div>
+                                                        <div className="mb-2">
+                                                            <strong>Min Salary:</strong> ৳{parseFloat(selectedSalaryStructureDetails.min_salary).toLocaleString()}
+                                                        </div>
+                                                    </Col>
+                                                    <Col md={6}>
+                                                        <div className="mb-2">
+                                                            <strong>Base Salary:</strong> ৳{parseFloat(selectedSalaryStructureDetails.base_salary).toLocaleString()}
+                                                        </div>
+                                                        <div className="mb-2">
+                                                            <strong>Max Salary:</strong> ৳{parseFloat(selectedSalaryStructureDetails.max_salary).toLocaleString()}
+                                                        </div>
+                                                    </Col>
+                                                </Row>
+                                                {selectedSalaryStructureDetails.description && (
+                                                    <div className="mt-2">
+                                                        <strong>Description:</strong> {selectedSalaryStructureDetails.description}
+                                                    </div>
+                                                )}
+                                                {selectedSalaryStructureDetails.allowances_count > 0 && (
+                                                    <div className="mt-2">
+                                                        <Badge bg="success" className="me-2">
+                                                            {selectedSalaryStructureDetails.allowances_count} Allowance(s)
+                                                        </Badge>
+                                                    </div>
+                                                )}
+                                                {selectedSalaryStructureDetails.deductions_count > 0 && (
+                                                    <div className="mt-2">
+                                                        <Badge bg="warning">
+                                                            {selectedSalaryStructureDetails.deductions_count} Deduction(s)
+                                                        </Badge>
+                                                    </div>
+                                                )}
+                                            </Alert>
+                                        )}
 
                                         {/* Additional Benefits */}
                                         <h6 className="mb-3">Additional Benefits</h6>
@@ -1539,6 +1619,13 @@ const DocumentTemplatesPage = () => {
                                                 </Form.Group>
                                             </Col>
                                         </Row>
+
+                                        {generationError && (
+                                            <Alert variant="danger" className="mb-3">
+                                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                {generationError}
+                                            </Alert>
+                                        )}
                                     </div>
                                 )}
                             </div>
