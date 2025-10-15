@@ -524,8 +524,8 @@ const WorkShiftsManagementPage = () => {
                     currentFormData.break_duration_minutes >= 0 &&
                     currentFormData.grace_period_minutes >= 0 &&
                     currentFormData.grace_period_minutes <= 120 &&
-                    currentFormData.repeat_late_schedule >= 0 &&
-                    (!currentFormData.is_night_shift ? currentFormData.start_time < currentFormData.end_time : true)
+                    currentFormData.repeat_late_schedule >= 0
+                    // (!currentFormData.is_night_shift ? currentFormData.start_time < currentFormData.end_time : true)
                 );
             case 'assignment':
                 return !!(currentFormData.company && currentFormData.company.length > 0);
@@ -720,11 +720,11 @@ const WorkShiftsManagementPage = () => {
             errors.end_time = 'End time is required';
         }
 
-        if (formData.start_time && formData.end_time && !formData.is_night_shift) {
-            if (formData.start_time >= formData.end_time) {
-                errors.end_time = 'End time must be after start time for regular shifts';
-            }
-        }
+        // if (formData.start_time && formData.end_time && !formData.is_night_shift) {
+        //     if (formData.start_time >= formData.end_time) {
+        //         errors.end_time = 'End time must be after start time for regular shifts';
+        //     }
+        // }
 
         if (formData.break_duration_minutes < 0) {
             errors.break_duration_minutes = 'Break duration cannot be negative';
