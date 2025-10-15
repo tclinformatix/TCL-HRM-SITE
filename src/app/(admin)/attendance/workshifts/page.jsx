@@ -705,6 +705,10 @@ const WorkShiftsManagementPage = () => {
         resetAssignmentConfirmationForm();
     };
 
+    const is24HourShift = (startTime, endTime) => {
+        return startTime && endTime && startTime === endTime;
+    };
+
     const validateForm = () => {
         const errors = {};
 
@@ -2693,6 +2697,22 @@ const WorkShiftsManagementPage = () => {
                                         </Col>
                                     </Row>
 
+                                    {is24HourShift(formData.start_time, formData.end_time) && (
+                                        <Row>
+                                            <Col md={12}>
+                                                <Alert variant="info" className="mb-3">
+                                                    <div className="d-flex align-items-center">
+                                                        <IconifyIcon icon="solar:info-circle-bold" className="me-2 fs-18" />
+                                                        <div>
+                                                            <strong>24-Hour Shift Detected</strong>
+                                                            <p className="mb-0 mt-1">This work shift will operate as a continuous 24-hour shift since start and end times are the same.</p>
+                                                        </div>
+                                                    </div>
+                                                </Alert>
+                                            </Col>
+                                        </Row>
+                                    )}
+
                                     <Row>
                                         <Col md={4}>
                                             <Form.Group className="mb-3">
@@ -3090,6 +3110,22 @@ const WorkShiftsManagementPage = () => {
                                             </Form.Group>
                                         </Col>
                                     </Row>
+
+                                    {is24HourShift(formData.start_time, formData.end_time) && (
+                                        <Row>
+                                            <Col md={12}>
+                                                <Alert variant="info" className="mb-3">
+                                                    <div className="d-flex align-items-center">
+                                                        <IconifyIcon icon="solar:info-circle-bold" className="me-2 fs-18" />
+                                                        <div>
+                                                            <strong>24-Hour Shift Detected</strong>
+                                                            <p className="mb-0 mt-1">This work shift will operate as a continuous 24-hour shift since start and end times are the same.</p>
+                                                        </div>
+                                                    </div>
+                                                </Alert>
+                                            </Col>
+                                        </Row>
+                                    )}
 
                                     <Row>
                                         <Col md={4}>
@@ -3631,6 +3667,15 @@ const WorkShiftsManagementPage = () => {
                                     <p className="text-muted mb-0">
                                         {formatTime(selectedWorkshift.start_time)} - {formatTime(selectedWorkshift.end_time)}
                                     </p>
+                                    {/* ADD THIS BLOCK */}
+                                    {is24HourShift(selectedWorkshift.start_time, selectedWorkshift.end_time) && (
+                                        <div className="mt-2">
+                                            <Badge bg="info" className="fs-12">
+                                                <IconifyIcon icon="solar:clock-circle-bold" className="me-1" />
+                                                24-Hour Shift
+                                            </Badge>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <Row>
