@@ -343,6 +343,11 @@ export const MENU_ITEMS = [
     label: 'Salary Appraisal',
     icon: 'ri:increase-decrease-line',
     children: [{
+      key: 'company-salary-appraisal-settings',
+      label: 'Settings',
+      url: '/salary-appraisal/company-salary-appraisal-settings',
+      parentKey: 'salary-appraisal'
+    }, {
       key: 'employee-salary-increment-request',
       label: 'Increment Request',
       url: '/salary-appraisal/employee-salary-increment-request',
