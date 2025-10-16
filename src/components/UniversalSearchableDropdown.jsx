@@ -40,7 +40,7 @@ const UniversalSearchableDropdown = ({
             );
             setSelected(selectedItem || null);
         }
-    }, [value, options]);
+    }, [value, options, isMulti, valueKey]);
 
     // Filter by search term and assigned toggle
     const filteredOptions = useMemo(() => {
@@ -62,7 +62,7 @@ const UniversalSearchableDropdown = ({
             filtered = filtered.filter((opt) => !opt[assignedFilterKey]);
 
         return filtered;
-    }, [options, searchTerm, showAssigned, searchByBothKeys]);
+    }, [options, searchTerm, showAssigned, searchByBothKeys, assignedFilterKey, labelKey, valueKey]);
 
     const handleSelect = (item) => {
         if (isMulti) {
