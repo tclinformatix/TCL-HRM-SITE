@@ -28,6 +28,12 @@ const BonusRecordPage = () => {
     const [fetchingBonusAmount, setFetchingBonusAmount] = useState(false);
     const [bonusAmountFetched, setBonusAmountFetched] = useState(false);
 
+    const [selectedPayPeriod, setSelectedPayPeriod] = useState(null);
+    const [showPayPeriodList, setShowPayPeriodList] = useState(true);
+    const [companyFilter, setCompanyFilter] = useState('');
+    const [payPeriodFilter, setPayPeriodFilter] = useState('');
+    const [employeeFilterSearch, setEmployeeFilterSearch] = useState('');
+
     // Bulk upload states
     const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
     const [bulkUploadData, setBulkUploadData] = useState({
@@ -379,6 +385,23 @@ const BonusRecordPage = () => {
         return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
     };
 
+    const filteredEmployeesForFilterDropdown = useMemo(() => {
+        let baseEmployees = employees;
+
+        // Filter by company first if company is selected
+        if (companyFilter) {
+            const companyId = parseInt(companyFilter);
+            baseEmployees = employees.filter(emp => emp.employee_company === companyId);
+        }
+
+        // Then filter by search term
+        if (!employeeFilterSearch) return baseEmployees.slice(0, 15);
+        return baseEmployees.filter(employee =>
+            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(employeeFilterSearch.toLowerCase()) ||
+            employee.employee_id.toLowerCase().includes(employeeFilterSearch.toLowerCase())
+        ).slice(0, 15);
+    }, [employees, employeeFilterSearch, companyFilter]);
+
     const handleEmployeeSelectForForm = (employeeId, type) => {
         if (type === 'create') {
             const newFormData = { ...formData, employee: employeeId };
@@ -706,6 +729,15 @@ const BonusRecordPage = () => {
             return;
         }
         resetForm();
+
+        // Pre-select the pay period if viewing a specific one
+        if (selectedPayPeriod) {
+            setFormData(prev => ({
+                ...prev,
+                pay_period: selectedPayPeriod.id.toString()
+            }));
+        }
+
         setShowCreateModal(true);
     };
 
@@ -942,7 +974,16 @@ const BonusRecordPage = () => {
     // ==================== COMPUTED VALUES ====================
 
     const filteredBonusRecords = useMemo(() => {
-        return bonusRecords.filter(record => {
+        let records = bonusRecords;
+
+        // Filter by selected pay period first
+        if (selectedPayPeriod) {
+            records = records.filter(record =>
+                record.pay_period === selectedPayPeriod.id
+            );
+        }
+
+        return records.filter(record => {
             const matchesSearch = searchTerm === '' ||
                 record.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 record.bonus_type_name?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -951,9 +992,15 @@ const BonusRecordPage = () => {
             const matchesStatus = statusFilter === '' || record.status === statusFilter;
             const matchesBonusType = bonusTypeFilter === '' || record.bonus_type?.toString() === bonusTypeFilter;
 
-            return matchesSearch && matchesEmployee && matchesStatus && matchesBonusType;
+            // Company filter
+            let matchesCompany = true;
+            if (companyFilter !== '') {
+                matchesCompany = getCompanyIdByName(record.company_name)?.toString() === companyFilter?.toString();
+            }
+
+            return matchesSearch && matchesEmployee && matchesStatus && matchesBonusType && matchesCompany;
         });
-    }, [bonusRecords, searchTerm, employeeFilter, statusFilter, bonusTypeFilter]);
+    }, [bonusRecords, selectedPayPeriod, searchTerm, employeeFilter, statusFilter, bonusTypeFilter, companyFilter]);
 
     // Pagination
     const totalPages = Math.ceil(filteredBonusRecords.length / itemsPerPage);
@@ -966,13 +1013,70 @@ const BonusRecordPage = () => {
         setCurrentPage(1);
     }, [searchTerm, employeeFilter, statusFilter, bonusTypeFilter]);
 
+    // Close dropdowns when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            // Check if click is outside the employee modal dropdown
+            const isModalDropdownClick = event.target.closest('.employee-modal-dropdown');
+            if (!isModalDropdownClick && (showCreateEmployeeDropdown || showEditEmployeeDropdown)) {
+                setShowCreateEmployeeDropdown(false);
+                setShowEditEmployeeDropdown(false);
+            }
+
+            // Check if click is outside the employee filter dropdown
+            const isFilterDropdownClick = event.target.closest('.employee-filter-dropdown');
+            if (!isFilterDropdownClick && showEmployeeFilterDropdown) {
+                setShowEmployeeFilterDropdown(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showCreateEmployeeDropdown, showEditEmployeeDropdown, showEmployeeFilterDropdown]);
+
+    // Keyboard navigation for employee filter dropdown
+    useEffect(() => {
+        if (!showEmployeeFilterDropdown) return;
+
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                setShowEmployeeFilterDropdown(false);
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [showEmployeeFilterDropdown]);
+
     const clearFilters = () => {
         setSearchTerm('');
         setEmployeeFilter('');
+        setEmployeeFilterSearch('');
+        setShowEmployeeFilterDropdown(false);
+        setCompanyFilter('');
         setStatusFilter('');
         setBonusTypeFilter('');
+        setPayPeriodFilter('');
         setEmployeeFilterSearchTerm('');
         setCurrentPage(1);
+    };
+
+    const getPayPeriodStats = (payPeriod) => {
+        const periodRecords = bonusRecords.filter(record =>
+            record.pay_period === payPeriod.id
+        );
+
+        return {
+            totalRecords: periodRecords.length,
+            pending: periodRecords.filter(r => r.status === 'PENDING').length,
+            approved: periodRecords.filter(r => r.status === 'APPROVED').length,
+            paid: periodRecords.filter(r => r.status === 'PAID').length,
+            totalAmount: periodRecords.reduce((sum, r) => sum + (parseFloat(r.bonus_amount) || 0), 0)
+        };
     };
 
     const getStatusBadge = (status) => {
@@ -1050,427 +1154,638 @@ const BonusRecordPage = () => {
                     </Row>
                 )}
 
-                {/* Stats Cards */}
-                <Row className="mb-4">
-                    <Col md={3}>
-                        <Card className="border-0 bg-primary bg-opacity-10">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:medal-ribbons-star-broken" className="text-primary fs-24 mb-2" />
-                                <h4 className="mb-1 text-primary">{bonusRecords.length}</h4>
-                                <p className="text-muted mb-0 fs-12">Total Bonus Records</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-warning bg-opacity-10">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:clock-circle-broken" className="text-warning fs-24 mb-2" />
-                                <h4 className="mb-1 text-warning">{bonusRecords.filter(r => r.status === 'PENDING').length}</h4>
-                                <p className="text-muted mb-0 fs-12">Pending Approval</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-success bg-opacity-10">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24 mb-2" />
-                                <h4 className="mb-1 text-success">{bonusRecords.filter(r => r.status === 'APPROVED').length}</h4>
-                                <p className="text-muted mb-0 fs-12">Approved</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-info bg-opacity-10">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:money-bag-broken" className="text-info fs-24 mb-2" />
-                                <h4 className="mb-1 text-info">{bonusRecords.filter(r => r.status === 'PAID').length}</h4>
-                                <p className="text-muted mb-0 fs-12">Paid</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
+                {/* Back button when viewing specific pay period */}
+                {selectedPayPeriod && (
+                    <Row className="mb-3">
+                        <Col xl={12}>
+                            <Button
+                                variant="outline-primary"
+                                onClick={() => {
+                                    setSelectedPayPeriod(null);
+                                    setShowPayPeriodList(true);
+                                    clearFilters();
+                                }}
+                            >
+                                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                Back to Pay Periods
+                            </Button>
+                        </Col>
+                    </Row>
+                )}
 
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardHeader className="border-bottom">
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <CardTitle as={'h4'} className="mb-0">
-                                        Bonus Records
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                Read Only
-                                            </Badge>
-                                        )}
-                                    </CardTitle>
-                                    <div className="d-flex gap-2">
-                                        {uiPermissions.canCreate && (
-                                            <>
-                                                <Button variant="primary" size="sm" onClick={handleCreateClick}>
-                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                    Create Bonus Record
-                                                </Button>
-                                                <Button variant="outline-primary" size="sm" onClick={handleBulkUploadClick}>
-                                                    <IconifyIcon icon="solar:upload-broken" className="me-1" />
-                                                    Bulk Upload
-                                                </Button>
-                                            </>
-                                        )}
+                {/* Stats Cards - Show only when viewing specific pay period */}
+                {selectedPayPeriod && (
+                    <Row className="mb-4">
+                        <Col md={3}>
+                            <Card className="border-0 bg-primary bg-opacity-10">
+                                <CardBody className="text-center">
+                                    <IconifyIcon icon="solar:medal-ribbons-star-broken" className="text-primary fs-24 mb-2" />
+                                    <h4 className="mb-1 text-primary">{filteredBonusRecords.length}</h4>
+                                    <p className="text-muted mb-0 fs-12">Total Records</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col md={3}>
+                            <Card className="border-0 bg-warning bg-opacity-10">
+                                <CardBody className="text-center">
+                                    <IconifyIcon icon="solar:clock-circle-broken" className="text-warning fs-24 mb-2" />
+                                    <h4 className="mb-1 text-warning">{filteredBonusRecords.filter(r => r.status === 'PENDING').length}</h4>
+                                    <p className="text-muted mb-0 fs-12">Pending Approval</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col md={3}>
+                            <Card className="border-0 bg-success bg-opacity-10">
+                                <CardBody className="text-center">
+                                    <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24 mb-2" />
+                                    <h4 className="mb-1 text-success">{filteredBonusRecords.filter(r => r.status === 'APPROVED').length}</h4>
+                                    <p className="text-muted mb-0 fs-12">Approved</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col md={3}>
+                            <Card className="border-0 bg-info bg-opacity-10">
+                                <CardBody className="text-center">
+                                    <IconifyIcon icon="solar:money-bag-broken" className="text-info fs-24 mb-2" />
+                                    <h4 className="mb-1 text-info">৳{formatCurrency(filteredBonusRecords.reduce((sum, r) => sum + (parseFloat(r.bonus_amount) || 0), 0))}</h4>
+                                    <p className="text-muted mb-0 fs-12">Total Amount</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Pay Periods List */}
+                {showPayPeriodList && !selectedPayPeriod && (
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardHeader className="border-bottom">
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <CardTitle as={'h4'} className="mb-0">
+                                            Pay Periods - Select to View Bonus Records
+                                        </CardTitle>
                                     </div>
-                                </div>
-
-                                {/* Search and Filters */}
-                                <Row className="g-3">
-                                    <Col md={3}>
-                                        <Form.Label className="form-label">&nbsp;</Form.Label>
-
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Search bonus records..."
-                                                value={searchTerm}
-                                                onChange={(e) => setSearchTerm(e.target.value)}
-                                            />
-                                        </InputGroup>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Label className="form-label">Employee</Form.Label>
-                                        <div className="position-relative">
-                                            <InputGroup>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search employee..."
-                                                    value={employeeFilter ? getEmployeeNameForFilter(employeeFilter) : employeeFilterSearchTerm}
-                                                    onChange={(e) => {
-                                                        setEmployeeFilterSearchTerm(e.target.value);
-                                                        if (employeeFilter) {
-                                                            setEmployeeFilter('');
-                                                        }
-                                                    }}
-                                                    onFocus={() => setShowEmployeeFilterDropdown(true)}
-                                                    onBlur={() => setTimeout(() => setShowEmployeeFilterDropdown(false), 200)}
-                                                />
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                            </InputGroup>
-                                            {showEmployeeFilterDropdown && (
-                                                <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                    <div className="p-2">
-                                                        <div
-                                                            className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                            onClick={() => handleEmployeeSelectForFilter('')}
+                                </CardHeader>
+                                <CardBody>
+                                    {payPeriods.length === 0 ? (
+                                        <div className="text-center py-5">
+                                            <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
+                                            <h5 className="text-muted">No Pay Periods Found</h5>
+                                            <p className="text-muted">Please create pay periods first to manage bonus records</p>
+                                        </div>
+                                    ) : (
+                                        <Row className="g-3">
+                                            {payPeriods.map((period) => {
+                                                const stats = getPayPeriodStats(period);
+                                                return (
+                                                    <Col md={6} lg={4} key={period.id}>
+                                                        <Card
+                                                            className="border hover-shadow cursor-pointer h-100"
+                                                            onClick={() => {
+                                                                setSelectedPayPeriod(period);
+                                                                setShowPayPeriodList(false);
+                                                            }}
+                                                            style={{ cursor: 'pointer' }}
                                                         >
-                                                            <em>All Employees</em>
-                                                        </div>
-                                                        {getFilteredEmployeesForFilter(employeeFilterSearchTerm).map(employee => (
-                                                            <div
-                                                                key={employee.employee_id}
-                                                                className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                                onClick={() => handleEmployeeSelectForFilter(employee.employee_id)}
-                                                            >
-                                                                {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                            </div>
-                                                        ))}
-                                                        {getFilteredEmployeesForFilter(employeeFilterSearchTerm).length === 0 && (
-                                                            <div className="py-2 px-3 text-muted">
-                                                                <em>No employees found</em>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Label className="form-label">Bonus Type</Form.Label>
-                                        <Form.Select
-                                            value={bonusTypeFilter}
-                                            onChange={(e) => setBonusTypeFilter(e.target.value)}
-                                        >
-                                            <option value="">All Bonus Types</option>
-                                            {bonusTypes.map(bonusType => (
-                                                <option key={bonusType.id} value={bonusType.id}>
-                                                    {bonusType.bonus_name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Label className="form-label">Status</Form.Label>
-                                        <Form.Select
-                                            value={statusFilter}
-                                            onChange={(e) => setStatusFilter(e.target.value)}
-                                        >
-                                            <option value="">All Status</option>
-                                            {STATUS_CHOICES.map(choice => (
-                                                <option key={choice.value} value={choice.value}>
-                                                    {choice.label}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Label className="form-label">&nbsp;</Form.Label>
-                                        <div className="d-grid">
-                                            <Button
-                                                variant="outline-secondary"
-                                                onClick={clearFilters}
-                                                disabled={!searchTerm && !employeeFilter && !statusFilter && !bonusTypeFilter}
-                                            >
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear Filters
-                                            </Button>
-                                        </div>
-                                    </Col>
-                                </Row>
+                                                            <CardBody>
+                                                                <div className="d-flex justify-content-between align-items-start mb-3">
+                                                                    <div>
+                                                                        <h5 className="mb-1">{period.period_name}</h5>
+                                                                        <small className="text-muted">
+                                                                            {new Date(period.start_date).toLocaleDateString()} - {new Date(period.end_date).toLocaleDateString()}
+                                                                        </small>
+                                                                    </div>
+                                                                    <IconifyIcon icon="solar:calendar-mark-broken" className="fs-24 text-primary" />
+                                                                </div>
 
-                                {/* Filter Summary */}
-                                {(searchTerm || employeeFilter || statusFilter || bonusTypeFilter) && (
-                                    <div className="mt-3">
-                                        <small className="text-muted">
-                                            Showing {filteredBonusRecords.length} of {bonusRecords.length} bonus records
-                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                            {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id === employeeFilter)?.employee_last_name}</span>}
-                                            {bonusTypeFilter && <span className="ms-1">• Bonus Type: {bonusTypes.find(bt => bt.id.toString() === bonusTypeFilter)?.bonus_name}</span>}
-                                            {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label}</span>}
-                                        </small>
-                                    </div>
-                                )}
-                            </CardHeader>
+                                                                <div className="row g-2">
+                                                                    <div className="col-6">
+                                                                        <div className="text-center p-2 bg-light rounded">
+                                                                            <div className="fw-bold text-primary">{stats.totalRecords}</div>
+                                                                            <small className="text-muted">Records</small>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="col-6">
+                                                                        <div className="text-center p-2 bg-light rounded">
+                                                                            <div className="fw-bold text-warning">{stats.pending}</div>
+                                                                            <small className="text-muted">Pending</small>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="col-6">
+                                                                        <div className="text-center p-2 bg-light rounded">
+                                                                            <div className="fw-bold text-success">{stats.approved}</div>
+                                                                            <small className="text-muted">Approved</small>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="col-6">
+                                                                        <div className="text-center p-2 bg-light rounded">
+                                                                            <div className="fw-bold text-info">{stats.paid}</div>
+                                                                            <small className="text-muted">Paid</small>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="col-12">
+                                                                        <div className="text-center p-2 bg-primary bg-opacity-10 rounded">
+                                                                            <div className="fw-bold text-primary">৳{formatCurrency(stats.totalAmount)}</div>
+                                                                            <small className="text-muted">Total Amount</small>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </CardBody>
+                                                        </Card>
+                                                    </Col>
+                                                );
+                                            })}
+                                        </Row>
+                                    )}
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
 
-                            <CardBody className="p-0">
-                                {currentBonusRecords.length === 0 ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:medal-ribbons-star-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Bonus Records Found</h5>
-                                        <p className="text-muted mb-3">
-                                            {filteredBonusRecords.length === 0 && bonusRecords.length > 0
-                                                ? "Try adjusting your search or filter criteria"
-                                                : "Get started by creating your first bonus record"
-                                            }
-                                        </p>
-                                        {filteredBonusRecords.length === 0 && bonusRecords.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear Filters
-                                            </Button>
-                                        ) : (
-                                            <>
-                                                {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleCreateClick}>
+                {/* Bonus Records Table - Show only when pay period is selected */}
+                {selectedPayPeriod && !showPayPeriodList && (
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardHeader className="border-bottom">
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <div>
+                                            <CardTitle as={'h4'} className="mb-1">
+                                                Bonus Records - {selectedPayPeriod.period_name}
+                                            </CardTitle>
+                                            <small className="text-muted">
+                                                {new Date(selectedPayPeriod.start_date).toLocaleDateString()} - {new Date(selectedPayPeriod.end_date).toLocaleDateString()}
+                                            </small>
+                                        </div>
+                                        <div className="d-flex gap-2">
+                                            {uiPermissions.canCreate && (
+                                                <>
+                                                    <Button variant="primary" size="sm" onClick={handleCreateClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Create Bonus Record
                                                     </Button>
-                                                )}
-                                            </>
-                                        )}
+                                                    <Button variant="outline-primary" size="sm" onClick={handleBulkUploadClick}>
+                                                        <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                                        Bulk Upload
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </div>
                                     </div>
-                                ) : (
-                                    <div className="table-responsive">
-                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                                            <thead className="bg-light-subtle">
-                                                <tr>
-                                                    <th style={{ width: '50px' }}>#</th>
-                                                    <th>Employee</th>
-                                                    <th>Bonus Type</th>
-                                                    <th>Amount</th>
-                                                    <th>Date</th>
-                                                    <th>Status</th>
-                                                    <th style={{ width: '150px' }}>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {currentBonusRecords.map((record, idx) => (
-                                                    <tr key={record.id}>
-                                                        <td>{startIndex + idx + 1}</td>
-                                                        <td>
-                                                            <div className="d-flex align-items-center gap-2">
-                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                                    <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
-                                                                </div>
-                                                                <div>
-                                                                    <span className="text-dark fw-medium fs-15">
-                                                                        {record.employee_name}
-                                                                    </span>
-                                                                    <small className="text-muted d-block">
-                                                                        ID: {record.employee_id}
-                                                                    </small>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <span className="fw-medium text-dark">
-                                                                {record.bonus_type_name}
-                                                            </span>
-                                                            <br />
-                                                            <small className="text-muted">
-                                                                {record.company_name}
-                                                            </small>
-                                                        </td>
-                                                        <td>
-                                                            <div className="fw-medium text-dark">
-                                                                ৳{formatCurrency(record.bonus_amount)}
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div className="fw-medium text-dark">
-                                                                {new Date(record.bonus_date).toLocaleDateString()}
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            {getStatusBadge(record.status)}
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex gap-1">
-                                                                <Button
-                                                                    variant="light"
 
-                                                                    onClick={() => handleViewClick(record)}
-                                                                    className="d-flex align-items-center"
-                                                                    title="View record details"
+                                    {/* Search and Filters */}
+                                    <Row className="g-3">
+                                        <Col md={3}>
+                                            <Form.Label className="form-label">&nbsp;</Form.Label>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search bonus records..."
+                                                    value={searchTerm}
+                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                />
+                                            </InputGroup>
+                                        </Col>
+
+                                        <Col md={2}>
+                                            <Form.Label className="form-label">Company</Form.Label>
+                                            <Form.Select
+                                                value={companyFilter}
+                                                onChange={(e) => setCompanyFilter(e.target.value)}
+                                            >
+                                                <option value="">All Companies</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Col>
+
+                                        <Col md={2}>
+                                            <Form.Label className="form-label">Employee</Form.Label>
+                                            <div className="position-relative employee-filter-dropdown">
+                                                <InputGroup>
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:user-broken" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Filter by employee..."
+                                                        value={employeeFilterSearch}
+                                                        onChange={(e) => {
+                                                            setEmployeeFilterSearch(e.target.value);
+                                                            setShowEmployeeFilterDropdown(true);
+                                                        }}
+                                                        onFocus={() => setShowEmployeeFilterDropdown(true)}
+                                                        autoComplete="off"
+                                                        size="sm"
+                                                    />
+                                                    {employeeFilterSearch && (
+                                                        <Button
+                                                            variant="outline-secondary"
+                                                            size="sm"
+                                                            onClick={() => {
+                                                                setEmployeeFilterSearch('');
+                                                                setEmployeeFilter('');
+                                                                setShowEmployeeFilterDropdown(false);
+                                                            }}
+                                                            style={{ padding: '0.25rem 0.5rem' }}
+                                                        >
+                                                            <IconifyIcon icon="solar:close-circle-broken" />
+                                                        </Button>
+                                                    )}
+                                                </InputGroup>
+
+                                                {/* Dropdown Results */}
+                                                {showEmployeeFilterDropdown && filteredEmployeesForFilterDropdown.length > 0 && (
+                                                    <div
+                                                        className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3"
+                                                        style={{ maxHeight: '250px', overflowY: 'auto' }}
+                                                    >
+                                                        <div className="list-group list-group-flush">
+                                                            {/* All Employees Option */}
+                                                            <button
+                                                                type="button"
+                                                                className={`list-group-item list-group-item-action ${!employeeFilter ? 'active' : ''
+                                                                    }`}
+                                                                onClick={() => {
+                                                                    setEmployeeFilter('');
+                                                                    setEmployeeFilterSearch('');
+                                                                    setShowEmployeeFilterDropdown(false);
+                                                                }}
+                                                            >
+                                                                <div className="d-flex align-items-center gap-2">
+                                                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-18" />
+                                                                    <div className="flex-grow-1 text-start">
+                                                                        <div className="fw-medium">All Employees</div>
+                                                                        <small className="text-muted">Show all</small>
+                                                                    </div>
+                                                                </div>
+                                                            </button>
+
+                                                            {/* Employee List */}
+                                                            {filteredEmployeesForFilterDropdown.map((employee) => (
+                                                                <button
+                                                                    key={employee.employee_id}
+                                                                    type="button"
+                                                                    className={`list-group-item list-group-item-action ${employeeFilter === employee.employee_id ? 'active' : ''
+                                                                        }`}
+                                                                    onClick={() => {
+                                                                        setEmployeeFilter(employee.employee_id);
+                                                                        setEmployeeFilterSearch(`${employee.employee_first_name} ${employee.employee_last_name}`);
+                                                                        setShowEmployeeFilterDropdown(false);
+                                                                    }}
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                    <div className="d-flex align-items-center gap-2">
+                                                                        <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                                                                            <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '14px' }} />
+                                                                        </div>
+                                                                        <div className="flex-grow-1 text-start">
+                                                                            <div className="fw-medium" style={{ fontSize: '0.875rem' }}>
+                                                                                {employee.employee_first_name} {employee.employee_last_name}
+                                                                            </div>
+                                                                            <small className="text-muted" style={{ fontSize: '0.75rem' }}>
+                                                                                ID: {employee.employee_id}
+                                                                            </small>
+                                                                        </div>
+                                                                        {employeeFilter === employee.employee_id && (
+                                                                            <IconifyIcon icon="solar:check-circle-bold" className="text-white fs-18" />
+                                                                        )}
+                                                                    </div>
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
 
-                                                                {uiPermissions.canUpdate && record.status !== 'PAID' && (
+                                                {/* No Results Message */}
+                                                {showEmployeeFilterDropdown && employeeFilterSearch && filteredEmployeesForFilterDropdown.length === 0 && (
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3">
+                                                        <div className="text-center py-3 text-muted">
+                                                            <IconifyIcon icon="solar:user-cross-broken" className="fs-24 mb-2" />
+                                                            <div style={{ fontSize: '0.875rem' }}>No employees found</div>
+                                                            <small style={{ fontSize: '0.75rem' }}>Try a different search term</small>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* Selected Employee Badge */}
+                                                {employeeFilter && !showEmployeeFilterDropdown && (
+                                                    <div className="position-absolute w-100 mt-1">
+                                                        <div className="bg-light rounded p-2 d-flex align-items-center gap-2" style={{ fontSize: '0.75rem' }}>
+                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '24px', height: '24px' }}>
+                                                                <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '12px' }} />
+                                                            </div>
+                                                            <div className="flex-grow-1">
+                                                                <div className="fw-medium text-dark">
+                                                                    {employees.find(e => e.employee_id === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id === employeeFilter)?.employee_last_name}
+                                                                </div>
+                                                            </div>
+                                                            <Button
+                                                                variant="link"
+                                                                size="sm"
+                                                                className="text-danger p-0"
+                                                                onClick={() => {
+                                                                    setEmployeeFilter('');
+                                                                    setEmployeeFilterSearch('');
+                                                                }}
+                                                                style={{ fontSize: '14px' }}
+                                                            >
+                                                                <IconifyIcon icon="solar:close-circle-broken" />
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </Col>
+
+                                        <Col md={2}>
+                                            <Form.Label className="form-label">Bonus Type</Form.Label>
+                                            <Form.Select
+                                                value={bonusTypeFilter}
+                                                onChange={(e) => setBonusTypeFilter(e.target.value)}
+                                            >
+                                                <option value="">All Bonus Types</option>
+                                                {bonusTypes.map(bonusType => (
+                                                    <option key={bonusType.id} value={bonusType.id}>
+                                                        {bonusType.bonus_name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Col>
+
+                                        <Col md={2}>
+                                            <Form.Label className="form-label">Status</Form.Label>
+                                            <Form.Select
+                                                value={statusFilter}
+                                                onChange={(e) => setStatusFilter(e.target.value)}
+                                            >
+                                                <option value="">All Status</option>
+                                                {STATUS_CHOICES.map(choice => (
+                                                    <option key={choice.value} value={choice.value}>
+                                                        {choice.label}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Col>
+
+                                        <Col md={1}>
+                                            <Form.Label className="form-label">&nbsp;</Form.Label>
+                                            <div className="d-grid">
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    onClick={clearFilters}
+                                                    disabled={!searchTerm && !employeeFilter && !companyFilter && !statusFilter && !bonusTypeFilter}
+                                                    title="Clear all filters"
+                                                >
+                                                    <IconifyIcon icon="solar:refresh-broken" />
+                                                </Button>
+                                            </div>
+                                        </Col>
+                                    </Row>
+
+                                    {/* Filter Summary */}
+                                    {(searchTerm || employeeFilter || companyFilter || statusFilter || bonusTypeFilter) && (
+                                        <div className="mt-3">
+                                            <small className="text-muted">
+                                                Showing {filteredBonusRecords.length} bonus records
+                                                {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                                {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id?.toString() === companyFilter?.toString())?.name || 'Unknown'}</span>}
+                                                {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id === employeeFilter)?.employee_last_name}</span>}
+                                                {bonusTypeFilter && <span className="ms-1">• Bonus Type: {bonusTypes.find(bt => bt.id.toString() === bonusTypeFilter)?.bonus_name}</span>}
+                                                {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label}</span>}
+                                            </small>
+                                        </div>
+                                    )}
+                                </CardHeader>
+
+                                <CardBody className="p-0">
+                                    {currentBonusRecords.length === 0 ? (
+                                        <div className="text-center py-5">
+                                            <IconifyIcon icon="solar:medal-ribbons-star-broken" className="fs-48 text-muted mb-3" />
+                                            <h5 className="text-muted">No Bonus Records Found</h5>
+                                            <p className="text-muted mb-3">
+                                                {filteredBonusRecords.length === 0 && bonusRecords.filter(r => r.pay_period === selectedPayPeriod.id).length > 0
+                                                    ? "Try adjusting your search or filter criteria"
+                                                    : `No bonus records found for ${selectedPayPeriod.period_name}`
+                                                }
+                                            </p>
+                                            {filteredBonusRecords.length === 0 && bonusRecords.filter(r => r.pay_period === selectedPayPeriod.id).length > 0 ? (
+                                                <Button variant="outline-primary" onClick={clearFilters}>
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    Clear Filters
+                                                </Button>
+                                            ) : (
+                                                <>
+                                                    {uiPermissions.canCreate && (
+                                                        <Button variant="primary" onClick={handleCreateClick}>
+                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                            Create Bonus Record
+                                                        </Button>
+                                                    )}
+                                                </>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div className="table-responsive">
+                                            <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                                <thead className="bg-light-subtle">
+                                                    <tr>
+                                                        <th style={{ width: '50px' }}>#</th>
+                                                        <th>Employee</th>
+                                                        <th>Bonus Type</th>
+                                                        <th>Amount</th>
+                                                        <th>Date</th>
+                                                        <th>Status</th>
+                                                        <th style={{ width: '150px' }}>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {currentBonusRecords.map((record, idx) => (
+                                                        <tr key={record.id}>
+                                                            <td>{startIndex + idx + 1}</td>
+                                                            <td>
+                                                                <div className="d-flex align-items-center gap-2">
+                                                                    <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <span className="text-dark fw-medium fs-15">
+                                                                            {record.employee_name}
+                                                                        </span>
+                                                                        <small className="text-muted d-block">
+                                                                            ID: {record.employee_id}
+                                                                        </small>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <span className="fw-medium text-dark">
+                                                                    {record.bonus_type_name}
+                                                                </span>
+                                                                <br />
+                                                                <small className="text-muted">
+                                                                    {record.company_name}
+                                                                </small>
+                                                            </td>
+                                                            <td>
+                                                                <div className="fw-medium text-dark">
+                                                                    ৳{formatCurrency(record.bonus_amount)}
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div className="fw-medium text-dark">
+                                                                    {new Date(record.bonus_date).toLocaleDateString()}
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                {getStatusBadge(record.status)}
+                                                            </td>
+                                                            <td>
+                                                                <div className="d-flex gap-1">
                                                                     <Button
-                                                                        variant="soft-primary"
-
-                                                                        onClick={() => handleEditClick(record)}
+                                                                        variant="light"
+                                                                        onClick={() => handleViewClick(record)}
                                                                         className="d-flex align-items-center"
-                                                                        title="Edit record details"
+                                                                        title="View record details"
                                                                     >
-                                                                        <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        <IconifyIcon icon="solar:eye-broken" />
                                                                     </Button>
-                                                                )}
 
-                                                                {uiPermissions.canApprove && record.status === 'PENDING' && (
-                                                                    <>
+                                                                    {uiPermissions.canUpdate && record.status !== 'PAID' && (
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            onClick={() => handleEditClick(record)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Edit record details"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
+                                                                    )}
+
+                                                                    {uiPermissions.canApprove && record.status === 'PENDING' && (
+                                                                        <>
+                                                                            <Button
+                                                                                variant="soft-success"
+                                                                                onClick={() => handleApprovalClick(record, 'approve')}
+                                                                                className="d-flex align-items-center"
+                                                                                title="Approve record"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:check-circle-broken" />
+                                                                            </Button>
+
+                                                                            <Button
+                                                                                variant="soft-warning"
+                                                                                onClick={() => handleApprovalClick(record, 'reject')}
+                                                                                className="d-flex align-items-center"
+                                                                                title="Reject record"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:close-circle-broken" />
+                                                                            </Button>
+                                                                        </>
+                                                                    )}
+
+                                                                    {uiPermissions.canUpdate && record.status === 'APPROVED' && (
                                                                         <Button
                                                                             variant="soft-success"
-
-                                                                            onClick={() => handleApprovalClick(record, 'approve')}
+                                                                            onClick={() => handleMarkAsPaid(record)}
                                                                             className="d-flex align-items-center"
-                                                                            title="Approve record"
+                                                                            title="Mark as Paid"
                                                                         >
-                                                                            <IconifyIcon icon="solar:check-circle-broken" />
+                                                                            <IconifyIcon icon="solar:money-bag-broken" />
                                                                         </Button>
+                                                                    )}
 
+                                                                    {uiPermissions.canDelete && record.status !== 'PAID' && (
                                                                         <Button
-                                                                            variant="soft-warning"
-
-                                                                            onClick={() => handleApprovalClick(record, 'reject')}
+                                                                            variant="soft-danger"
+                                                                            onClick={() => handleDeleteClick(record)}
                                                                             className="d-flex align-items-center"
-                                                                            title="Reject record"
+                                                                            title="Delete Record"
                                                                         >
-                                                                            <IconifyIcon icon="solar:close-circle-broken" />
+                                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
                                                                         </Button>
-                                                                    </>
-                                                                )}
-
-                                                                {uiPermissions.canUpdate && record.status === 'APPROVED' && (
-                                                                    <Button
-                                                                        variant="soft-success"
-
-                                                                        onClick={() => handleMarkAsPaid(record)}
-                                                                        className="d-flex align-items-center"
-                                                                        title="Mark as Paid"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:money-bag-broken" />
-                                                                    </Button>
-                                                                )}
-
-
-                                                                {uiPermissions.canDelete && record.status !== 'PAID' && (
-                                                                    <Button
-                                                                        variant="soft-danger"
-
-                                                                        onClick={() => handleDeleteClick(record)}
-                                                                        className="d-flex align-items-center"
-                                                                        title="Delete Record"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                                    </Button>
-                                                                )}
-
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                )}
-                            </CardBody>
-
-                            {/* Pagination */}
-                            {totalPages > 1 && (
-                                <CardFooter>
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <div className="text-muted">
-                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredBonusRecords.length)} of {filteredBonusRecords.length} records
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
                                         </div>
-                                        <nav aria-label="Page navigation">
-                                            <ul className="pagination justify-content-end mb-0">
-                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage - 1)}
-                                                        disabled={currentPage === 1}
-                                                    >
-                                                        Previous
-                                                    </Button>
-                                                </li>
+                                    )}
+                                </CardBody>
 
-                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                    let pageNum;
-                                                    if (totalPages <= 5) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage <= 3) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage >= totalPages - 2) {
-                                                        pageNum = totalPages - 4 + i;
-                                                    } else {
-                                                        pageNum = currentPage - 2 + i;
-                                                    }
+                                {/* Pagination */}
+                                {totalPages > 1 && (
+                                    <CardFooter>
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <div className="text-muted">
+                                                Showing {startIndex + 1} to {Math.min(endIndex, filteredBonusRecords.length)} of {filteredBonusRecords.length} records
+                                            </div>
+                                            <nav aria-label="Page navigation">
+                                                <ul className="pagination justify-content-end mb-0">
+                                                    <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                        <Button
+                                                            className="page-link"
+                                                            variant="link"
+                                                            onClick={() => setCurrentPage(currentPage - 1)}
+                                                            disabled={currentPage === 1}
+                                                        >
+                                                            Previous
+                                                        </Button>
+                                                    </li>
 
-                                                    return (
-                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
-                                                                className="page-link"
-                                                                variant="link"
-                                                                onClick={() => setCurrentPage(pageNum)}
-                                                            >
-                                                                {pageNum}
-                                                            </Button>
-                                                        </li>
-                                                    );
-                                                })}
+                                                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                        let pageNum;
+                                                        if (totalPages <= 5) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage <= 3) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage >= totalPages - 2) {
+                                                            pageNum = totalPages - 4 + i;
+                                                        } else {
+                                                            pageNum = currentPage - 2 + i;
+                                                        }
 
-                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage + 1)}
-                                                        disabled={currentPage === totalPages}
-                                                    >
-                                                        Next
-                                                    </Button>
-                                                </li>
-                                            </ul>
-                                        </nav>
-                                    </div>
-                                </CardFooter>
-                            )}
-                        </Card>
-                    </Col>
-                </Row>
+                                                        return (
+                                                            <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                                <Button
+                                                                    className="page-link"
+                                                                    variant="link"
+                                                                    onClick={() => setCurrentPage(pageNum)}
+                                                                >
+                                                                    {pageNum}
+                                                                </Button>
+                                                            </li>
+                                                        );
+                                                    })}
+
+                                                    <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                        <Button
+                                                            className="page-link"
+                                                            variant="link"
+                                                            onClick={() => setCurrentPage(currentPage + 1)}
+                                                            disabled={currentPage === totalPages}
+                                                        >
+                                                            Next
+                                                        </Button>
+                                                    </li>
+                                                </ul>
+                                            </nav>
+                                        </div>
+                                    </CardFooter>
+                                )}
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
 
                 {/* Create Modal */}
                 <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
@@ -2452,6 +2767,135 @@ const BonusRecordPage = () => {
 
                     .fs-48 {
                         font-size: 3rem;
+                    }
+
+                    /* Searchable Dropdown Styles */
+                    .list-group-item-action:hover {
+                        background-color: #f8f9fa;
+                    }
+
+                    .list-group-item-action.active {
+                        background-color: #0d6efd;
+                        border-color: #0d6efd;
+                    }
+
+                    .list-group-item-action.active:hover {
+                        background-color: #0b5ed7;
+                    }
+
+                    /* Filter Dropdown Compact Styles */
+                    .employee-filter-dropdown .list-group-item {
+                        padding: 0.5rem 0.75rem;
+                    }
+
+                    .employee-filter-dropdown .avatar-sm {
+                        width: 24px;
+                        height: 24px;
+                        font-size: 0.75rem;
+                    }
+
+                    .employee-filter-dropdown .list-group-item-action:hover {
+                        background-color: #f8f9fa;
+                    }
+
+                    .employee-filter-dropdown .list-group-item-action.active {
+                        background-color: #0d6efd;
+                        border-color: #0d6efd;
+                    }
+
+                    .employee-filter-dropdown .list-group-item-action.active:hover {
+                        background-color: #0b5ed7;
+                    }
+
+                    /* Separate modal dropdown styles */
+                    .employee-modal-dropdown .list-group-item {
+                        padding: 0.75rem 1rem;
+                    }
+
+                    .employee-modal-dropdown .avatar-sm {
+                        width: 32px;
+                        height: 32px;
+                        font-size: 0.875rem;
+                    }
+
+                    /* Dropdown z-index management */
+                    .employee-filter-dropdown .position-absolute {
+                        z-index: 1030;
+                    }
+
+                    .employee-modal-dropdown .position-absolute {
+                        z-index: 1060;
+                    }
+
+                    /* Smooth scrollbar for dropdown */
+                    .position-absolute::-webkit-scrollbar {
+                        width: 6px;
+                    }
+
+                    .position-absolute::-webkit-scrollbar-track {
+                        background: #f1f1f1;
+                        border-radius: 10px;
+                    }
+
+                    .position-absolute::-webkit-scrollbar-thumb {
+                        background: #888;
+                        border-radius: 10px;
+                    }
+
+                    .position-absolute::-webkit-scrollbar-thumb:hover {
+                        background: #555;
+                    }
+
+                    /* Dropdown animation */
+                    .position-absolute {
+                        animation: slideDown 0.2s ease-out;
+                    }
+
+                    @keyframes slideDown {
+                        from {
+                            opacity: 0;
+                            transform: translateY(-10px);
+                        }
+                        to {
+                            opacity: 1;
+                            transform: translateY(0);
+                        }
+                    }
+
+                    /* Badge animation */
+                    .bg-light.rounded {
+                        animation: fadeIn 0.2s ease-in;
+                    }
+
+                    @keyframes fadeIn {
+                        from {
+                            opacity: 0;
+                            transform: translateY(-5px);
+                        }
+                        to {
+                            opacity: 1;
+                            transform: translateY(0);
+                        }
+                    }
+
+                    /* Input group button sizing */
+                    .input-group .btn-outline-secondary {
+                        border-color: #ced4da;
+                    }
+
+                    .input-group .btn-outline-secondary:hover {
+                        background-color: #dc3545;
+                        border-color: #dc3545;
+                        color: white;
+                    }
+
+                    /* Selected employee badge */
+                    .bg-light {
+                        transition: all 0.2s ease;
+                    }
+
+                    .bg-light:hover {
+                        background-color: #e9ecef !important;
                     }
                 `}</style>
             </>
