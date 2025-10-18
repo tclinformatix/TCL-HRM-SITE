@@ -30,6 +30,8 @@ const OvertimeRecordPage = () => {
     const [payPeriodFilter, setPayPeriodFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
+    const [employeeFilterSearch, setEmployeeFilterSearch] = useState('');
+    const [showEmployeeFilterDropdown, setShowEmployeeFilterDropdown] = useState(false);
 
     // Modal states
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -49,6 +51,9 @@ const OvertimeRecordPage = () => {
         hourly_rate: '',
         remarks: ''
     });
+
+    const [selectedPayPeriod, setSelectedPayPeriod] = useState(null);
+    const [showPayPeriodList, setShowPayPeriodList] = useState(true);
 
     const [approvalData, setApprovalData] = useState({
         status: '',
@@ -389,6 +394,22 @@ const OvertimeRecordPage = () => {
         return employees.filter(emp => emp.employee_company?.toString() === companyFilter?.toString());
     }, [employees, companyFilter]);
 
+    const filteredEmployeesForFilterDropdown = useMemo(() => {
+        let baseEmployees = employees;
+
+        // Filter by company first if company is selected
+        if (companyFilter) {
+            baseEmployees = employees.filter(emp => emp.employee_company?.toString() === companyFilter?.toString());
+        }
+
+        // Then filter by search term
+        if (!employeeFilterSearch) return baseEmployees.slice(0, 15);
+        return baseEmployees.filter(employee =>
+            employee.employee_full_name?.toLowerCase().includes(employeeFilterSearch.toLowerCase()) ||
+            employee.employee_id?.toLowerCase().includes(employeeFilterSearch.toLowerCase())
+        ).slice(0, 15);
+    }, [employees, employeeFilterSearch, companyFilter]);
+
     const validateForm = () => {
         const errors = {};
 
@@ -426,6 +447,15 @@ const OvertimeRecordPage = () => {
             return;
         }
         resetForm();
+
+        // Pre-select the pay period if viewing a specific one
+        if (selectedPayPeriod) {
+            setFormData(prev => ({
+                ...prev,
+                pay_period: selectedPayPeriod.id.toString()
+            }));
+        }
+
         setShowCreateModal(true);
     };
 
@@ -632,7 +662,17 @@ const OvertimeRecordPage = () => {
     // ==================== COMPUTED VALUES ====================
 
     const filteredOvertimeRecords = useMemo(() => {
-        return overtimeRecords.filter(record => {
+        let records = overtimeRecords;
+
+        // Filter by selected pay period first
+        if (selectedPayPeriod) {
+            const payPeriodId = findPayPeriodIdByName(selectedPayPeriod.period_name);
+            records = records.filter(record =>
+                findPayPeriodIdByName(record.pay_period_name) === payPeriodId
+            );
+        }
+
+        return records.filter(record => {
             const matchesSearch = searchTerm === '' ||
                 record.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 record.employee_id_display?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -666,7 +706,21 @@ const OvertimeRecordPage = () => {
 
             return matchesSearch && matchesEmployee && matchesCompany && matchesStatus && matchesOvertimeType && matchesPayPeriod;
         });
-    }, [overtimeRecords, searchTerm, employeeFilter, companyFilter, statusFilter, overtimeTypeFilter, payPeriodFilter, employees, findOvertimeTypeIdByName, findPayPeriodIdByName]);
+    }, [overtimeRecords, selectedPayPeriod, searchTerm, employeeFilter, companyFilter, statusFilter, overtimeTypeFilter, payPeriodFilter, employees, findOvertimeTypeIdByName, findPayPeriodIdByName]);
+
+    const getPayPeriodStats = (payPeriod) => {
+        const payPeriodId = findPayPeriodIdByName(payPeriod.period_name);
+        const periodRecords = overtimeRecords.filter(record =>
+            findPayPeriodIdByName(record.pay_period_name) === payPeriodId
+        );
+
+        return {
+            totalRecords: periodRecords.length,
+            pending: periodRecords.filter(r => r.status === 'PENDING').length,
+            approved: periodRecords.filter(r => r.status === 'APPROVED').length,
+            totalAmount: periodRecords.reduce((sum, r) => sum + (parseFloat(r.total_amount) || 0), 0)
+        };
+    };
 
     // Pagination
     const totalPages = Math.ceil(filteredOvertimeRecords.length / itemsPerPage);
@@ -682,6 +736,8 @@ const OvertimeRecordPage = () => {
     const clearFilters = () => {
         setSearchTerm('');
         setEmployeeFilter('');
+        setEmployeeFilterSearch('');
+        setShowEmployeeFilterDropdown(false);
         setCompanyFilter('');
         setStatusFilter('');
         setOvertimeTypeFilter('');
@@ -690,11 +746,11 @@ const OvertimeRecordPage = () => {
     };
 
     useEffect(() => {
-        if (selectedCompanyForFilter !== companyFilter) {
+        if (companyFilter !== selectedCompanyForFilter) {
             setEmployeeFilter(''); // Reset employee filter when company changes
+            setSelectedCompanyForFilter(companyFilter);
         }
-        setSelectedCompanyForFilter(companyFilter);
-    }, [companyFilter, selectedCompanyForFilter]);
+    }, [companyFilter]);
 
     useEffect(() => {
         if (formData.employee && employees.length > 0) {
@@ -703,7 +759,45 @@ const OvertimeRecordPage = () => {
                 setSelectedCompanyForFilter(selectedEmployee.employee_company?.toString() || '');
             }
         }
-    }, [formData.employee, employees, selectedCompanyForFilter]);
+    }, [formData.employee, employees]);
+
+    // Close dropdowns when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            // Check if click is outside the employee modal dropdown
+            const isModalDropdownClick = event.target.closest('.employee-modal-dropdown');
+            if (!isModalDropdownClick && showEmployeeDropdown) {
+                setShowEmployeeDropdown(false);
+            }
+
+            // Check if click is outside the employee filter dropdown
+            const isFilterDropdownClick = event.target.closest('.employee-filter-dropdown');
+            if (!isFilterDropdownClick && showEmployeeFilterDropdown) {
+                setShowEmployeeFilterDropdown(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showEmployeeDropdown, showEmployeeFilterDropdown]);
+
+    // Keyboard navigation for employee filter dropdown
+    useEffect(() => {
+        if (!showEmployeeFilterDropdown) return;
+
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                setShowEmployeeFilterDropdown(false);
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [showEmployeeFilterDropdown]);
 
     const getStatusBadge = (status) => {
         const colors = {
@@ -769,385 +863,606 @@ const OvertimeRecordPage = () => {
                     </Row>
                 )}
 
-                {/* Stats Cards */}
-                <Row className="mb-4">
-                    <Col md={3}>
-                        <Card className="border-0 bg-primary bg-opacity-10">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:clock-circle-broken" className="text-primary fs-24 mb-2" />
-                                <h4 className="mb-1 text-primary">{overtimeRecords.length}</h4>
-                                <p className="text-muted mb-0 fs-12">Total Records</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-warning bg-opacity-10">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:hourglass-broken" className="text-warning fs-24 mb-2" />
-                                <h4 className="mb-1 text-warning">{overtimeRecords.filter(r => r.status === 'PENDING').length}</h4>
-                                <p className="text-muted mb-0 fs-12">Pending Approval</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-success bg-opacity-10">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24 mb-2" />
-                                <h4 className="mb-1 text-success">{overtimeRecords.filter(r => r.status === 'APPROVED').length}</h4>
-                                <p className="text-muted mb-0 fs-12">Approved</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-info bg-opacity-10">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:card-broken" className="text-info fs-24 mb-2" />
-                                <h4 className="mb-1 text-info">৳{formatCurrency(overtimeRecords.reduce((sum, r) => sum + (parseFloat(r.total_amount) || 0), 0))}</h4>
-                                <p className="text-muted mb-0 fs-12">Total Amount</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
+                {/* Back button when viewing specific pay period */}
+                {selectedPayPeriod && (
+                    <Row className="mb-3">
+                        <Col xl={12}>
+                            <Button
+                                variant="outline-primary"
+                                onClick={() => {
+                                    setSelectedPayPeriod(null);
+                                    setShowPayPeriodList(true);
+                                    clearFilters();
+                                }}
+                            >
+                                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                Back to Pay Periods
+                            </Button>
+                        </Col>
+                    </Row>
+                )}
 
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardHeader className="border-bottom">
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <CardTitle as={'h4'} className="mb-0">
-                                        Overtime Records
-                                    </CardTitle>
-                                    <div className="d-flex gap-2">
-                                        {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleCreateClick}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Create Overtime Record
-                                            </Button>
-                                        )}
+                {/* Stats Cards - Show only when viewing specific pay period */}
+                {selectedPayPeriod && (
+                    <Row className="mb-4">
+                        <Col md={3}>
+                            <Card className="border-0 bg-primary bg-opacity-10">
+                                <CardBody className="text-center">
+                                    <IconifyIcon icon="solar:clock-circle-broken" className="text-primary fs-24 mb-2" />
+                                    <h4 className="mb-1 text-primary">{filteredOvertimeRecords.length}</h4>
+                                    <p className="text-muted mb-0 fs-12">Total Records</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col md={3}>
+                            <Card className="border-0 bg-warning bg-opacity-10">
+                                <CardBody className="text-center">
+                                    <IconifyIcon icon="solar:hourglass-broken" className="text-warning fs-24 mb-2" />
+                                    <h4 className="mb-1 text-warning">{filteredOvertimeRecords.filter(r => r.status === 'PENDING').length}</h4>
+                                    <p className="text-muted mb-0 fs-12">Pending Approval</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col md={3}>
+                            <Card className="border-0 bg-success bg-opacity-10">
+                                <CardBody className="text-center">
+                                    <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24 mb-2" />
+                                    <h4 className="mb-1 text-success">{filteredOvertimeRecords.filter(r => r.status === 'APPROVED').length}</h4>
+                                    <p className="text-muted mb-0 fs-12">Approved</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col md={3}>
+                            <Card className="border-0 bg-info bg-opacity-10">
+                                <CardBody className="text-center">
+                                    <IconifyIcon icon="solar:card-broken" className="text-info fs-24 mb-2" />
+                                    <h4 className="mb-1 text-info">৳{formatCurrency(filteredOvertimeRecords.reduce((sum, r) => sum + (parseFloat(r.total_amount) || 0), 0))}</h4>
+                                    <p className="text-muted mb-0 fs-12">Total Amount</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Pay Periods List */}
+                {showPayPeriodList && !selectedPayPeriod && (
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardHeader className="border-bottom">
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <CardTitle as={'h4'} className="mb-0">
+                                            Pay Periods - Select to View Overtime Records
+                                        </CardTitle>
                                     </div>
-                                </div>
-
-                                {/* Search and Filters */}
-                                <Row className="g-2">
-                                    <Col md={2}>
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Search..."
-                                                value={searchTerm}
-                                                onChange={(e) => setSearchTerm(e.target.value)}
-                                            />
-                                        </InputGroup>
-                                    </Col>
-
-                                    {/* Company Filter - First Priority */}
-                                    <Col md={2}>
-                                        <Form.Select
-                                            value={companyFilter}
-                                            onChange={(e) => {
-                                                console.log('Company filter changed to:', e.target.value);
-                                                setCompanyFilter(e.target.value);
-                                            }}
-                                        >
-                                            <option value="">All Companies</option>
-                                            {companies.length > 0 ? (
-                                                companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))
-                                            ) : (
-                                                <option disabled>Loading companies...</option>
-                                            )}
-                                        </Form.Select>
-                                    </Col>
-
-                                    {/* Employee Filter - Filtered by Company */}
-                                    <Col md={2}>
-                                        <Form.Select
-                                            value={employeeFilter}
-                                            onChange={(e) => setEmployeeFilter(e.target.value)}
-                                        >
-                                            <option value="">All Employees</option>
-                                            {filteredEmployeesForFilter.map(employee => (
-                                                <option key={employee.employee_id} value={employee.employee_id}>
-                                                    {employee.employee_full_name} ({employee.employee_company_name})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-
-                                    <Col md={2}>
-                                        <Form.Select
-                                            value={statusFilter}
-                                            onChange={(e) => setStatusFilter(e.target.value)}
-                                        >
-                                            <option value="">All Status</option>
-                                            {STATUS_CHOICES.map(choice => (
-                                                <option key={choice.value} value={choice.value}>
-                                                    {choice.label}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-
-                                    <Col md={2}>
-                                        <Form.Select
-                                            value={overtimeTypeFilter}
-                                            onChange={(e) => setOvertimeTypeFilter(e.target.value)}
-                                        >
-                                            <option value="">All Types</option>
-                                            {overtimeTypes.map(type => (
-                                                <option key={type.id} value={type.id}>
-                                                    {type.overtime_name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-
-                                    <Col md={2}>
-                                        <Button
-                                            variant="outline-secondary"
-                                            className="w-100"
-                                            onClick={clearFilters}
-                                            disabled={!searchTerm && !employeeFilter && !companyFilter && !statusFilter && !overtimeTypeFilter && !payPeriodFilter}
-                                            title="Clear all filters"
-                                        >
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Clear
-                                        </Button>
-                                    </Col>
-                                </Row>
-
-                                {/* Filter Summary */}
-                                {(searchTerm || employeeFilter || companyFilter || statusFilter || overtimeTypeFilter || payPeriodFilter) && (
-                                    <div className="mt-3">
-                                        <small className="text-muted">
-                                            Showing {filteredOvertimeRecords.length} of {overtimeRecords.length} overtime records
-                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                            {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id?.toString() === companyFilter?.toString())?.name || 'Unknown'}</span>}
-                                            {employeeFilter && <span className="ms-1">• Employee: {filteredEmployeesForFilter.find(e => e.employee_id?.toString() === employeeFilter?.toString())?.employee_full_name || 'Unknown'}</span>}
-                                            {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label}</span>}
-                                            {overtimeTypeFilter && <span className="ms-1">• Type: {overtimeTypes.find(ot => ot.id?.toString() === overtimeTypeFilter?.toString())?.overtime_name}</span>}
-                                        </small>
-                                    </div>
-                                )}
-                            </CardHeader>
-
-                            <CardBody className="p-0">
-                                {currentOvertimeRecords.length === 0 ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:clock-circle-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Overtime Records Found</h5>
-                                        <p className="text-muted mb-3">
-                                            {filteredOvertimeRecords.length === 0 && overtimeRecords.length > 0
-                                                ? "Try adjusting your search or filter criteria"
-                                                : "Get started by creating overtime records for payroll calculation"
-                                            }
-                                        </p>
-                                        {filteredOvertimeRecords.length === 0 && overtimeRecords.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear Filters
-                                            </Button>
-                                        ) : (
-                                            <>
-                                                {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleCreateClick}>
-                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                        Create Overtime Record
-                                                    </Button>
-                                                )}
-                                            </>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <div className="table-responsive">
-                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                                            <thead className="bg-light-subtle">
-                                                <tr>
-                                                    <th style={{ width: '50px' }}>#</th>
-                                                    <th>Employee & Company</th>
-                                                    <th>Overtime Type</th>
-                                                    <th>Date</th>
-                                                    <th>Hours</th>
-                                                    <th>Rate</th>
-                                                    <th>Total Amount</th>
-                                                    <th>Status</th>
-                                                    <th style={{ width: '200px' }}>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {currentOvertimeRecords.map((record, idx) => (
-                                                    <tr key={record.id}>
-                                                        <td>{startIndex + idx + 1}</td>
-                                                        <td>
-                                                            <div className="d-flex align-items-center gap-2">
-                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                                    <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                </CardHeader>
+                                <CardBody>
+                                    {payPeriods.length === 0 ? (
+                                        <div className="text-center py-5">
+                                            <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
+                                            <h5 className="text-muted">No Pay Periods Found</h5>
+                                            <p className="text-muted">Please create pay periods first to manage overtime records</p>
+                                        </div>
+                                    ) : (
+                                        <Row className="g-3">
+                                            {payPeriods.map((period) => {
+                                                const stats = getPayPeriodStats(period);
+                                                return (
+                                                    <Col md={6} lg={4} key={period.id}>
+                                                        <Card
+                                                            className="border hover-shadow cursor-pointer h-100"
+                                                            onClick={() => {
+                                                                setSelectedPayPeriod(period);
+                                                                setShowPayPeriodList(false);
+                                                            }}
+                                                            style={{ cursor: 'pointer' }}
+                                                        >
+                                                            <CardBody>
+                                                                <div className="d-flex justify-content-between align-items-start mb-3">
+                                                                    <div>
+                                                                        <h5 className="mb-1">{period.period_name}</h5>
+                                                                        <small className="text-muted">
+                                                                            {new Date(period.start_date).toLocaleDateString()} - {new Date(period.end_date).toLocaleDateString()}
+                                                                        </small>
+                                                                    </div>
+                                                                    <IconifyIcon icon="solar:calendar-mark-broken" className="fs-24 text-primary" />
                                                                 </div>
-                                                                <div>
-                                                                    <span className="text-dark fw-medium fs-15">
-                                                                        {record.employee_name}
-                                                                    </span>
-                                                                    <small className="text-muted d-block">
-                                                                        ID: {record.employee_id_display} • {getCompanyNameByEmployeeId(record.employee_id_display)}
-                                                                    </small>
+
+                                                                <div className="row g-2">
+                                                                    <div className="col-6">
+                                                                        <div className="text-center p-2 bg-light rounded">
+                                                                            <div className="fw-bold text-primary">{stats.totalRecords}</div>
+                                                                            <small className="text-muted">Records</small>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="col-6">
+                                                                        <div className="text-center p-2 bg-light rounded">
+                                                                            <div className="fw-bold text-warning">{stats.pending}</div>
+                                                                            <small className="text-muted">Pending</small>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="col-12">
+                                                                        <div className="text-center p-2 bg-primary bg-opacity-10 rounded">
+                                                                            <div className="fw-bold text-primary">৳{formatCurrency(stats.totalAmount)}</div>
+                                                                            <small className="text-muted">Total Amount</small>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </CardBody>
+                                                        </Card>
+                                                    </Col>
+                                                );
+                                            })}
+                                        </Row>
+                                    )}
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Overtime Records Table - Show only when pay period is selected */}
+                {selectedPayPeriod && !showPayPeriodList && (
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardHeader className="border-bottom">
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <div>
+                                            <CardTitle as={'h4'} className="mb-1">
+                                                Overtime Records - {selectedPayPeriod.period_name}
+                                            </CardTitle>
+                                            <small className="text-muted">
+                                                {new Date(selectedPayPeriod.start_date).toLocaleDateString()} - {new Date(selectedPayPeriod.end_date).toLocaleDateString()}
+                                            </small>
+                                        </div>
+                                        <div className="d-flex gap-2">
+                                            {uiPermissions.canCreate && (
+                                                <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Create Overtime Record
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Search and Filters */}
+                                    <Row className="g-2">
+                                        <Col md={2}>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search..."
+                                                    value={searchTerm}
+                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                />
+                                            </InputGroup>
+                                        </Col>
+
+                                        {/* Company Filter - First Priority */}
+                                        <Col md={2}>
+                                            <Form.Select
+                                                value={companyFilter}
+                                                onChange={(e) => {
+                                                    setCompanyFilter(e.target.value);
+                                                }}
+                                            >
+                                                <option value="">All Companies</option>
+                                                {companies.length > 0 ? (
+                                                    companies.map(company => (
+                                                        <option key={company.id} value={company.id}>
+                                                            {company.name}
+                                                        </option>
+                                                    ))
+                                                ) : (
+                                                    <option disabled>Loading companies...</option>
+                                                )}
+                                            </Form.Select>
+                                        </Col>
+
+                                        {/* Employee Filter - Filtered by Company */}
+                                        <Col md={2}>
+                                            <div className="position-relative employee-filter-dropdown">
+                                                <InputGroup>
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:user-broken" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Filter by employee..."
+                                                        value={employeeFilterSearch}
+                                                        onChange={(e) => {
+                                                            setEmployeeFilterSearch(e.target.value);
+                                                            setShowEmployeeFilterDropdown(true);
+                                                        }}
+                                                        onFocus={() => setShowEmployeeFilterDropdown(true)}
+                                                        autoComplete="off"
+                                                        size="sm"
+                                                    />
+                                                    {employeeFilterSearch && (
+                                                        <Button
+                                                            variant="outline-secondary"
+                                                            size="sm"
+                                                            onClick={() => {
+                                                                setEmployeeFilterSearch('');
+                                                                setEmployeeFilter('');
+                                                                setShowEmployeeFilterDropdown(false);
+                                                            }}
+                                                            style={{ padding: '0.25rem 0.5rem' }}
+                                                        >
+                                                            <IconifyIcon icon="solar:close-circle-broken" />
+                                                        </Button>
+                                                    )}
+                                                </InputGroup>
+
+                                                {/* Dropdown Results */}
+                                                {showEmployeeFilterDropdown && filteredEmployeesForFilterDropdown.length > 0 && (
+                                                    <div
+                                                        className="position-absolute w-100 border rounded shadow-lg mt-1 z-3"
+                                                        style={{ maxHeight: '250px', overflowY: 'auto' }}
+                                                    >
+                                                        <div className="list-group list-group-flush">
+                                                            {/* All Employees Option */}
+                                                            <button
+                                                                type="button"
+                                                                className={`list-group-item list-group-item-action ${!employeeFilter ? 'active' : ''
+                                                                    }`}
+                                                                onClick={() => {
+                                                                    setEmployeeFilter('');
+                                                                    setEmployeeFilterSearch('');
+                                                                    setShowEmployeeFilterDropdown(false);
+                                                                }}
+                                                            >
+                                                                <div className="d-flex align-items-center gap-2">
+                                                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-18" />
+                                                                    <div className="flex-grow-1 text-start">
+                                                                        <div className="fw-medium">All Employees</div>
+                                                                        <small className="text-muted">Show all</small>
+                                                                    </div>
+                                                                </div>
+                                                            </button>
+
+                                                            {/* Employee List */}
+                                                            {filteredEmployeesForFilterDropdown.map((employee) => (
+                                                                <button
+                                                                    key={employee.employee_id}
+                                                                    type="button"
+                                                                    className={`list-group-item list-group-item-action ${employeeFilter === employee.employee_id ? 'active' : ''
+                                                                        }`}
+                                                                    onClick={() => {
+                                                                        setEmployeeFilter(employee.employee_id);
+                                                                        setEmployeeFilterSearch(employee.employee_full_name);
+                                                                        setShowEmployeeFilterDropdown(false);
+                                                                    }}
+                                                                >
+                                                                    <div className="d-flex align-items-center gap-2">
+                                                                        <div className="avatar-sm bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                                                                            <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '14px' }} />
+                                                                        </div>
+                                                                        <div className="flex-grow-1 text-start">
+                                                                            <div style={{ fontSize: '0.875rem' }}>
+                                                                                {employee.employee_full_name}
+                                                                            </div>
+                                                                            <small className="text-muted" style={{ fontSize: '0.75rem' }}>
+                                                                                ID: {employee.employee_id} • {employee.employee_company_name}
+                                                                            </small>
+                                                                        </div>
+                                                                        {employeeFilter === employee.employee_id && (
+                                                                            <IconifyIcon icon="solar:check-circle-bold" className=" fs-18" />
+                                                                        )}
+                                                                    </div>
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* No Results Message */}
+                                                {showEmployeeFilterDropdown && employeeFilterSearch && filteredEmployeesForFilterDropdown.length === 0 && (
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3">
+                                                        <div className="text-center py-3 text-muted">
+                                                            <IconifyIcon icon="solar:user-cross-broken" className="fs-24 mb-2" />
+                                                            <div style={{ fontSize: '0.875rem' }}>No employees found</div>
+                                                            <small style={{ fontSize: '0.75rem' }}>Try a different search term</small>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* Selected Employee Badge */}
+                                                {employeeFilter && !showEmployeeFilterDropdown && (
+                                                    <div className="position-absolute w-100 mt-1">
+                                                        <div className="bg-light rounded p-2 d-flex align-items-center gap-2" style={{ fontSize: '0.75rem' }}>
+                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '24px', height: '24px' }}>
+                                                                <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '12px' }} />
+                                                            </div>
+                                                            <div className="flex-grow-1">
+                                                                <div className="fw-medium text-dark">
+                                                                    {employees.find(e => e.employee_id === employeeFilter)?.employee_full_name}
                                                                 </div>
                                                             </div>
-                                                        </td>
-                                                        <td>
-                                                            <span className="fw-medium text-dark">
-                                                                {record.overtime_type_name}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <div>
+                                                            <Button
+                                                                variant="link"
+                                                                size="sm"
+                                                                className="text-danger p-0"
+                                                                onClick={() => {
+                                                                    setEmployeeFilter('');
+                                                                    setEmployeeFilterSearch('');
+                                                                }}
+                                                                style={{ fontSize: '14px' }}
+                                                            >
+                                                                <IconifyIcon icon="solar:close-circle-broken" />
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </Col>
+
+                                        <Col md={2}>
+                                            <Form.Select
+                                                value={statusFilter}
+                                                onChange={(e) => setStatusFilter(e.target.value)}
+                                            >
+                                                <option value="">All Status</option>
+                                                {STATUS_CHOICES.map(choice => (
+                                                    <option key={choice.value} value={choice.value}>
+                                                        {choice.label}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Col>
+
+                                        <Col md={2}>
+                                            <Form.Select
+                                                value={overtimeTypeFilter}
+                                                onChange={(e) => setOvertimeTypeFilter(e.target.value)}
+                                            >
+                                                <option value="">All Types</option>
+                                                {overtimeTypes.map(type => (
+                                                    <option key={type.id} value={type.id}>
+                                                        {type.overtime_name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Col>
+
+                                        <Col md={2}>
+                                            <Button
+                                                variant="outline-secondary"
+                                                className="w-100"
+                                                onClick={clearFilters}
+                                                disabled={!searchTerm && !employeeFilter && !companyFilter && !statusFilter && !overtimeTypeFilter}
+                                                title="Clear all filters"
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear
+                                            </Button>
+                                        </Col>
+                                    </Row>
+
+                                    {/* Filter Summary */}
+                                    {(searchTerm || employeeFilter || companyFilter || statusFilter || overtimeTypeFilter) && (
+                                        <div className="mt-3">
+                                            <small className="text-muted">
+                                                Showing {filteredOvertimeRecords.length} overtime records
+                                                {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                                {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id?.toString() === companyFilter?.toString())?.name || 'Unknown'}</span>}
+                                                {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id?.toString() === employeeFilter?.toString())?.employee_full_name || 'Unknown'}</span>}
+                                                {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label}</span>}
+                                                {overtimeTypeFilter && <span className="ms-1">• Type: {overtimeTypes.find(ot => ot.id?.toString() === overtimeTypeFilter?.toString())?.overtime_name}</span>}
+                                            </small>
+                                        </div>
+                                    )}
+                                </CardHeader>
+
+                                <CardBody className="p-0">
+                                    {currentOvertimeRecords.length === 0 ? (
+                                        <div className="text-center py-5">
+                                            <IconifyIcon icon="solar:clock-circle-broken" className="fs-48 text-muted mb-3" />
+                                            <h5 className="text-muted">No Overtime Records Found</h5>
+                                            <p className="text-muted mb-3">
+                                                {filteredOvertimeRecords.length === 0 && overtimeRecords.length > 0
+                                                    ? "Try adjusting your search or filter criteria"
+                                                    : `No overtime records found for ${selectedPayPeriod.period_name}`
+                                                }
+                                            </p>
+                                            {filteredOvertimeRecords.length === 0 && overtimeRecords.filter(r => findPayPeriodIdByName(r.pay_period_name) === findPayPeriodIdByName(selectedPayPeriod.period_name)).length > 0 ? (
+                                                <Button variant="outline-primary" onClick={clearFilters}>
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    Clear Filters
+                                                </Button>
+                                            ) : (
+                                                <>
+                                                    {uiPermissions.canCreate && (
+                                                        <Button variant="primary" onClick={handleCreateClick}>
+                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                            Create Overtime Record
+                                                        </Button>
+                                                    )}
+                                                </>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div className="table-responsive">
+                                            <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                                <thead className="bg-light-subtle">
+                                                    <tr>
+                                                        <th style={{ width: '50px' }}>#</th>
+                                                        <th>Employee & Company</th>
+                                                        <th>Overtime Type</th>
+                                                        <th>Date</th>
+                                                        <th>Hours</th>
+                                                        <th>Rate</th>
+                                                        <th>Total Amount</th>
+                                                        <th>Status</th>
+                                                        <th style={{ width: '200px' }}>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {currentOvertimeRecords.map((record, idx) => (
+                                                        <tr key={record.id}>
+                                                            <td>{startIndex + idx + 1}</td>
+                                                            <td>
+                                                                <div className="d-flex align-items-center gap-2">
+                                                                    <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <span className="text-dark fw-medium fs-15">
+                                                                            {record.employee_name}
+                                                                        </span>
+                                                                        <small className="text-muted d-block">
+                                                                            ID: {record.employee_id_display} • {getCompanyNameByEmployeeId(record.employee_id_display)}
+                                                                        </small>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <span className="fw-medium text-dark">
+                                                                    {record.overtime_type_name}
+                                                                </span>
+                                                            </td>
+                                                            <td>
                                                                 <div className="fw-medium text-dark">
                                                                     {new Date(record.overtime_date).toLocaleDateString()}
                                                                 </div>
-                                                                <small className="text-muted">
-                                                                    {record.pay_period_name}
-                                                                </small>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div className="fw-medium text-dark">
-                                                                {/* {record.hours_worked}h */}
-                                                                {formatTimeHours(record.hours_worked || 0)}
-
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div className="fw-medium text-dark">
-                                                                ৳{formatCurrency(record.hourly_rate)}
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div className="fw-medium text-dark">
-                                                                ৳{formatCurrency(record.total_amount)}
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            {getStatusBadge(record.status)}
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex gap-1 flex-wrap align-items-center">
-                                                                <Button
-                                                                    variant="light"
-                                                                    onClick={() => handleViewClick(record)}
-                                                                    className="d-flex align-items-center"
-                                                                    title="View record"
-                                                                >
-                                                                    <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
-                                                                {uiPermissions.canApprove && record.status === 'PENDING' && (
+                                                            </td>
+                                                            <td>
+                                                                <div className="fw-medium text-dark">
+                                                                    {formatTimeHours(record.hours_worked || 0)}
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div className="fw-medium text-dark">
+                                                                    ৳{formatCurrency(record.hourly_rate)}
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div className="fw-medium text-dark">
+                                                                    ৳{formatCurrency(record.total_amount)}
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                {getStatusBadge(record.status)}
+                                                            </td>
+                                                            <td>
+                                                                <div className="d-flex gap-1 flex-wrap align-items-center">
                                                                     <Button
-                                                                        variant="soft-success"
-                                                                        onClick={() => handleApprovalClick(record)}
+                                                                        variant="light"
+                                                                        onClick={() => handleViewClick(record)}
                                                                         className="d-flex align-items-center"
-                                                                        title="Approve/Reject"
+                                                                        title="View record"
                                                                     >
-                                                                        <IconifyIcon icon="solar:check-circle-broken" />
-
+                                                                        <IconifyIcon icon="solar:eye-broken" />
                                                                     </Button>
-                                                                )}
-                                                                {uiPermissions.canUpdate && record.status !== 'PAID' && (
-                                                                    <Button
-                                                                        variant="soft-primary"
-                                                                        onClick={() => handleEditClick(record)}
-                                                                        className="d-flex align-items-center"
-                                                                        title="Edit record"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:pen-2-broken" />
-                                                                    </Button>
-                                                                )}
-                                                                {uiPermissions.canDelete && !['APPROVED', 'PAID'].includes(record.status) && (
-                                                                    <Button
-                                                                        variant="soft-danger"
-                                                                        onClick={() => handleDeleteClick(record)}
-                                                                        className="d-flex align-items-center"
-                                                                        title="Delete record"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                                    </Button>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                )}
-                            </CardBody>
-
-                            {/* Pagination */}
-                            {totalPages > 1 && (
-                                <CardFooter>
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <div className="text-muted">
-                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredOvertimeRecords.length)} of {filteredOvertimeRecords.length} overtime records
+                                                                    {uiPermissions.canApprove && record.status === 'PENDING' && (
+                                                                        <Button
+                                                                            variant="soft-success"
+                                                                            onClick={() => handleApprovalClick(record)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Approve/Reject"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:check-circle-broken" />
+                                                                        </Button>
+                                                                    )}
+                                                                    {uiPermissions.canUpdate && record.status !== 'PAID' && (
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            onClick={() => handleEditClick(record)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Edit record"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
+                                                                    )}
+                                                                    {uiPermissions.canDelete && !['APPROVED', 'PAID'].includes(record.status) && (
+                                                                        <Button
+                                                                            variant="soft-danger"
+                                                                            onClick={() => handleDeleteClick(record)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Delete record"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
                                         </div>
-                                        <nav aria-label="Page navigation">
-                                            <ul className="pagination justify-content-end mb-0">
-                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage - 1)}
-                                                        disabled={currentPage === 1}
-                                                    >
-                                                        Previous
-                                                    </Button>
-                                                </li>
+                                    )}
+                                </CardBody>
 
-                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                    let pageNum;
-                                                    if (totalPages <= 5) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage <= 3) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage >= totalPages - 2) {
-                                                        pageNum = totalPages - 4 + i;
-                                                    } else {
-                                                        pageNum = currentPage - 2 + i;
-                                                    }
+                                {/* Pagination */}
+                                {totalPages > 1 && (
+                                    <CardFooter>
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <div className="text-muted">
+                                                Showing {startIndex + 1} to {Math.min(endIndex, filteredOvertimeRecords.length)} of {filteredOvertimeRecords.length} overtime records
+                                            </div>
+                                            <nav aria-label="Page navigation">
+                                                <ul className="pagination justify-content-end mb-0">
+                                                    <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                        <Button
+                                                            className="page-link"
+                                                            variant="link"
+                                                            onClick={() => setCurrentPage(currentPage - 1)}
+                                                            disabled={currentPage === 1}
+                                                        >
+                                                            Previous
+                                                        </Button>
+                                                    </li>
 
-                                                    return (
-                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
-                                                                className="page-link"
-                                                                variant="link"
-                                                                onClick={() => setCurrentPage(pageNum)}
-                                                            >
-                                                                {pageNum}
-                                                            </Button>
-                                                        </li>
-                                                    );
-                                                })}
+                                                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                        let pageNum;
+                                                        if (totalPages <= 5) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage <= 3) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage >= totalPages - 2) {
+                                                            pageNum = totalPages - 4 + i;
+                                                        } else {
+                                                            pageNum = currentPage - 2 + i;
+                                                        }
 
-                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage + 1)}
-                                                        disabled={currentPage === totalPages}
-                                                    >
-                                                        Next
-                                                    </Button>
-                                                </li>
-                                            </ul>
-                                        </nav>
-                                    </div>
-                                </CardFooter>
-                            )}
-                        </Card>
-                    </Col>
-                </Row>
+                                                        return (
+                                                            <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                                <Button
+                                                                    className="page-link"
+                                                                    variant="link"
+                                                                    onClick={() => setCurrentPage(pageNum)}
+                                                                >
+                                                                    {pageNum}
+                                                                </Button>
+                                                            </li>
+                                                        );
+                                                    })}
+
+                                                    <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                        <Button
+                                                            className="page-link"
+                                                            variant="link"
+                                                            onClick={() => setCurrentPage(currentPage + 1)}
+                                                            disabled={currentPage === totalPages}
+                                                        >
+                                                            Next
+                                                        </Button>
+                                                    </li>
+                                                </ul>
+                                            </nav>
+                                        </div>
+                                    </CardFooter>
+                                )}
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
+
 
                 {/* Create Overtime Record Modal */}
                 <Modal show={showCreateModal} onHide={() => {
@@ -1189,34 +1504,135 @@ const OvertimeRecordPage = () => {
                                         </Form.Text>
                                     </div>
 
-                                    {/* Employee Selection */}
+                                    {/* Employee Searchable Dropdown */}
                                     {selectedCompanyForFilter ? (
-                                        <Form.Select
-                                            name="employee"
-                                            value={formData.employee}
-                                            onChange={handleInputChange}
-                                            isInvalid={!!formErrors.employee}
-                                        >
-                                            <option value="">Select Employee</option>
-                                            {employees
-                                                .filter(emp => emp.employee_company?.toString() === selectedCompanyForFilter?.toString())
-                                                .map(employee => (
-                                                    <option key={employee.employee_id} value={employee.employee_id}>
-                                                        {employee.employee_full_name} (ID: {employee.employee_id}) - {employee.employee_company_name}
-                                                    </option>
-                                                ))
-                                            }
-                                        </Form.Select>
+                                        <div className="position-relative employee-modal-dropdown">
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:user-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search employee by name or ID..."
+                                                    value={employeeSearch}
+                                                    onChange={(e) => {
+                                                        setEmployeeSearch(e.target.value);
+                                                        setShowEmployeeDropdown(true);
+                                                    }}
+                                                    onFocus={() => setShowEmployeeDropdown(true)}
+                                                    isInvalid={!!formErrors.employee}
+                                                    autoComplete="off"
+                                                />
+                                                {employeeSearch && (
+                                                    <Button
+                                                        variant="outline-secondary"
+                                                        onClick={() => {
+                                                            setEmployeeSearch('');
+                                                            setFormData(prev => ({ ...prev, employee: '' }));
+                                                            setShowEmployeeDropdown(false);
+                                                        }}
+                                                    >
+                                                        <IconifyIcon icon="solar:close-circle-broken" />
+                                                    </Button>
+                                                )}
+                                            </InputGroup>
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.employee}
+                                            </Form.Control.Feedback>
+
+                                            {/* Dropdown Results */}
+                                            {showEmployeeDropdown && filteredEmployees.length > 0 && (
+                                                <div
+                                                    className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3"
+                                                    style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                >
+                                                    <div className="list-group list-group-flush">
+                                                        {filteredEmployees.map((employee) => (
+                                                            <button
+                                                                key={employee.employee_id}
+                                                                type="button"
+                                                                className={`list-group-item list-group-item-action d-flex align-items-center gap-2 ${formData.employee === employee.employee_id ? 'active' : ''
+                                                                    }`}
+                                                                onClick={() => {
+                                                                    setFormData(prev => ({
+                                                                        ...prev,
+                                                                        employee: employee.employee_id
+                                                                    }));
+                                                                    setEmployeeSearch(employee.employee_full_name);
+                                                                    setShowEmployeeDropdown(false);
+                                                                    if (formErrors.employee) {
+                                                                        setFormErrors(prev => ({
+                                                                            ...prev,
+                                                                            employee: ''
+                                                                        }));
+                                                                    }
+                                                                }}
+                                                            >
+                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                                                                    <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                                </div>
+                                                                <div className="flex-grow-1 text-start">
+                                                                    <div className="fw-medium text-dark">
+                                                                        {employee.employee_full_name}
+                                                                    </div>
+                                                                    <small className="text-muted">
+                                                                        ID: {employee.employee_id} • {employee.employee_company_name}
+                                                                    </small>
+                                                                </div>
+                                                                {formData.employee === employee.employee_id && (
+                                                                    <IconifyIcon icon="solar:check-circle-bold" className=" fs-18" />
+                                                                )}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* No Results Message */}
+                                            {showEmployeeDropdown && employeeSearch && filteredEmployees.length === 0 && (
+                                                <div className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3">
+                                                    <div className="text-center py-3 text-muted">
+                                                        <IconifyIcon icon="solar:user-cross-broken" className="fs-24 mb-2" />
+                                                        <div>No employees found</div>
+                                                        <small>Try a different search term</small>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Selected Employee Display */}
+                                            {formData.employee && !showEmployeeDropdown && (
+                                                <div className="mt-2 p-2 bg-light rounded d-flex align-items-center gap-2">
+                                                    <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                    </div>
+                                                    <div className="flex-grow-1">
+                                                        <div className="fw-medium text-dark">
+                                                            {employees.find(e => e.employee_id === formData.employee)?.employee_full_name}
+                                                        </div>
+                                                        <small className="text-muted">
+                                                            ID: {formData.employee}
+                                                        </small>
+                                                    </div>
+                                                    <Button
+                                                        variant="link"
+                                                        size="sm"
+                                                        className="text-danger p-0"
+                                                        onClick={() => {
+                                                            setFormData(prev => ({ ...prev, employee: '' }));
+                                                            setEmployeeSearch('');
+                                                        }}
+                                                    >
+                                                        <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+                                                    </Button>
+                                                </div>
+                                            )}
+                                        </div>
                                     ) : (
                                         <div className="text-center p-3 bg-light rounded">
                                             <IconifyIcon icon="solar:buildings-2-broken" className="fs-24 text-muted mb-2" />
                                             <div className="text-muted">Select a company first to choose employees</div>
                                         </div>
                                     )}
-
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.employee}
-                                    </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -1689,34 +2105,135 @@ const OvertimeRecordPage = () => {
                                         </Form.Text>
                                     </div>
 
-                                    {/* Employee Selection */}
+                                    {/* Employee Searchable Dropdown */}
                                     {selectedCompanyForFilter ? (
-                                        <Form.Select
-                                            name="employee"
-                                            value={formData.employee}
-                                            onChange={handleInputChange}
-                                            isInvalid={!!formErrors.employee}
-                                        >
-                                            <option value="">Select Employee</option>
-                                            {employees
-                                                .filter(emp => emp.employee_company?.toString() === selectedCompanyForFilter?.toString())
-                                                .map(employee => (
-                                                    <option key={employee.employee_id} value={employee.employee_id}>
-                                                        {employee.employee_full_name} (ID: {employee.employee_id}) - {employee.employee_company_name}
-                                                    </option>
-                                                ))
-                                            }
-                                        </Form.Select>
+                                        <div className="position-relative employee-modal-dropdown">
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:user-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search employee by name or ID..."
+                                                    value={employeeSearch}
+                                                    onChange={(e) => {
+                                                        setEmployeeSearch(e.target.value);
+                                                        setShowEmployeeDropdown(true);
+                                                    }}
+                                                    onFocus={() => setShowEmployeeDropdown(true)}
+                                                    isInvalid={!!formErrors.employee}
+                                                    autoComplete="off"
+                                                />
+                                                {employeeSearch && (
+                                                    <Button
+                                                        variant="outline-secondary"
+                                                        onClick={() => {
+                                                            setEmployeeSearch('');
+                                                            setFormData(prev => ({ ...prev, employee: '' }));
+                                                            setShowEmployeeDropdown(false);
+                                                        }}
+                                                    >
+                                                        <IconifyIcon icon="solar:close-circle-broken" />
+                                                    </Button>
+                                                )}
+                                            </InputGroup>
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.employee}
+                                            </Form.Control.Feedback>
+
+                                            {/* Dropdown Results */}
+                                            {showEmployeeDropdown && filteredEmployees.length > 0 && (
+                                                <div
+                                                    className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3"
+                                                    style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                >
+                                                    <div className="list-group list-group-flush">
+                                                        {filteredEmployees.map((employee) => (
+                                                            <button
+                                                                key={employee.employee_id}
+                                                                type="button"
+                                                                className={`list-group-item list-group-item-action d-flex align-items-center gap-2 ${formData.employee === employee.employee_id ? 'active' : ''
+                                                                    }`}
+                                                                onClick={() => {
+                                                                    setFormData(prev => ({
+                                                                        ...prev,
+                                                                        employee: employee.employee_id
+                                                                    }));
+                                                                    setEmployeeSearch(employee.employee_full_name);
+                                                                    setShowEmployeeDropdown(false);
+                                                                    if (formErrors.employee) {
+                                                                        setFormErrors(prev => ({
+                                                                            ...prev,
+                                                                            employee: ''
+                                                                        }));
+                                                                    }
+                                                                }}
+                                                            >
+                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                                                                    <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                                </div>
+                                                                <div className="flex-grow-1 text-start">
+                                                                    <div className="fw-medium text-dark">
+                                                                        {employee.employee_full_name}
+                                                                    </div>
+                                                                    <small className="text-muted">
+                                                                        ID: {employee.employee_id} • {employee.employee_company_name}
+                                                                    </small>
+                                                                </div>
+                                                                {formData.employee === employee.employee_id && (
+                                                                    <IconifyIcon icon="solar:check-circle-bold" className=" fs-18" />
+                                                                )}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* No Results Message */}
+                                            {showEmployeeDropdown && employeeSearch && filteredEmployees.length === 0 && (
+                                                <div className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3">
+                                                    <div className="text-center py-3 text-muted">
+                                                        <IconifyIcon icon="solar:user-cross-broken" className="fs-24 mb-2" />
+                                                        <div>No employees found</div>
+                                                        <small>Try a different search term</small>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Selected Employee Display */}
+                                            {formData.employee && !showEmployeeDropdown && (
+                                                <div className="mt-2 p-2 bg-light rounded d-flex align-items-center gap-2">
+                                                    <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                    </div>
+                                                    <div className="flex-grow-1">
+                                                        <div className="fw-medium text-dark">
+                                                            {employees.find(e => e.employee_id === formData.employee)?.employee_full_name}
+                                                        </div>
+                                                        <small className="text-muted">
+                                                            ID: {formData.employee}
+                                                        </small>
+                                                    </div>
+                                                    <Button
+                                                        variant="link"
+                                                        size="sm"
+                                                        className="text-danger p-0"
+                                                        onClick={() => {
+                                                            setFormData(prev => ({ ...prev, employee: '' }));
+                                                            setEmployeeSearch('');
+                                                        }}
+                                                    >
+                                                        <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+                                                    </Button>
+                                                </div>
+                                            )}
+                                        </div>
                                     ) : (
                                         <div className="text-center p-3 bg-light rounded">
                                             <IconifyIcon icon="solar:buildings-2-broken" className="fs-24 text-muted mb-2" />
                                             <div className="text-muted">Select a company first to choose employees</div>
                                         </div>
                                     )}
-
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.employee}
-                                    </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -1960,6 +2477,135 @@ const OvertimeRecordPage = () => {
 
                     .cursor-pointer {
                         cursor: pointer;
+                    }
+
+                    /* Searchable Dropdown Styles */
+                    .list-group-item-action:hover {
+                        background-color: #f8f9fa;
+                    }
+
+                    .list-group-item-action.active {
+                        background-color: #ffffff;
+                        border-color: #ffffff;
+                    }
+
+                    .list-group-item-action.active:hover {
+                        background-color: #e9ecef;
+                    }
+
+                    /* Smooth scrollbar for dropdown */
+                    .position-absolute::-webkit-scrollbar {
+                        width: 6px;
+                    }
+
+                    .position-absolute::-webkit-scrollbar-track {
+                        background: #f1f1f1;
+                        border-radius: 10px;
+                    }
+
+                    .position-absolute::-webkit-scrollbar-thumb {
+                        background: #888;
+                        border-radius: 10px;
+                    }
+
+                    .position-absolute::-webkit-scrollbar-thumb:hover {
+                        background: #555;
+                    }
+
+                    /* Dropdown animation */
+                    .position-absolute {
+                        animation: slideDown 0.2s ease-out;
+                    }
+
+                    @keyframes slideDown {
+                        from {
+                            opacity: 0;
+                            transform: translateY(-10px);
+                        }
+                        to {
+                            opacity: 1;
+                            transform: translateY(0);
+                        }
+                    }
+
+                    /* Selected employee badge */
+                    .bg-light {
+                        transition: all 0.2s ease;
+                    }
+
+                    .bg-light:hover {
+                        background-color: #e9ecef !important;
+                    }
+                    
+                    /* Filter Dropdown Compact Styles */
+                    .employee-filter-dropdown .list-group-item {
+                        padding: 0.5rem 0.75rem;
+                    }
+
+                    .employee-filter-dropdown .avatar-sm {
+                        width: 24px;
+                        height: 24px;
+                        font-size: 0.75rem;
+                    }
+
+                    .employee-filter-dropdown .list-group-item-action:hover {
+                        background-color: #f8f9fa;
+                    }
+
+                    .employee-filter-dropdown .list-group-item-action.active {
+                        background-color: #c3b9ff;
+                        border-color: #c3b9ff;
+                    }
+
+                    .employee-filter-dropdown .list-group-item-action.active:hover {
+                        background-color: #e9ecef;
+                    }
+
+                    /* Separate modal dropdown styles */
+                    .employee-modal-dropdown .list-group-item {
+                        padding: 0.75rem 1rem;
+                    }
+
+                    .employee-modal-dropdown .avatar-sm {
+                        width: 32px;
+                        height: 32px;
+                        font-size: 0.875rem;
+                    }
+
+                    /* Dropdown z-index management */
+                    .employee-filter-dropdown .position-absolute {
+                        z-index: 1030;
+                    }
+
+                    .employee-modal-dropdown .position-absolute {
+                        z-index: 1060;
+                    }
+
+                    /* Badge animation */
+                    .bg-light.rounded {
+                        animation: fadeIn 0.2s ease-in;
+                    }
+
+                    @keyframes fadeIn {
+                        from {
+                            opacity: 0;
+                            transform: translateY(-5px);
+                        }
+                        to {
+                            opacity: 1;
+                            transform: translateY(0);
+                        }
+                    }
+
+                    /* Input group button sizing */
+                    .input-group .btn-outline-secondary {
+                        border-color: #ced4da;
+                    }
+
+                    .input-group .btn-outline-secondary:hover {
+                        background-color: #dc3545;
+                        border-color: #dc3545;
+                        color: white;
                     }
                 `}</style>
             </>
