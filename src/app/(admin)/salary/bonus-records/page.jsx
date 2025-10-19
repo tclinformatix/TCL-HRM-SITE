@@ -759,6 +759,11 @@ const BonusRecordPage = () => {
         return Object.keys(errors).length === 0;
     };
 
+    const getCompanyIdByName = useCallback((companyName) => {
+        const company = companies.find(comp => comp.name === companyName);
+        return company ? company.id : null;
+    }, [companies]);
+
     // ==================== MODAL HANDLERS ====================
 
     const handleCreateClick = () => {
@@ -913,11 +918,6 @@ const BonusRecordPage = () => {
     const getFilteredPayPeriodsByCompany = () => {
         if (!formData.company) return [];
         return payPeriods.filter(period => period.company === parseInt(formData.company));
-    };
-
-    const getCompanyIdByName = (companyName) => {
-        const company = companies.find(comp => comp.name === companyName);
-        return company ? company.id : null;
     };
 
     // Form handlers
@@ -1113,7 +1113,7 @@ const BonusRecordPage = () => {
 
             return matchesSearch && matchesEmployee && matchesStatus && matchesBonusType && matchesCompany;
         });
-    }, [bonusRecords, selectedPayPeriod, searchTerm, employeeFilter, statusFilter, bonusTypeFilter, companyFilter]);
+    }, [getCompanyIdByName, bonusRecords, selectedPayPeriod, searchTerm, employeeFilter, statusFilter, bonusTypeFilter, companyFilter]);
 
     // Pagination
     const totalPages = Math.ceil(filteredBonusRecords.length / itemsPerPage);

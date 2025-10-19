@@ -15,8 +15,8 @@ class UnifiedUserAPI {
         return {
             computed: {
                 // Company branding defaults
-                company_name: 'HRM System',
-                company_short_name: 'HRM',
+                company_name: 'NEXORA',
+                company_short_name: 'NEXORA',
 
                 // Logo URLs with fallbacks
                 logo_url: null,
@@ -30,7 +30,7 @@ class UnifiedUserAPI {
                 designation_title: null,
 
                 // Page title
-                page_title: 'HRM System',
+                page_title: 'NEXORA',
 
                 // Company status
                 has_company: false,
@@ -107,8 +107,8 @@ class UnifiedUserAPI {
                 is_authenticated: true,
                 computed: {
                     // Company branding
-                    company_name: companyDetails?.name || userData.employee_company?.name || 'HRM System',
-                    company_short_name: companyDetails?.short_name || userData.employee_company?.short_name || 'HRM',
+                    company_name: companyDetails?.name || userData.employee_company?.name || 'NEXORA',
+                    company_short_name: companyDetails?.short_name || userData.employee_company?.short_name || 'NEXORA',
 
                     // Logo URLs with fallbacks
                     logo_url: this.getLogoUrl(companyDetails, 'logo'),
@@ -122,7 +122,7 @@ class UnifiedUserAPI {
                     designation_title: userData.employee_designation?.title || null,
 
                     // Page title
-                    page_title: companyDetails?.name ? `${companyDetails.name} - HRM System` : 'HRM System',
+                    page_title: companyDetails?.name ? `${companyDetails.name} - NEXORA` : 'NEXORA',
 
                     // Company status
                     has_company: !!companyDetails,

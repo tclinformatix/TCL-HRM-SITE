@@ -117,7 +117,7 @@ const CompanySalaryAppraisalPage = () => {
             showAlert('Failed to load salary appraisals', 'danger');
             setAppraisals([]);
         }
-    }, [API_BASE_URL]);
+    }, [API_BASE_URL, showAlert]);
 
     const applyAppraisal = async () => {
         if (!selectedAppraisal) return;
@@ -924,7 +924,7 @@ const CompanySalaryAppraisalPage = () => {
 
                                 <Alert variant="warning" className="mb-0">
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                                    <strong>Warning:</strong> Applying this appraisal will update the employee's salary and related information immediately.
+                                    <strong>Warning:</strong> Applying this appraisal will update the employee&apos;s salary and related information immediately.
                                 </Alert>
                             </Form>
                         )}

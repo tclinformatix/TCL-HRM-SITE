@@ -812,7 +812,7 @@ const OvertimeRecordPage = () => {
             setEmployeeFilter(''); // Reset employee filter when company changes
             setSelectedCompanyForFilter(companyFilter);
         }
-    }, [companyFilter]);
+    }, [companyFilter, selectedCompanyForFilter]);
 
     useEffect(() => {
         if (formData.employee && employees.length > 0) {
@@ -821,7 +821,7 @@ const OvertimeRecordPage = () => {
                 setSelectedCompanyForFilter(selectedEmployee.employee_company?.toString() || '');
             }
         }
-    }, [formData.employee, employees]);
+    }, [formData.employee, employees, selectedCompanyForFilter]);
 
     // Close dropdowns when clicking outside
     useEffect(() => {
