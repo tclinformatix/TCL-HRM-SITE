@@ -348,6 +348,11 @@ export const MENU_ITEMS = [
       url: '/salary-appraisal/company-salary-appraisal-settings',
       parentKey: 'salary-appraisal'
     }, {
+      key: 'company-salary-appraisal',
+      label: 'Company Appraisal',
+      url: '/salary-appraisal/company-salary-appraisal',
+      parentKey: 'salary-appraisal'
+    }, {
       key: 'employee-salary-increment-request',
       label: 'Increment Request',
       url: '/salary-appraisal/employee-salary-increment-request',
