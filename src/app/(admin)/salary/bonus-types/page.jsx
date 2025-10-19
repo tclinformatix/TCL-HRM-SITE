@@ -22,6 +22,7 @@ const BonusTypePage = () => {
     const [calculationTypeFilter, setCalculationTypeFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
+    const [showToggleStatusModal, setShowToggleStatusModal] = useState(false);
 
     // Modal states
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -302,18 +303,27 @@ const BonusTypePage = () => {
         setShowDeleteModal(true);
     };
 
-    const handleToggleStatus = async (bonusType) => {
+    const handleToggleStatus = (bonusType) => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update bonus types', 'warning');
             return;
         }
+        setSelectedBonusType(bonusType);
+        setShowToggleStatusModal(true);
+    };
 
+    const handleToggleStatusConfirm = async () => {
+        setSubmitLoading(true);
         try {
-            await toggleActiveStatus(bonusType.id);
+            await toggleActiveStatus(selectedBonusType.id);
+            setShowToggleStatusModal(false);
             await fetchBonusTypes();
-            showAlert(`Bonus type ${bonusType.is_active ? 'deactivated' : 'activated'} successfully!`, 'success');
+            showAlert(`Bonus type ${selectedBonusType.is_active ? 'deactivated' : 'activated'} successfully!`, 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+            setSelectedBonusType(null);
         }
     };
 
@@ -1249,7 +1259,7 @@ const BonusTypePage = () => {
                                 <Col md={6}>
                                     <div className="mb-3">
                                         <label className="form-label text-muted">Company</label>
-                                        <div className="fw-medium">{selectedBonusType.company_details?.name}</div>
+                                        <div className="fw-medium">{selectedBonusType.company_name}</div>
                                     </div>
                                 </Col>
                                 <Col md={6}>
@@ -1388,6 +1398,78 @@ const BonusTypePage = () => {
                                 <>
                                     <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
                                     Delete Bonus Type
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Toggle Status Modal */}
+                <Modal show={showToggleStatusModal} onHide={() => setShowToggleStatusModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className={selectedBonusType?.is_active ? "text-warning" : "text-success"}>
+                            <IconifyIcon
+                                icon={selectedBonusType?.is_active ? "solar:pause-broken" : "solar:play-broken"}
+                                className="me-2"
+                            />
+                            {selectedBonusType?.is_active ? 'Deactivate' : 'Activate'} Bonus Type
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedBonusType && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <IconifyIcon
+                                        icon={selectedBonusType.is_active ? "solar:pause-circle-broken" : "solar:play-circle-broken"}
+                                        className={`fs-48 mb-3 ${selectedBonusType.is_active ? 'text-warning' : 'text-success'}`}
+                                    />
+                                    <h5>
+                                        Are you sure you want to {selectedBonusType.is_active ? 'deactivate' : 'activate'} this bonus type?
+                                    </h5>
+                                    <p className="text-muted">
+                                        Bonus type: <strong>{selectedBonusType.bonus_name}</strong>
+                                    </p>
+                                </div>
+
+                                <Alert
+                                    variant={selectedBonusType.is_active ? "warning" : "info"}
+                                    className="d-flex align-items-start"
+                                >
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
+                                    <div>
+                                        <strong>Note:</strong> {selectedBonusType.is_active
+                                            ? 'Deactivating this bonus type will prevent it from being used in new bonus records.'
+                                            : 'Activating this bonus type will make it available for use in bonus records.'}
+                                    </div>
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button
+                            variant="secondary"
+                            onClick={() => setShowToggleStatusModal(false)}
+                            disabled={submitLoading}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={selectedBonusType?.is_active ? "warning" : "success"}
+                            onClick={handleToggleStatusConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    {selectedBonusType?.is_active ? 'Deactivating...' : 'Activating...'}
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon
+                                        icon={selectedBonusType?.is_active ? "solar:pause-broken" : "solar:play-broken"}
+                                        className="me-1"
+                                    />
+                                    {selectedBonusType?.is_active ? 'Deactivate' : 'Activate'}
                                 </>
                             )}
                         </Button>

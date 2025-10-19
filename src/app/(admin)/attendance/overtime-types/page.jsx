@@ -22,6 +22,7 @@ const OvertimeTypePage = () => {
     const [calculationTypeFilter, setCalculationTypeFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
+    const [showToggleStatusModal, setShowToggleStatusModal] = useState(false);
 
     // Modal states
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -306,18 +307,27 @@ const OvertimeTypePage = () => {
         setShowDeleteModal(true);
     };
 
-    const handleToggleStatus = async (overtimeType) => {
+    const handleToggleStatus = (overtimeType) => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update overtime types', 'warning');
             return;
         }
+        setSelectedOvertimeType(overtimeType);
+        setShowToggleStatusModal(true);
+    };
 
+    const handleToggleStatusConfirm = async () => {
+        setSubmitLoading(true);
         try {
-            await toggleOvertimeTypeStatus(overtimeType.id);
+            await toggleOvertimeTypeStatus(selectedOvertimeType.id);
+            setShowToggleStatusModal(false);
             await fetchOvertimeTypes();
-            showAlert(`Overtime type ${overtimeType.is_active ? 'deactivated' : 'activated'} successfully!`, 'success');
+            showAlert(`Overtime type ${selectedOvertimeType.is_active ? 'deactivated' : 'activated'} successfully!`, 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+            setSelectedOvertimeType(null);
         }
     };
 
@@ -411,7 +421,7 @@ const OvertimeTypePage = () => {
     const endIndex = startIndex + itemsPerPage;
     const currentOvertimeTypes = filteredOvertimeTypes.slice(startIndex, endIndex);
 
-   
+
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
@@ -1319,6 +1329,78 @@ const OvertimeTypePage = () => {
                                 <>
                                     <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
                                     Delete Overtime Type
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Toggle Status Modal */}
+                <Modal show={showToggleStatusModal} onHide={() => setShowToggleStatusModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className={selectedOvertimeType?.is_active ? "text-warning" : "text-success"}>
+                            <IconifyIcon
+                                icon={selectedOvertimeType?.is_active ? "solar:pause-broken" : "solar:play-broken"}
+                                className="me-2"
+                            />
+                            {selectedOvertimeType?.is_active ? 'Deactivate' : 'Activate'} Overtime Type
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedOvertimeType && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <IconifyIcon
+                                        icon={selectedOvertimeType.is_active ? "solar:pause-circle-broken" : "solar:play-circle-broken"}
+                                        className={`fs-48 mb-3 ${selectedOvertimeType.is_active ? 'text-warning' : 'text-success'}`}
+                                    />
+                                    <h5>
+                                        Are you sure you want to {selectedOvertimeType.is_active ? 'deactivate' : 'activate'} this overtime type?
+                                    </h5>
+                                    <p className="text-muted">
+                                        Overtime type: <strong>{selectedOvertimeType.overtime_name}</strong>
+                                    </p>
+                                </div>
+
+                                <Alert
+                                    variant={selectedOvertimeType.is_active ? "warning" : "info"}
+                                    className="d-flex align-items-start"
+                                >
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
+                                    <div>
+                                        <strong>Note:</strong> {selectedOvertimeType.is_active
+                                            ? 'Deactivating this overtime type will prevent it from being used in new overtime records.'
+                                            : 'Activating this overtime type will make it available for use in overtime records.'}
+                                    </div>
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button
+                            variant="secondary"
+                            onClick={() => setShowToggleStatusModal(false)}
+                            disabled={submitLoading}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={selectedOvertimeType?.is_active ? "warning" : "success"}
+                            onClick={handleToggleStatusConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    {selectedOvertimeType?.is_active ? 'Deactivating...' : 'Activating...'}
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon
+                                        icon={selectedOvertimeType?.is_active ? "solar:pause-broken" : "solar:play-broken"}
+                                        className="me-1"
+                                    />
+                                    {selectedOvertimeType?.is_active ? 'Deactivate' : 'Activate'}
                                 </>
                             )}
                         </Button>

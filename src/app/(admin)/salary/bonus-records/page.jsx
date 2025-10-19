@@ -33,6 +33,11 @@ const BonusRecordPage = () => {
     const [companyFilter, setCompanyFilter] = useState('');
     const [payPeriodFilter, setPayPeriodFilter] = useState('');
     const [employeeFilterSearch, setEmployeeFilterSearch] = useState('');
+    const [showEmployeeFilterDropdown, setShowEmployeeFilterDropdown] = useState(false);
+
+    // Add mark as paid modal state (add this with other modal states around line 62):
+    const [showMarkAsPaidModal, setShowMarkAsPaidModal] = useState(false); const [createEmployeeSearch, setCreateEmployeeSearch] = useState('');
+    const [editEmployeeSearch, setEditEmployeeSearch] = useState('');
 
     // Bulk upload states
     const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
@@ -60,7 +65,6 @@ const BonusRecordPage = () => {
     const [showEditEmployeeDropdown, setShowEditEmployeeDropdown] = useState(false);
     const [createEmployeeSearchTerm, setCreateEmployeeSearchTerm] = useState('');
     const [editEmployeeSearchTerm, setEditEmployeeSearchTerm] = useState('');
-    const [showEmployeeFilterDropdown, setShowEmployeeFilterDropdown] = useState(false);
     const [employeeFilterSearchTerm, setEmployeeFilterSearchTerm] = useState('');
 
     // Modal states
@@ -68,7 +72,8 @@ const BonusRecordPage = () => {
     const [showEditModal, setShowEditModal] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [showViewModal, setShowViewModal] = useState(false);
-    const [showApprovalModal, setShowApprovalModal] = useState(false);
+    const [showApproveModal, setShowApproveModal] = useState(false);
+    const [showRejectModal, setShowRejectModal] = useState(false);
 
     // Form states
     const [selectedBonusRecord, setSelectedBonusRecord] = useState(null);
@@ -82,10 +87,7 @@ const BonusRecordPage = () => {
         remarks: ''
     });
 
-    const [approvalData, setApprovalData] = useState({
-        action: 'approve',
-        remarks: ''
-    });
+    const [approvalRemarks, setApprovalRemarks] = useState('');
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
@@ -293,6 +295,14 @@ const BonusRecordPage = () => {
         }
     }, [employeeLoading, formData.company, employees]);
 
+    useEffect(() => {
+        if (companyFilter) {
+            // Reset employee filter when company changes
+            setEmployeeFilter('');
+            setEmployeeFilterSearch('');
+        }
+    }, [companyFilter]);
+
     const createBonusRecord = async (recordData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/create/`, {
             method: 'POST',
@@ -382,7 +392,7 @@ const BonusRecordPage = () => {
 
     const getEmployeeNameForForm = (employeeId) => {
         const employee = employees.find(emp => emp.employee_id === employeeId);
-        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
+        return employee ? `${employee.employee_full_name} (${employee.employee_id})` : '';
     };
 
     const filteredEmployeesForFilterDropdown = useMemo(() => {
@@ -397,10 +407,36 @@ const BonusRecordPage = () => {
         // Then filter by search term
         if (!employeeFilterSearch) return baseEmployees.slice(0, 15);
         return baseEmployees.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(employeeFilterSearch.toLowerCase()) ||
-            employee.employee_id.toLowerCase().includes(employeeFilterSearch.toLowerCase())
+            employee.employee_full_name?.toLowerCase().includes(employeeFilterSearch.toLowerCase()) ||
+            employee.employee_id?.toLowerCase().includes(employeeFilterSearch.toLowerCase())
         ).slice(0, 15);
     }, [employees, employeeFilterSearch, companyFilter]);
+
+    const filteredEmployeesForCreate = useMemo(() => {
+        if (!formData.company) return [];
+
+        let baseEmployees = employees.filter(emp => emp.employee_company === parseInt(formData.company));
+
+        // Then filter by search term
+        if (!createEmployeeSearch) return baseEmployees.slice(0, 10);
+        return baseEmployees.filter(employee =>
+            `${employee.employee_full_name}`.toLowerCase().includes(createEmployeeSearch.toLowerCase()) ||
+            employee.employee_id.toLowerCase().includes(createEmployeeSearch.toLowerCase())
+        ).slice(0, 10);
+    }, [employees, createEmployeeSearch, formData.company]);
+
+    const filteredEmployeesForEdit = useMemo(() => {
+        if (!formData.company) return [];
+
+        let baseEmployees = employees.filter(emp => emp.employee_company === parseInt(formData.company));
+
+        // Then filter by search term
+        if (!editEmployeeSearch) return baseEmployees.slice(0, 10);
+        return baseEmployees.filter(employee =>
+            `${employee.employee_full_name}`.toLowerCase().includes(editEmployeeSearch.toLowerCase()) ||
+            employee.employee_id.toLowerCase().includes(editEmployeeSearch.toLowerCase())
+        ).slice(0, 10);
+    }, [employees, editEmployeeSearch, formData.company]);
 
     const handleEmployeeSelectForForm = (employeeId, type) => {
         if (type === 'create') {
@@ -434,14 +470,14 @@ const BonusRecordPage = () => {
         if (!searchTerm.trim()) return employees;
         const searchLower = searchTerm.toLowerCase();
         return employees.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
     };
 
     const getEmployeeNameForFilter = (employeeId) => {
         const employee = employees.find(emp => emp.employee_id === employeeId);
-        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
+        return employee ? `${employee.employee_full_name} (${employee.employee_id})` : '';
     };
 
     const getEmployeeIdByEmployeeId = (employeeId) => {
@@ -470,7 +506,7 @@ const BonusRecordPage = () => {
         if (!searchTerm.trim()) return employees;
         const searchLower = searchTerm.toLowerCase();
         return employees.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
     };
@@ -692,10 +728,12 @@ const BonusRecordPage = () => {
         });
         setFormErrors({});
         setSelectedBonusRecord(null);
-        setCreateEmployeeSearchTerm('');
-        setEditEmployeeSearchTerm('');
+        setCreateEmployeeSearch('');
+        setEditEmployeeSearch('');
+        setShowCreateEmployeeDropdown(false);
+        setShowEditEmployeeDropdown(false);
         setBonusAmountFetched(false);
-        setEmployeeLoading(false); // ADD THIS LINE
+        setEmployeeLoading(false);
     };
 
     const validateForm = () => {
@@ -766,7 +804,14 @@ const BonusRecordPage = () => {
             remarks: bonusRecord.remarks || ''
         });
         setFormErrors({});
-        setEditEmployeeSearchTerm('');
+
+        // Set employee search with full name
+        const selectedEmployee = employees.find(e => e.employee_id === employeeId);
+        if (selectedEmployee) {
+            setEditEmployeeSearch(`${selectedEmployee.employee_full_name}`);
+        }
+        setShowEditEmployeeDropdown(false);
+
         setBonusAmountFetched(true);
 
         // Only show loading if we have company and data to process
@@ -796,17 +841,36 @@ const BonusRecordPage = () => {
         setShowDeleteModal(true);
     };
 
-    const handleApprovalClick = (bonusRecord, action) => {
+    const handleApproveClick = (bonusRecord) => {
         if (!uiPermissions.canApprove) {
             showAlert('You do not have permission to approve bonus records', 'warning');
             return;
         }
+
+        if (bonusRecord.status !== 'PENDING') {
+            showAlert('Only pending bonus records can be approved', 'warning');
+            return;
+        }
+
         setSelectedBonusRecord(bonusRecord);
-        setApprovalData({
-            action: action,
-            remarks: ''
-        });
-        setShowApprovalModal(true);
+        setApprovalRemarks('');
+        setShowApproveModal(true);
+    };
+
+    const handleRejectClick = (bonusRecord) => {
+        if (!uiPermissions.canApprove) {
+            showAlert('You do not have permission to reject bonus records', 'warning');
+            return;
+        }
+
+        if (bonusRecord.status !== 'PENDING') {
+            showAlert('Only pending bonus records can be rejected', 'warning');
+            return;
+        }
+
+        setSelectedBonusRecord(bonusRecord);
+        setApprovalRemarks('');
+        setShowRejectModal(true);
     };
 
     const handleMarkAsPaid = async (bonusRecord) => {
@@ -833,7 +897,7 @@ const BonusRecordPage = () => {
         if (searchTerm && searchTerm.trim()) {
             const searchLower = searchTerm.toLowerCase();
             filteredEmployees = filteredEmployees.filter(employee =>
-                `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+                `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
                 employee.employee_id.toLowerCase().includes(searchLower)
             );
         }
@@ -957,13 +1021,59 @@ const BonusRecordPage = () => {
         }
     };
 
-    const handleApprovalSubmit = async () => {
+    const handleApproveSubmit = async () => {
         setSubmitLoading(true);
         try {
-            await approveBonusRecord(selectedBonusRecord.id, approvalData.action, approvalData.remarks);
-            setShowApprovalModal(false);
+            await approveBonusRecord(selectedBonusRecord.id, 'approve', approvalRemarks);
+            setShowApproveModal(false);
+            setApprovalRemarks('');
             await fetchBonusRecords();
-            showAlert(`Bonus record ${approvalData.action}d successfully!`, 'success');
+            showAlert('Bonus record approved successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const handleRejectSubmit = async () => {
+        setSubmitLoading(true);
+        try {
+            await approveBonusRecord(selectedBonusRecord.id, 'reject', approvalRemarks);
+            setShowRejectModal(false);
+            setApprovalRemarks('');
+            await fetchBonusRecords();
+            showAlert('Bonus record rejected successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const handleMarkAsPaidClick = (bonusRecord) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update bonus records', 'warning');
+            return;
+        }
+
+        if (bonusRecord.status !== 'APPROVED') {
+            showAlert('Only approved bonus records can be marked as paid', 'warning');
+            return;
+        }
+
+        setSelectedBonusRecord(bonusRecord);
+        setShowMarkAsPaidModal(true);
+    };
+
+    const handleMarkAsPaidConfirm = async () => {
+        setSubmitLoading(true);
+        try {
+            await markAsPaid(selectedBonusRecord.id);
+            setShowMarkAsPaidModal(false);
+            setSelectedBonusRecord(null);
+            await fetchBonusRecords();
+            showAlert('Bonus record marked as paid successfully!', 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
@@ -988,14 +1098,17 @@ const BonusRecordPage = () => {
                 record.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 record.bonus_type_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesEmployee = employeeFilter === '' || record.employee === employeeFilter;
+            // FIX: Employee filter - use employee_id from record, not employee field
+            const matchesEmployee = employeeFilter === '' || record.employee_id === employeeFilter;
+
             const matchesStatus = statusFilter === '' || record.status === statusFilter;
             const matchesBonusType = bonusTypeFilter === '' || record.bonus_type?.toString() === bonusTypeFilter;
 
-            // Company filter
+            // Company filter - compare company IDs
             let matchesCompany = true;
             if (companyFilter !== '') {
-                matchesCompany = getCompanyIdByName(record.company_name)?.toString() === companyFilter?.toString();
+                const recordCompanyId = getCompanyIdByName(record.company_name);
+                matchesCompany = recordCompanyId?.toString() === companyFilter?.toString();
             }
 
             return matchesSearch && matchesEmployee && matchesStatus && matchesBonusType && matchesCompany;
@@ -1055,8 +1168,8 @@ const BonusRecordPage = () => {
     const clearFilters = () => {
         setSearchTerm('');
         setEmployeeFilter('');
-        setEmployeeFilterSearch('');
-        setShowEmployeeFilterDropdown(false);
+        setEmployeeFilterSearch('');  // Add this line
+        setShowEmployeeFilterDropdown(false);  // Add this line
         setCompanyFilter('');
         setStatusFilter('');
         setBonusTypeFilter('');
@@ -1345,7 +1458,7 @@ const BonusRecordPage = () => {
                                                 </InputGroup.Text>
                                                 <Form.Control
                                                     type="text"
-                                                    placeholder="Search bonus records..."
+                                                    placeholder="Search..."
                                                     value={searchTerm}
                                                     onChange={(e) => setSearchTerm(e.target.value)}
                                                 />
@@ -1412,8 +1525,7 @@ const BonusRecordPage = () => {
                                                             {/* All Employees Option */}
                                                             <button
                                                                 type="button"
-                                                                className={`list-group-item list-group-item-action ${!employeeFilter ? 'active' : ''
-                                                                    }`}
+                                                                className={`list-group-item list-group-item-action ${!employeeFilter ? 'active' : ''}`}
                                                                 onClick={() => {
                                                                     setEmployeeFilter('');
                                                                     setEmployeeFilterSearch('');
@@ -1434,11 +1546,10 @@ const BonusRecordPage = () => {
                                                                 <button
                                                                     key={employee.employee_id}
                                                                     type="button"
-                                                                    className={`list-group-item list-group-item-action ${employeeFilter === employee.employee_id ? 'active' : ''
-                                                                        }`}
+                                                                    className={`list-group-item list-group-item-action ${employeeFilter === employee.employee_id ? 'active' : ''}`}
                                                                     onClick={() => {
                                                                         setEmployeeFilter(employee.employee_id);
-                                                                        setEmployeeFilterSearch(`${employee.employee_first_name} ${employee.employee_last_name}`);
+                                                                        setEmployeeFilterSearch(employee.employee_full_name);
                                                                         setShowEmployeeFilterDropdown(false);
                                                                     }}
                                                                 >
@@ -1448,7 +1559,7 @@ const BonusRecordPage = () => {
                                                                         </div>
                                                                         <div className="flex-grow-1 text-start">
                                                                             <div className="fw-medium" style={{ fontSize: '0.875rem' }}>
-                                                                                {employee.employee_first_name} {employee.employee_last_name}
+                                                                                {employee.employee_full_name}
                                                                             </div>
                                                                             <small className="text-muted" style={{ fontSize: '0.75rem' }}>
                                                                                 ID: {employee.employee_id}
@@ -1484,7 +1595,7 @@ const BonusRecordPage = () => {
                                                             </div>
                                                             <div className="flex-grow-1">
                                                                 <div className="fw-medium text-dark">
-                                                                    {employees.find(e => e.employee_id === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id === employeeFilter)?.employee_last_name}
+                                                                    {employees.find(e => e.employee_id === employeeFilter)?.employee_full_name}
                                                                 </div>
                                                             </div>
                                                             <Button
@@ -1557,7 +1668,7 @@ const BonusRecordPage = () => {
                                                 Showing {filteredBonusRecords.length} bonus records
                                                 {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                                 {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id?.toString() === companyFilter?.toString())?.name || 'Unknown'}</span>}
-                                                {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id === employeeFilter)?.employee_last_name}</span>}
+                                                {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id === employeeFilter)?.employee_full_name}</span>}
                                                 {bonusTypeFilter && <span className="ms-1">• Bonus Type: {bonusTypes.find(bt => bt.id.toString() === bonusTypeFilter)?.bonus_name}</span>}
                                                 {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label}</span>}
                                             </small>
@@ -1673,7 +1784,7 @@ const BonusRecordPage = () => {
                                                                         <>
                                                                             <Button
                                                                                 variant="soft-success"
-                                                                                onClick={() => handleApprovalClick(record, 'approve')}
+                                                                                onClick={() => handleApproveClick(record)}
                                                                                 className="d-flex align-items-center"
                                                                                 title="Approve record"
                                                                             >
@@ -1681,8 +1792,8 @@ const BonusRecordPage = () => {
                                                                             </Button>
 
                                                                             <Button
-                                                                                variant="soft-warning"
-                                                                                onClick={() => handleApprovalClick(record, 'reject')}
+                                                                                variant="soft-danger"
+                                                                                onClick={() => handleRejectClick(record)}
                                                                                 className="d-flex align-items-center"
                                                                                 title="Reject record"
                                                                             >
@@ -1693,8 +1804,8 @@ const BonusRecordPage = () => {
 
                                                                     {uiPermissions.canUpdate && record.status === 'APPROVED' && (
                                                                         <Button
-                                                                            variant="soft-success"
-                                                                            onClick={() => handleMarkAsPaid(record)}
+                                                                            variant="soft-info"
+                                                                            onClick={() => handleMarkAsPaidClick(record)}
                                                                             className="d-flex align-items-center"
                                                                             title="Mark as Paid"
                                                                         >
@@ -1824,60 +1935,137 @@ const BonusRecordPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                    <div className="position-relative">
-                                        <InputGroup>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder={
-                                                    !formData.company
-                                                        ? "Select company first"
-                                                        : employeeLoading
-                                                            ? "Loading employees..."
-                                                            : "Search and select employee..."
-                                                }
-                                                value={formData.employee ? getEmployeeNameForForm(formData.employee) : createEmployeeSearchTerm}
-                                                onChange={(e) => {
-                                                    setCreateEmployeeSearchTerm(e.target.value);
-                                                    if (formData.employee) {
-                                                        setFormData(prev => ({ ...prev, employee: '' }));
-                                                    }
-                                                }}
-                                                onFocus={() => formData.company && !employeeLoading && setShowCreateEmployeeDropdown(true)}
-                                                onBlur={() => setTimeout(() => setShowCreateEmployeeDropdown(false), 200)}
-                                                className={formErrors.employee ? 'is-invalid' : ''}
-                                                disabled={!formData.company || employeeLoading}
-                                            />
-                                            <InputGroup.Text>
-                                                {employeeLoading ? (
-                                                    <Spinner animation="border" size="sm" />
-                                                ) : (
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                )}
-                                            </InputGroup.Text>
-                                        </InputGroup>
-                                        {showCreateEmployeeDropdown && formData.company && !employeeLoading && (
-                                            <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                <div className="p-2">
-                                                    {getFilteredEmployeesByCompany(createEmployeeSearchTerm).map(employee => (
-                                                        <div
-                                                            key={employee.employee_id}
-                                                            className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                            onClick={() => handleEmployeeSelectForForm(employee.employee_id, 'create')}
+                                    <div className="position-relative employee-modal-dropdown">
+                                        {formData.company ? (
+                                            <>
+                                                <InputGroup>
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:user-broken" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search employee by name or ID..."
+                                                        value={createEmployeeSearch}
+                                                        onChange={(e) => {
+                                                            setCreateEmployeeSearch(e.target.value);
+                                                            setShowCreateEmployeeDropdown(true);
+                                                        }}
+                                                        onFocus={() => setShowCreateEmployeeDropdown(true)}
+                                                        isInvalid={!!formErrors.employee}
+                                                        autoComplete="off"
+                                                    />
+                                                    {createEmployeeSearch && (
+                                                        <Button
+                                                            variant="outline-secondary"
+                                                            onClick={() => {
+                                                                setCreateEmployeeSearch('');
+                                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                                setShowCreateEmployeeDropdown(false);
+                                                            }}
                                                         >
-                                                            {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                        </div>
-                                                    ))}
-                                                    {getFilteredEmployeesByCompany(createEmployeeSearchTerm).length === 0 && (
-                                                        <div className="py-2 px-3 text-muted">
-                                                            <em>No employees found for selected company</em>
-                                                        </div>
+                                                            <IconifyIcon icon="solar:close-circle-broken" />
+                                                        </Button>
                                                     )}
-                                                </div>
-                                            </div>
-                                        )}
-                                        {formErrors.employee && (
-                                            <div className="invalid-feedback d-block">
-                                                {formErrors.employee}
+                                                </InputGroup>
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.employee}
+                                                </Form.Control.Feedback>
+
+                                                {/* Dropdown Results */}
+                                                {showCreateEmployeeDropdown && filteredEmployeesForCreate.length > 0 && (
+                                                    <div
+                                                        className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3"
+                                                        style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                    >
+                                                        <div className="list-group list-group-flush">
+                                                            {filteredEmployeesForCreate.map((employee) => (
+                                                                <button
+                                                                    key={employee.employee_id}
+                                                                    type="button"
+                                                                    className={`list-group-item list-group-item-action d-flex align-items-center gap-2 ${formData.employee === employee.employee_id ? 'active' : ''
+                                                                        }`}
+                                                                    onClick={() => {
+                                                                        const newFormData = { ...formData, employee: employee.employee_id };
+                                                                        setFormData(newFormData);
+                                                                        setCreateEmployeeSearch(`${employee.employee_full_name}`);
+                                                                        setShowCreateEmployeeDropdown(false);
+                                                                        if (formErrors.employee) {
+                                                                            setFormErrors(prev => ({
+                                                                                ...prev,
+                                                                                employee: ''
+                                                                            }));
+                                                                        }
+                                                                        // Fetch bonus amount if bonus_type is also selected
+                                                                        if (newFormData.bonus_type) {
+                                                                            fetchBonusAmount(employee.employee_id, newFormData.bonus_type);
+                                                                        } else {
+                                                                            setBonusAmountFetched(false);
+                                                                        }
+                                                                    }}
+                                                                >
+                                                                    <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                                                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                                    </div>
+                                                                    <div className="flex-grow-1 text-start">
+                                                                        <div className="fw-medium text-dark">
+                                                                            {employee.employee_full_name}
+                                                                        </div>
+                                                                        <small className="text-muted">
+                                                                            ID: {employee.employee_id}
+                                                                        </small>
+                                                                    </div>
+                                                                    {formData.employee === employee.employee_id && (
+                                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-white fs-18" />
+                                                                    )}
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* No Results Message */}
+                                                {showCreateEmployeeDropdown && createEmployeeSearch && filteredEmployeesForCreate.length === 0 && (
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3">
+                                                        <div className="text-center py-3 text-muted">
+                                                            <IconifyIcon icon="solar:user-cross-broken" className="fs-24 mb-2" />
+                                                            <div>No employees found</div>
+                                                            <small>Try a different search term</small>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* Selected Employee Display */}
+                                                {formData.employee && !showCreateEmployeeDropdown && (
+                                                    <div className="mt-2 p-2 bg-light rounded d-flex align-items-center gap-2">
+                                                        <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                            <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                        </div>
+                                                        <div className="flex-grow-1">
+                                                            <div className="fw-medium text-dark">
+                                                                {employees.find(e => e.employee_id === formData.employee)?.employee_full_name}
+                                                            </div>
+                                                            <small className="text-muted">
+                                                                ID: {formData.employee}
+                                                            </small>
+                                                        </div>
+                                                        <Button
+                                                            variant="link"
+                                                            size="sm"
+                                                            className="text-danger p-0"
+                                                            onClick={() => {
+                                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                                setCreateEmployeeSearch('');
+                                                            }}
+                                                        >
+                                                            <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+                                                        </Button>
+                                                    </div>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <div className="text-center p-3 bg-light rounded">
+                                                <IconifyIcon icon="solar:buildings-2-broken" className="fs-24 text-muted mb-2" />
+                                                <div className="text-muted">Select a company first to choose employees</div>
                                             </div>
                                         )}
                                     </div>
@@ -2064,60 +2252,137 @@ const BonusRecordPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                    <div className="position-relative">
-                                        <InputGroup>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder={
-                                                    !formData.company
-                                                        ? "Select company first"
-                                                        : employeeLoading
-                                                            ? "Loading employees..."
-                                                            : "Search and select employee..."
-                                                }
-                                                value={formData.employee ? getEmployeeNameForForm(formData.employee) : editEmployeeSearchTerm}
-                                                onChange={(e) => {
-                                                    setEditEmployeeSearchTerm(e.target.value);
-                                                    if (formData.employee) {
-                                                        setFormData(prev => ({ ...prev, employee: '' }));
-                                                    }
-                                                }}
-                                                onFocus={() => formData.company && !employeeLoading && setShowEditEmployeeDropdown(true)}
-                                                onBlur={() => setTimeout(() => setShowEditEmployeeDropdown(false), 200)}
-                                                className={formErrors.employee ? 'is-invalid' : ''}
-                                                disabled={!formData.company || employeeLoading}
-                                            />
-                                            <InputGroup.Text>
-                                                {employeeLoading ? (
-                                                    <Spinner animation="border" size="sm" />
-                                                ) : (
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                )}
-                                            </InputGroup.Text>
-                                        </InputGroup>
-                                        {showEditEmployeeDropdown && formData.company && !employeeLoading && (
-                                            <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                <div className="p-2">
-                                                    {getFilteredEmployeesByCompany(editEmployeeSearchTerm).map(employee => (
-                                                        <div
-                                                            key={employee.employee_id}
-                                                            className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                            onClick={() => handleEmployeeSelectForForm(employee.employee_id, 'edit')}
+                                    <div className="position-relative employee-modal-dropdown">
+                                        {formData.company ? (
+                                            <>
+                                                <InputGroup>
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:user-broken" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search employee by name or ID..."
+                                                        value={editEmployeeSearch}
+                                                        onChange={(e) => {
+                                                            setEditEmployeeSearch(e.target.value);
+                                                            setShowEditEmployeeDropdown(true);
+                                                        }}
+                                                        onFocus={() => setShowEditEmployeeDropdown(true)}
+                                                        isInvalid={!!formErrors.employee}
+                                                        autoComplete="off"
+                                                    />
+                                                    {editEmployeeSearch && (
+                                                        <Button
+                                                            variant="outline-secondary"
+                                                            onClick={() => {
+                                                                setEditEmployeeSearch('');
+                                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                                setShowEditEmployeeDropdown(false);
+                                                            }}
                                                         >
-                                                            {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                        </div>
-                                                    ))}
-                                                    {getFilteredEmployeesByCompany(editEmployeeSearchTerm).length === 0 && (
-                                                        <div className="py-2 px-3 text-muted">
-                                                            <em>No employees found for selected company</em>
-                                                        </div>
+                                                            <IconifyIcon icon="solar:close-circle-broken" />
+                                                        </Button>
                                                     )}
-                                                </div>
-                                            </div>
-                                        )}
-                                        {formErrors.employee && (
-                                            <div className="invalid-feedback d-block">
-                                                {formErrors.employee}
+                                                </InputGroup>
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.employee}
+                                                </Form.Control.Feedback>
+
+                                                {/* Dropdown Results */}
+                                                {showEditEmployeeDropdown && filteredEmployeesForEdit.length > 0 && (
+                                                    <div
+                                                        className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3"
+                                                        style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                    >
+                                                        <div className="list-group list-group-flush">
+                                                            {filteredEmployeesForEdit.map((employee) => (
+                                                                <button
+                                                                    key={employee.employee_id}
+                                                                    type="button"
+                                                                    className={`list-group-item list-group-item-action d-flex align-items-center gap-2 ${formData.employee === employee.employee_id ? 'active' : ''
+                                                                        }`}
+                                                                    onClick={() => {
+                                                                        const newFormData = { ...formData, employee: employee.employee_id };
+                                                                        setFormData(newFormData);
+                                                                        setEditEmployeeSearch(`${employee.employee_full_name}`);
+                                                                        setShowEditEmployeeDropdown(false);
+                                                                        if (formErrors.employee) {
+                                                                            setFormErrors(prev => ({
+                                                                                ...prev,
+                                                                                employee: ''
+                                                                            }));
+                                                                        }
+                                                                        // Fetch bonus amount if bonus_type is also selected
+                                                                        if (newFormData.bonus_type) {
+                                                                            fetchBonusAmount(employee.employee_id, newFormData.bonus_type);
+                                                                        } else {
+                                                                            setBonusAmountFetched(false);
+                                                                        }
+                                                                    }}
+                                                                >
+                                                                    <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                                                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                                    </div>
+                                                                    <div className="flex-grow-1 text-start">
+                                                                        <div className="fw-medium text-dark">
+                                                                            {employee.employee_full_name}
+                                                                        </div>
+                                                                        <small className="text-muted">
+                                                                            ID: {employee.employee_id}
+                                                                        </small>
+                                                                    </div>
+                                                                    {formData.employee === employee.employee_id && (
+                                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-white fs-18" />
+                                                                    )}
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* No Results Message */}
+                                                {showEditEmployeeDropdown && editEmployeeSearch && filteredEmployeesForEdit.length === 0 && (
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3">
+                                                        <div className="text-center py-3 text-muted">
+                                                            <IconifyIcon icon="solar:user-cross-broken" className="fs-24 mb-2" />
+                                                            <div>No employees found</div>
+                                                            <small>Try a different search term</small>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* Selected Employee Display */}
+                                                {formData.employee && !showEditEmployeeDropdown && (
+                                                    <div className="mt-2 p-2 bg-light rounded d-flex align-items-center gap-2">
+                                                        <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                            <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                        </div>
+                                                        <div className="flex-grow-1">
+                                                            <div className="fw-medium text-dark">
+                                                                {employees.find(e => e.employee_id === formData.employee)?.employee_full_name}
+                                                            </div>
+                                                            <small className="text-muted">
+                                                                ID: {formData.employee}
+                                                            </small>
+                                                        </div>
+                                                        <Button
+                                                            variant="link"
+                                                            size="sm"
+                                                            className="text-danger p-0"
+                                                            onClick={() => {
+                                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                                setEditEmployeeSearch('');
+                                                            }}
+                                                        >
+                                                            <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+                                                        </Button>
+                                                    </div>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <div className="text-center p-3 bg-light rounded">
+                                                <IconifyIcon icon="solar:buildings-2-broken" className="fs-24 text-muted mb-2" />
+                                                <div className="text-muted">Select a company first to choose employees</div>
                                             </div>
                                         )}
                                     </div>
@@ -2351,23 +2616,20 @@ const BonusRecordPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* Approval Modal */}
-                <Modal show={showApprovalModal} onHide={() => setShowApprovalModal(false)} centered>
+                {/* Approve Modal */}
+                <Modal show={showApproveModal} onHide={() => setShowApproveModal(false)} centered>
                     <Modal.Header closeButton>
-                        <Modal.Title className={approvalData.action === 'approve' ? 'text-success' : 'text-danger'}>
-                            <IconifyIcon icon={approvalData.action === 'approve' ? "solar:check-circle-broken" : "solar:close-circle-broken"} className="me-2" />
-                            {approvalData.action === 'approve' ? 'Approve' : 'Reject'} Bonus Record
+                        <Modal.Title className="text-success">
+                            <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                            Approve Bonus Record
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         {selectedBonusRecord && (
                             <div>
                                 <div className="text-center mb-4">
-                                    <IconifyIcon
-                                        icon={approvalData.action === 'approve' ? "solar:check-circle-broken" : "solar:close-circle-broken"}
-                                        className={`fs-48 mb-3 ${approvalData.action === 'approve' ? 'text-success' : 'text-danger'}`}
-                                    />
-                                    <h5>Are you sure you want to {approvalData.action} this bonus record?</h5>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="fs-48 text-success mb-3" />
+                                    <h5>Approve this bonus record?</h5>
                                     <p className="text-muted">
                                         Employee: <strong>{selectedBonusRecord.employee_name}</strong><br />
                                         Amount: <strong>৳{formatCurrency(selectedBonusRecord.bonus_amount)}</strong>
@@ -2375,36 +2637,93 @@ const BonusRecordPage = () => {
                                 </div>
 
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Remarks</Form.Label>
+                                    <Form.Label>Approval Remarks (Optional)</Form.Label>
                                     <Form.Control
                                         as="textarea"
                                         rows={3}
-                                        value={approvalData.remarks}
-                                        onChange={(e) => setApprovalData(prev => ({ ...prev, remarks: e.target.value }))}
-                                        placeholder={`Enter remarks for ${approvalData.action} (optional)`}
+                                        value={approvalRemarks}
+                                        onChange={(e) => setApprovalRemarks(e.target.value)}
+                                        placeholder="Enter approval remarks..."
                                     />
                                 </Form.Group>
                             </div>
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowApprovalModal(false)} disabled={submitLoading}>
+                        <Button variant="secondary" onClick={() => setShowApproveModal(false)} disabled={submitLoading}>
                             Cancel
                         </Button>
                         <Button
-                            variant={approvalData.action === 'approve' ? 'success' : 'danger'}
-                            onClick={handleApprovalSubmit}
+                            variant="success"
+                            onClick={handleApproveSubmit}
                             disabled={submitLoading}
                         >
                             {submitLoading ? (
                                 <>
                                     <Spinner animation="border" size="sm" className="me-2" />
-                                    {approvalData.action === 'approve' ? 'Approving...' : 'Rejecting...'}
+                                    Approving...
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon={approvalData.action === 'approve' ? "solar:check-circle-broken" : "solar:close-circle-broken"} className="me-1" />
-                                    {approvalData.action === 'approve' ? 'Approve' : 'Reject'} Record
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Approve Record
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Reject Modal */}
+                <Modal show={showRejectModal} onHide={() => setShowRejectModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                            Reject Bonus Record
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedBonusRecord && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <IconifyIcon icon="solar:close-circle-broken" className="fs-48 text-danger mb-3" />
+                                    <h5>Reject this bonus record?</h5>
+                                    <p className="text-muted">
+                                        Employee: <strong>{selectedBonusRecord.employee_name}</strong><br />
+                                        Amount: <strong>৳{formatCurrency(selectedBonusRecord.bonus_amount)}</strong>
+                                    </p>
+                                </div>
+
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Rejection Remarks (Optional)</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={3}
+                                        value={approvalRemarks}
+                                        onChange={(e) => setApprovalRemarks(e.target.value)}
+                                        placeholder="Enter rejection reason..."
+                                    />
+                                </Form.Group>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowRejectModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleRejectSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Rejecting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                    Reject Record
                                 </>
                             )}
                         </Button>
@@ -2719,6 +3038,90 @@ const BonusRecordPage = () => {
                             </Button>
                         </Modal.Footer>
                     )}
+                </Modal>
+
+                {/* Mark as Paid Modal */}
+                <Modal show={showMarkAsPaidModal} onHide={() => setShowMarkAsPaidModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-info">
+                            <IconifyIcon icon="solar:money-bag-broken" className="me-2" />
+                            Mark Bonus as Paid
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedBonusRecord && (
+                            <>
+                                <div className="text-center mb-4">
+                                    <IconifyIcon icon="solar:money-bag-broken" className="fs-48 text-info mb-3" />
+                                    <h5>Mark this bonus as paid?</h5>
+                                    <p className="text-muted">
+                                        This will update the bonus status to &quot;Paid&quot; and cannot be undone.
+                                    </p>
+                                </div>
+
+                                <div className="bg-light rounded p-3">
+                                    <h6 className="mb-2">Bonus Record Details:</h6>
+                                    <div className="row">
+                                        <div className="col-6">
+                                            <small className="text-muted">Employee:</small>
+                                            <div className="fw-medium">{selectedBonusRecord.employee_name}</div>
+                                        </div>
+                                        <div className="col-6">
+                                            <small className="text-muted">Company:</small>
+                                            <div className="fw-medium">{selectedBonusRecord.company_name}</div>
+                                        </div>
+                                        <div className="col-6 mt-2">
+                                            <small className="text-muted">Bonus Type:</small>
+                                            <div className="fw-medium">{selectedBonusRecord.bonus_type_name}</div>
+                                        </div>
+                                        <div className="col-6 mt-2">
+                                            <small className="text-muted">Amount:</small>
+                                            <div className="fw-medium text-success">৳{formatCurrency(selectedBonusRecord.bonus_amount)}</div>
+                                        </div>
+                                        <div className="col-6 mt-2">
+                                            <small className="text-muted">Date:</small>
+                                            <div className="fw-medium">{new Date(selectedBonusRecord.bonus_date).toLocaleDateString()}</div>
+                                        </div>
+                                        <div className="col-6 mt-2">
+                                            <small className="text-muted">Current Status:</small>
+                                            <div>{getStatusBadge(selectedBonusRecord.status)}</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <Alert variant="info" className="mt-3 mb-0">
+                                    <div className="d-flex align-items-start">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
+                                        <small>
+                                            Once marked as paid, this record cannot be edited or deleted. Please ensure the payment has been processed before confirming.
+                                        </small>
+                                    </div>
+                                </Alert>
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowMarkAsPaidModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="info"
+                            onClick={handleMarkAsPaidConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Confirm Payment
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
                 </Modal>
 
                 <style jsx>{`
