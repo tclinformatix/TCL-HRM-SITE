@@ -32,7 +32,6 @@ const PasswordResetConfirm = () => {
             return;
         }
 
-        // Get user_id from localStorage (set during password reset request)
         const resetUserId = localStorage.getItem('reset_user_id');
         if (!resetUserId) {
             // No pending reset, redirect to reset request

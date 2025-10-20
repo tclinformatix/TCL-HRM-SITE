@@ -1,5 +1,6 @@
 // utils/unifiedUserApi.js
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 class UnifiedUserAPI {
     constructor() {
@@ -52,7 +53,7 @@ class UnifiedUserAPI {
         }
 
         try {
-            const token = localStorage.getItem('access_token');
+            const token = secureTokenManager.getToken('access_token');
 
             if (!token) {
                 // Return default data structure for unauthenticated users
@@ -72,7 +73,7 @@ class UnifiedUserAPI {
 
             if (!userResponse.ok) {
                 // If token is invalid, clear it and return default data
-                localStorage.removeItem('access_token');
+                secureTokenManager.removeToken('access_token');
                 const defaultData = this.getDefaultData();
                 this.cachedData = defaultData;
                 this.cacheTimestamp = Date.now();

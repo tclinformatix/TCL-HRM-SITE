@@ -11,11 +11,11 @@ import PageAccessGuard from '@/components/PageAccessGuard';
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
-
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const EmployeeSalaryIncrementPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // ✅ PERMISSIONS
     const {
@@ -123,14 +123,14 @@ const EmployeeSalaryIncrementPage = () => {
         try {
             const params = new URLSearchParams();
             if (selectedStatus) params.append('status', selectedStatus);
-            
+
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-appraisal/my-salary-increment-requests/?${params}`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
-            
+
             if (response.ok) {
                 const data = await response.json();
                 setIncrementRequests(data);
@@ -148,14 +148,14 @@ const EmployeeSalaryIncrementPage = () => {
             // Get current user's employee ID from localStorage or user profile
             const currentUser = JSON.parse(localStorage.getItem('user_data') || '{}');
             const currentEmployeeId = currentUser.username || currentUser.employee_id;
-            
+
             if (!currentEmployeeId) {
                 console.error('Current employee ID not found');
                 showAlert('Unable to identify current employee', 'danger');
                 setHasActiveSalaryAssignment(false);
                 return;
             }
-            
+
             // Fetch employee's current salary structure assignment using the new endpoint
             const response = await fetch(
                 `${API_BASE_URL}/api/service_payroll/employee-salary-structures/fetch-current-assignment/?employee_id=${currentEmployeeId}`,
@@ -166,10 +166,10 @@ const EmployeeSalaryIncrementPage = () => {
                     },
                 }
             );
-            
+
             if (response.ok) {
                 const data = await response.json();
-                
+
                 // Set current salary info from the response
                 setCurrentSalaryInfo({
                     employee_id: data.employee.employee_id,
@@ -212,7 +212,7 @@ const EmployeeSalaryIncrementPage = () => {
         try {
             setSubmitting(true);
             clearModalError();
-            
+
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-appraisal/create-salary-increment/`, {
                 method: 'POST',
                 headers: {
@@ -250,7 +250,7 @@ const EmployeeSalaryIncrementPage = () => {
         try {
             setSubmitting(true);
             clearModalError();
-            
+
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-appraisal/${selectedRequest.id}/update-salary-increment/`, {
                 method: 'PUT',
                 headers: {
@@ -287,7 +287,7 @@ const EmployeeSalaryIncrementPage = () => {
         try {
             setSubmitting(true);
             clearDeleteModalError();
-            
+
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-appraisal/${selectedRequest.id}/delete-salary-increment/`, {
                 method: 'DELETE',
                 headers: {
@@ -319,7 +319,7 @@ const EmployeeSalaryIncrementPage = () => {
                     'Content-Type': 'application/json',
                 },
             });
-            
+
             if (response.ok) {
                 const data = await response.json();
                 setSelectedRequest(data);
@@ -831,7 +831,7 @@ const EmployeeSalaryIncrementPage = () => {
                                             <div className="mb-2">
                                                 <small className="text-muted">Last Increment</small>
                                                 <div className="fw-medium">
-                                                    ৳{formatCurrency(currentSalaryInfo.last_increment_amount)} 
+                                                    ৳{formatCurrency(currentSalaryInfo.last_increment_amount)}
                                                     <small className="text-muted ms-2">
                                                         ({new Date(currentSalaryInfo.last_increment_date).toLocaleDateString()})
                                                     </small>
@@ -922,7 +922,7 @@ const EmployeeSalaryIncrementPage = () => {
                             <Alert variant="info" className="mb-0">
                                 <small>
                                     <IconifyIcon icon="bi-info-circle" className="me-1" />
-                                    <strong>Note:</strong> Your salary increment request will be sent to the approval authority. 
+                                    <strong>Note:</strong> Your salary increment request will be sent to the approval authority.
                                     You will be notified once a decision has been made.
                                 </small>
                             </Alert>
@@ -1021,7 +1021,7 @@ const EmployeeSalaryIncrementPage = () => {
                                                         {selectedRequest.status === 'Approved' ? 'Approved' : 'Final'} Salary
                                                     </small>
                                                     <h5 className="mb-0 text-success">
-                                                        {selectedRequest.final_salary 
+                                                        {selectedRequest.final_salary
                                                             ? `৳${formatCurrency(selectedRequest.final_salary)}`
                                                             : 'Pending'}
                                                     </h5>
@@ -1039,7 +1039,7 @@ const EmployeeSalaryIncrementPage = () => {
                                         </h6>
                                         <hr />
                                         <p className="mb-0">
-                                            Your salary increment request has been approved! 
+                                            Your salary increment request has been approved!
                                             Final approved increment: <strong>৳{formatCurrency(selectedRequest.final_increment)}</strong>
                                         </p>
                                         {selectedRequest.final_salary !== selectedRequest.employee_requested_final_salary && (

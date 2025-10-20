@@ -9,10 +9,11 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { useRouter } from 'next/navigation';
 import { useSearchParams } from 'next/navigation';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const OvertimeRecordPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
     const searchParams = useSearchParams();
     const router = useRouter();
 

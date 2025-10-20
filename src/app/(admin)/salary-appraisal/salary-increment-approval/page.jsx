@@ -11,10 +11,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const SalaryIncrementApprovalPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Permissions
     const {
@@ -329,13 +330,13 @@ const SalaryIncrementApprovalPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 data.can_override = calculateCanOverride(data);
-                
+
                 // Fetch effective recommendations
                 const effectiveData = await fetchEffectiveRecommendations(data.id);
                 if (effectiveData) {
                     data.effective_recommendations = effectiveData.effective_recommendations;
                 }
-                
+
                 setSelectedApproval(data);
                 setShowDetailsModal(true);
             } else {
@@ -534,7 +535,7 @@ const SalaryIncrementApprovalPage = () => {
                 designation => designation.department?.toString() === recommendedDepartment.toString()
             );
             setFilteredDesignations(filtered);
-            
+
             // Clear designation if current selection is not in filtered list
             if (recommendedDesignation && !filtered.some(d => d.id.toString() === recommendedDesignation.toString())) {
                 setRecommendedDesignation('');
@@ -989,7 +990,7 @@ const SalaryIncrementApprovalPage = () => {
                                                     <Alert variant="info" className="mb-2">
                                                         <strong>Recommended by Previous Layers:</strong>
                                                     </Alert>
-                                                    
+
                                                     <Row>
                                                         <Col md={4}>
                                                             <div className="p-3 border rounded bg-light">
@@ -1077,7 +1078,7 @@ const SalaryIncrementApprovalPage = () => {
                                             <Alert variant="info" className="mb-3">
                                                 <small>
                                                     <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                                    You can modify the increment amount, salary structure, or designation. 
+                                                    You can modify the increment amount, salary structure, or designation.
                                                     Leave blank to approve the employee&apos;s original request or previous recommendations.
                                                 </small>
                                             </Alert>
@@ -1097,8 +1098,8 @@ const SalaryIncrementApprovalPage = () => {
                                                             step="0.01"
                                                         />
                                                         <Form.Text className="text-muted">
-                                                            Leave blank to use {selectedApproval.effective_recommendations?.effective_salary_increment?.value 
-                                                                ? 'previous recommendation' 
+                                                            Leave blank to use {selectedApproval.effective_recommendations?.effective_salary_increment?.value
+                                                                ? 'previous recommendation'
                                                                 : "employee's request"}
                                                         </Form.Text>
                                                     </Form.Group>

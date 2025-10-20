@@ -7,6 +7,7 @@ import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useNotificationContext } from '@/context/useNotificationContext';
 import { apiEndpoints, authUtils } from '@/utils/api';
+import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
 
 const useSignIn = () => {
   const [loading, setLoading] = useState(false);
@@ -67,10 +68,8 @@ const useSignIn = () => {
       const result = await response.json();
 
       if (response.ok) {
-        // Successful login (200)
-        // Store JWT tokens
-        localStorage.setItem('access_token', result.access);
-        localStorage.setItem('refresh_token', result.refresh);
+
+        authManager.setAuthTokens(result.access, result.refresh);
 
         if (result.super_user) {
           localStorage.setItem('super_user', result.super_user);

@@ -7,11 +7,11 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const TerminationApprovalAdminPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
-    const CURRENT_USER = JSON.parse(localStorage.getItem('user') || '{}');
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     const {
         permissions,
@@ -439,37 +439,37 @@ const TerminationApprovalAdminPage = () => {
     };
 
     // Filtering
-   const filteredApprovals = useMemo(() => {
-    return approvals.filter(approval => {
-        // Get employee ID - try direct access first, then nested structures
-        const employeeId = 
-            approval.employee_id ||
-            getEmployeeId(approval.employee_resignation?.employee) ||
-            getEmployeeId(approval.company_termination?.employee) ||
-            approval.employee_resignation?.employee_id ||
-            approval.company_termination?.employee_id ||
-            approval.employee_resignation?.employee ||
-            approval.company_termination?.employee ||
-            '';
+    const filteredApprovals = useMemo(() => {
+        return approvals.filter(approval => {
+            // Get employee ID - try direct access first, then nested structures
+            const employeeId =
+                approval.employee_id ||
+                getEmployeeId(approval.employee_resignation?.employee) ||
+                getEmployeeId(approval.company_termination?.employee) ||
+                approval.employee_resignation?.employee_id ||
+                approval.company_termination?.employee_id ||
+                approval.employee_resignation?.employee ||
+                approval.company_termination?.employee ||
+                '';
 
-        // Get employee name - try direct access first, then nested structures
-        const employeeName = 
-            approval.employee_name ||
-            getEmployeeName(approval.employee_resignation?.employee) ||
-            getEmployeeName(approval.company_termination?.employee) ||
-            approval.employee_resignation?.employee_name ||
-            approval.company_termination?.employee_name ||
-            '';
+            // Get employee name - try direct access first, then nested structures
+            const employeeName =
+                approval.employee_name ||
+                getEmployeeName(approval.employee_resignation?.employee) ||
+                getEmployeeName(approval.company_termination?.employee) ||
+                approval.employee_resignation?.employee_name ||
+                approval.company_termination?.employee_name ||
+                '';
 
-        // Search in both employee ID and name
-        const searchLower = searchTerm.toLowerCase();
-        const matchesSearch = searchTerm === '' || 
-            employeeId.toString().toLowerCase().includes(searchLower) ||
-            employeeName.toLowerCase().includes(searchLower);
+            // Search in both employee ID and name
+            const searchLower = searchTerm.toLowerCase();
+            const matchesSearch = searchTerm === '' ||
+                employeeId.toString().toLowerCase().includes(searchLower) ||
+                employeeName.toLowerCase().includes(searchLower);
 
-        return matchesSearch;
-    });
-}, [approvals, searchTerm]);
+            return matchesSearch;
+        });
+    }, [approvals, searchTerm]);
 
     // Pagination
     const totalPages = Math.ceil(filteredApprovals.length / itemsPerPage);

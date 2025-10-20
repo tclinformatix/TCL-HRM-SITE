@@ -8,10 +8,11 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import * as XLSX from 'xlsx';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const CompanyDepartmentManagementPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Basic States
     const [departments, setDepartments] = useState([]);

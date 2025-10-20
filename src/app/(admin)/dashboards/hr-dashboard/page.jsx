@@ -23,6 +23,7 @@ import {
     PointElement,
 } from 'chart.js';
 import { Bar, PolarArea } from 'react-chartjs-2';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 // Register Chart.js components
 ChartJS.register(
@@ -131,7 +132,7 @@ const HRDashboardPage = () => {
 
     // API Configuration
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Optimized alert function
     const showAlert = useCallback((message, type) => {

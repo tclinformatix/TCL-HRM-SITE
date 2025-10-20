@@ -1,5 +1,6 @@
 // utils/api.js
 import BaseURL from '@/components/BaseURL'; // Adjust the import path as necessary
+import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;
 
@@ -27,7 +28,7 @@ export const apiCall = async (url, options = {}) => {
     };
 
     // Add authorization header if token exists (except for auth endpoints)
-    const token = localStorage.getItem('access_token');
+    const token = secureTokenManager.getToken('access_token');
     if (token && !url.includes('/auth/')) {
         defaultOptions.headers.Authorization = `Bearer ${token}`;
     }
@@ -36,28 +37,28 @@ export const apiCall = async (url, options = {}) => {
         const response = await fetch(url, defaultOptions);
 
         // Handle token refresh if 401 and refresh token exists
-        if (response.status === 401 && localStorage.getItem('refresh_token')) {
+        if (response.status === 401 && authManager.getRefreshToken()) {
             const refreshResponse = await fetch(apiEndpoints.auth.tokenRefresh, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    refresh: localStorage.getItem('refresh_token')
+                    refresh: authManager.getRefreshToken()
                 }),
             });
 
             if (refreshResponse.ok) {
                 const { access } = await refreshResponse.json();
-                localStorage.setItem('access_token', access);
+                secureTokenManager.setToken('access_token', access);
 
                 // Retry original request with new token
                 defaultOptions.headers.Authorization = `Bearer ${access}`;
                 return fetch(url, defaultOptions);
             } else {
                 // Refresh failed, clear tokens and redirect to login
-                localStorage.removeItem('access_token');
-                localStorage.removeItem('refresh_token');
+                secureTokenManager.removeToken('access_token');
+                secureTokenManager.removeToken('refresh_token');
                 window.location.href = '/auth/sign-in';
                 return null;
             }
@@ -73,7 +74,7 @@ export const apiCall = async (url, options = {}) => {
 // Authentication utilities
 export const authUtils = {
     isAuthenticated: () => {
-        const token = localStorage.getItem('access_token');
+        const token = secureTokenManager.getToken('access_token');
         if (!token) return false;
 
         try {
@@ -85,7 +86,7 @@ export const authUtils = {
     },
 
     getUserFromToken: () => {
-        const token = localStorage.getItem('access_token');
+        const token = secureTokenManager.getToken('access_token');
         if (!token) return null;
 
         try {
@@ -97,7 +98,8 @@ export const authUtils = {
     },
 
     logout: async () => {
-        const refreshToken = localStorage.getItem('refresh_token');
+        const accessToken = authManager.getAccessToken();
+        const refreshToken = authManager.getRefreshToken();
 
         // Call logout API if refresh token exists
         if (refreshToken) {
@@ -106,7 +108,7 @@ export const authUtils = {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+                        'Authorization': `Bearer ${accessToken}`
                     },
                     body: JSON.stringify({
                         refresh: refreshToken
@@ -117,30 +119,11 @@ export const authUtils = {
             }
         }
 
-        // Clear local storage
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        localStorage.removeItem('pending_user_id');
-        localStorage.removeItem('reset_user_id');
-        localStorage.removeItem('super_user');
-        localStorage.removeItem('employee_id');
-        localStorage.removeItem('company_id');
-        localStorage.removeItem('user_id');
-        localStorage.removeItem('username');
+        authManager.logout();
 
-        // Redirect to login
-        window.location.href = '/auth/sign-in';
     },
 
     clearAuthData: () => {
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        localStorage.removeItem('pending_user_id');
-        localStorage.removeItem('reset_user_id');
-        localStorage.removeItem('super_user');
-        localStorage.removeItem('employee_id');
-        localStorage.removeItem('company_id');
-        localStorage.removeItem('user_id');
-        localStorage.removeItem('username');
+        secureTokenManager.clearAll();
     }
 };

@@ -7,8 +7,9 @@ import Link from 'next/link';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Col, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Row, Spinner } from 'react-bootstrap';
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
-const token = localStorage.getItem('access_token');
+const token = secureTokenManager.getToken('access_token');
 
 // API service functions
 const notificationAPI = {

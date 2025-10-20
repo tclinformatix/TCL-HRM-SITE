@@ -7,10 +7,11 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const EmployeeLoanPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // States
     const [loans, setLoans] = useState([]);
@@ -2946,8 +2947,8 @@ const EmployeeLoanPage = () => {
                                                                 <div>
                                                                     <strong>Row {loan.row}</strong>
                                                                     <div className="small text-muted">
-                                                                        Employee: {loan.employee_id} | 
-                                                                        Loan Type: {loan.loan_type} | 
+                                                                        Employee: {loan.employee_id} |
+                                                                        Loan Type: {loan.loan_type} |
                                                                         Amount: ৳{formatCurrency(loan.loan_amount)}
                                                                     </div>
                                                                 </div>

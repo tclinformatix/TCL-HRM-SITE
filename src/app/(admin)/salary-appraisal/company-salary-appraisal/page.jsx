@@ -10,12 +10,12 @@ import PageAccessGuard from '@/components/PageAccessGuard';
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const CompanySalaryAppraisalPage = () => {
     const API_BASE_URL = BaseURL;
-    // Replace with your auth method - don't use localStorage directly
     const getAuthHeaders = () => ({
-        'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`,
+        'Authorization': `Bearer ${secureTokenManager.getToken('access_token')}`,
         'Content-Type': 'application/json',
     });
 

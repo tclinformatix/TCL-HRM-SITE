@@ -10,6 +10,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const SearchableEmployeeDropdown = ({
     employees,
@@ -186,7 +187,7 @@ const SearchableEmployeeDropdown = ({
 
 const PaymentMethodManagementPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // ✅ PERMISSIONS
     const {
@@ -379,30 +380,30 @@ const PaymentMethodManagementPage = () => {
     const validateCredentials = () => {
         const required = requiredFields[formData.method_type] || [];
         const errors = {};
-        
+
         required.forEach(field => {
             if (!credentials[field]?.trim()) {
                 errors[field] = `${field.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())} is required`;
             }
         });
-        
+
         return errors;
     };
 
     const validateForm = () => {
         const errors = {};
-        
+
         if (!formData.employee) {
             errors.employee = 'Employee is required';
         }
         if (!formData.method_type) {
             errors.method_type = 'Payment method type is required';
         }
-        
+
         // Add credential validation
         const credentialErrors = validateCredentials();
         Object.assign(errors, credentialErrors);
-        
+
         setModalErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -626,38 +627,38 @@ const PaymentMethodManagementPage = () => {
     };
 
     const handleCreateModalOpen = () => {
-    resetForm();
-    setShowCreateModal(true);
-};
+        resetForm();
+        setShowCreateModal(true);
+    };
 
-const handleEditModalOpen = (paymentMethod) => {
-    setSelectedPaymentMethod(paymentMethod);
-    setFormData({
-        employee: paymentMethod.employee,
-        method_type: paymentMethod.method_type,
-        is_primary: paymentMethod.is_primary,
-        is_active: paymentMethod.is_active
-    });
+    const handleEditModalOpen = (paymentMethod) => {
+        setSelectedPaymentMethod(paymentMethod);
+        setFormData({
+            employee: paymentMethod.employee,
+            method_type: paymentMethod.method_type,
+            is_primary: paymentMethod.is_primary,
+            is_active: paymentMethod.is_active
+        });
 
-    // Populate credentials
-    const methodCredentials = paymentMethod.credentials || {};
-    setCredentials({
-        bank_name: methodCredentials.bank_name || '',
-        branch_name: methodCredentials.branch_name || '',
-        account_number: methodCredentials.account_number || '',
-        routing_number: methodCredentials.routing_number || '',
-        swift_code: methodCredentials.swift_code || '',
-        mobile_number: methodCredentials.mobile_number || '',
-        mobile_money_provider: methodCredentials.mobile_money_provider || '',
-        cheque_number: methodCredentials.cheque_number || '',
-        wallet_id: methodCredentials.wallet_id || '',
-        provider_name: methodCredentials.provider_name || ''
-    });
+        // Populate credentials
+        const methodCredentials = paymentMethod.credentials || {};
+        setCredentials({
+            bank_name: methodCredentials.bank_name || '',
+            branch_name: methodCredentials.branch_name || '',
+            account_number: methodCredentials.account_number || '',
+            routing_number: methodCredentials.routing_number || '',
+            swift_code: methodCredentials.swift_code || '',
+            mobile_number: methodCredentials.mobile_number || '',
+            mobile_money_provider: methodCredentials.mobile_money_provider || '',
+            cheque_number: methodCredentials.cheque_number || '',
+            wallet_id: methodCredentials.wallet_id || '',
+            provider_name: methodCredentials.provider_name || ''
+        });
 
-    setModalErrors({});
-    setModalAlert({ show: false, message: '', type: '' });
-    setShowEditModal(true);
-};
+        setModalErrors({});
+        setModalAlert({ show: false, message: '', type: '' });
+        setShowEditModal(true);
+    };
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
@@ -738,241 +739,241 @@ const handleEditModalOpen = (paymentMethod) => {
     };
 
     const renderCredentialsFormWithErrors = () => {
-    const required = requiredFields[formData.method_type] || [];
+        const required = requiredFields[formData.method_type] || [];
 
-    switch (formData.method_type) {
-        case 'BANK':
-            return (
-                <Row className="g-3">
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Bank Name <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="bank_name"
-                                value={credentials.bank_name}
-                                onChange={handleCredentialChange}
-                                isInvalid={!!modalErrors.bank_name}
-                                required
-                            />
-                            {modalErrors.bank_name && (
-                                <Form.Control.Feedback type="invalid">
-                                    {modalErrors.bank_name}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Branch Name <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="branch_name"
-                                value={credentials.branch_name}
-                                onChange={handleCredentialChange}
-                                isInvalid={!!modalErrors.branch_name}
-                                required
-                            />
-                            {modalErrors.branch_name && (
-                                <Form.Control.Feedback type="invalid">
-                                    {modalErrors.branch_name}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Account Number <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="account_number"
-                                value={credentials.account_number}
-                                onChange={handleCredentialChange}
-                                isInvalid={!!modalErrors.account_number}
-                                required
-                            />
-                            {modalErrors.account_number && (
-                                <Form.Control.Feedback type="invalid">
-                                    {modalErrors.account_number}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Routing Number <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="routing_number"
-                                value={credentials.routing_number}
-                                onChange={handleCredentialChange}
-                                isInvalid={!!modalErrors.routing_number}
-                                required
-                            />
-                            {modalErrors.routing_number && (
-                                <Form.Control.Feedback type="invalid">
-                                    {modalErrors.routing_number}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>SWIFT Code <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="swift_code"
-                                value={credentials.swift_code}
-                                onChange={handleCredentialChange}
-                                isInvalid={!!modalErrors.swift_code}
-                                required
-                            />
-                            {modalErrors.swift_code && (
-                                <Form.Control.Feedback type="invalid">
-                                    {modalErrors.swift_code}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-                </Row>
-            );
+        switch (formData.method_type) {
+            case 'BANK':
+                return (
+                    <Row className="g-3">
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Bank Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    name="bank_name"
+                                    value={credentials.bank_name}
+                                    onChange={handleCredentialChange}
+                                    isInvalid={!!modalErrors.bank_name}
+                                    required
+                                />
+                                {modalErrors.bank_name && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalErrors.bank_name}
+                                    </Form.Control.Feedback>
+                                )}
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Branch Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    name="branch_name"
+                                    value={credentials.branch_name}
+                                    onChange={handleCredentialChange}
+                                    isInvalid={!!modalErrors.branch_name}
+                                    required
+                                />
+                                {modalErrors.branch_name && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalErrors.branch_name}
+                                    </Form.Control.Feedback>
+                                )}
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Account Number <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    name="account_number"
+                                    value={credentials.account_number}
+                                    onChange={handleCredentialChange}
+                                    isInvalid={!!modalErrors.account_number}
+                                    required
+                                />
+                                {modalErrors.account_number && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalErrors.account_number}
+                                    </Form.Control.Feedback>
+                                )}
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Routing Number <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    name="routing_number"
+                                    value={credentials.routing_number}
+                                    onChange={handleCredentialChange}
+                                    isInvalid={!!modalErrors.routing_number}
+                                    required
+                                />
+                                {modalErrors.routing_number && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalErrors.routing_number}
+                                    </Form.Control.Feedback>
+                                )}
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>SWIFT Code <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    name="swift_code"
+                                    value={credentials.swift_code}
+                                    onChange={handleCredentialChange}
+                                    isInvalid={!!modalErrors.swift_code}
+                                    required
+                                />
+                                {modalErrors.swift_code && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalErrors.swift_code}
+                                    </Form.Control.Feedback>
+                                )}
+                            </Form.Group>
+                        </Col>
+                    </Row>
+                );
 
-        case 'MOBILE':
-            return (
-                <Row className="g-3">
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Mobile Number <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="mobile_number"
-                                value={credentials.mobile_number}
-                                onChange={handleCredentialChange}
-                                isInvalid={!!modalErrors.mobile_number}
-                                required
-                            />
-                            {modalErrors.mobile_number && (
-                                <Form.Control.Feedback type="invalid">
-                                    {modalErrors.mobile_number}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Mobile Money Provider <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="mobile_money_provider"
-                                value={credentials.mobile_money_provider}
-                                onChange={handleCredentialChange}
-                                placeholder="e.g., bKash, Nagad, Rocket"
-                                isInvalid={!!modalErrors.mobile_money_provider}
-                                required
-                            />
-                            {modalErrors.mobile_money_provider && (
-                                <Form.Control.Feedback type="invalid">
-                                    {modalErrors.mobile_money_provider}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-                </Row>
-            );
+            case 'MOBILE':
+                return (
+                    <Row className="g-3">
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Mobile Number <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    name="mobile_number"
+                                    value={credentials.mobile_number}
+                                    onChange={handleCredentialChange}
+                                    isInvalid={!!modalErrors.mobile_number}
+                                    required
+                                />
+                                {modalErrors.mobile_number && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalErrors.mobile_number}
+                                    </Form.Control.Feedback>
+                                )}
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Mobile Money Provider <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    name="mobile_money_provider"
+                                    value={credentials.mobile_money_provider}
+                                    onChange={handleCredentialChange}
+                                    placeholder="e.g., bKash, Nagad, Rocket"
+                                    isInvalid={!!modalErrors.mobile_money_provider}
+                                    required
+                                />
+                                {modalErrors.mobile_money_provider && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalErrors.mobile_money_provider}
+                                    </Form.Control.Feedback>
+                                )}
+                            </Form.Group>
+                        </Col>
+                    </Row>
+                );
 
-        case 'CHEQUE':
-            return (
-                <Row className="g-3">
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Bank Name <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="bank_name"
-                                value={credentials.bank_name}
-                                onChange={handleCredentialChange}
-                                isInvalid={!!modalErrors.bank_name}
-                                required
-                            />
-                            {modalErrors.bank_name && (
-                                <Form.Control.Feedback type="invalid">
-                                    {modalErrors.bank_name}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Cheque Number <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="cheque_number"
-                                value={credentials.cheque_number}
-                                onChange={handleCredentialChange}
-                                isInvalid={!!modalErrors.cheque_number}
-                                required
-                            />
-                            {modalErrors.cheque_number && (
-                                <Form.Control.Feedback type="invalid">
-                                    {modalErrors.cheque_number}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-                </Row>
-            );
+            case 'CHEQUE':
+                return (
+                    <Row className="g-3">
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Bank Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    name="bank_name"
+                                    value={credentials.bank_name}
+                                    onChange={handleCredentialChange}
+                                    isInvalid={!!modalErrors.bank_name}
+                                    required
+                                />
+                                {modalErrors.bank_name && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalErrors.bank_name}
+                                    </Form.Control.Feedback>
+                                )}
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Cheque Number <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    name="cheque_number"
+                                    value={credentials.cheque_number}
+                                    onChange={handleCredentialChange}
+                                    isInvalid={!!modalErrors.cheque_number}
+                                    required
+                                />
+                                {modalErrors.cheque_number && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalErrors.cheque_number}
+                                    </Form.Control.Feedback>
+                                )}
+                            </Form.Group>
+                        </Col>
+                    </Row>
+                );
 
-        case 'E_WALLET':
-            return (
-                <Row className="g-3">
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Wallet ID <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="wallet_id"
-                                value={credentials.wallet_id}
-                                onChange={handleCredentialChange}
-                                isInvalid={!!modalErrors.wallet_id}
-                                required
-                            />
-                            {modalErrors.wallet_id && (
-                                <Form.Control.Feedback type="invalid">
-                                    {modalErrors.wallet_id}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label>Provider Name <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                name="provider_name"
-                                value={credentials.provider_name}
-                                onChange={handleCredentialChange}
-                                placeholder="e.g., PayPal, Skrill"
-                                isInvalid={!!modalErrors.provider_name}
-                                required
-                            />
-                            {modalErrors.provider_name && (
-                                <Form.Control.Feedback type="invalid">
-                                    {modalErrors.provider_name}
-                                </Form.Control.Feedback>
-                            )}
-                        </Form.Group>
-                    </Col>
-                </Row>
-            );
+            case 'E_WALLET':
+                return (
+                    <Row className="g-3">
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Wallet ID <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    name="wallet_id"
+                                    value={credentials.wallet_id}
+                                    onChange={handleCredentialChange}
+                                    isInvalid={!!modalErrors.wallet_id}
+                                    required
+                                />
+                                {modalErrors.wallet_id && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalErrors.wallet_id}
+                                    </Form.Control.Feedback>
+                                )}
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Provider Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    name="provider_name"
+                                    value={credentials.provider_name}
+                                    onChange={handleCredentialChange}
+                                    placeholder="e.g., PayPal, Skrill"
+                                    isInvalid={!!modalErrors.provider_name}
+                                    required
+                                />
+                                {modalErrors.provider_name && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalErrors.provider_name}
+                                    </Form.Control.Feedback>
+                                )}
+                            </Form.Group>
+                        </Col>
+                    </Row>
+                );
 
-        default:
-            return (
-                <div className="text-center py-3">
-                    <p className="text-muted">No additional details required for this payment method.</p>
-                </div>
-            );
-    }
-};
+            default:
+                return (
+                    <div className="text-center py-3">
+                        <p className="text-muted">No additional details required for this payment method.</p>
+                    </div>
+                );
+        }
+    };
 
     // Render credentials form based on method type
     const renderCredentialsForm = () => {
@@ -1280,7 +1281,7 @@ const handleEditModalOpen = (paymentMethod) => {
 
                                 {/* Filters */}
                                 <Row className="g-3 mt-3">
-                                   <Col md={3}>
+                                    <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Employee</Form.Label>
                                             <SearchableEmployeeDropdown
@@ -1516,86 +1517,86 @@ const handleEditModalOpen = (paymentMethod) => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
-    {/* Modal Alert */}
-    {modalAlert.show && (
-        <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({ show: false, message: '', type: '' })} className="mb-3">
-            {modalAlert.message}
-        </Alert>
-    )}
+                        {/* Modal Alert */}
+                        {modalAlert.show && (
+                            <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({ show: false, message: '', type: '' })} className="mb-3">
+                                {modalAlert.message}
+                            </Alert>
+                        )}
 
-    <Form>
-        <Row className="g-3">
-            <Col md={12}>
-                <Form.Group>
-                    <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                    <SearchableEmployeeDropdown
-                        employees={employees}
-                        value={formData.employee}
-                        onChange={handleFormChange}
-                        placeholder="Select Employee"
-                        isInvalid={!!modalErrors.employee}
-                        name="employee"
-                        paymentMethods={paymentMethods}
-                    />
-                    {modalErrors.employee && (
-                        <div className="invalid-feedback d-block">
-                            {modalErrors.employee}
-                        </div>
-                    )}
-                </Form.Group>
-            </Col>
+                        <Form>
+                            <Row className="g-3">
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+                                        <SearchableEmployeeDropdown
+                                            employees={employees}
+                                            value={formData.employee}
+                                            onChange={handleFormChange}
+                                            placeholder="Select Employee"
+                                            isInvalid={!!modalErrors.employee}
+                                            name="employee"
+                                            paymentMethods={paymentMethods}
+                                        />
+                                        {modalErrors.employee && (
+                                            <div className="invalid-feedback d-block">
+                                                {modalErrors.employee}
+                                            </div>
+                                        )}
+                                    </Form.Group>
+                                </Col>
 
-            <Col md={6}>
-                <Form.Group>
-                    <Form.Label>Method Type <span className="text-danger">*</span></Form.Label>
-                    <Form.Select
-                        name="method_type"
-                        value={formData.method_type}
-                        onChange={handleFormChange}
-                        isInvalid={!!modalErrors.method_type}
-                        required
-                    >
-                        {methodTypes.map(type => (
-                            <option key={type.value} value={type.value}>
-                                {type.label}
-                            </option>
-                        ))}
-                    </Form.Select>
-                    {modalErrors.method_type && (
-                        <Form.Control.Feedback type="invalid">
-                            {modalErrors.method_type}
-                        </Form.Control.Feedback>
-                    )}
-                </Form.Group>
-            </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Method Type <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="method_type"
+                                            value={formData.method_type}
+                                            onChange={handleFormChange}
+                                            isInvalid={!!modalErrors.method_type}
+                                            required
+                                        >
+                                            {methodTypes.map(type => (
+                                                <option key={type.value} value={type.value}>
+                                                    {type.label}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        {modalErrors.method_type && (
+                                            <Form.Control.Feedback type="invalid">
+                                                {modalErrors.method_type}
+                                            </Form.Control.Feedback>
+                                        )}
+                                    </Form.Group>
+                                </Col>
 
-            <Col md={6}>
-                <div className="d-flex gap-3 mt-4">
-                    <Form.Check
-                        type="checkbox"
-                        name="is_primary"
-                        checked={formData.is_primary}
-                        onChange={handleFormChange}
-                        label="Set as Primary"
-                    />
-                    <Form.Check
-                        type="checkbox"
-                        name="is_active"
-                        checked={formData.is_active}
-                        onChange={handleFormChange}
-                        label="Active"
-                    />
-                </div>
-            </Col>
+                                <Col md={6}>
+                                    <div className="d-flex gap-3 mt-4">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_primary"
+                                            checked={formData.is_primary}
+                                            onChange={handleFormChange}
+                                            label="Set as Primary"
+                                        />
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_active"
+                                            checked={formData.is_active}
+                                            onChange={handleFormChange}
+                                            label="Active"
+                                        />
+                                    </div>
+                                </Col>
 
-            <Col md={12}>
-                <h6 className="mt-3">Payment Details</h6>
-                <hr />
-                {renderCredentialsFormWithErrors()}
-            </Col>
-        </Row>
-    </Form>
-</Modal.Body>
+                                <Col md={12}>
+                                    <h6 className="mt-3">Payment Details</h6>
+                                    <hr />
+                                    {renderCredentialsFormWithErrors()}
+                                </Col>
+                            </Row>
+                        </Form>
+                    </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowCreateModal(false)}>
                             Cancel
@@ -1628,87 +1629,87 @@ const handleEditModalOpen = (paymentMethod) => {
                             Edit Payment Method
                         </Modal.Title>
                     </Modal.Header>
-                   <Modal.Body>
-    {/* Modal Alert */}
-    {modalAlert.show && (
-        <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({ show: false, message: '', type: '' })} className="mb-3">
-            {modalAlert.message}
-        </Alert>
-    )}
+                    <Modal.Body>
+                        {/* Modal Alert */}
+                        {modalAlert.show && (
+                            <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({ show: false, message: '', type: '' })} className="mb-3">
+                                {modalAlert.message}
+                            </Alert>
+                        )}
 
-    <Form>
-        <Row className="g-3">
-            <Col md={12}>
-                <Form.Group>
-                    <Form.Label>Employee</Form.Label>
-                    <div style={{ pointerEvents: 'none', opacity: 0.6 }}>
-                        <SearchableEmployeeDropdown
-                            employees={employees}
-                            value={formData.employee}
-                            onChange={handleFormChange}
-                            placeholder="Select Employee"
-                            isInvalid={false}
-                            name="employee"
-                            paymentMethods={paymentMethods}
-                        />
-                    </div>
-                    <Form.Text className="text-muted">
-                        Employee cannot be changed after creation
-                    </Form.Text>
-                </Form.Group>
-            </Col>
+                        <Form>
+                            <Row className="g-3">
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label>Employee</Form.Label>
+                                        <div style={{ pointerEvents: 'none', opacity: 0.6 }}>
+                                            <SearchableEmployeeDropdown
+                                                employees={employees}
+                                                value={formData.employee}
+                                                onChange={handleFormChange}
+                                                placeholder="Select Employee"
+                                                isInvalid={false}
+                                                name="employee"
+                                                paymentMethods={paymentMethods}
+                                            />
+                                        </div>
+                                        <Form.Text className="text-muted">
+                                            Employee cannot be changed after creation
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
 
-            <Col md={6}>
-                <Form.Group>
-                    <Form.Label>Method Type <span className="text-danger">*</span></Form.Label>
-                    <Form.Select
-                        name="method_type"
-                        value={formData.method_type}
-                        onChange={handleFormChange}
-                        isInvalid={!!modalErrors.method_type}
-                        required
-                    >
-                        {methodTypes.map(type => (
-                            <option key={type.value} value={type.value}>
-                                {type.label}
-                            </option>
-                        ))}
-                    </Form.Select>
-                    {modalErrors.method_type && (
-                        <Form.Control.Feedback type="invalid">
-                            {modalErrors.method_type}
-                        </Form.Control.Feedback>
-                    )}
-                </Form.Group>
-            </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Method Type <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="method_type"
+                                            value={formData.method_type}
+                                            onChange={handleFormChange}
+                                            isInvalid={!!modalErrors.method_type}
+                                            required
+                                        >
+                                            {methodTypes.map(type => (
+                                                <option key={type.value} value={type.value}>
+                                                    {type.label}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        {modalErrors.method_type && (
+                                            <Form.Control.Feedback type="invalid">
+                                                {modalErrors.method_type}
+                                            </Form.Control.Feedback>
+                                        )}
+                                    </Form.Group>
+                                </Col>
 
-            <Col md={6}>
-                <div className="d-flex gap-3 mt-4">
-                    <Form.Check
-                        type="checkbox"
-                        name="is_primary"
-                        checked={formData.is_primary}
-                        onChange={handleFormChange}
-                        label="Set as Primary"
-                    />
-                    <Form.Check
-                        type="checkbox"
-                        name="is_active"
-                        checked={formData.is_active}
-                        onChange={handleFormChange}
-                        label="Active"
-                    />
-                </div>
-            </Col>
+                                <Col md={6}>
+                                    <div className="d-flex gap-3 mt-4">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_primary"
+                                            checked={formData.is_primary}
+                                            onChange={handleFormChange}
+                                            label="Set as Primary"
+                                        />
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_active"
+                                            checked={formData.is_active}
+                                            onChange={handleFormChange}
+                                            label="Active"
+                                        />
+                                    </div>
+                                </Col>
 
-            <Col md={12}>
-                <h6 className="mt-3">Payment Details</h6>
-                <hr />
-                {renderCredentialsFormWithErrors()}
-            </Col>
-        </Row>
-    </Form>
-</Modal.Body>
+                                <Col md={12}>
+                                    <h6 className="mt-3">Payment Details</h6>
+                                    <hr />
+                                    {renderCredentialsFormWithErrors()}
+                                </Col>
+                            </Row>
+                        </Form>
+                    </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel

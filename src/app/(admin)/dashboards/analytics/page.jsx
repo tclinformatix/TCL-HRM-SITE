@@ -11,6 +11,7 @@ import Image from 'next/image';
 import { useProfileDetails } from '@/hooks/useProfileDetails';
 import { getEmployeeWorkSchedule } from '@/helpers/employeeData';
 import EmployeeWorkSchedule from '../../employees/[employeeId]/components/EmployeeWorkSchedule';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const EmployeeDashboardPage = () => {
   // Use profile details hook like MyProfilePage
@@ -101,7 +102,7 @@ const EmployeeDashboardPage = () => {
 
   // API Configuration
   const API_BASE_URL = BaseURL;
-  const API_TOKEN = localStorage.getItem('access_token') || '';
+  const API_TOKEN = secureTokenManager.getToken('access_token');
 
   // Add this function after other handlers
   const handleSalaryToggle = () => {

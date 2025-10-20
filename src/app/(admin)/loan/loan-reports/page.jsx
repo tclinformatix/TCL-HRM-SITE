@@ -20,6 +20,7 @@ import {
     ArcElement,
 } from 'chart.js';
 import { Line, Bar, Pie } from 'react-chartjs-2';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 ChartJS.register(
     CategoryScale,
@@ -35,7 +36,7 @@ ChartJS.register(
 
 const LoanReportingPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // States
     const [loading, setLoading] = useState(false);

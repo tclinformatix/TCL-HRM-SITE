@@ -7,6 +7,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 // Searchable Employee Dropdown Component
 const SearchableEmployeeDropdown = ({
@@ -184,7 +185,7 @@ const SearchableEmployeeDropdown = ({
 
 const EmployeeSalaryStructurePage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Add these states near the other state declarations
     const [companyFilter, setCompanyFilter] = useState('');
@@ -1328,7 +1329,7 @@ const EmployeeSalaryStructurePage = () => {
                                         {salaryStructures.map(structure => (
                                             <option key={structure.id} value={structure.id}>
                                                 {structure.structure_name} - {structure.company_name} - {structure.base_salary}
-                                                {structure.min_salary && structure.max_salary 
+                                                {structure.min_salary && structure.max_salary
                                                     ? ` (Range: ${structure.min_salary}-${structure.max_salary})`
                                                     : ' (No range set)'
                                                 }
@@ -1488,7 +1489,7 @@ const EmployeeSalaryStructurePage = () => {
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
-                               <Form.Group className="mb-3">
+                                <Form.Group className="mb-3">
                                     <Form.Label>Salary Structure <span className="text-danger">*</span></Form.Label>
                                     <Form.Select
                                         name="salary_structure"
@@ -1500,7 +1501,7 @@ const EmployeeSalaryStructurePage = () => {
                                         {salaryStructures.map(structure => (
                                             <option key={structure.id} value={structure.id}>
                                                 {structure.structure_name} - {structure.company_name} - {structure.base_salary}
-                                                {structure.min_salary && structure.max_salary 
+                                                {structure.min_salary && structure.max_salary
                                                     ? ` (Range: ${structure.min_salary}-${structure.max_salary})`
                                                     : ' (No range set)'
                                                 }

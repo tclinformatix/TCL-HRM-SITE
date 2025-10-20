@@ -9,6 +9,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 // Searchable Employee Dropdown Component
 const SearchableEmployeeDropdown = ({
@@ -80,8 +81,8 @@ const SearchableEmployeeDropdown = ({
                 </span>
                 <div className="d-flex align-items-center gap-2">
                     {selectedEmployee && !disabled && (
-                        <IconifyIcon 
-                            icon="solar:close-circle-broken" 
+                        <IconifyIcon
+                            icon="solar:close-circle-broken"
                             className="text-danger"
                             onClick={handleClear}
                             style={{ cursor: 'pointer' }}
@@ -220,7 +221,7 @@ const DocumentTemplatesPage = () => {
 
     // API Configuration
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Alert function
     const showAlert = useCallback((message, type) => {
@@ -495,7 +496,7 @@ const DocumentTemplatesPage = () => {
                 if (newEmployeeData.employee_hiring_date && newEmployeeData.employee_joining_date) {
                     const hiringDate = new Date(newEmployeeData.employee_hiring_date);
                     const joiningDate = new Date(newEmployeeData.employee_joining_date);
-                    
+
                     if (hiringDate > joiningDate) {
                         setGenerationError('Hiring date cannot be after joining date');
                         return;
@@ -715,13 +716,13 @@ const DocumentTemplatesPage = () => {
                     if (downloadResponse.ok) {
                         // Get the ZIP file as blob
                         const blob = await downloadResponse.blob();
-                        
+
                         // Get summary info from headers
                         const totalRequested = downloadResponse.headers.get('X-Total-Requested');
                         const successful = downloadResponse.headers.get('X-Successful');
                         const newlyGenerated = downloadResponse.headers.get('X-Newly-Generated');
                         const failed = downloadResponse.headers.get('X-Failed');
-                        
+
                         // Create download link for ZIP file
                         const url = window.URL.createObjectURL(blob);
                         const link = document.createElement('a');
@@ -1089,7 +1090,7 @@ const DocumentTemplatesPage = () => {
                                                 >
                                                     <option value="">All Departments</option>
                                                     {departments
-                                                        .filter(dept =>dept.location?.toString() === locationFilter)
+                                                        .filter(dept => dept.location?.toString() === locationFilter)
                                                         .map(dept => (
                                                             <option key={dept.id} value={dept.id}>
                                                                 {dept.name}
