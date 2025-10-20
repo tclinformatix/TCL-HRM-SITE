@@ -577,7 +577,6 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                                             <div className="d-flex gap-1">
                                                                 <Button
                                                                     variant="soft-info"
-                                                                    size="sm"
                                                                     onClick={() => handleShowDetailsModal(setting)}
                                                                     title="View Details"
                                                                 >
@@ -586,7 +585,6 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-primary"
-                                                                        size="sm"
                                                                         onClick={() => handleShowEditModal(setting)}
                                                                         title="Edit Settings"
                                                                     >
@@ -596,7 +594,6 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
-                                                                        size="sm"
                                                                         onClick={() => handleShowDeleteModal(setting)}
                                                                         title="Delete Settings"
                                                                     >
@@ -797,6 +794,17 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                                 These settings will apply to all salary increment requests for the selected company.
                             </Alert>
+                            {formData.policy > 0 ? (
+                                <Alert variant="success" className="mt-3 mb-0">
+                                    <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
+                                    <strong>Auto Increment:</strong> A {formData.policy}% salary increment will be automatically applied every year on Day {formData.date} of {getMonthName(parseInt(formData.month))}.
+                                </Alert>
+                            ) : (
+                                <Alert variant="danger" className="mt-3 mb-0">
+                                    <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
+                                    <strong>No Auto Increment</strong> will be applied every year on Day {formData.date} of {getMonthName(parseInt(formData.month))}. But to allow auto increment, set a policy greater than 0%.
+                                </Alert>
+                            )}
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
@@ -924,6 +932,18 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
                                     Changing these settings may affect pending and future salary increment requests.
                                 </Alert>
+
+                                {formData.policy > 0 ? (
+                                    <Alert variant="success" className="mt-3 mb-0">
+                                        <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
+                                        <strong>Auto Increment:</strong> A {formData.policy}% salary increment will be automatically applied every year on Day {formData.date} of {getMonthName(parseInt(formData.month))}.
+                                    </Alert>
+                                ) : (
+                                    <Alert variant="danger" className="mt-3 mb-0">
+                                        <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
+                                        <strong>No Auto Increment</strong> will be applied every year on Day {formData.date} of {getMonthName(parseInt(formData.month))}. But to allow auto increment, set a policy greater than 0%.
+                                    </Alert>
+                                )}
                             </Form>
                         )}
                     </Modal.Body>
