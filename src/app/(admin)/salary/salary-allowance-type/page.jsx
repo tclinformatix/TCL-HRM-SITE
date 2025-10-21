@@ -378,7 +378,7 @@ const AllowanceTypeManagementPage = () => {
         }
         setSelectedAllowance(allowance);
         setFormData({
-            company: allowance.company?.id || '',
+            company: allowance.company || allowance.company_details?.id || '', // This ensures company ID is set
             allowance_name: allowance.allowance_name || '',
             allowance_code: allowance.allowance_code || '',
             calculation_type: allowance.calculation_type || 'FIXED',

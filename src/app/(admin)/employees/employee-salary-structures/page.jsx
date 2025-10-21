@@ -257,7 +257,7 @@ const EmployeeSalaryStructurePage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('employee-salary-structures', [
-        'view', 'create', 'update', 'delete', 'approve', 'analysis'
+        'view', 'create', 'update', 'delete'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -265,8 +265,6 @@ const EmployeeSalaryStructurePage = () => {
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
-        canApprove: hasPermission('approve'),
-        canAnalysis: hasPermission('analysis'),
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser

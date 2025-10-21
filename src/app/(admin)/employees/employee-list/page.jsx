@@ -943,11 +943,6 @@ const EmployeeListPage = () => {
             let fileExtension = '';
 
             switch (format) {
-                case 'csv':
-                    endpoint = 'export-csv';
-                    contentType = 'text/csv';
-                    fileExtension = 'csv';
-                    break;
                 case 'excel':
                     endpoint = 'export-excel';
                     contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -1027,7 +1022,7 @@ const EmployeeListPage = () => {
 
             // Get filename from response headers
             const contentDisposition = response.headers.get('content-disposition');
-            let filename = 'bank_information_template.csv'; // Default fallback
+            let filename = 'bank_information_template.xlsx'; // Default fallback
 
             if (contentDisposition) {
                 const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
@@ -1037,10 +1032,10 @@ const EmployeeListPage = () => {
             }
 
             // Fallback: If header parsing fails, generate filename using selected company
-            if (filename === 'bank_information_template.csv' && companyId) {
+            if (filename === 'bank_information_template.xlsx' && companyId) {
                 const selectedCompanyData = companies.find(c => c.id.toString() === companyId);
                 if (selectedCompanyData) {
-                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_bank_information_template.csv`;
+                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_bank_information_template.xlsx`;
                 }
             }
 
@@ -1168,19 +1163,18 @@ const EmployeeListPage = () => {
 
             // Validate file type
             const allowedTypes = [
-                'text/csv',
                 'application/vnd.ms-excel',
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
             ];
 
             if (!allowedTypes.includes(file.type)) {
-                showAlert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
+                showAlert('Please select a valid Excel file (.xlsx, .xls)');
                 e.target.value = '';
                 setBulkBankFile(null);
                 return;
             }
 
-            // Validate file size (5MB max for CSV)
+            // Validate file size (5MB max for xlsx)
             const maxSize = 5 * 1024 * 1024; // 5MB
             if (file.size > maxSize) {
                 showAlert('File size should not exceed 5MB');
@@ -1358,11 +1352,8 @@ const EmployeeListPage = () => {
                 company_id: employee.employee_company
             });
 
-            if (reportType === 'monthly') {
-                params.append('month', date.slice(0, 7));
-            } else {
-                params.append('date', date);
-            }
+
+            params.append('date', date);
 
             const endpoint = `employee-${reportType}-pdf`;
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
@@ -1824,7 +1815,7 @@ const EmployeeListPage = () => {
             }
 
             const contentDisposition = response.headers.get('content-disposition');
-            let filename = 'personal_information_template.csv';
+            let filename = 'personal_information_template.xlsx';
 
             if (contentDisposition) {
                 const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
@@ -1833,10 +1824,10 @@ const EmployeeListPage = () => {
                 }
             }
 
-            if (filename === 'personal_information_template.csv' && companyId) {
+            if (filename === 'personal_information_template.xlsx' && companyId) {
                 const selectedCompanyData = companies.find(c => c.id.toString() === companyId);
                 if (selectedCompanyData) {
-                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_personal_information_template.csv`;
+                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_personal_information_template.xlsx`;
                 }
             }
 
@@ -1951,13 +1942,12 @@ const EmployeeListPage = () => {
             setBulkPersonalResults(null);
 
             const allowedTypes = [
-                'text/csv',
                 'application/vnd.ms-excel',
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
             ];
 
             if (!allowedTypes.includes(file.type)) {
-                showAlert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
+                showAlert('Please select a valid Excel file (.xlsx, .xls)');
                 e.target.value = '';
                 setBulkPersonalFile(null);
                 return;
@@ -2038,7 +2028,7 @@ const EmployeeListPage = () => {
             }
 
             const contentDisposition = response.headers.get('content-disposition');
-            let filename = 'contact_information_template.csv';
+            let filename = 'contact_information_template.xlsx';
 
             if (contentDisposition) {
                 const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
@@ -2047,10 +2037,10 @@ const EmployeeListPage = () => {
                 }
             }
 
-            if (filename === 'contact_information_template.csv' && companyId) {
+            if (filename === 'contact_information_template.xlsx' && companyId) {
                 const selectedCompanyData = companies.find(c => c.id.toString() === companyId);
                 if (selectedCompanyData) {
-                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_contact_information_template.csv`;
+                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_contact_information_template.xlsx`;
                 }
             }
 
@@ -2165,13 +2155,12 @@ const EmployeeListPage = () => {
             setBulkContactResults(null);
 
             const allowedTypes = [
-                'text/csv',
                 'application/vnd.ms-excel',
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
             ];
 
             if (!allowedTypes.includes(file.type)) {
-                showAlert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
+                showAlert('Please select a valid Excel file (.xlsx, .xls)');
                 e.target.value = '';
                 setBulkContactFile(null);
                 return;
@@ -3656,7 +3645,17 @@ const EmployeeListPage = () => {
                                     variant="outline-danger"
                                     onClick={() => {
                                         const employeeId = attendanceReportData.employee_info.employee_id;
-                                        const date = filters.date || new Date().toISOString().split('T')[0];
+                                        // Get date based on report type
+                                        let date;
+                                        if (attendanceReportData.report_type === 'daily') {
+                                            date = attendanceReportData.report_date?.date || new Date().toISOString().split('T')[0];
+                                        } else if (attendanceReportData.report_type === 'weekly') {
+                                            date = attendanceReportData.report_period?.week_start || new Date().toISOString().split('T')[0];
+                                        } else if (attendanceReportData.report_type === 'monthly') {
+                                            date = attendanceReportData.report_period?.start_date || new Date().toISOString().split('T')[0];
+                                        } else {
+                                            date = new Date().toISOString().split('T')[0];
+                                        }
                                         exportEmployeeAttendancePDF(employeeId, attendanceReportData.report_type, date);
                                     }}
                                     disabled={attendanceExportLoading}
@@ -3666,13 +3665,23 @@ const EmployeeListPage = () => {
                                 </Button>
 
                                 {/* Excel Export */}
-                                {uiPermissions.canExcelExport && (
+                                {uiPermissions.canExportAttendanceExcel && (
                                     <Button
                                         variant="outline-success"
                                         onClick={() => {
                                             const employeeId = attendanceReportData.employee_info.employee_id;
-                                            const date = filters.date || new Date().toISOString().split('T')[0];
-                                            exportEmployeeExcelReport(employeeId, attendanceReportData.report_type, date);
+                                            // Get date based on report type
+                                            let date;
+                                            if (attendanceReportData.report_type === 'daily') {
+                                                date = attendanceReportData.report_date?.date || new Date().toISOString().split('T')[0];
+                                            } else if (attendanceReportData.report_type === 'weekly') {
+                                                date = attendanceReportData.report_period?.week_start || new Date().toISOString().split('T')[0];
+                                            } else if (attendanceReportData.report_type === 'monthly') {
+                                                date = attendanceReportData.report_period?.start_date || new Date().toISOString().split('T')[0];
+                                            } else {
+                                                date = new Date().toISOString().split('T')[0];
+                                            }
+                                            exportEmployeeAttendanceExcel(employeeId, attendanceReportData.report_type, date);
                                         }}
                                         disabled={attendanceExportLoading}
                                     >
@@ -4469,77 +4478,46 @@ const EmployeeListPage = () => {
                                 </h6>
 
                                 <Row className="g-3">
-                                    {/* CSV Export */}
-                                    <Col md={4}>
-                                        <div className={`border rounded p-3 h-100 ${!exportFormats.csv?.available ? 'bg-light opacity-50' : 'bg-white'}`}>
-                                            <div className="text-center">
-                                                <IconifyIcon
-                                                    icon="solar:document-text-broken"
-                                                    className={`fs-48 mb-2 ${exportFormats.csv?.available ? 'text-success' : 'text-muted'}`}
-                                                />
-                                                <h6 className="mb-2">CSV Format</h6>
-                                                <small className="text-muted d-block mb-3">
-                                                    {exportFormats.csv?.description || 'Comma-separated values format'}
-                                                </small>
-                                                <Button
-                                                    variant="outline-success"
-                                                    size="sm"
-                                                    className="w-100"
-                                                    onClick={() => handleExportDownload('csv')}
-                                                    disabled={!exportConfig.company_id || exportLoading || !exportFormats.csv?.available}
-                                                >
-                                                    {exportLoading ? (
-                                                        <div className="spinner-border spinner-border-sm" />
-                                                    ) : (
-                                                        <>
-                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                                            Export CSV
-                                                        </>
-                                                    )}
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    </Col>
-
-                                    {/* Excel Export */}
-                                    <Col md={4}>
-                                        <div className={`border rounded p-3 h-100 ${!exportFormats.excel?.available ? 'bg-light opacity-50' : 'bg-white'}`}>
-                                            <div className="text-center">
-                                                <IconifyIcon
-                                                    icon="solar:document-broken"
-                                                    className={`fs-48 mb-2 ${exportFormats.excel?.available ? 'text-primary' : 'text-muted'}`}
-                                                />
-                                                <h6 className="mb-2">Excel Format</h6>
-                                                <small className="text-muted d-block mb-3">
-                                                    {exportFormats.excel?.description || 'Microsoft Excel format'}
-                                                </small>
-                                                {!exportFormats.excel?.available && exportFormats.excel?.requirements && (
-                                                    <small className="text-danger d-block mb-2">
-                                                        Missing: {exportFormats.excel.requirements}
+                                    {uiPermissions.canExportExcel && (
+                                        <Col md={6}>
+                                            <div className={`border rounded p-3 h-100 ${!exportFormats.excel?.available ? 'bg-light opacity-50' : 'bg-white'}`}>
+                                                <div className="text-center">
+                                                    <IconifyIcon
+                                                        icon="solar:document-broken"
+                                                        className={`fs-48 mb-2 ${exportFormats.excel?.available ? 'text-primary' : 'text-muted'}`}
+                                                    />
+                                                    <h6 className="mb-2">Excel Format</h6>
+                                                    <small className="text-muted d-block mb-3">
+                                                        {exportFormats.excel?.description || 'Microsoft Excel format'}
                                                     </small>
-                                                )}
-                                                <Button
-                                                    variant="outline-primary"
-                                                    size="sm"
-                                                    className="w-100"
-                                                    onClick={() => handleExportDownload('excel')}
-                                                    disabled={!exportConfig.company_id || exportLoading || !exportFormats.excel?.available}
-                                                >
-                                                    {exportLoading ? (
-                                                        <div className="spinner-border spinner-border-sm" />
-                                                    ) : (
-                                                        <>
-                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                                            Export Excel
-                                                        </>
+                                                    {!exportFormats.excel?.available && exportFormats.excel?.requirements && (
+                                                        <small className="text-danger d-block mb-2">
+                                                            Missing: {exportFormats.excel.requirements}
+                                                        </small>
                                                     )}
-                                                </Button>
+                                                    <Button
+                                                        variant="outline-primary"
+                                                        size="sm"
+                                                        className="w-100"
+                                                        onClick={() => handleExportDownload('excel')}
+                                                        disabled={!exportConfig.company_id || exportLoading || !exportFormats.excel?.available}
+                                                    >
+                                                        {exportLoading ? (
+                                                            <div className="spinner-border spinner-border-sm" />
+                                                        ) : (
+                                                            <>
+                                                                <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                                Export Excel
+                                                            </>
+                                                        )}
+                                                    </Button>
+                                                </div>
                                             </div>
-                                        </div>
-                                    </Col>
+                                        </Col>
+                                    )}
 
                                     {/* PDF Export */}
-                                    <Col md={4}>
+                                    <Col md={6}>
                                         <div className={`border rounded p-3 h-100 ${!exportFormats.pdf?.available ? 'bg-light opacity-50' : 'bg-white'}`}>
                                             <div className="text-center">
                                                 <IconifyIcon
@@ -4608,7 +4586,7 @@ const EmployeeListPage = () => {
                                     </h6>
                                     <ol className="mb-0 ps-3">
                                         <li>Select your company</li>
-                                        <li>Download the CSV template</li>
+                                        <li>Download the Excel template</li>
                                         <li>Fill in the bank information for employees</li>
                                         <li>Upload the completed file</li>
                                     </ol>
@@ -4645,7 +4623,7 @@ const EmployeeListPage = () => {
                                                 <div>
                                                     <h6 className="mb-1">Step 1: Download Template</h6>
                                                     <small className="text-muted">
-                                                        Download the CSV template with the required format for bank information
+                                                        Download the Excel template with the required format for bank information
                                                     </small>
                                                 </div>
                                                 <Button
@@ -4680,14 +4658,14 @@ const EmployeeListPage = () => {
                                             <Form.Control
                                                 key={fileInputKey}
                                                 type="file"
-                                                accept=".csv,.xlsx,.xls"
+                                                accept=".xlsx,.xls"
                                                 onChange={handleBankFileChange}
                                                 disabled={!selectedBankCompany || bulkBankLoading}
                                             />
                                             <Form.Text className="text-muted">
                                                 {!selectedBankCompany
                                                     ? "Please select a company first to enable file upload"
-                                                    : "Supported formats: .csv, .xlsx, .xls (Max size: 5MB)"
+                                                    : "Supported formats: .xlsx, .xls (Max size: 5MB)"
                                                 }
                                             </Form.Text>
 
@@ -4707,7 +4685,7 @@ const EmployeeListPage = () => {
                                 <Alert variant="warning" className="mb-0">
                                     <h6 className="alert-heading">
                                         <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
-                                        CSV Format Requirements:
+                                        Excel Format Requirements:
                                     </h6>
                                     <ul className="mb-0 small">
                                         <li><strong>employee_id:</strong> Must match existing employee IDs from selected company</li>
@@ -4745,7 +4723,7 @@ const EmployeeListPage = () => {
                                                 <li>Make sure the file is not open in Excel or another application</li>
                                                 <li>Try selecting the file again from your computer</li>
                                                 <li>Ensure your internet connection is stable</li>
-                                                <li>Check that the CSV format matches the template exactly</li>
+                                                <li>Check that the Excel format matches the template exactly</li>
                                                 <li>Verify employee IDs exist in the selected company</li>
                                             </ul>
                                         </Alert>
@@ -5125,7 +5103,7 @@ const EmployeeListPage = () => {
                                     </h6>
                                     <ol className="mb-0 ps-3">
                                         <li>Select your company</li>
-                                        <li>Download the CSV template</li>
+                                        <li>Download the Excel template</li>
                                         <li>Fill in the personal information for employees</li>
                                         <li>Upload the completed file</li>
                                     </ol>
@@ -5162,7 +5140,7 @@ const EmployeeListPage = () => {
                                                 <div>
                                                     <h6 className="mb-1">Step 1: Download Template</h6>
                                                     <small className="text-muted">
-                                                        Download the CSV template with the required format for personal information
+                                                        Download the Excel template with the required format for personal information
                                                     </small>
                                                 </div>
                                                 <Button
@@ -5197,14 +5175,14 @@ const EmployeeListPage = () => {
                                             <Form.Control
                                                 key={personalFileInputKey}
                                                 type="file"
-                                                accept=".csv,.xlsx,.xls"
+                                                accept=".xlsx,.xls"
                                                 onChange={handlePersonalFileChange}
                                                 disabled={!selectedPersonalCompany || bulkPersonalLoading}
                                             />
                                             <Form.Text className="text-muted">
                                                 {!selectedPersonalCompany
                                                     ? "Please select a company first to enable file upload"
-                                                    : "Supported formats: .csv, .xlsx, .xls (Max size: 5MB)"
+                                                    : "Supported formats: .xlsx, .xls (Max size: 5MB)"
                                                 }
                                             </Form.Text>
 
@@ -5223,7 +5201,7 @@ const EmployeeListPage = () => {
                                 <Alert variant="warning" className="mb-0">
                                     <h6 className="alert-heading">
                                         <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
-                                        CSV Format Requirements:
+                                        Excel Format Requirements:
                                     </h6>
                                     <ul className="mb-0 small">
                                         <li><strong>employee_id:</strong> Must match existing employee IDs from selected company</li>
@@ -5389,7 +5367,7 @@ const EmployeeListPage = () => {
                                     </h6>
                                     <ol className="mb-0 ps-3">
                                         <li>Select your company</li>
-                                        <li>Download the CSV template</li>
+                                        <li>Download the Excel template</li>
                                         <li>Fill in the contact information for employees</li>
                                         <li>Upload the completed file</li>
                                     </ol>
@@ -5426,7 +5404,7 @@ const EmployeeListPage = () => {
                                                 <div>
                                                     <h6 className="mb-1">Step 1: Download Template</h6>
                                                     <small className="text-muted">
-                                                        Download the CSV template with the required format for contact information
+                                                        Download the Excel template with the required format for contact information
                                                     </small>
                                                 </div>
                                                 <Button
@@ -5461,14 +5439,14 @@ const EmployeeListPage = () => {
                                             <Form.Control
                                                 key={contactFileInputKey}
                                                 type="file"
-                                                accept=".csv,.xlsx,.xls"
+                                                accept=".xlsx,.xls"
                                                 onChange={handleContactFileChange}
                                                 disabled={!selectedContactCompany || bulkContactLoading}
                                             />
                                             <Form.Text className="text-muted">
                                                 {!selectedContactCompany
                                                     ? "Please select a company first to enable file upload"
-                                                    : "Supported formats: .csv, .xlsx, .xls (Max size: 5MB)"
+                                                    : "Supported formats: .xlsx, .xls (Max size: 5MB)"
                                                 }
                                             </Form.Text>
 
@@ -5487,7 +5465,7 @@ const EmployeeListPage = () => {
                                 <Alert variant="warning" className="mb-0">
                                     <h6 className="alert-heading">
                                         <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
-                                        CSV Format Requirements:
+                                        Excel Format Requirements:
                                     </h6>
                                     <ul className="mb-0 small">
                                         <li><strong>employee_id:</strong> Must match existing employee IDs from selected company</li>
@@ -6034,7 +6012,7 @@ const EmployeeListPage = () => {
                     </Modal.Footer>
                 </Modal>
             </>
-        </PageAccessGuard>
+        </PageAccessGuard >
     );
 };
 

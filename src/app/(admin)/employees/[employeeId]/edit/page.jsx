@@ -34,7 +34,6 @@ const EmployeeEditPage = () => {
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
         isReadOnly: hasPermission('view') && !hasPermission('update'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);

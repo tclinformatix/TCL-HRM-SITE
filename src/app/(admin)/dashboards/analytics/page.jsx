@@ -12,8 +12,25 @@ import { useProfileDetails } from '@/hooks/useProfileDetails';
 import { getEmployeeWorkSchedule } from '@/helpers/employeeData';
 import EmployeeWorkSchedule from '../../employees/[employeeId]/components/EmployeeWorkSchedule';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const EmployeeDashboardPage = () => {
+  const {
+    permissions,
+    loading: permissionsLoading,
+    hasPermission,
+    hasAnyPermission,
+    isSuperUser
+  } = usePagePermissions('analytics', ['view']);
+
+  // ✅ PERMISSIONS: UI permissions object
+  const uiPermissions = useMemo(() => ({
+    canView: hasPermission('view'),
+    isReadOnly: true, // Employee dashboard is view-only
+    isSuperUser: isSuperUser
+  }), [hasPermission, isSuperUser]);
+
   // Use profile details hook like MyProfilePage
   const {
     userData: profileData,
@@ -141,13 +158,11 @@ const EmployeeDashboardPage = () => {
       setReportError(null);
 
       const params = new URLSearchParams({
-        employee_id: employeeId,
         date: date,
-        company_id: profileData?.employee_company || ''
       });
 
       const response = await fetch(
-        `${API_BASE_URL}/api/service_attendance/attendance-records/employee-daily-report/?${params}`,
+        `${API_BASE_URL}/api/service_attendance/attendance-records/my-daily-report/?${params}`,
         {
           headers: {
             'Authorization': `Bearer ${API_TOKEN}`,
@@ -172,7 +187,7 @@ const EmployeeDashboardPage = () => {
     } finally {
       setReportLoading(false);
     }
-  }, [API_BASE_URL, API_TOKEN, profileData?.employee_company]);
+  }, [API_BASE_URL, API_TOKEN]);
 
   const fetchWorkScheduleData = useCallback(async () => {
     if (!profileData?.employee_id) {
@@ -204,13 +219,11 @@ const EmployeeDashboardPage = () => {
       setReportError(null);
 
       const params = new URLSearchParams({
-        employee_id: employeeId,
         date: date,
-        company_id: profileData?.employee_company || ''
       });
 
       const response = await fetch(
-        `${API_BASE_URL}/api/service_attendance/attendance-records/employee-weekly-report/?${params}`,
+        `${API_BASE_URL}/api/service_attendance/attendance-records/my-weekly-report/?${params}`,
         {
           headers: {
             'Authorization': `Bearer ${API_TOKEN}`,
@@ -235,7 +248,7 @@ const EmployeeDashboardPage = () => {
     } finally {
       setReportLoading(false);
     }
-  }, [API_BASE_URL, API_TOKEN, profileData?.employee_company]);
+  }, [API_BASE_URL, API_TOKEN]);
 
   const fetchEmployeeMonthlyReport = useCallback(async (employeeId, month) => {
     if (!employeeId || !month) {
@@ -248,13 +261,11 @@ const EmployeeDashboardPage = () => {
       setReportError(null);
 
       const params = new URLSearchParams({
-        employee_id: employeeId,
         month: month, // YYYY-MM format
-        company_id: profileData?.employee_company || ''
       });
 
       const response = await fetch(
-        `${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-report/?${params}`,
+        `${API_BASE_URL}/api/service_attendance/attendance-records/my-monthly-report/?${params}`,
         {
           headers: {
             'Authorization': `Bearer ${API_TOKEN}`,
@@ -279,7 +290,7 @@ const EmployeeDashboardPage = () => {
     } finally {
       setReportLoading(false);
     }
-  }, [API_BASE_URL, API_TOKEN, profileData?.employee_company]);
+  }, [API_BASE_URL, API_TOKEN]);
 
 
   // Add this function after handlePayrollExportModalClose
@@ -441,20 +452,10 @@ const EmployeeDashboardPage = () => {
       const queryParams = new URLSearchParams();
       queryParams.append('month', payrollExportConfig.month);
       queryParams.append('year', payrollExportConfig.year);
-      queryParams.append('company', profileData.employee_company);
-      queryParams.append('employee_id', profileData.employee_id);
       queryParams.append('payroll_run_id', selectedPayrollRun.id); // Add payroll_run_id
-      queryParams.append('file_format', 'pdf');
-
-      if (profileData.employee_working_location) {
-        queryParams.append('location', profileData.employee_working_location);
-      }
-      if (profileData.employee_department) {
-        queryParams.append('department', profileData.employee_department);
-      }
 
       const response = await fetch(
-        `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll-doc/?${queryParams.toString()}`,
+        `${API_BASE_URL}/api/service_payroll/payroll-runs/export-my-payroll-doc/?${queryParams.toString()}`,
         {
           headers: {
             'Authorization': `Bearer ${API_TOKEN}`
@@ -511,13 +512,8 @@ const EmployeeDashboardPage = () => {
         return;
       }
 
-      console.log('📈 Fetching stats for employee:', profileData.employee_id);
 
-      const params = new URLSearchParams({
-        employee_id: profileData.employee_id
-      });
-
-      const response = await fetch(`${API_BASE_URL}/api/dashboard/employee-dashboard/employee-summary-stats/?${params}`, {
+      const response = await fetch(`${API_BASE_URL}/api/dashboard/employee-dashboard/employee-summary-stats/`, {
         method: 'GET',
         headers: headers
       });
@@ -553,13 +549,7 @@ const EmployeeDashboardPage = () => {
         return;
       }
 
-      console.log('📊 Fetching hierarchy for employee:', profileData.employee_id);
-
-      const params = new URLSearchParams({
-        employee_id: profileData.employee_id
-      });
-
-      const response = await fetch(`${API_BASE_URL}/api/dashboard/employee-dashboard/employee-hierarchy-tree/?${params}`, {
+      const response = await fetch(`${API_BASE_URL}/api/dashboard/employee-dashboard/employee-hierarchy-tree/`, {
         method: 'GET',
         headers: headers
       });
@@ -768,7 +758,6 @@ const EmployeeDashboardPage = () => {
       }
 
       const params = new URLSearchParams({
-        employee_id: profileData.employee_id,
         month: calendarFilters.month.toString(),
         year: calendarFilters.year.toString(),
         event_types: calendarFilters.event_types
@@ -813,7 +802,6 @@ const EmployeeDashboardPage = () => {
 
       const [calendarResponse, holidays] = await Promise.all([
         fetch(`${API_BASE_URL}/api/dashboard/employee-dashboard/employee-calendar/?${new URLSearchParams({
-          employee_id: profileData.employee_id,
           month: activeFilters.month.toString(),
           year: activeFilters.year.toString(),
           event_types: activeFilters.event_types || 'attendance,leaves,holidays,payroll,bonuses'
@@ -866,7 +854,7 @@ const EmployeeDashboardPage = () => {
 
   useEffect(() => {
     const loadData = async () => {
-      if (isInitialLoading || userLoading || initialLoadDone.current) {
+      if (isInitialLoading || userLoading || initialLoadDone.current || !uiPermissions.canView) {
         return;
       }
 
@@ -876,7 +864,6 @@ const EmployeeDashboardPage = () => {
       }
 
       if (profileData?.employee_id && !isInitialLoading) {
-        console.log('🚀 Starting initial data load for employee:', profileData.employee_id);
 
         initialLoadDone.current = true;
         setIsInitialLoading(true);
@@ -899,7 +886,7 @@ const EmployeeDashboardPage = () => {
     };
 
     loadData();
-  }, [userLoading, profileData, isInitialLoading, fetchEmployeeHierarchy, fetchEmployeeCalendarWithFilters, fetchStatsData, fetchWorkScheduleData]);
+  }, [uiPermissions.canView, userLoading, profileData, isInitialLoading, fetchEmployeeHierarchy, fetchEmployeeCalendarWithFilters, fetchStatsData, fetchWorkScheduleData]);
 
   const handleRetry = () => {
     if (profileData?.employee_id && !isInitialLoading) {
@@ -2446,6 +2433,26 @@ const EmployeeDashboardPage = () => {
     }
   }, []);
 
+  if (permissionsLoading) {
+    return (
+      <>
+        <PageTitle subName="Dashboard" title="Employee Dashboard" />
+        <Row>
+          <Col xl={12}>
+            <Card>
+              <CardBody className="text-center py-5">
+                <Alert variant="info" className="d-flex align-items-center justify-content-center">
+                  <div className="spinner-border spinner-border-sm me-2" role="status" />
+                  Checking permissions...
+                </Alert>
+              </CardBody>
+            </Card>
+          </Col>
+        </Row>
+      </>
+    );
+  }
+
   if (userLoading || loading) {
     return (
       <>
@@ -2512,899 +2519,886 @@ const EmployeeDashboardPage = () => {
   }
 
   return (
-    <>
-      <PageTitle subName="Dashboard" title="Employee Dashboard" />
+    <PageAccessGuard featureName="analytics" requiredAction="view">
+      <>
+        <PageTitle subName="Dashboard" title="Employee Dashboard" />
 
-      {/* Enhanced Welcome Section using profile data */}
-      <Card className="mb-3">
-        <CardBody>
-          <Row className="align-items-center">
-            <Col md={2}>
-              <div className="avatar-lg bg-primary bg-opacity-10 rounded flex-centered">
-                {profileData?.employee_photo && profileData.employee_photo !== 'null' ? (
-                  <Image
-                    src={profileData.employee_photo}
-                    alt={profileData.employee_full_name}
-                    className="avatar-lg rounded"
-                    width={64}
-                    height={64}
-                    style={{ objectFit: 'cover' }}
-                  />
-                ) : (
-                  <IconifyIcon icon="solar:user-broken" className="text-primary fs-2" />
-                )}
-              </div>
-            </Col>
-            <Col md={8}>
-              <h4 className="mb-1">Welcome back, {profileData?.employee_first_name || 'Employee'} {profileData?.employee_middle_name} {profileData?.employee_last_name}!</h4>
-              <p className="text-muted mb-2">
-                <IconifyIcon icon="solar:id-card-broken" className="me-1" />
-                {profileData?.employee_id}
-                {designationDetails && (
-                  <>
-                    <span className="mx-2">•</span>
-                    <IconifyIcon icon="solar:case-minimalistic-broken" className="me-1" />
-                    {designationLoading ? 'Loading...' : designationDetails.title}
-                  </>
-                )}
-                {departmentDetails && (
-                  <>
-                    <span className="mx-2">•</span>
-                    <IconifyIcon icon="solar:buildings-broken" className="me-1" />
-                    {departmentLoading ? 'Loading...' : departmentDetails.name}
-                  </>
-                )}
-              </p>
-              <div className="d-flex gap-2">
-                <Badge bg={getStatusBadgeVariant(profileData?.employee_status)}>
-                  {profileData?.employee_status || 'Active'}
-                </Badge>
-                {designationDetails?.is_management && (
-                  <Badge bg="info">Management</Badge>
-                )}
-                {designationDetails?.is_executive && (
-                  <Badge bg="success">Executive</Badge>
-                )}
-              </div>
-            </Col>
-            <Col md={2}>
-              <div className="d-grid">
-                <Button
-                  variant="outline-warning"
-                  size="sm"
-                  onClick={handlePayrollExportModalOpen}
-                  disabled={payrollExportLoading}
-                >
-                  <IconifyIcon icon="solar:document-broken" className="me-1" />
-                  {payrollExportLoading ? 'Exporting...' : 'Export Payroll Statement'}
-                </Button>
-              </div>
-            </Col>
-          </Row>
-        </CardBody>
-      </Card>
+        {/* Enhanced Welcome Section using profile data */}
+        <Card className="mb-3">
+          <CardBody>
+            <Row className="align-items-center">
+              <Col md={2}>
+                <div className="avatar-lg bg-primary bg-opacity-10 rounded flex-centered">
+                  {profileData?.employee_photo && profileData.employee_photo !== 'null' ? (
+                    <Image
+                      src={profileData.employee_photo}
+                      alt={profileData.employee_full_name}
+                      className="avatar-lg rounded"
+                      width={64}
+                      height={64}
+                      style={{ objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <IconifyIcon icon="solar:user-broken" className="text-primary fs-2" />
+                  )}
+                </div>
+              </Col>
+              <Col md={8}>
+                <h4 className="mb-1">Welcome back, {profileData?.employee_first_name || 'Employee'} {profileData?.employee_middle_name} {profileData?.employee_last_name}!</h4>
+                <p className="text-muted mb-2">
+                  <IconifyIcon icon="solar:id-card-broken" className="me-1" />
+                  {profileData?.employee_id}
+                  {designationDetails && (
+                    <>
+                      <span className="mx-2">•</span>
+                      <IconifyIcon icon="solar:case-minimalistic-broken" className="me-1" />
+                      {designationLoading ? 'Loading...' : designationDetails.title}
+                    </>
+                  )}
+                  {departmentDetails && (
+                    <>
+                      <span className="mx-2">•</span>
+                      <IconifyIcon icon="solar:buildings-broken" className="me-1" />
+                      {departmentLoading ? 'Loading...' : departmentDetails.name}
+                    </>
+                  )}
+                </p>
+                <div className="d-flex gap-2">
+                  <Badge bg={getStatusBadgeVariant(profileData?.employee_status)}>
+                    {profileData?.employee_status || 'Active'}
+                  </Badge>
+                  {designationDetails?.is_management && (
+                    <Badge bg="info">Management</Badge>
+                  )}
+                  {designationDetails?.is_executive && (
+                    <Badge bg="success">Executive</Badge>
+                  )}
+                </div>
+              </Col>
+              <Col md={2}>
+                <div className="d-grid">
+                  <Button
+                    variant="outline-warning"
+                    size="sm"
+                    onClick={handlePayrollExportModalOpen}
+                    disabled={payrollExportLoading}
+                  >
+                    <IconifyIcon icon="solar:document-broken" className="me-1" />
+                    {payrollExportLoading ? 'Exporting...' : 'Export Payroll Statement'}
+                  </Button>
+                </div>
+              </Col>
+            </Row>
+          </CardBody>
+        </Card>
 
-      {/* Quick Stats - Enhanced Present Days card to be clickable */}
-      <Row className="mb-3">
-        <Col md={3} sm={6}>
-          <StatCard
-            title="Leave Balance"
-            value={statsLoading ? 'Loading...' : `${statsData.leave_balance} days`}
-            icon="solar:calendar-broken"
-            iconColor="success"
-            bgColor="success"
-            trendLabel="remaining this year"
-          />
-        </Col>
-        <Col md={3} sm={6}>
-          <StatCard
-            title="Attendance Rate"
-            value={statsLoading ? 'Loading...' : `${statsData.attendance_rate}%`}
-            icon="solar:user-check-broken"
-            iconColor="primary"
-            bgColor="primary"
-            trendLabel="this month"
-          />
-        </Col>
-        <Col md={3} sm={6}>
-          {/* NEW: Make Present Days clickable */}
-          <StatCard
-            title="Present Days"
-            value={statsLoading ? 'Loading...' : statsData.present_days}
-            icon="solar:checklist-minimalistic-broken"
-            iconColor="info"
-            bgColor="info"
-            trendLabel="this month"
-            isClickable={!statsLoading && profileData?.employee_id}
-            onClick={handlePresentDaysClick}
-          />
-        </Col>
-        <Col md={3} sm={6}>
-          <StatCard
-            title="Monthly Salary"
-            value={statsLoading ? 'Loading...' :
-              salaryVisible ? `৳${statsData.monthly_salary.toLocaleString()}` : '৳******'}
-            icon="solar:card-broken"
-            iconColor="warning"
-            bgColor="warning"
-            trendLabel={salaryVisible ? "last payment" : "click to view"}
-            isClickable={!statsLoading}
-            onClick={handleSalaryToggle}
-            isSalary={true}
-            salaryVisible={salaryVisible}
-          />
-        </Col>
-      </Row>
+        {/* Quick Stats - Enhanced Present Days card to be clickable */}
+        <Row className="mb-3">
+          <Col md={3} sm={6}>
+            <StatCard
+              title="Leave Balance"
+              value={statsLoading ? 'Loading...' : `${statsData.leave_balance} days`}
+              icon="solar:calendar-broken"
+              iconColor="success"
+              bgColor="success"
+              trendLabel="remaining this year"
+            />
+          </Col>
+          <Col md={3} sm={6}>
+            <StatCard
+              title="Attendance Rate"
+              value={statsLoading ? 'Loading...' : `${statsData.attendance_rate}%`}
+              icon="solar:user-check-broken"
+              iconColor="primary"
+              bgColor="primary"
+              trendLabel="this month"
+            />
+          </Col>
+          <Col md={3} sm={6}>
+            {/* NEW: Make Present Days clickable */}
+            <StatCard
+              title="Present Days"
+              value={statsLoading ? 'Loading...' : statsData.present_days}
+              icon="solar:checklist-minimalistic-broken"
+              iconColor="info"
+              bgColor="info"
+              trendLabel="this month"
+              isClickable={!statsLoading && profileData?.employee_id}
+              onClick={handlePresentDaysClick}
+            />
+          </Col>
+          <Col md={3} sm={6}>
+            <StatCard
+              title="Monthly Salary"
+              value={statsLoading ? 'Loading...' :
+                salaryVisible ? `৳${statsData.monthly_salary.toLocaleString()}` : '৳******'}
+              icon="solar:card-broken"
+              iconColor="warning"
+              bgColor="warning"
+              trendLabel={salaryVisible ? "last payment" : "click to view"}
+              isClickable={!statsLoading}
+              onClick={handleSalaryToggle}
+              isSalary={true}
+              salaryVisible={salaryVisible}
+            />
+          </Col>
+        </Row>
 
-      <Row>
-        {/* Left Column */}
-        <Col lg={8}>
-          {/* Enhanced Hierarchy Tree with Minimal Nodes */}
-          <Card className="mb-3">
-            <CardHeader className="d-flex justify-content-between align-items-center">
-              <div>
-                <CardTitle as="h4" className="mb-1">
-                  <IconifyIcon icon="solar:hierarchy-square-2-broken" className="me-2" />
-                  Organization Hierarchy
+        <Row>
+          {/* Left Column */}
+          <Col lg={8}>
+            {/* Enhanced Hierarchy Tree with Minimal Nodes */}
+            <Card className="mb-3">
+              <CardHeader className="d-flex justify-content-between align-items-center">
+                <div>
+                  <CardTitle as="h4" className="mb-1">
+                    <IconifyIcon icon="solar:hierarchy-square-2-broken" className="me-2" />
+                    Organization Hierarchy
+                  </CardTitle>
+                </div>
+                {error && (
+                  <Button variant="outline-primary" size="sm" onClick={handleRetry}>
+                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                    Retry
+                  </Button>
+                )}
+              </CardHeader>
+              <CardBody>
+                {error ? (
+                  <Alert variant="warning" className="mb-3">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    Unable to load hierarchy data. Using demo view.
+                  </Alert>
+                ) : null}
+
+                <HierarchyNodes />
+              </CardBody>
+            </Card>
+          </Col>
+
+          {/* Right Column - Enhanced Calendar Section */}
+          <Col lg={4}>
+            {/* Work Schedule Widget */}
+            <EmployeeWorkSchedule
+              employeeId={profileData?.employee_id}
+              scheduleData={workScheduleData}
+              hasSchedule={!!workScheduleData}
+            />
+
+            {/* Full Calendar Section */}
+            <Card className="mb-3">
+              <CardHeader className="d-flex justify-content-between align-items-center">
+                <CardTitle as="h4">
+                  <IconifyIcon icon="solar:calendar-date-broken" className="me-2" />
+                  Calendar
                 </CardTitle>
-              </div>
-              {error && (
-                <Button variant="outline-primary" size="sm" onClick={handleRetry}>
+                <Button
+                  variant="outline-primary"
+                  size="sm"
+                  onClick={() => fetchEmployeeCalendarWithFilters()}
+                  disabled={calendarLoading}
+                >
                   <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                  Retry
+                  {calendarLoading ? 'Loading...' : 'Refresh'}
                 </Button>
-              )}
-            </CardHeader>
-            <CardBody>
-              {error ? (
-                <Alert variant="warning" className="mb-3">
-                  <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                  Unable to load hierarchy data. Using demo view.
-                </Alert>
-              ) : null}
-
-              <HierarchyNodes />
-            </CardBody>
-          </Card>
-        </Col>
-
-        {/* Right Column - Enhanced Calendar Section */}
-        <Col lg={4}>
-          {/* Work Schedule Widget */}
-          <EmployeeWorkSchedule
-            employeeId={profileData?.employee_id}
-            scheduleData={workScheduleData}
-            hasSchedule={!!workScheduleData}
-          />
-
-          {/* Full Calendar Section */}
-          <Card className="mb-3">
-            <CardHeader className="d-flex justify-content-between align-items-center">
-              <CardTitle as="h4">
-                <IconifyIcon icon="solar:calendar-date-broken" className="me-2" />
-                Calendar
-              </CardTitle>
-              <Button
-                variant="outline-primary"
-                size="sm"
-                onClick={() => fetchEmployeeCalendarWithFilters()}
-                disabled={calendarLoading}
-              >
-                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                {calendarLoading ? 'Loading...' : 'Refresh'}
-              </Button>
-            </CardHeader>
-            <CardBody>
-              {calendarLoading ? (
-                <div className="text-center py-5">
-                  <div className="d-flex justify-content-center align-items-center mb-3">
-                    <div className="spinner-border text-primary me-2" role="status">
-                      <span className="visually-hidden">Loading...</span>
+              </CardHeader>
+              <CardBody>
+                {calendarLoading ? (
+                  <div className="text-center py-5">
+                    <div className="d-flex justify-content-center align-items-center mb-3">
+                      <div className="spinner-border text-primary me-2" role="status">
+                        <span className="visually-hidden">Loading...</span>
+                      </div>
+                      <span className="text-muted">Loading calendar data...</span>
                     </div>
-                    <span className="text-muted">Loading calendar data...</span>
+                    <small className="text-muted">Please wait while we fetch your calendar events</small>
                   </div>
-                  <small className="text-muted">Please wait while we fetch your calendar events</small>
-                </div>
-              ) : calendarError ? (
-                <Alert variant="warning" className="py-2 px-3">
-                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                  <small>Unable to load calendar data</small>
-                </Alert>
-              ) : (
-                <ReactCalendarComponent />
-              )}
-            </CardBody>
-          </Card>
+                ) : calendarError ? (
+                  <Alert variant="warning" className="py-2 px-3">
+                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                    <small>Unable to load calendar data</small>
+                  </Alert>
+                ) : (
+                  <ReactCalendarComponent />
+                )}
+              </CardBody>
+            </Card>
 
-          {/* Selected Date Details */}
-          <Card className="mb-3">
-            <CardHeader>
-              <CardTitle as="h5">
-                <IconifyIcon icon="solar:calendar-search-broken" className="me-2" />
-                {selectedDate.toLocaleDateString('en-US', {
-                  weekday: 'long',
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric'
-                })}
-              </CardTitle>
-            </CardHeader>
-            <CardBody>
-              {selectedDateEvents.length > 0 ? (
-                <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                  {selectedDateEvents.map((event, idx) => (
-                    <CalendarEventBadge key={idx} event={event} />
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-4">
-                  <IconifyIcon icon="solar:calendar-broken" className="fs-3 text-muted mb-2" />
-                  <p className="text-muted mb-0">No events on this date</p>
-                </div>
-              )}
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
-
-      {/* Employee Details Modal */}
-      <EmployeeDetailsModal />
-
-      {/* NEW: Report Selection Modal (copied from attendance records page) */}
-      <Modal show={showReportSelectionModal} onHide={() => setShowReportSelectionModal(false)} size="lg" centered>
-        <Modal.Header closeButton>
-          <Modal.Title>
-            <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
-            Select Your Attendance Report Type
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <div className="text-center mb-4">
-            <IconifyIcon icon="solar:user-check-broken" className="fs-48 text-primary mb-3" />
-            <h5>Your Attendance Reports</h5>
-            <p className="text-muted">Choose the type of attendance report you want to view</p>
-          </div>
-
-          <div className="row g-3">
-            <div className="col-md-4">
-              <Card
-                className="h-100 cursor-pointer border-2 hover-card"
-                onClick={() => handleReportTypeSelection('daily')}
-                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                onMouseEnter={(e) => e.currentTarget.classList.add('border-primary')}
-                onMouseLeave={(e) => e.currentTarget.classList.remove('border-primary')}
-              >
-                <CardBody className="text-center p-3">
-                  <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-3" />
-                  <h6 className="mb-2">Daily Report</h6>
-                  <p className="text-muted small mb-0">
-                    View your attendance details for today ({new Date().toLocaleDateString('en-US', {
-                      weekday: 'long',
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric'
-                    })})
-                  </p>
-                </CardBody>
-              </Card>
-            </div>
-
-            <div className="col-md-4">
-              <Card
-                className="h-100 cursor-pointer border-2 hover-card"
-                onClick={() => handleReportTypeSelection('weekly')}
-                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                onMouseEnter={(e) => e.currentTarget.classList.add('border-success')}
-                onMouseLeave={(e) => e.currentTarget.classList.remove('border-success')}
-              >
-                <CardBody className="text-center p-3">
-                  <IconifyIcon icon="solar:calendar-linear" className="fs-40 text-success mb-3" />
-                  <h6 className="mb-2">Weekly Report</h6>
-                  <p className="text-muted small mb-0">
-                    View your weekly attendance summary for this week
-                  </p>
-                </CardBody>
-              </Card>
-            </div>
-
-            <div className="col-md-4">
-              <Card
-                className="h-100 cursor-pointer border-2 hover-card"
-                onClick={() => handleReportTypeSelection('monthly')}
-                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                onMouseEnter={(e) => e.currentTarget.classList.add('border-warning')}
-                onMouseLeave={(e) => e.currentTarget.classList.remove('border-warning')}
-              >
-                <CardBody className="text-center p-3">
-                  <IconifyIcon icon="solar:document-text-broken" className="fs-40 text-warning mb-3" />
-                  <h6 className="mb-2">Monthly Report</h6>
-                  <p className="text-muted small mb-0">
-                    View your comprehensive monthly report for {new Date().toLocaleDateString('en-US', {
-                      month: 'long',
-                      year: 'numeric'
-                    })}
-                  </p>
-                </CardBody>
-              </Card>
-            </div>
-          </div>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowReportSelectionModal(false)}>
-            Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
-
-      {/* NEW: Employee Report Modal (copied and adapted from attendance records page) */}
-      <Modal show={showEmployeeReportModal} onHide={() => setShowEmployeeReportModal(false)} size="xl" centered>
-        <Modal.Header closeButton>
-          <Modal.Title>
-            <IconifyIcon icon={
-              reportData?.report_type === 'daily' ? 'solar:calendar-broken' :
-                reportData?.report_type === 'weekly' ? 'solar:calendar-linear' :
-                  'solar:document-text-broken'
-            } className="me-2" />
-            My {reportData?.report_type === 'daily' ? 'Daily' : reportData?.report_type === 'weekly' ? 'Weekly' : reportData?.report_type === 'monthly' ? 'Monthly' : ''} Attendance Report
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-          {reportLoading ? (
-            <div className="text-center py-5">
-              <Spinner animation="border" variant="primary" />
-              <p className="mt-2">Loading your {reportData?.report_type || 'attendance'} report...</p>
-              <small className="text-muted">Fetching real-time data from API...</small>
-            </div>
-          ) : reportError ? (
-            <div className="text-center py-5">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
-              <h5 className="text-danger">Error Loading Report</h5>
-              <p className="text-muted mb-3">{reportError}</p>
-              <Button variant="outline-primary" onClick={() => setShowEmployeeReportModal(false)}>
-                Close
-              </Button>
-            </div>
-          ) : reportData ? (
-            <div>
-              {/* Employee Info - Universal */}
-              <div className="mb-4">
-                <div className="row">
-                  <div className="col-md-6">
-                    <h5>{reportData.employee_info.full_name}</h5>
-                    <p className="text-muted mb-1">ID: {reportData.employee_info.employee_id}</p>
-                    <p className="text-muted mb-1">Department: {reportData.employee_info.department}</p>
-                    <p className="text-muted">Company: {reportData.employee_info.company}</p>
+            {/* Selected Date Details */}
+            <Card className="mb-3">
+              <CardHeader>
+                <CardTitle as="h5">
+                  <IconifyIcon icon="solar:calendar-search-broken" className="me-2" />
+                  {selectedDate.toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                  })}
+                </CardTitle>
+              </CardHeader>
+              <CardBody>
+                {selectedDateEvents.length > 0 ? (
+                  <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    {selectedDateEvents.map((event, idx) => (
+                      <CalendarEventBadge key={idx} event={event} />
+                    ))}
                   </div>
-                  <div className="col-md-6">
-                    <div className="bg-light rounded p-3">
-                      <h6>Report Details</h6>
-                      {reportData.report_type === 'daily' && reportData.report_date && (
-                        <>
-                          <p className="mb-1">Date: {new Date(reportData.report_date.date).toLocaleDateString('en-US', {
-                            weekday: 'long',
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric'
-                          })}</p>
-                          <p className="mb-1">Day: {reportData.report_date.weekday}</p>
-                          <p className="mb-0">Status:
-                            <Badge bg={getStatusColor(reportData.attendance_data?.status)} className="ms-2">
-                              {reportData.attendance_data?.status || 'No Record'}
-                            </Badge>
-                          </p>
-                        </>
-                      )}
-                      {reportData.report_type === 'weekly' && reportData.report_period && (
-                        <>
-                          <p className="mb-1">Week: {reportData.report_period.week_start} to {reportData.report_period.week_end}</p>
-                          <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
-                          <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
-                        </>
-                      )}
-                      {reportData.report_type === 'monthly' && reportData.report_period && (
-                        <>
-                          <p className="mb-1">Period: {reportData.report_period.start_date} to {reportData.report_period.end_date}</p>
-                          <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
-                          <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
-                        </>
-                      )}
-                      {reportData.strict_attendance_mode && (
-                        <div className="mt-2">
-                          <Badge bg="info" className="fs-11">
-                            <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
-                            Strict Mode (BioTime Data)
-                          </Badge>
-                        </div>
-                      )}
-                    </div>
+                ) : (
+                  <div className="text-center py-4">
+                    <IconifyIcon icon="solar:calendar-broken" className="fs-3 text-muted mb-2" />
+                    <p className="text-muted mb-0">No events on this date</p>
                   </div>
-                </div>
+                )}
+              </CardBody>
+            </Card>
+          </Col>
+        </Row>
+
+        {/* Employee Details Modal */}
+        <EmployeeDetailsModal />
+
+        {/* NEW: Report Selection Modal (copied from attendance records page) */}
+        <Modal show={showReportSelectionModal} onHide={() => setShowReportSelectionModal(false)} size="lg" centered>
+          <Modal.Header closeButton>
+            <Modal.Title>
+              <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
+              Select Your Attendance Report Type
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            <div className="text-center mb-4">
+              <IconifyIcon icon="solar:user-check-broken" className="fs-48 text-primary mb-3" />
+              <h5>Your Attendance Reports</h5>
+              <p className="text-muted">Choose the type of attendance report you want to view</p>
+            </div>
+
+            <div className="row g-3">
+              <div className="col-md-4">
+                <Card
+                  className="h-100 cursor-pointer border-2 hover-card"
+                  onClick={() => handleReportTypeSelection('daily')}
+                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                  onMouseEnter={(e) => e.currentTarget.classList.add('border-primary')}
+                  onMouseLeave={(e) => e.currentTarget.classList.remove('border-primary')}
+                >
+                  <CardBody className="text-center p-3">
+                    <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-3" />
+                    <h6 className="mb-2">Daily Report</h6>
+                    <p className="text-muted small mb-0">
+                      View your attendance details for today ({new Date().toLocaleDateString('en-US', {
+                        weekday: 'long',
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric'
+                      })})
+                    </p>
+                  </CardBody>
+                </Card>
               </div>
 
-              {/* Daily Report Content */}
-              {reportData.report_type === 'daily' && reportData.attendance_data && (
-                <div className="row mb-4">
-                  <div className="col-12">
-                    <Card>
-                      <CardHeader>
-                        <h6 className="mb-0">Today&apos;s Attendance Details</h6>
-                      </CardHeader>
-                      <CardBody>
-                        <div className="row">
-                          <div className="col-md-4">
-                            <div className="mb-3">
-                              <label className="form-label text-muted small">Check In</label>
-                              <div className="fw-medium">{reportData.attendance_data.clock_in}</div>
-                              <small className="text-muted">
-                                Location: {reportData.attendance_data.check_in_location}
-                              </small>
-                            </div>
-                          </div>
-                          <div className="col-md-4">
-                            <div className="mb-3">
-                              <label className="form-label text-muted small">Check Out</label>
-                              <div className="fw-medium">{reportData.attendance_data.clock_out}</div>
-                              <small className="text-muted">
-                                Location: {reportData.attendance_data.check_out_location}
-                              </small>
-                            </div>
-                          </div>
-                          <div className="col-md-4">
-                            <div className="mb-3">
-                              <label className="form-label text-muted small">Work Summary</label>
-                              <div className="fw-medium">{reportData.attendance_data.total_worked_hours}h</div>
-                              <small className="text-muted">
-                                Regular: {reportData.attendance_data.regular_hours}h<br />
-                                Overtime: {reportData.attendance_data.overtime_hours}h
-                              </small>
-                            </div>
-                          </div>
-                        </div>
+              <div className="col-md-4">
+                <Card
+                  className="h-100 cursor-pointer border-2 hover-card"
+                  onClick={() => handleReportTypeSelection('weekly')}
+                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                  onMouseEnter={(e) => e.currentTarget.classList.add('border-success')}
+                  onMouseLeave={(e) => e.currentTarget.classList.remove('border-success')}
+                >
+                  <CardBody className="text-center p-3">
+                    <IconifyIcon icon="solar:calendar-linear" className="fs-40 text-success mb-3" />
+                    <h6 className="mb-2">Weekly Report</h6>
+                    <p className="text-muted small mb-0">
+                      View your weekly attendance summary for this week
+                    </p>
+                  </CardBody>
+                </Card>
+              </div>
 
-                        {/* Notes for Daily Report */}
-                        {reportData.attendance_data.notes && reportData.attendance_data.notes !== 'No notes available' && (
-                          <div className="mt-3">
-                            <h6>Notes</h6>
-                            <div className="bg-light rounded p-3">
-                              <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '14px' }}>
-                                {reportData.attendance_data.notes}
-                              </pre>
-                            </div>
-                          </div>
+              <div className="col-md-4">
+                <Card
+                  className="h-100 cursor-pointer border-2 hover-card"
+                  onClick={() => handleReportTypeSelection('monthly')}
+                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                  onMouseEnter={(e) => e.currentTarget.classList.add('border-warning')}
+                  onMouseLeave={(e) => e.currentTarget.classList.remove('border-warning')}
+                >
+                  <CardBody className="text-center p-3">
+                    <IconifyIcon icon="solar:document-text-broken" className="fs-40 text-warning mb-3" />
+                    <h6 className="mb-2">Monthly Report</h6>
+                    <p className="text-muted small mb-0">
+                      View your comprehensive monthly report for {new Date().toLocaleDateString('en-US', {
+                        month: 'long',
+                        year: 'numeric'
+                      })}
+                    </p>
+                  </CardBody>
+                </Card>
+              </div>
+            </div>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="secondary" onClick={() => setShowReportSelectionModal(false)}>
+              Cancel
+            </Button>
+          </Modal.Footer>
+        </Modal>
+
+        {/* NEW: Employee Report Modal (copied and adapted from attendance records page) */}
+        <Modal show={showEmployeeReportModal} onHide={() => setShowEmployeeReportModal(false)} size="xl" centered>
+          <Modal.Header closeButton>
+            <Modal.Title>
+              <IconifyIcon icon={
+                reportData?.report_type === 'daily' ? 'solar:calendar-broken' :
+                  reportData?.report_type === 'weekly' ? 'solar:calendar-linear' :
+                    'solar:document-text-broken'
+              } className="me-2" />
+              My {reportData?.report_type === 'daily' ? 'Daily' : reportData?.report_type === 'weekly' ? 'Weekly' : reportData?.report_type === 'monthly' ? 'Monthly' : ''} Attendance Report
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+            {reportLoading ? (
+              <div className="text-center py-5">
+                <Spinner animation="border" variant="primary" />
+                <p className="mt-2">Loading your {reportData?.report_type || 'attendance'} report...</p>
+                <small className="text-muted">Fetching real-time data from API...</small>
+              </div>
+            ) : reportError ? (
+              <div className="text-center py-5">
+                <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
+                <h5 className="text-danger">Error Loading Report</h5>
+                <p className="text-muted mb-3">{reportError}</p>
+                <Button variant="outline-primary" onClick={() => setShowEmployeeReportModal(false)}>
+                  Close
+                </Button>
+              </div>
+            ) : reportData ? (
+              <div>
+                {/* Employee Info - Universal */}
+                <div className="mb-4">
+                  <div className="row">
+                    <div className="col-md-6">
+                      <h5>{reportData.employee_info.full_name}</h5>
+                      <p className="text-muted mb-1">ID: {reportData.employee_info.employee_id}</p>
+                      <p className="text-muted mb-1">Department: {reportData.employee_info.department}</p>
+                      <p className="text-muted">Company: {reportData.employee_info.company}</p>
+                    </div>
+                    <div className="col-md-6">
+                      <div className="bg-light rounded p-3">
+                        <h6>Report Details</h6>
+                        {reportData.report_type === 'daily' && reportData.report_date && (
+                          <>
+                            <p className="mb-1">Date: {new Date(reportData.report_date.date).toLocaleDateString('en-US', {
+                              weekday: 'long',
+                              year: 'numeric',
+                              month: 'long',
+                              day: 'numeric'
+                            })}</p>
+                            <p className="mb-1">Day: {reportData.report_date.weekday}</p>
+                            <p className="mb-0">Status:
+                              <Badge bg={getStatusColor(reportData.attendance_data?.status)} className="ms-2">
+                                {reportData.attendance_data?.status || 'No Record'}
+                              </Badge>
+                            </p>
+                          </>
                         )}
-
-                        {/* Punch Details for Daily Report */}
-                        {reportData.punch_details && reportData.punch_details.all_punch_times && reportData.punch_details.all_punch_times.length > 0 && (
-                          <div className="mt-4">
-                            <h6>All Punch Times</h6>
-                            <div className="table-responsive">
-                              <Table size="sm" striped>
-                                <thead>
-                                  <tr>
-                                    <th>#</th>
-                                    <th>Time</th>
-                                    <th>Location</th>
-                                    <th>Terminal</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {reportData.punch_details.all_punch_times.map((punch, idx) => (
-                                    <tr key={idx}>
-                                      <td>{idx + 1}</td>
-                                      <td>{punch.time}</td>
-                                      <td>{punch.location}</td>
-                                      <td>{punch.terminal}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </Table>
-                            </div>
-                          </div>
+                        {reportData.report_type === 'weekly' && reportData.report_period && (
+                          <>
+                            <p className="mb-1">Week: {reportData.report_period.week_start} to {reportData.report_period.week_end}</p>
+                            <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
+                            <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
+                          </>
                         )}
-                      </CardBody>
-                    </Card>
-                  </div>
-                </div>
-              )}
-
-              {/* Summary Stats for Weekly/Monthly */}
-              {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.summary && (
-                <div className="row mb-4">
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-success bg-opacity-10 rounded">
-                      <h4 className="text-success mb-1">{reportData.summary.present_days || 0}</h4>
-                      <small className="text-muted">Present Days</small>
-                    </div>
-                  </div>
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-warning bg-opacity-10 rounded">
-                      <h4 className="text-warning mb-1">{reportData.summary.late_days || 0}</h4>
-                      <small className="text-muted">Late Days</small>
-                    </div>
-                  </div>
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-danger bg-opacity-10 rounded">
-                      <h4 className="text-danger mb-1">{reportData.summary.absent_days || 0}</h4>
-                      <small className="text-muted">Absent Days</small>
-                    </div>
-                  </div>
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-info bg-opacity-10 rounded">
-                      <h4 className="text-info mb-1">{reportData.summary.half_days || 0}</h4>
-                      <small className="text-muted">Half Days</small>
-                    </div>
-                  </div>
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-secondary bg-opacity-10 rounded">
-                      <h4 className="text-secondary mb-1">{reportData.summary.on_leave_days || 0}</h4>
-                      <small className="text-muted">On Leave</small>
-                    </div>
-                  </div>
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
-                      <h4 className="text-primary mb-1">{reportData.time_summary?.total_worked_hours || '0.0'}h</h4>
-                      <small className="text-muted">Total Hours</small>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Time Summary Cards for Weekly/Monthly */}
-              {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.time_summary && (
-                <div className="row mb-4">
-                  <div className="col-md-4">
-                    <Card className="bg-primary bg-opacity-10 border-primary">
-                      <CardBody className="text-center">
-                        <h4 className="text-primary">{reportData.time_summary.total_worked_hours}h</h4>
-                        <p className="mb-0">Total Work Hours</p>
-                      </CardBody>
-                    </Card>
-                  </div>
-                  <div className="col-md-4">
-                    <Card className="bg-success bg-opacity-10 border-success">
-                      <CardBody className="text-center">
-                        <h4 className="text-success">{reportData.time_summary.average_daily_hours}h</h4>
-                        <p className="mb-0">Average Daily Hours</p>
-                      </CardBody>
-                    </Card>
-                  </div>
-                  <div className="col-md-4">
-                    <Card className="bg-warning bg-opacity-10 border-warning">
-                      <CardBody className="text-center">
-                        <h4 className="text-warning">{reportData.time_summary.total_overtime_hours}h</h4>
-                        <p className="mb-0">Overtime Hours</p>
-                      </CardBody>
-                    </Card>
-                  </div>
-                </div>
-              )}
-
-              {/* Holiday Details for Weekly/Monthly */}
-              {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.holiday_details && reportData.holiday_details.holiday_list && reportData.holiday_details.holiday_list.length > 0 && (
-                <div className="row mb-4">
-                  <div className="col-12">
-                    <Card>
-                      <CardHeader>
-                        <h6 className="mb-0">Holidays ({reportData.holiday_details.total_holidays})</h6>
-                      </CardHeader>
-                      <CardBody>
-                        <div className="row">
-                          {reportData.holiday_details.holiday_list.map((holiday, idx) => (
-                            <div key={idx} className="col-md-6 mb-2">
-                              <div className="d-flex align-items-center">
-                                <div className="avatar-sm bg-warning bg-opacity-20 rounded me-3 d-flex align-items-center justify-content-center">
-                                  <IconifyIcon icon="solar:calendar-broken" className="text-warning" />
-                                </div>
-                                <div>
-                                  <div className="fw-medium">{holiday.name}</div>
-                                  <small className="text-muted">{holiday.date} ({holiday.type})</small>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </CardBody>
-                    </Card>
-                  </div>
-                </div>
-              )}
-
-              {/* Detailed Records Table */}
-              {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && (
-                <div className="table-responsive">
-                  <h6>{reportData.report_type === 'weekly' ? 'Daily' : 'Monthly'} Attendance Details</h6>
-                  <Table size="sm" striped>
-                    <thead>
-                      <tr>
-                        <th>Date</th>
-                        <th>Day</th>
-                        <th>Check In</th>
-                        <th>Check Out</th>
-                        <th>Hours</th>
-                        <th>Status</th>
-                        <th>Notes</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(reportData.report_type === 'weekly' ? reportData.daily_attendance : reportData.detailed_attendance)?.map((record, idx) => (
-                        <tr key={idx} className={record.is_non_working_day ? 'table-secondary' : ''}>
-                          <td>{record.date}</td>
-                          <td>{record.weekday}</td>
-                          <td>{record.clock_in}</td>
-                          <td>{record.clock_out}</td>
-                          <td>{record.total_worked_hours}h</td>
-                          <td>
-                            <Badge bg={getStatusColor(record.status)} className="fs-11">
-                              {record.status}
+                        {reportData.report_type === 'monthly' && reportData.report_period && (
+                          <>
+                            <p className="mb-1">Period: {reportData.report_period.start_date} to {reportData.report_period.end_date}</p>
+                            <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
+                            <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
+                          </>
+                        )}
+                        {reportData.strict_attendance_mode && (
+                          <div className="mt-2">
+                            <Badge bg="info" className="fs-11">
+                              <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
+                              Strict Mode (BioTime Data)
                             </Badge>
-                            {record.is_holiday && (
-                              <IconifyIcon icon="solar:calendar-broken" className="text-warning ms-1" title="Holiday" />
-                            )}
-                            {record.is_weekend && (
-                              <IconifyIcon icon="solar:moon-broken" className="text-secondary ms-1" title="Weekend" />
-                            )}
-                          </td>
-                          <td>
-                            <small className="text-muted">{record.notes || 'No notes'}</small>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="text-center py-5">
-              <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-              <h5 className="text-muted">No Report Data</h5>
-              <p className="text-muted">Unable to load your attendance data.</p>
-            </div>
-          )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => {
-            setShowEmployeeReportModal(false);
-            setReportData(null);
-            setReportError(null);
-          }}>
-            Close
-          </Button>
-
-          {/* Export Button - Only for monthly reports */}
-          {reportData && reportData.report_type === 'monthly' && profileData?.employee_id && (
-            <Button
-              variant="primary"
-              onClick={() => {
-                const currentDate = new Date().toISOString().split('T')[0];
-                window.open(`${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-excel/?employee_id=${profileData.employee_id}&date=${currentDate}&company_id=${profileData.employee_company}`, '_blank');
-              }}
-            >
-              <IconifyIcon icon="solar:file-excel-broken" className="me-1" />
-              Export Monthly Excel
-            </Button>
-          )}
-
-          {/* Refresh Button */}
-          {reportData && profileData?.employee_id && (
-            <Button
-              variant="outline-primary"
-              onClick={() => {
-                const currentDate = new Date().toISOString().split('T')[0];
-                if (reportData.report_type === 'daily') {
-                  fetchEmployeeDailyReport(profileData.employee_id, currentDate);
-                } else if (reportData.report_type === 'weekly') {
-                  fetchEmployeeWeeklyReport(profileData.employee_id, currentDate);
-                } else {
-                  fetchEmployeeMonthlyReport(profileData.employee_id, currentDate.slice(0, 7));
-                }
-              }}
-              disabled={reportLoading}
-            >
-              <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-              Refresh Data
-            </Button>
-          )}
-        </Modal.Footer>
-      </Modal>
-
-      {/* Payroll Export Modal */}
-      <Modal
-        show={showPayrollExportModal}
-        onHide={handlePayrollExportModalClose}
-        centered
-        size="lg"
-      >
-        <Modal.Header closeButton>
-          <Modal.Title>
-            <IconifyIcon icon="solar:document-broken" className="me-2" />
-            Export My Payroll Statement
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <Alert variant="info" className="mb-4">
-            <h6 className="alert-heading">
-              <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-              Export Information
-            </h6>
-            <div className="mb-2">
-              <strong>Employee:</strong> {profileData?.employee_first_name} {profileData?.employee_middle_name} {profileData?.employee_last_name}
-            </div>
-            <div className="mb-2">
-              <strong>Employee ID:</strong> {profileData?.employee_id}
-            </div>
-            <div className="mb-0">
-              Select the month, year, and payroll run for the statement you want to export.
-            </div>
-          </Alert>
-
-          {payrollExportError && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-              {payrollExportError}
-            </Alert>
-          )}
-
-          <Row className="mb-3">
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label className="fw-medium">
-                  Month <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select
-                  value={payrollExportConfig.month}
-                  onChange={(e) => {
-                    const newMonth = e.target.value;
-                    setPayrollExportConfig(prev => ({
-                      ...prev,
-                      month: newMonth
-                    }));
-                    setPayrollExportError('');
-                    // Fetch payroll runs when month changes
-                    fetchPayrollRuns(newMonth, payrollExportConfig.year);
-                  }}
-                  disabled={payrollExportLoading || payrollRunsLoading}
-                >
-                  <option value="">Select Month...</option>
-                  <option value="1">January</option>
-                  <option value="2">February</option>
-                  <option value="3">March</option>
-                  <option value="4">April</option>
-                  <option value="5">May</option>
-                  <option value="6">June</option>
-                  <option value="7">July</option>
-                  <option value="8">August</option>
-                  <option value="9">September</option>
-                  <option value="10">October</option>
-                  <option value="11">November</option>
-                  <option value="12">December</option>
-                </Form.Select>
-              </Form.Group>
-            </Col>
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label className="fw-medium">
-                  Year <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select
-                  value={payrollExportConfig.year}
-                  onChange={(e) => {
-                    const newYear = e.target.value;
-                    setPayrollExportConfig(prev => ({
-                      ...prev,
-                      year: newYear
-                    }));
-                    setPayrollExportError('');
-                    // Fetch payroll runs when year changes
-                    fetchPayrollRuns(payrollExportConfig.month, newYear);
-                  }}
-                  disabled={payrollExportLoading || payrollRunsLoading}
-                >
-                  <option value="">Select Year...</option>
-                  {Array.from({ length: 5 }, (_, i) => {
-                    const year = new Date().getFullYear() - 2 + i;
-                    return (
-                      <option key={year} value={year}>{year}</option>
-                    );
-                  })}
-                </Form.Select>
-              </Form.Group>
-            </Col>
-          </Row>
-
-          {/* Payroll Runs Section */}
-          {payrollExportConfig.month && payrollExportConfig.year && (
-            <div className="mt-4">
-              <h6 className="mb-3">
-                <IconifyIcon icon="solar:checklist-minimalistic-broken" className="me-2" />
-                Select Payroll Run <span className="text-danger">*</span>
-              </h6>
-
-              {payrollRunsLoading ? (
-                <div className="text-center py-4">
-                  <Spinner animation="border" variant="primary" size="sm" className="me-2" />
-                  <span className="text-muted">Loading approved payroll runs...</span>
-                </div>
-              ) : payrollRunsError ? (
-                <Alert variant="warning" className="mb-0">
-                  <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                  {payrollRunsError}
-                </Alert>
-              ) : availablePayrollRuns.length === 0 ? (
-                <Alert variant="info" className="mb-0">
-                  <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                  No approved payroll runs found for the selected period
-                </Alert>
-              ) : (
-                <div className="border rounded p-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                  {availablePayrollRuns.map((run) => (
-                    <div
-                      key={run.id}
-                      className={`border rounded p-3 mb-2 cursor-pointer ${selectedPayrollRun?.id === run.id ? 'border-primary bg-primary bg-opacity-10' : ''
-                        }`}
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => {
-                        setSelectedPayrollRun(run);
-                        setPayrollExportError('');
-                      }}
-                    >
-                      <div className="d-flex justify-content-between align-items-start">
-                        <div className="flex-grow-1">
-                          <div className="d-flex align-items-center mb-2">
-                            <Form.Check
-                              type="radio"
-                              checked={selectedPayrollRun?.id === run.id}
-                              onChange={() => { }}
-                              className="me-2"
-                            />
-                            <h6 className="mb-0">{run.pay_period_name || 'N/A'}</h6>
                           </div>
-                        </div>
-                        <div className="text-end">
-                          <Badge bg="success" className="mb-1">
-                            {run.status || 'APPROVED'}
-                          </Badge>
-                        </div>
+                        )}
                       </div>
                     </div>
-                  ))}
+                  </div>
                 </div>
-              )}
-            </div>
-          )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={handlePayrollExportModalClose}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            onClick={handlePayrollExportDownload}
-            disabled={
-              !payrollExportConfig.month ||
-              !payrollExportConfig.year ||
-              !selectedPayrollRun ||
-              payrollExportLoading ||
-              payrollRunsLoading
-            }
-          >
-            {payrollExportLoading ? (
-              <>
-                <div className="spinner-border spinner-border-sm me-2" />
-                Exporting...
-              </>
-            ) : (
-              <>
-                <IconifyIcon icon="solar:download-broken" className="me-1" />
-                Export Statement
-              </>
-            )}
-          </Button>
-        </Modal.Footer>
-      </Modal>
 
-      {/* Enhanced Styles for Minimal Design */}
-      <style jsx global>{`
+                {/* Daily Report Content */}
+                {reportData.report_type === 'daily' && reportData.attendance_data && (
+                  <div className="row mb-4">
+                    <div className="col-12">
+                      <Card>
+                        <CardHeader>
+                          <h6 className="mb-0">Today&apos;s Attendance Details</h6>
+                        </CardHeader>
+                        <CardBody>
+                          <div className="row">
+                            <div className="col-md-4">
+                              <div className="mb-3">
+                                <label className="form-label text-muted small">Check In</label>
+                                <div className="fw-medium">{reportData.attendance_data.clock_in}</div>
+                                <small className="text-muted">
+                                  Location: {reportData.attendance_data.check_in_location}
+                                </small>
+                              </div>
+                            </div>
+                            <div className="col-md-4">
+                              <div className="mb-3">
+                                <label className="form-label text-muted small">Check Out</label>
+                                <div className="fw-medium">{reportData.attendance_data.clock_out}</div>
+                                <small className="text-muted">
+                                  Location: {reportData.attendance_data.check_out_location}
+                                </small>
+                              </div>
+                            </div>
+                            <div className="col-md-4">
+                              <div className="mb-3">
+                                <label className="form-label text-muted small">Work Summary</label>
+                                <div className="fw-medium">{reportData.attendance_data.total_worked_hours}h</div>
+                                <small className="text-muted">
+                                  Regular: {reportData.attendance_data.regular_hours}h<br />
+                                  Overtime: {reportData.attendance_data.overtime_hours}h
+                                </small>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Notes for Daily Report */}
+                          {reportData.attendance_data.notes && reportData.attendance_data.notes !== 'No notes available' && (
+                            <div className="mt-3">
+                              <h6>Notes</h6>
+                              <div className="bg-light rounded p-3">
+                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '14px' }}>
+                                  {reportData.attendance_data.notes}
+                                </pre>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Punch Details for Daily Report */}
+                          {reportData.punch_details && reportData.punch_details.all_punch_times && reportData.punch_details.all_punch_times.length > 0 && (
+                            <div className="mt-4">
+                              <h6>All Punch Times</h6>
+                              <div className="table-responsive">
+                                <Table size="sm" striped>
+                                  <thead>
+                                    <tr>
+                                      <th>#</th>
+                                      <th>Time</th>
+                                      <th>Location</th>
+                                      <th>Terminal</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {reportData.punch_details.all_punch_times.map((punch, idx) => (
+                                      <tr key={idx}>
+                                        <td>{idx + 1}</td>
+                                        <td>{punch.time}</td>
+                                        <td>{punch.location}</td>
+                                        <td>{punch.terminal}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </Table>
+                              </div>
+                            </div>
+                          )}
+                        </CardBody>
+                      </Card>
+                    </div>
+                  </div>
+                )}
+
+                {/* Summary Stats for Weekly/Monthly */}
+                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.summary && (
+                  <div className="row mb-4">
+                    <div className="col-md-2">
+                      <div className="text-center p-3 bg-success bg-opacity-10 rounded">
+                        <h4 className="text-success mb-1">{reportData.summary.present_days || 0}</h4>
+                        <small className="text-muted">Present Days</small>
+                      </div>
+                    </div>
+                    <div className="col-md-2">
+                      <div className="text-center p-3 bg-warning bg-opacity-10 rounded">
+                        <h4 className="text-warning mb-1">{reportData.summary.late_days || 0}</h4>
+                        <small className="text-muted">Late Days</small>
+                      </div>
+                    </div>
+                    <div className="col-md-2">
+                      <div className="text-center p-3 bg-danger bg-opacity-10 rounded">
+                        <h4 className="text-danger mb-1">{reportData.summary.absent_days || 0}</h4>
+                        <small className="text-muted">Absent Days</small>
+                      </div>
+                    </div>
+                    <div className="col-md-2">
+                      <div className="text-center p-3 bg-info bg-opacity-10 rounded">
+                        <h4 className="text-info mb-1">{reportData.summary.half_days || 0}</h4>
+                        <small className="text-muted">Half Days</small>
+                      </div>
+                    </div>
+                    <div className="col-md-2">
+                      <div className="text-center p-3 bg-secondary bg-opacity-10 rounded">
+                        <h4 className="text-secondary mb-1">{reportData.summary.on_leave_days || 0}</h4>
+                        <small className="text-muted">On Leave</small>
+                      </div>
+                    </div>
+                    <div className="col-md-2">
+                      <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
+                        <h4 className="text-primary mb-1">{reportData.time_summary?.total_worked_hours || '0.0'}h</h4>
+                        <small className="text-muted">Total Hours</small>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Time Summary Cards for Weekly/Monthly */}
+                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.time_summary && (
+                  <div className="row mb-4">
+                    <div className="col-md-4">
+                      <Card className="bg-primary bg-opacity-10 border-primary">
+                        <CardBody className="text-center">
+                          <h4 className="text-primary">{reportData.time_summary.total_worked_hours}h</h4>
+                          <p className="mb-0">Total Work Hours</p>
+                        </CardBody>
+                      </Card>
+                    </div>
+                    <div className="col-md-4">
+                      <Card className="bg-success bg-opacity-10 border-success">
+                        <CardBody className="text-center">
+                          <h4 className="text-success">{reportData.time_summary.average_daily_hours}h</h4>
+                          <p className="mb-0">Average Daily Hours</p>
+                        </CardBody>
+                      </Card>
+                    </div>
+                    <div className="col-md-4">
+                      <Card className="bg-warning bg-opacity-10 border-warning">
+                        <CardBody className="text-center">
+                          <h4 className="text-warning">{reportData.time_summary.total_overtime_hours}h</h4>
+                          <p className="mb-0">Overtime Hours</p>
+                        </CardBody>
+                      </Card>
+                    </div>
+                  </div>
+                )}
+
+                {/* Holiday Details for Weekly/Monthly */}
+                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.holiday_details && reportData.holiday_details.holiday_list && reportData.holiday_details.holiday_list.length > 0 && (
+                  <div className="row mb-4">
+                    <div className="col-12">
+                      <Card>
+                        <CardHeader>
+                          <h6 className="mb-0">Holidays ({reportData.holiday_details.total_holidays})</h6>
+                        </CardHeader>
+                        <CardBody>
+                          <div className="row">
+                            {reportData.holiday_details.holiday_list.map((holiday, idx) => (
+                              <div key={idx} className="col-md-6 mb-2">
+                                <div className="d-flex align-items-center">
+                                  <div className="avatar-sm bg-warning bg-opacity-20 rounded me-3 d-flex align-items-center justify-content-center">
+                                    <IconifyIcon icon="solar:calendar-broken" className="text-warning" />
+                                  </div>
+                                  <div>
+                                    <div className="fw-medium">{holiday.name}</div>
+                                    <small className="text-muted">{holiday.date} ({holiday.type})</small>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </CardBody>
+                      </Card>
+                    </div>
+                  </div>
+                )}
+
+                {/* Detailed Records Table */}
+                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && (
+                  <div className="table-responsive">
+                    <h6>{reportData.report_type === 'weekly' ? 'Daily' : 'Monthly'} Attendance Details</h6>
+                    <Table size="sm" striped>
+                      <thead>
+                        <tr>
+                          <th>Date</th>
+                          <th>Day</th>
+                          <th>Check In</th>
+                          <th>Check Out</th>
+                          <th>Hours</th>
+                          <th>Status</th>
+                          <th>Notes</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(reportData.report_type === 'weekly' ? reportData.daily_attendance : reportData.detailed_attendance)?.map((record, idx) => (
+                          <tr key={idx} className={record.is_non_working_day ? 'table-secondary' : ''}>
+                            <td>{record.date}</td>
+                            <td>{record.weekday}</td>
+                            <td>{record.clock_in}</td>
+                            <td>{record.clock_out}</td>
+                            <td>{record.total_worked_hours}h</td>
+                            <td>
+                              <Badge bg={getStatusColor(record.status)} className="fs-11">
+                                {record.status}
+                              </Badge>
+                              {record.is_holiday && (
+                                <IconifyIcon icon="solar:calendar-broken" className="text-warning ms-1" title="Holiday" />
+                              )}
+                              {record.is_weekend && (
+                                <IconifyIcon icon="solar:moon-broken" className="text-secondary ms-1" title="Weekend" />
+                              )}
+                            </td>
+                            <td>
+                              <small className="text-muted">{record.notes || 'No notes'}</small>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-5">
+                <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                <h5 className="text-muted">No Report Data</h5>
+                <p className="text-muted">Unable to load your attendance data.</p>
+              </div>
+            )}
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="secondary" onClick={() => {
+              setShowEmployeeReportModal(false);
+              setReportData(null);
+              setReportError(null);
+            }}>
+              Close
+            </Button>
+
+            {/* Refresh Button */}
+            {reportData && profileData?.employee_id && (
+              <Button
+                variant="outline-primary"
+                onClick={() => {
+                  const currentDate = new Date().toISOString().split('T')[0];
+                  if (reportData.report_type === 'daily') {
+                    fetchEmployeeDailyReport(profileData.employee_id, currentDate);
+                  } else if (reportData.report_type === 'weekly') {
+                    fetchEmployeeWeeklyReport(profileData.employee_id, currentDate);
+                  } else {
+                    fetchEmployeeMonthlyReport(profileData.employee_id, currentDate.slice(0, 7));
+                  }
+                }}
+                disabled={reportLoading}
+              >
+                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                Refresh Data
+              </Button>
+            )}
+          </Modal.Footer>
+        </Modal>
+
+        {/* Payroll Export Modal */}
+        <Modal
+          show={showPayrollExportModal}
+          onHide={handlePayrollExportModalClose}
+          centered
+          size="lg"
+        >
+          <Modal.Header closeButton>
+            <Modal.Title>
+              <IconifyIcon icon="solar:document-broken" className="me-2" />
+              Export My Payroll Statement
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            <Alert variant="info" className="mb-4">
+              <h6 className="alert-heading">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                Export Information
+              </h6>
+              <div className="mb-2">
+                <strong>Employee:</strong> {profileData?.employee_first_name} {profileData?.employee_middle_name} {profileData?.employee_last_name}
+              </div>
+              <div className="mb-2">
+                <strong>Employee ID:</strong> {profileData?.employee_id}
+              </div>
+              <div className="mb-0">
+                Select the month, year, and payroll run for the statement you want to export.
+              </div>
+            </Alert>
+
+            {payrollExportError && (
+              <Alert variant="danger" className="mb-3">
+                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                {payrollExportError}
+              </Alert>
+            )}
+
+            <Row className="mb-3">
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="fw-medium">
+                    Month <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Select
+                    value={payrollExportConfig.month}
+                    onChange={(e) => {
+                      const newMonth = e.target.value;
+                      setPayrollExportConfig(prev => ({
+                        ...prev,
+                        month: newMonth
+                      }));
+                      setPayrollExportError('');
+                      // Fetch payroll runs when month changes
+                      fetchPayrollRuns(newMonth, payrollExportConfig.year);
+                    }}
+                    disabled={payrollExportLoading || payrollRunsLoading}
+                  >
+                    <option value="">Select Month...</option>
+                    <option value="1">January</option>
+                    <option value="2">February</option>
+                    <option value="3">March</option>
+                    <option value="4">April</option>
+                    <option value="5">May</option>
+                    <option value="6">June</option>
+                    <option value="7">July</option>
+                    <option value="8">August</option>
+                    <option value="9">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="fw-medium">
+                    Year <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Select
+                    value={payrollExportConfig.year}
+                    onChange={(e) => {
+                      const newYear = e.target.value;
+                      setPayrollExportConfig(prev => ({
+                        ...prev,
+                        year: newYear
+                      }));
+                      setPayrollExportError('');
+                      // Fetch payroll runs when year changes
+                      fetchPayrollRuns(payrollExportConfig.month, newYear);
+                    }}
+                    disabled={payrollExportLoading || payrollRunsLoading}
+                  >
+                    <option value="">Select Year...</option>
+                    {Array.from({ length: 5 }, (_, i) => {
+                      const year = new Date().getFullYear() - 2 + i;
+                      return (
+                        <option key={year} value={year}>{year}</option>
+                      );
+                    })}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+            </Row>
+
+            {/* Payroll Runs Section */}
+            {payrollExportConfig.month && payrollExportConfig.year && (
+              <div className="mt-4">
+                <h6 className="mb-3">
+                  <IconifyIcon icon="solar:checklist-minimalistic-broken" className="me-2" />
+                  Select Payroll Run <span className="text-danger">*</span>
+                </h6>
+
+                {payrollRunsLoading ? (
+                  <div className="text-center py-4">
+                    <Spinner animation="border" variant="primary" size="sm" className="me-2" />
+                    <span className="text-muted">Loading approved payroll runs...</span>
+                  </div>
+                ) : payrollRunsError ? (
+                  <Alert variant="warning" className="mb-0">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    {payrollRunsError}
+                  </Alert>
+                ) : availablePayrollRuns.length === 0 ? (
+                  <Alert variant="info" className="mb-0">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    No approved payroll runs found for the selected period
+                  </Alert>
+                ) : (
+                  <div className="border rounded p-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    {availablePayrollRuns.map((run) => (
+                      <div
+                        key={run.id}
+                        className={`border rounded p-3 mb-2 cursor-pointer ${selectedPayrollRun?.id === run.id ? 'border-primary bg-primary bg-opacity-10' : ''
+                          }`}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => {
+                          setSelectedPayrollRun(run);
+                          setPayrollExportError('');
+                        }}
+                      >
+                        <div className="d-flex justify-content-between align-items-start">
+                          <div className="flex-grow-1">
+                            <div className="d-flex align-items-center mb-2">
+                              <Form.Check
+                                type="radio"
+                                checked={selectedPayrollRun?.id === run.id}
+                                onChange={() => { }}
+                                className="me-2"
+                              />
+                              <h6 className="mb-0">{run.pay_period_name || 'N/A'}</h6>
+                            </div>
+                          </div>
+                          <div className="text-end">
+                            <Badge bg="success" className="mb-1">
+                              {run.status || 'APPROVED'}
+                            </Badge>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="secondary" onClick={handlePayrollExportModalClose}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handlePayrollExportDownload}
+              disabled={
+                !payrollExportConfig.month ||
+                !payrollExportConfig.year ||
+                !selectedPayrollRun ||
+                payrollExportLoading ||
+                payrollRunsLoading
+              }
+            >
+              {payrollExportLoading ? (
+                <>
+                  <div className="spinner-border spinner-border-sm me-2" />
+                  Exporting...
+                </>
+              ) : (
+                <>
+                  <IconifyIcon icon="solar:download-broken" className="me-1" />
+                  Export Statement
+                </>
+              )}
+            </Button>
+          </Modal.Footer>
+        </Modal>
+
+        {/* Enhanced Styles for Minimal Design */}
+        <style jsx global>{`
         .react-calendar-wrapper .react-calendar {
           width: 100%;
           border: none;
@@ -3533,7 +3527,9 @@ const EmployeeDashboardPage = () => {
     100% { transform: translateX(100%); }
   }
       `}</style>
-    </>
+      </>
+    </PageAccessGuard>
+
   );
 };
 

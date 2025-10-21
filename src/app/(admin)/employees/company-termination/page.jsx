@@ -19,7 +19,7 @@ const CompanyTerminationPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('company-resignation', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('company-termination', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -573,7 +573,7 @@ const CompanyTerminationPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="company-resignation" requiredAction="view">
+        <PageAccessGuard featureName="company-termination" requiredAction="view">
             <>
                 <PageTitle subName="Employee Management" title="Company Terminations" />
 

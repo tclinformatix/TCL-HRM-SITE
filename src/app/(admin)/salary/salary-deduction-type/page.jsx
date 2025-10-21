@@ -480,7 +480,7 @@ const DeductionTypeManagementPage = () => {
         }
         setSelectedDeduction(deduction);
         setFormData({
-            company: deduction.company?.id || '',
+            company: deduction.company || deduction.company_details?.id || '',
             deduction_name: deduction.deduction_name || '',
             deduction_code: deduction.deduction_code || '',
             category: deduction.category || 'OTHER',
