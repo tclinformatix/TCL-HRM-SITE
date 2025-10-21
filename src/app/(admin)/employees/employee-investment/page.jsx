@@ -390,7 +390,7 @@ const EmployeeInvestmentPage = () => {
 
         return filtered;
     }, [investments, searchTerm, selectedStatus]);
-
+    
     // Pagination
     const totalPages = Math.ceil(filteredInvestments.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -488,7 +488,7 @@ const EmployeeInvestmentPage = () => {
                                     {uiPermissions.canCreate && (
                                         <Button variant="primary" onClick={handleShowCreateModal}>
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Add Investment
+                                            Request for Investment
                                         </Button>
                                     )}
                                 </div>
@@ -563,7 +563,7 @@ const EmployeeInvestmentPage = () => {
                                         {investments.length === 0 && uiPermissions.canCreate && (
                                             <Button variant="primary" onClick={handleShowCreateModal}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Create First Investment
+                                                Request for Investment
                                             </Button>
                                         )}
                                     </div>
