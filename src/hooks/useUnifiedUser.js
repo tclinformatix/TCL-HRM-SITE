@@ -123,7 +123,7 @@ export const useUnifiedUser = (options = {}) => {
 
         // Quick access to common values
         displayName: computed.display_name || 'User',
-        companyName: computed.company_name || 'HRM System',
+        companyName: computed.company_name || 'NEXORA',
         logoUrl: computed.logo_url,
         profileImageUrl: computed.profile_image_url,
         designationTitle: computed.designation_title,

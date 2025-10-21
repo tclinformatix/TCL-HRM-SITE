@@ -173,7 +173,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                     policy: parseInt(formData.policy),
                     date: parseInt(formData.date),
                     month: parseInt(formData.month),
-                    is_department_lead_first_signatory: formData.is_department_lead_first_signatory
+                    is_department_lead_first_signatory: formData.is_department_lead_first_signatory,
                 })
             });
 
@@ -535,7 +535,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                                     <th>#</th>
                                                     <th>Company</th>
                                                     <th>Policy (%)</th>
-<th>Day & Month</th>
+                                                    <th>Day & Month</th>
                                                     <th>Department Lead First</th>
                                                     <th style={{ width: '150px' }}>Actions</th>
                                                 </tr>
@@ -553,13 +553,13 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                                             </Badge>
                                                         </td>
                                                         <td>
-                                                                <div className="d-flex flex-column">
-                                                                    <small className="text-muted">
-                                                                        Day {setting.date} of{' '}
-                                                                        {['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][setting.month]}
-                                                                    </small>
-                                                                </div>
-                                                            </td>
+                                                            <div className="d-flex flex-column">
+                                                                <small className="text-muted">
+                                                                    Day {setting.date} of{' '}
+                                                                    {['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][setting.month]}
+                                                                </small>
+                                                            </div>
+                                                        </td>
                                                         <td>
                                                             {setting.is_department_lead_first_signatory ? (
                                                                 <Badge bg="success">
@@ -577,7 +577,6 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                                             <div className="d-flex gap-1">
                                                                 <Button
                                                                     variant="soft-info"
-                                                                    size="sm"
                                                                     onClick={() => handleShowDetailsModal(setting)}
                                                                     title="View Details"
                                                                 >
@@ -586,7 +585,6 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-primary"
-                                                                        size="sm"
                                                                         onClick={() => handleShowEditModal(setting)}
                                                                         title="Edit Settings"
                                                                     >
@@ -596,7 +594,6 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
-                                                                        size="sm"
                                                                         onClick={() => handleShowDeleteModal(setting)}
                                                                         title="Delete Settings"
                                                                     >
@@ -782,9 +779,9 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                     id="create-dept-lead-first"
                                     label="Department Lead as First Signatory"
                                     checked={formData.is_department_lead_first_signatory}
-                                    onChange={(e) => setFormData(prev => ({ 
-                                        ...prev, 
-                                        is_department_lead_first_signatory: e.target.checked 
+                                    onChange={(e) => setFormData(prev => ({
+                                        ...prev,
+                                        is_department_lead_first_signatory: e.target.checked
                                     }))}
                                     disabled={submitting}
                                 />
@@ -797,6 +794,17 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                                 These settings will apply to all salary increment requests for the selected company.
                             </Alert>
+                            {formData.policy > 0 ? (
+                                <Alert variant="success" className="mt-3 mb-0">
+                                    <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
+                                    <strong>Auto Increment:</strong> A {formData.policy}% salary increment will be automatically applied every year on Day {formData.date} of {getMonthName(parseInt(formData.month))}.
+                                </Alert>
+                            ) : (
+                                <Alert variant="danger" className="mt-3 mb-0">
+                                    <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
+                                    <strong>No Auto Increment</strong> will be applied every year on Day {formData.date} of {getMonthName(parseInt(formData.month))}. But to allow auto increment, set a policy greater than 0%.
+                                </Alert>
+                            )}
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
@@ -823,7 +831,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-              {/* Edit Modal */}
+                {/* Edit Modal */}
                 <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
@@ -909,9 +917,9 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                         id="edit-dept-lead-first"
                                         label="Department Lead as First Signatory"
                                         checked={formData.is_department_lead_first_signatory}
-                                        onChange={(e) => setFormData(prev => ({ 
-                                            ...prev, 
-                                            is_department_lead_first_signatory: e.target.checked 
+                                        onChange={(e) => setFormData(prev => ({
+                                            ...prev,
+                                            is_department_lead_first_signatory: e.target.checked
                                         }))}
                                         disabled={submitting}
                                     />
@@ -924,6 +932,18 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
                                     Changing these settings may affect pending and future salary increment requests.
                                 </Alert>
+
+                                {formData.policy > 0 ? (
+                                    <Alert variant="success" className="mt-3 mb-0">
+                                        <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
+                                        <strong>Auto Increment:</strong> A {formData.policy}% salary increment will be automatically applied every year on Day {formData.date} of {getMonthName(parseInt(formData.month))}.
+                                    </Alert>
+                                ) : (
+                                    <Alert variant="danger" className="mt-3 mb-0">
+                                        <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
+                                        <strong>No Auto Increment</strong> will be applied every year on Day {formData.date} of {getMonthName(parseInt(formData.month))}. But to allow auto increment, set a policy greater than 0%.
+                                    </Alert>
+                                )}
                             </Form>
                         )}
                     </Modal.Body>
@@ -1070,8 +1090,8 @@ const CompanySalaryAppraisalSettingsPage = () => {
                             Close
                         </Button>
                         {uiPermissions.canUpdate && selectedSetting && (
-                            <Button 
-                                variant="primary" 
+                            <Button
+                                variant="primary"
                                 onClick={() => {
                                     handleCloseDetailsModal();
                                     handleShowEditModal(selectedSetting);
@@ -1101,7 +1121,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                 </Alert>
 
                                 <p>Are you sure you want to delete salary appraisal settings for <strong>{selectedSetting.company_name}</strong>?</p>
-                                
+
                                 <div className="bg-light p-3 rounded">
                                     <h6 className="mb-2">Current Settings:</h6>
                                     <ul className="mb-0">

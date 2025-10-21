@@ -7,10 +7,14 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 
 const OvertimeRecordPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
+    const searchParams = useSearchParams();
+    const router = useRouter();
 
     // States
     const [selectedCompanyForFilter, setSelectedCompanyForFilter] = useState('');
@@ -32,13 +36,16 @@ const OvertimeRecordPage = () => {
     const [itemsPerPage] = useState(10);
     const [employeeFilterSearch, setEmployeeFilterSearch] = useState('');
     const [showEmployeeFilterDropdown, setShowEmployeeFilterDropdown] = useState(false);
+    const [singleRecordMode, setSingleRecordMode] = useState(false);
+    const [singleRecordId, setSingleRecordId] = useState(null);
 
     // Modal states
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [showViewModal, setShowViewModal] = useState(false);
-    const [showApprovalModal, setShowApprovalModal] = useState(false);
+    const [showApproveModal, setShowApproveModal] = useState(false);
+    const [showRejectModal, setShowRejectModal] = useState(false);
 
     // Form states
     const [selectedOvertimeRecord, setSelectedOvertimeRecord] = useState(null);
@@ -55,10 +62,7 @@ const OvertimeRecordPage = () => {
     const [selectedPayPeriod, setSelectedPayPeriod] = useState(null);
     const [showPayPeriodList, setShowPayPeriodList] = useState(true);
 
-    const [approvalData, setApprovalData] = useState({
-        status: '',
-        remarks: ''
-    });
+    const [approvalRemarks, setApprovalRemarks] = useState('');
 
     const [formErrors, setFormErrors] = useState({});
     const [apiErrors, setApiErrors] = useState({});
@@ -138,6 +142,33 @@ const OvertimeRecordPage = () => {
         } catch (error) {
             // console.error('Error fetching overtime records:', error);
             showAlert('Failed to fetch overtime records', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchSingleOvertimeRecord = useCallback(async (id) => {
+        try {
+            setLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/overtime-records/${id}/fetch-overtime-record/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setOvertimeRecords([data]); // Set as array with single record
+                setSingleRecordMode(true);
+                setSingleRecordId(id);
+            } else {
+                throw new Error('Failed to fetch overtime record');
+            }
+        } catch (error) {
+            showAlert('Failed to fetch overtime record', 'danger');
+            setOvertimeRecords([]);
         } finally {
             setLoading(false);
         }
@@ -235,16 +266,21 @@ const OvertimeRecordPage = () => {
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
             const loadData = async () => {
-                await Promise.all([
-                    fetchOvertimeRecords(),
-                    fetchRelatedData()
-                ]);
+                await fetchRelatedData();
+
+                // Check for ID parameter in URL
+                const id = searchParams.get('id');
+                if (id) {
+                    await fetchSingleOvertimeRecord(id);
+                } else {
+                    await fetchOvertimeRecords();
+                }
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchOvertimeRecords, fetchRelatedData]);
+    }, [permissionsLoading, uiPermissions.canView, searchParams, fetchOvertimeRecords, fetchRelatedData, fetchSingleOvertimeRecord]);
 
     const createOvertimeRecord = async (recordData) => {
         console.log('Creating overtime record with data:', recordData);
@@ -530,23 +566,36 @@ const OvertimeRecordPage = () => {
         setShowDeleteModal(true);
     };
 
-    const handleApprovalClick = (overtimeRecord) => {
+    const handleApproveClick = (overtimeRecord) => {
         if (!uiPermissions.canApprove) {
             showAlert('You do not have permission to approve overtime records', 'warning');
             return;
         }
 
         if (overtimeRecord.status !== 'PENDING') {
-            showAlert('Only pending overtime records can be approved/rejected', 'warning');
+            showAlert('Only pending overtime records can be approved', 'warning');
             return;
         }
 
         setSelectedOvertimeRecord(overtimeRecord);
-        setApprovalData({
-            status: '',
-            remarks: ''
-        });
-        setShowApprovalModal(true);
+        setApprovalRemarks('');
+        setShowApproveModal(true);
+    };
+
+    const handleRejectClick = (overtimeRecord) => {
+        if (!uiPermissions.canApprove) {
+            showAlert('You do not have permission to reject overtime records', 'warning');
+            return;
+        }
+
+        if (overtimeRecord.status !== 'PENDING') {
+            showAlert('Only pending overtime records can be rejected', 'warning');
+            return;
+        }
+
+        setSelectedOvertimeRecord(overtimeRecord);
+        setApprovalRemarks('');
+        setShowRejectModal(true);
     };
 
     // Form handlers
@@ -573,12 +622,8 @@ const OvertimeRecordPage = () => {
         }
     };
 
-    const handleApprovalInputChange = (e) => {
-        const { name, value } = e.target;
-        setApprovalData(prev => ({
-            ...prev,
-            [name]: value
-        }));
+    const handleApprovalRemarksChange = (e) => {
+        setApprovalRemarks(e.target.value);
     };
 
     const handleCreateSubmit = async () => {
@@ -640,18 +685,35 @@ const OvertimeRecordPage = () => {
         }
     };
 
-    const handleApprovalSubmit = async () => {
-        if (!approvalData.status) {
-            showAlert('Please select approval status', 'warning');
-            return;
-        }
-
+    const handleApproveSubmit = async () => {
         setSubmitLoading(true);
         try {
-            await approveOvertimeRecord(selectedOvertimeRecord.id, approvalData);
-            setShowApprovalModal(false);
+            await approveOvertimeRecord(selectedOvertimeRecord.id, {
+                status: 'APPROVED',
+                remarks: approvalRemarks
+            });
+            setShowApproveModal(false);
+            setApprovalRemarks('');
             await fetchOvertimeRecords();
-            showAlert(`Overtime record ${approvalData.status.toLowerCase()} successfully!`, 'success');
+            showAlert('Overtime record approved successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const handleRejectSubmit = async () => {
+        setSubmitLoading(true);
+        try {
+            await approveOvertimeRecord(selectedOvertimeRecord.id, {
+                status: 'REJECTED',
+                remarks: approvalRemarks
+            });
+            setShowRejectModal(false);
+            setApprovalRemarks('');
+            await fetchOvertimeRecords();
+            showAlert('Overtime record rejected successfully!', 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
@@ -750,7 +812,7 @@ const OvertimeRecordPage = () => {
             setEmployeeFilter(''); // Reset employee filter when company changes
             setSelectedCompanyForFilter(companyFilter);
         }
-    }, [companyFilter]);
+    }, [companyFilter, selectedCompanyForFilter]);
 
     useEffect(() => {
         if (formData.employee && employees.length > 0) {
@@ -759,7 +821,7 @@ const OvertimeRecordPage = () => {
                 setSelectedCompanyForFilter(selectedEmployee.employee_company?.toString() || '');
             }
         }
-    }, [formData.employee, employees]);
+    }, [formData.employee, employees, selectedCompanyForFilter]);
 
     // Close dropdowns when clicking outside
     useEffect(() => {
@@ -863,6 +925,26 @@ const OvertimeRecordPage = () => {
                     </Row>
                 )}
 
+                {/* View All Records button when in single record mode */}
+                {singleRecordMode && !selectedPayPeriod && (
+                    <Row className="mb-3">
+                        <Col xl={12}>
+                            <Button
+                                variant="outline-primary"
+                                onClick={() => {
+                                    setSingleRecordMode(false);
+                                    setSingleRecordId(null);
+                                    router.push('/attendance/overtime-records');
+                                    fetchOvertimeRecords();
+                                }}
+                            >
+                                <IconifyIcon icon="solar:list-broken" className="me-1" />
+                                View All Records
+                            </Button>
+                        </Col>
+                    </Row>
+                )}
+
                 {/* Back button when viewing specific pay period */}
                 {selectedPayPeriod && (
                     <Row className="mb-3">
@@ -883,7 +965,7 @@ const OvertimeRecordPage = () => {
                 )}
 
                 {/* Stats Cards - Show only when viewing specific pay period */}
-                {selectedPayPeriod && (
+                {selectedPayPeriod && !singleRecordMode && (
                     <Row className="mb-4">
                         <Col md={3}>
                             <Card className="border-0 bg-primary bg-opacity-10">
@@ -925,7 +1007,7 @@ const OvertimeRecordPage = () => {
                 )}
 
                 {/* Pay Periods List */}
-                {showPayPeriodList && !selectedPayPeriod && (
+                {showPayPeriodList && !selectedPayPeriod && !singleRecordMode && (
                     <Row>
                         <Col xl={12}>
                             <Card>
@@ -1002,7 +1084,7 @@ const OvertimeRecordPage = () => {
                 )}
 
                 {/* Overtime Records Table - Show only when pay period is selected */}
-                {selectedPayPeriod && !showPayPeriodList && (
+                {(selectedPayPeriod && !showPayPeriodList) || singleRecordMode ? (
                     <Row>
                         <Col xl={12}>
                             <Card>
@@ -1010,11 +1092,16 @@ const OvertimeRecordPage = () => {
                                     <div className="d-flex justify-content-between align-items-center mb-3">
                                         <div>
                                             <CardTitle as={'h4'} className="mb-1">
-                                                Overtime Records - {selectedPayPeriod.period_name}
+                                                {singleRecordMode
+                                                    ? `Overtime Record - ID: ${singleRecordId}`
+                                                    : `Overtime Records - ${selectedPayPeriod.period_name}`
+                                                }
                                             </CardTitle>
-                                            <small className="text-muted">
-                                                {new Date(selectedPayPeriod.start_date).toLocaleDateString()} - {new Date(selectedPayPeriod.end_date).toLocaleDateString()}
-                                            </small>
+                                            {!singleRecordMode && (
+                                                <small className="text-muted">
+                                                    {new Date(selectedPayPeriod.start_date).toLocaleDateString()} - {new Date(selectedPayPeriod.end_date).toLocaleDateString()}
+                                                </small>
+                                            )}
                                         </div>
                                         <div className="d-flex gap-2">
                                             {uiPermissions.canCreate && (
@@ -1027,221 +1114,223 @@ const OvertimeRecordPage = () => {
                                     </div>
 
                                     {/* Search and Filters */}
-                                    <Row className="g-2">
-                                        <Col md={2}>
-                                            <InputGroup>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                                />
-                                            </InputGroup>
-                                        </Col>
-
-                                        {/* Company Filter - First Priority */}
-                                        <Col md={2}>
-                                            <Form.Select
-                                                value={companyFilter}
-                                                onChange={(e) => {
-                                                    setCompanyFilter(e.target.value);
-                                                }}
-                                            >
-                                                <option value="">All Companies</option>
-                                                {companies.length > 0 ? (
-                                                    companies.map(company => (
-                                                        <option key={company.id} value={company.id}>
-                                                            {company.name}
-                                                        </option>
-                                                    ))
-                                                ) : (
-                                                    <option disabled>Loading companies...</option>
-                                                )}
-                                            </Form.Select>
-                                        </Col>
-
-                                        {/* Employee Filter - Filtered by Company */}
-                                        <Col md={2}>
-                                            <div className="position-relative employee-filter-dropdown">
+                                    {!singleRecordMode && (
+                                        <Row className="g-2">
+                                            <Col md={2}>
                                                 <InputGroup>
                                                     <InputGroup.Text>
-                                                        <IconifyIcon icon="solar:user-broken" />
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
                                                     </InputGroup.Text>
                                                     <Form.Control
                                                         type="text"
-                                                        placeholder="Filter by employee..."
-                                                        value={employeeFilterSearch}
-                                                        onChange={(e) => {
-                                                            setEmployeeFilterSearch(e.target.value);
-                                                            setShowEmployeeFilterDropdown(true);
-                                                        }}
-                                                        onFocus={() => setShowEmployeeFilterDropdown(true)}
-                                                        autoComplete="off"
-                                                        size="sm"
+                                                        placeholder="Search..."
+                                                        value={searchTerm}
+                                                        onChange={(e) => setSearchTerm(e.target.value)}
                                                     />
-                                                    {employeeFilterSearch && (
-                                                        <Button
-                                                            variant="outline-secondary"
-                                                            size="sm"
-                                                            onClick={() => {
-                                                                setEmployeeFilterSearch('');
-                                                                setEmployeeFilter('');
-                                                                setShowEmployeeFilterDropdown(false);
-                                                            }}
-                                                            style={{ padding: '0.25rem 0.5rem' }}
-                                                        >
-                                                            <IconifyIcon icon="solar:close-circle-broken" />
-                                                        </Button>
-                                                    )}
                                                 </InputGroup>
+                                            </Col>
 
-                                                {/* Dropdown Results */}
-                                                {showEmployeeFilterDropdown && filteredEmployeesForFilterDropdown.length > 0 && (
-                                                    <div
-                                                        className="position-absolute w-100 border rounded shadow-lg mt-1 z-3"
-                                                        style={{ maxHeight: '250px', overflowY: 'auto' }}
-                                                    >
-                                                        <div className="list-group list-group-flush">
-                                                            {/* All Employees Option */}
-                                                            <button
-                                                                type="button"
-                                                                className={`list-group-item list-group-item-action ${!employeeFilter ? 'active' : ''
-                                                                    }`}
+                                            {/* Company Filter - First Priority */}
+                                            <Col md={2}>
+                                                <Form.Select
+                                                    value={companyFilter}
+                                                    onChange={(e) => {
+                                                        setCompanyFilter(e.target.value);
+                                                    }}
+                                                >
+                                                    <option value="">All Companies</option>
+                                                    {companies.length > 0 ? (
+                                                        companies.map(company => (
+                                                            <option key={company.id} value={company.id}>
+                                                                {company.name}
+                                                            </option>
+                                                        ))
+                                                    ) : (
+                                                        <option disabled>Loading companies...</option>
+                                                    )}
+                                                </Form.Select>
+                                            </Col>
+
+                                            {/* Employee Filter - Filtered by Company */}
+                                            <Col md={2}>
+                                                <div className="position-relative employee-filter-dropdown">
+                                                    <InputGroup>
+                                                        <InputGroup.Text>
+                                                            <IconifyIcon icon="solar:user-broken" />
+                                                        </InputGroup.Text>
+                                                        <Form.Control
+                                                            type="text"
+                                                            placeholder="Filter by employee..."
+                                                            value={employeeFilterSearch}
+                                                            onChange={(e) => {
+                                                                setEmployeeFilterSearch(e.target.value);
+                                                                setShowEmployeeFilterDropdown(true);
+                                                            }}
+                                                            onFocus={() => setShowEmployeeFilterDropdown(true)}
+                                                            autoComplete="off"
+                                                            size="sm"
+                                                        />
+                                                        {employeeFilterSearch && (
+                                                            <Button
+                                                                variant="outline-secondary"
+                                                                size="sm"
                                                                 onClick={() => {
-                                                                    setEmployeeFilter('');
                                                                     setEmployeeFilterSearch('');
+                                                                    setEmployeeFilter('');
                                                                     setShowEmployeeFilterDropdown(false);
                                                                 }}
+                                                                style={{ padding: '0.25rem 0.5rem' }}
                                                             >
-                                                                <div className="d-flex align-items-center gap-2">
-                                                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-18" />
-                                                                    <div className="flex-grow-1 text-start">
-                                                                        <div className="fw-medium">All Employees</div>
-                                                                        <small className="text-muted">Show all</small>
-                                                                    </div>
-                                                                </div>
-                                                            </button>
+                                                                <IconifyIcon icon="solar:close-circle-broken" />
+                                                            </Button>
+                                                        )}
+                                                    </InputGroup>
 
-                                                            {/* Employee List */}
-                                                            {filteredEmployeesForFilterDropdown.map((employee) => (
+                                                    {/* Dropdown Results */}
+                                                    {showEmployeeFilterDropdown && filteredEmployeesForFilterDropdown.length > 0 && (
+                                                        <div
+                                                            className="position-absolute w-100 border rounded shadow-lg mt-1 z-3"
+                                                            style={{ maxHeight: '250px', overflowY: 'auto' }}
+                                                        >
+                                                            <div className="list-group list-group-flush">
+                                                                {/* All Employees Option */}
                                                                 <button
-                                                                    key={employee.employee_id}
                                                                     type="button"
-                                                                    className={`list-group-item list-group-item-action ${employeeFilter === employee.employee_id ? 'active' : ''
+                                                                    className={`list-group-item list-group-item-action ${!employeeFilter ? 'active' : ''
                                                                         }`}
                                                                     onClick={() => {
-                                                                        setEmployeeFilter(employee.employee_id);
-                                                                        setEmployeeFilterSearch(employee.employee_full_name);
+                                                                        setEmployeeFilter('');
+                                                                        setEmployeeFilterSearch('');
                                                                         setShowEmployeeFilterDropdown(false);
                                                                     }}
                                                                 >
                                                                     <div className="d-flex align-items-center gap-2">
-                                                                        <div className="avatar-sm bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
-                                                                            <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '14px' }} />
-                                                                        </div>
+                                                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-18" />
                                                                         <div className="flex-grow-1 text-start">
-                                                                            <div style={{ fontSize: '0.875rem' }}>
-                                                                                {employee.employee_full_name}
-                                                                            </div>
-                                                                            <small className="text-muted" style={{ fontSize: '0.75rem' }}>
-                                                                                ID: {employee.employee_id} • {employee.employee_company_name}
-                                                                            </small>
+                                                                            <div className="fw-medium">All Employees</div>
+                                                                            <small className="text-muted">Show all</small>
                                                                         </div>
-                                                                        {employeeFilter === employee.employee_id && (
-                                                                            <IconifyIcon icon="solar:check-circle-bold" className=" fs-18" />
-                                                                        )}
                                                                     </div>
                                                                 </button>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                )}
 
-                                                {/* No Results Message */}
-                                                {showEmployeeFilterDropdown && employeeFilterSearch && filteredEmployeesForFilterDropdown.length === 0 && (
-                                                    <div className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3">
-                                                        <div className="text-center py-3 text-muted">
-                                                            <IconifyIcon icon="solar:user-cross-broken" className="fs-24 mb-2" />
-                                                            <div style={{ fontSize: '0.875rem' }}>No employees found</div>
-                                                            <small style={{ fontSize: '0.75rem' }}>Try a different search term</small>
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                {/* Selected Employee Badge */}
-                                                {employeeFilter && !showEmployeeFilterDropdown && (
-                                                    <div className="position-absolute w-100 mt-1">
-                                                        <div className="bg-light rounded p-2 d-flex align-items-center gap-2" style={{ fontSize: '0.75rem' }}>
-                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '24px', height: '24px' }}>
-                                                                <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '12px' }} />
+                                                                {/* Employee List */}
+                                                                {filteredEmployeesForFilterDropdown.map((employee) => (
+                                                                    <button
+                                                                        key={employee.employee_id}
+                                                                        type="button"
+                                                                        className={`list-group-item list-group-item-action ${employeeFilter === employee.employee_id ? 'active' : ''
+                                                                            }`}
+                                                                        onClick={() => {
+                                                                            setEmployeeFilter(employee.employee_id);
+                                                                            setEmployeeFilterSearch(employee.employee_full_name);
+                                                                            setShowEmployeeFilterDropdown(false);
+                                                                        }}
+                                                                    >
+                                                                        <div className="d-flex align-items-center gap-2">
+                                                                            <div className="avatar-sm bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
+                                                                                <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '14px' }} />
+                                                                            </div>
+                                                                            <div className="flex-grow-1 text-start">
+                                                                                <div style={{ fontSize: '0.875rem' }}>
+                                                                                    {employee.employee_full_name}
+                                                                                </div>
+                                                                                <small className="text-muted" style={{ fontSize: '0.75rem' }}>
+                                                                                    ID: {employee.employee_id} • {employee.employee_company_name}
+                                                                                </small>
+                                                                            </div>
+                                                                            {employeeFilter === employee.employee_id && (
+                                                                                <IconifyIcon icon="solar:check-circle-bold" className=" fs-18" />
+                                                                            )}
+                                                                        </div>
+                                                                    </button>
+                                                                ))}
                                                             </div>
-                                                            <div className="flex-grow-1">
-                                                                <div className="fw-medium text-dark">
-                                                                    {employees.find(e => e.employee_id === employeeFilter)?.employee_full_name}
+                                                        </div>
+                                                    )}
+
+                                                    {/* No Results Message */}
+                                                    {showEmployeeFilterDropdown && employeeFilterSearch && filteredEmployeesForFilterDropdown.length === 0 && (
+                                                        <div className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3">
+                                                            <div className="text-center py-3 text-muted">
+                                                                <IconifyIcon icon="solar:user-cross-broken" className="fs-24 mb-2" />
+                                                                <div style={{ fontSize: '0.875rem' }}>No employees found</div>
+                                                                <small style={{ fontSize: '0.75rem' }}>Try a different search term</small>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Selected Employee Badge */}
+                                                    {employeeFilter && !showEmployeeFilterDropdown && (
+                                                        <div className="position-absolute w-100 mt-1">
+                                                            <div className="bg-light rounded p-2 d-flex align-items-center gap-2" style={{ fontSize: '0.75rem' }}>
+                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '24px', height: '24px' }}>
+                                                                    <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '12px' }} />
                                                                 </div>
+                                                                <div className="flex-grow-1">
+                                                                    <div className="fw-medium text-dark">
+                                                                        {employees.find(e => e.employee_id === employeeFilter)?.employee_full_name}
+                                                                    </div>
+                                                                </div>
+                                                                <Button
+                                                                    variant="link"
+                                                                    size="sm"
+                                                                    className="text-danger p-0"
+                                                                    onClick={() => {
+                                                                        setEmployeeFilter('');
+                                                                        setEmployeeFilterSearch('');
+                                                                    }}
+                                                                    style={{ fontSize: '14px' }}
+                                                                >
+                                                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                                                </Button>
                                                             </div>
-                                                            <Button
-                                                                variant="link"
-                                                                size="sm"
-                                                                className="text-danger p-0"
-                                                                onClick={() => {
-                                                                    setEmployeeFilter('');
-                                                                    setEmployeeFilterSearch('');
-                                                                }}
-                                                                style={{ fontSize: '14px' }}
-                                                            >
-                                                                <IconifyIcon icon="solar:close-circle-broken" />
-                                                            </Button>
                                                         </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </Col>
+                                                    )}
+                                                </div>
+                                            </Col>
 
-                                        <Col md={2}>
-                                            <Form.Select
-                                                value={statusFilter}
-                                                onChange={(e) => setStatusFilter(e.target.value)}
-                                            >
-                                                <option value="">All Status</option>
-                                                {STATUS_CHOICES.map(choice => (
-                                                    <option key={choice.value} value={choice.value}>
-                                                        {choice.label}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Col>
+                                            <Col md={2}>
+                                                <Form.Select
+                                                    value={statusFilter}
+                                                    onChange={(e) => setStatusFilter(e.target.value)}
+                                                >
+                                                    <option value="">All Status</option>
+                                                    {STATUS_CHOICES.map(choice => (
+                                                        <option key={choice.value} value={choice.value}>
+                                                            {choice.label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </Col>
 
-                                        <Col md={2}>
-                                            <Form.Select
-                                                value={overtimeTypeFilter}
-                                                onChange={(e) => setOvertimeTypeFilter(e.target.value)}
-                                            >
-                                                <option value="">All Types</option>
-                                                {overtimeTypes.map(type => (
-                                                    <option key={type.id} value={type.id}>
-                                                        {type.overtime_name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Col>
+                                            <Col md={2}>
+                                                <Form.Select
+                                                    value={overtimeTypeFilter}
+                                                    onChange={(e) => setOvertimeTypeFilter(e.target.value)}
+                                                >
+                                                    <option value="">All Types</option>
+                                                    {overtimeTypes.map(type => (
+                                                        <option key={type.id} value={type.id}>
+                                                            {type.overtime_name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </Col>
 
-                                        <Col md={2}>
-                                            <Button
-                                                variant="outline-secondary"
-                                                className="w-100"
-                                                onClick={clearFilters}
-                                                disabled={!searchTerm && !employeeFilter && !companyFilter && !statusFilter && !overtimeTypeFilter}
-                                                title="Clear all filters"
-                                            >
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear
-                                            </Button>
-                                        </Col>
-                                    </Row>
+                                            <Col md={2}>
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    className="w-100"
+                                                    onClick={clearFilters}
+                                                    disabled={!searchTerm && !employeeFilter && !companyFilter && !statusFilter && !overtimeTypeFilter}
+                                                    title="Clear all filters"
+                                                >
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    Clear
+                                                </Button>
+                                            </Col>
+                                        </Row>
+                                    )}
 
                                     {/* Filter Summary */}
                                     {(searchTerm || employeeFilter || companyFilter || statusFilter || overtimeTypeFilter) && (
@@ -1262,25 +1351,46 @@ const OvertimeRecordPage = () => {
                                     {currentOvertimeRecords.length === 0 ? (
                                         <div className="text-center py-5">
                                             <IconifyIcon icon="solar:clock-circle-broken" className="fs-48 text-muted mb-3" />
-                                            <h5 className="text-muted">No Overtime Records Found</h5>
+                                            <h5 className="text-muted">
+                                                {singleRecordMode ? 'Overtime Record Not Found' : 'No Overtime Records Found'}
+                                            </h5>
                                             <p className="text-muted mb-3">
-                                                {filteredOvertimeRecords.length === 0 && overtimeRecords.length > 0
-                                                    ? "Try adjusting your search or filter criteria"
-                                                    : `No overtime records found for ${selectedPayPeriod.period_name}`
+                                                {singleRecordMode
+                                                    ? `No overtime record found with ID: ${singleRecordId}`
+                                                    : filteredOvertimeRecords.length === 0 && overtimeRecords.length > 0
+                                                        ? "Try adjusting your search or filter criteria"
+                                                        : selectedPayPeriod
+                                                            ? `No overtime records found for ${selectedPayPeriod.period_name}`
+                                                            : "No overtime records available"
                                                 }
                                             </p>
-                                            {filteredOvertimeRecords.length === 0 && overtimeRecords.filter(r => findPayPeriodIdByName(r.pay_period_name) === findPayPeriodIdByName(selectedPayPeriod.period_name)).length > 0 ? (
-                                                <Button variant="outline-primary" onClick={clearFilters}>
-                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                    Clear Filters
+
+                                            {singleRecordMode ? (
+                                                <Button variant="outline-primary" onClick={() => {
+                                                    setSingleRecordMode(false);
+                                                    setSingleRecordId(null);
+                                                    router.push('/attendance/overtime-records');
+                                                    fetchOvertimeRecords();
+                                                }}>
+                                                    <IconifyIcon icon="solar:list-broken" className="me-1" />
+                                                    View All Records
                                                 </Button>
                                             ) : (
                                                 <>
-                                                    {uiPermissions.canCreate && (
-                                                        <Button variant="primary" onClick={handleCreateClick}>
-                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                            Create Overtime Record
+                                                    {filteredOvertimeRecords.length === 0 && overtimeRecords.filter(r => findPayPeriodIdByName(r.pay_period_name) === findPayPeriodIdByName(selectedPayPeriod.period_name)).length > 0 ? (
+                                                        <Button variant="outline-primary" onClick={clearFilters}>
+                                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                            Clear Filters
                                                         </Button>
+                                                    ) : (
+                                                        <>
+                                                            {uiPermissions.canCreate && (
+                                                                <Button variant="primary" onClick={handleCreateClick}>
+                                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                                    Create Overtime Record
+                                                                </Button>
+                                                            )}
+                                                        </>
                                                     )}
                                                 </>
                                             )}
@@ -1359,14 +1469,24 @@ const OvertimeRecordPage = () => {
                                                                         <IconifyIcon icon="solar:eye-broken" />
                                                                     </Button>
                                                                     {uiPermissions.canApprove && record.status === 'PENDING' && (
-                                                                        <Button
-                                                                            variant="soft-success"
-                                                                            onClick={() => handleApprovalClick(record)}
-                                                                            className="d-flex align-items-center"
-                                                                            title="Approve/Reject"
-                                                                        >
-                                                                            <IconifyIcon icon="solar:check-circle-broken" />
-                                                                        </Button>
+                                                                        <>
+                                                                            <Button
+                                                                                variant="soft-success"
+                                                                                onClick={() => handleApproveClick(record)}
+                                                                                className="d-flex align-items-center"
+                                                                                title="Approve"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:check-circle-broken" />
+                                                                            </Button>
+                                                                            <Button
+                                                                                variant="soft-danger"
+                                                                                onClick={() => handleRejectClick(record)}
+                                                                                className="d-flex align-items-center"
+                                                                                title="Reject"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:close-circle-broken" />
+                                                                            </Button>
+                                                                        </>
                                                                     )}
                                                                     {uiPermissions.canUpdate && record.status !== 'PAID' && (
                                                                         <Button
@@ -1461,6 +1581,8 @@ const OvertimeRecordPage = () => {
                             </Card>
                         </Col>
                     </Row>
+                ) : (
+                    null
                 )}
 
 
@@ -1916,82 +2038,114 @@ const OvertimeRecordPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* Approval Modal */}
-                <Modal show={showApprovalModal} onHide={() => setShowApprovalModal(false)} centered>
+                {/* Approve Modal */}
+                <Modal show={showApproveModal} onHide={() => setShowApproveModal(false)} centered>
                     <Modal.Header closeButton>
-                        <Modal.Title>
+                        <Modal.Title className="text-success">
                             <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                            Approve/Reject Overtime Record
+                            Approve Overtime Record
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         {selectedOvertimeRecord && (
                             <>
                                 <div className="text-center mb-4">
-                                    <IconifyIcon icon="solar:hourglass-broken" className="fs-48 text-warning mb-3" />
-                                    <h5>Review Overtime Record</h5>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="fs-48 text-success mb-3" />
+                                    <h5>Approve this overtime record?</h5>
                                     <p className="text-muted">
-                                        Employee: {selectedOvertimeRecord.employee_name}<br />
-                                        Hours: {selectedOvertimeRecord.hours_worked}h • Amount: ৳{formatCurrency(selectedOvertimeRecord.total_amount)}
+                                        Employee: <strong>{selectedOvertimeRecord.employee_name}</strong><br />
+                                        Hours: <strong>{selectedOvertimeRecord.hours_worked}h</strong> • Amount: <strong>৳{formatCurrency(selectedOvertimeRecord.total_amount)}</strong>
                                     </p>
                                 </div>
 
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Decision <span className="text-danger">*</span></Form.Label>
-                                    <div className="d-flex gap-3">
-                                        <Form.Check
-                                            type="radio"
-                                            id="approve"
-                                            name="status"
-                                            value="APPROVED"
-                                            checked={approvalData.status === 'APPROVED'}
-                                            onChange={handleApprovalInputChange}
-                                            label="Approve"
-                                        />
-                                        <Form.Check
-                                            type="radio"
-                                            id="reject"
-                                            name="status"
-                                            value="REJECTED"
-                                            checked={approvalData.status === 'REJECTED'}
-                                            onChange={handleApprovalInputChange}
-                                            label="Reject"
-                                        />
-                                    </div>
-                                </Form.Group>
-
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Remarks</Form.Label>
+                                    <Form.Label>Approval Remarks (Optional)</Form.Label>
                                     <Form.Control
                                         as="textarea"
                                         rows={3}
-                                        name="remarks"
-                                        value={approvalData.remarks}
-                                        onChange={handleApprovalInputChange}
-                                        placeholder="Optional approval/rejection remarks"
+                                        value={approvalRemarks}
+                                        onChange={handleApprovalRemarksChange}
+                                        placeholder="Enter approval remarks..."
                                     />
                                 </Form.Group>
                             </>
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowApprovalModal(false)} disabled={submitLoading}>
+                        <Button variant="secondary" onClick={() => setShowApproveModal(false)} disabled={submitLoading}>
                             Cancel
                         </Button>
                         <Button
-                            variant={approvalData.status === 'APPROVED' ? 'success' : 'danger'}
-                            onClick={handleApprovalSubmit}
-                            disabled={submitLoading || !approvalData.status}
+                            variant="success"
+                            onClick={handleApproveSubmit}
+                            disabled={submitLoading}
                         >
                             {submitLoading ? (
                                 <>
                                     <Spinner animation="border" size="sm" className="me-2" />
-                                    Processing...
+                                    Approving...
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon={approvalData.status === 'APPROVED' ? "solar:check-circle-broken" : "solar:close-circle-broken"} className="me-1" />
-                                    {approvalData.status === 'APPROVED' ? 'Approve' : 'Reject'} Record
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Approve Record
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Reject Modal */}
+                <Modal show={showRejectModal} onHide={() => setShowRejectModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                            Reject Overtime Record
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedOvertimeRecord && (
+                            <>
+                                <div className="text-center mb-4">
+                                    <IconifyIcon icon="solar:close-circle-broken" className="fs-48 text-danger mb-3" />
+                                    <h5>Reject this overtime record?</h5>
+                                    <p className="text-muted">
+                                        Employee: <strong>{selectedOvertimeRecord.employee_name}</strong><br />
+                                        Hours: <strong>{selectedOvertimeRecord.hours_worked}h</strong> • Amount: <strong>৳{formatCurrency(selectedOvertimeRecord.total_amount)}</strong>
+                                    </p>
+                                </div>
+
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Rejection Remarks (Optional)</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={3}
+                                        value={approvalRemarks}
+                                        onChange={handleApprovalRemarksChange}
+                                        placeholder="Enter rejection reason..."
+                                    />
+                                </Form.Group>
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowRejectModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleRejectSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Rejecting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                    Reject Record
                                 </>
                             )}
                         </Button>

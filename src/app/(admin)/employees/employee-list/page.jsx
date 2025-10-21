@@ -2426,7 +2426,7 @@ const EmployeeListPage = () => {
             setIsValidFile(false);
         }
     };
-    
+
     const handleRefresh = async () => {
         window.location.reload();
     }
@@ -3009,10 +3009,10 @@ const EmployeeListPage = () => {
                                                         <td>
                                                             <div className="d-flex flex-column">
                                                                 <span className="fs-13 text-dark">
-                                                                    {employee.contact_information?.employee_personal_contact_no || 'N/A'}
+                                                                    {employee.employee_contact_number || 'N/A'}
                                                                 </span>
                                                                 <span className="fs-12 text-muted">
-                                                                    {employee.contact_information?.employee_personal_email || 'N/A'}
+                                                                    {employee.employee_email || 'N/A'}
                                                                 </span>
                                                             </div>
                                                         </td>

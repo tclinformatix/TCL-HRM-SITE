@@ -40,7 +40,7 @@ const LogoBox = () => {
   };
 
   const getCompanyName = () => {
-    return computed?.company_short_name || computed?.company_name || companyName || 'HRM System';
+    return computed?.company_short_name || computed?.company_name || companyName || 'NEXORA';
   };
 
   if (loading) {
