@@ -1,6 +1,7 @@
 // services/dashboardApi.js
 import BaseURL from "@/components/BaseURL";
 const API_BASE_URL = BaseURL;
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 class DashboardApiService {
     constructor() {
@@ -9,7 +10,7 @@ class DashboardApiService {
 
     // Helper method to get auth headers
     getAuthHeaders() {
-        const token = localStorage.getItem('access_token'); // Adjust based on your auth implementation
+        const token = secureTokenManager.getToken('access_token'); // Adjust based on your auth implementation
         return {
             'Content-Type': 'application/json',
             'Authorization': token ? `Bearer ${token}` : '',

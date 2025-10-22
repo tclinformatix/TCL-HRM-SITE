@@ -15,6 +15,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const EmployeeEditPage = () => {
     const params = useParams();
@@ -33,7 +34,6 @@ const EmployeeEditPage = () => {
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
         isReadOnly: hasPermission('view') && !hasPermission('update'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
@@ -63,7 +63,7 @@ const EmployeeEditPage = () => {
 
     // API Configuration
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     const fetchAllData = useCallback(async () => {
         try {

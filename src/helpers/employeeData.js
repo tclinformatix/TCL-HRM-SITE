@@ -1,12 +1,13 @@
 // helpers/employeeData.js
 
 import BaseURL from "@/components/BaseURL";
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;
 
 // Helper function to get authorization headers
 const getAuthHeaders = () => {
-    const token = localStorage.getItem('access_token');
+    const token = secureTokenManager.getToken('access_token');
     return {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
@@ -132,7 +133,7 @@ export const createEmployee = async (employeeData, photoFile = null) => {
             formData.append('employee_photo', photoFile);
         }
 
-        const token = localStorage.getItem('access_token');
+        const token = secureTokenManager.getToken('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employees/create/`, {
             method: 'POST',
             headers: {
@@ -184,7 +185,7 @@ export const updateEmployee = async (employeeId, employeeData, photoFile = null)
             // console.log(key, value);
         }
 
-        const token = localStorage.getItem('access_token');
+        const token = secureTokenManager.getToken('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employees/${employeeId}/update/`, {
             method: 'PUT',
             headers: {
@@ -331,7 +332,7 @@ export const createEmployeeEducationalInfo = async (educationalData, certificate
             }
         });
 
-        const token = localStorage.getItem('access_token');
+        const token = secureTokenManager.getToken('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-educational-info/create/`, {
             method: 'POST',
             headers: {
@@ -370,7 +371,7 @@ export const updateEmployeeEducationalInfo = async (employeeId, educationalData,
             }
         });
 
-        const token = localStorage.getItem('access_token');
+        const token = secureTokenManager.getToken('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-educational-info/${employeeId}/update/`, {
             method: 'PUT',
             headers: {
@@ -408,7 +409,7 @@ export const createEmployeeWorkExperience = async (workExperienceData, certifica
             formData.append('employee_previous_organization_experience_certificate', certificateFile);
         }
 
-        const token = localStorage.getItem('access_token');
+        const token = secureTokenManager.getToken('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-work-experience/create/`, {
             method: 'POST',
             headers: {
@@ -445,7 +446,7 @@ export const updateEmployeeWorkExperience = async (employeeId, workExperienceDat
             formData.append('employee_previous_organization_experience_certificate', certificateFile);
         }
 
-        const token = localStorage.getItem('access_token');
+        const token = secureTokenManager.getToken('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-work-experience/${employeeId}/update/`, {
             method: 'PUT',
             headers: {
@@ -485,7 +486,7 @@ export const createEmployeeNationalityInfo = async (nationalityData, documentFil
             }
         });
 
-        const token = localStorage.getItem('access_token');
+        const token = secureTokenManager.getToken('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-nationality-info/create/`, {
             method: 'POST',
             headers: {
@@ -524,7 +525,7 @@ export const updateEmployeeNationalityInfo = async (employeeId, nationalityData,
             }
         });
 
-        const token = localStorage.getItem('access_token');
+        const token = secureTokenManager.getToken('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-nationality-info/${employeeId}/update/`, {
             method: 'PUT',
             headers: {
@@ -975,8 +976,7 @@ export const getAllWorkShifts = async () => {
 // Emergency Contact API Functions
 export const getEmployeeEmergencyContacts = async (employeeId) => {
     try {
-        // ✅ FIX: Get API_TOKEN from localStorage instead of using undefined variable
-        const API_TOKEN = localStorage.getItem('access_token') || '';
+        const API_TOKEN = secureTokenManager.getToken('access_token') || '';
 
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/fetch-all/?employee_id=${employeeId}`, {
             method: 'GET',
@@ -1003,8 +1003,7 @@ export const getEmployeeEmergencyContacts = async (employeeId) => {
 
 export const createEmployeeEmergencyContact = async (employeeId, emergencyContactData) => {
     try {
-        // ✅ FIX: Get API_TOKEN from localStorage
-        const API_TOKEN = localStorage.getItem('access_token') || '';
+        const API_TOKEN = secureTokenManager.getToken('access_token') || '';
 
         // Merge employee_id into the request body
         const requestBody = {
@@ -1036,8 +1035,7 @@ export const createEmployeeEmergencyContact = async (employeeId, emergencyContac
 
 export const updateEmployeeEmergencyContact = async (contactId, emergencyContactData) => {
     try {
-        // ✅ FIX: Get API_TOKEN from localStorage
-        const API_TOKEN = localStorage.getItem('access_token') || '';
+        const API_TOKEN = secureTokenManager.getToken('access_token') || '';
 
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${contactId}/update/`, {
             method: 'PUT',
@@ -1062,8 +1060,7 @@ export const updateEmployeeEmergencyContact = async (contactId, emergencyContact
 
 export const deleteEmployeeEmergencyContact = async (contactId) => {
     try {
-        // ✅ FIX: Get API_TOKEN from localStorage
-        const API_TOKEN = localStorage.getItem('access_token') || '';
+        const API_TOKEN = secureTokenManager.getToken('access_token') || '';
 
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${contactId}/delete/`, {
             method: 'DELETE',

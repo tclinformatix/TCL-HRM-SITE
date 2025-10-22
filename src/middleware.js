@@ -1,14 +1,19 @@
 import { NextResponse } from 'next/server';
+
 export function middleware(request) {
-  const response = NextResponse.next();
-  if (request.nextUrl.pathname === '/') {
+  const { pathname } = request.nextUrl;
+
+  // Root redirect
+  if (pathname === '/') {
     return NextResponse.redirect(new URL('/dashboards/analytics', request.url));
   }
-  return response;
+
+  // Allow request to continue (auth check happens client-side)
+  return NextResponse.next();
 }
 
-// See "Matching Paths" below to learn more
 export const config = {
-  matcher: '/'
+  matcher: [
+    '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+  ],
 };
-export { default } from 'next-auth/middleware';

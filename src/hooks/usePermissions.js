@@ -2,6 +2,7 @@
 
 import BaseURL from '@/components/BaseURL';
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;
 
@@ -27,7 +28,8 @@ export const usePermissions = () => {
         }
 
         try {
-            const super_user = localStorage.getItem('super_user') === 'true';
+            // const super_user = localStorage.getItem('super_user') === 'true';
+            const super_user = authManager.isSuperUser();
 
             // ✅ NEW LOGIC: Use username for superuser, employee_id for regular user
             const userId = super_user
@@ -35,12 +37,11 @@ export const usePermissions = () => {
                 : localStorage.getItem('employee_id');
 
             const companyId = localStorage.getItem('company_id');
-            const accessToken = localStorage.getItem('access_token');
+            const accessToken = secureTokenManager.getToken('access_token');
 
             const userData = { userId, companyId, accessToken, super_user };
             userDataRef.current = userData;
 
-            // console.log(`🔐 User context cached: ${super_user ? 'SUPERUSER' : 'REGULAR'} (ID: ${userId})`);
             return userData;
         } catch (error) {
             const fallback = { userId: null, companyId: null, accessToken: null, super_user: false };

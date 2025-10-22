@@ -7,10 +7,11 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const DeductionTypeManagementPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Basic States
     const [deductionTypes, setDeductionTypes] = useState([]);
@@ -479,7 +480,7 @@ const DeductionTypeManagementPage = () => {
         }
         setSelectedDeduction(deduction);
         setFormData({
-            company: deduction.company?.id || '',
+            company: deduction.company || deduction.company_details?.id || '',
             deduction_name: deduction.deduction_name || '',
             deduction_code: deduction.deduction_code || '',
             category: deduction.category || 'OTHER',

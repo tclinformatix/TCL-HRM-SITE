@@ -8,10 +8,11 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import Image from 'next/image';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const EmployeeHierarchyManagementPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Permission Management
     const {

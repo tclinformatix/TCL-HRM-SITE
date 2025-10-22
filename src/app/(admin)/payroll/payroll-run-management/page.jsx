@@ -10,6 +10,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 // Searchable Payroll Run Dropdown Component
 const SearchablePayrollRunDropdown = ({
@@ -170,7 +171,7 @@ const SearchablePayrollRunDropdown = ({
 
 const PayrollRunManagementPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // ✅ PERMISSIONS
     const {
@@ -1738,7 +1739,6 @@ const PayrollRunManagementPage = () => {
 
         try {
             setSubmitting(true);
-            // Get username from localStorage
             const username = localStorage.getItem('username') || localStorage.getItem('user_name') || 'CURRENT_USER';
 
             const approverData = {
@@ -5216,7 +5216,7 @@ const PayrollRunManagementPage = () => {
                                                     onChange={(e) => setIncludeZeroTaxEmployees(e.target.checked)}
                                                 />
                                                 <Form.Text className="text-muted">
-                                                    Check this to include employees with zero tax 
+                                                    Check this to include employees with zero tax
                                                 </Form.Text>
                                             </Form.Group>
                                         </Col>
@@ -7260,7 +7260,7 @@ const PayrollRunManagementPage = () => {
                                                 onChange={(e) => setIncludeZeroTaxEmployees(e.target.checked)}
                                             />
                                             <Form.Text className="text-muted">
-                                                Check this to include employees with zero tax 
+                                                Check this to include employees with zero tax
                                             </Form.Text>
                                         </Form.Group>
                                     </Col>

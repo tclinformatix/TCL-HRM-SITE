@@ -10,10 +10,11 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const SalaryAdvanceManagementPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // ✅ PERMISSIONS
     const {
@@ -555,7 +556,7 @@ const SalaryAdvanceManagementPage = () => {
 
     const handleExportFilterChange = (e) => {
         const { name, value } = e.target;
-        
+
         if (name === "company_id") {
             setExportFilters(prev => ({
                 ...prev,
@@ -623,10 +624,10 @@ const SalaryAdvanceManagementPage = () => {
 
         try {
             setExportLoading(true);
-            
+
             const params = new URLSearchParams();
             params.append('company_id', exportFilters.company_id);
-            
+
             if (exportFilters.employee_id) params.append('employee_id', exportFilters.employee_id);
             if (exportFilters.status) params.append('status', exportFilters.status);
             if (exportFilters.start_date) params.append('start_date', exportFilters.start_date);
@@ -648,20 +649,20 @@ const SalaryAdvanceManagementPage = () => {
                 const downloadUrl = window.URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = downloadUrl;
-                
+
                 const contentDisposition = response.headers.get('Content-Disposition');
                 let filename = `Salary_Advances_${new Date().getTime()}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
                 if (contentDisposition) {
                     const filenameMatch = contentDisposition.match(/filename="(.+)"/);
                     if (filenameMatch) filename = filenameMatch[1];
                 }
-                
+
                 link.download = filename;
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
                 window.URL.revokeObjectURL(downloadUrl);
-                
+
                 showAlert(`${format.toUpperCase()} exported successfully`, 'success');
                 setShowExportModal(false);
             } else {
@@ -678,7 +679,7 @@ const SalaryAdvanceManagementPage = () => {
 
     const openExportModalForEmployee = (employeeId) => {
         const employee = employees.find(emp => emp.employee_id === employeeId);
-        
+
         if (employee) {
             setExportFilters({
                 company_id: String(employee.employee_company),
@@ -698,7 +699,7 @@ const SalaryAdvanceManagementPage = () => {
                 location_id: ''
             });
         }
-        
+
         setExportEmployeeSearchTerm('');
         setShowExportModal(true);
     };
@@ -2270,7 +2271,7 @@ const SalaryAdvanceManagementPage = () => {
                                 <Col md={12}>
                                     <Alert variant="info">
                                         <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                        Fill in the filters below to generate your report. PDF export is always available, 
+                                        Fill in the filters below to generate your report. PDF export is always available,
                                         Excel export requires additional permission.
                                     </Alert>
                                 </Col>
@@ -2369,8 +2370,8 @@ const SalaryAdvanceManagementPage = () => {
                                             )}
                                         </div>
                                         <Form.Text className="text-muted">
-                                            {exportFilters.location_id 
-                                                ? 'Showing employees from selected location only' 
+                                            {exportFilters.location_id
+                                                ? 'Showing employees from selected location only'
                                                 : 'Leave empty to export all employees'}
                                         </Form.Text>
                                     </Form.Group>

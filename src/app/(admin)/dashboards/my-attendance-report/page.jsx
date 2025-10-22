@@ -21,6 +21,7 @@ import {
     Legend,
     ArcElement,
 } from 'chart.js';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 // Register Chart.js components
 ChartJS.register(
@@ -110,7 +111,7 @@ const EmployeeAttendanceReportPage = () => {
 
     // API Configuration
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Period options
     const periodOptions = [

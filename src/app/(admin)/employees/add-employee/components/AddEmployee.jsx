@@ -22,6 +22,7 @@ import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Aler
 import Image from 'next/image';
 import * as yup from 'yup';
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const AddEmployee = ({
   setFormData,
@@ -81,7 +82,7 @@ const AddEmployee = ({
 
   // API Configuration
   const API_BASE_URL = BaseURL;
-  const API_TOKEN = localStorage.getItem('access_token') || '';
+  const API_TOKEN = secureTokenManager.getToken('access_token');
 
   // Comprehensive validation schema
   const employeeSchema = yup.object({

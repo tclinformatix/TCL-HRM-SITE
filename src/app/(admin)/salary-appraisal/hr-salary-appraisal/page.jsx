@@ -10,10 +10,11 @@ import PageAccessGuard from '@/components/PageAccessGuard';
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const HRSalaryAppraisalPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Permissions
     const {
@@ -138,10 +139,10 @@ const HRSalaryAppraisalPage = () => {
                     },
                 }
             );
-            
+
             if (response.ok) {
                 const data = await response.json();
-                
+
                 // Set employee details with salary structure info
                 setSelectedEmployeeDetails({
                     employee_id: data.employee.employee_id,
@@ -556,7 +557,7 @@ const HRSalaryAppraisalPage = () => {
                 appraisal.employee?.id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 appraisal.employee?.name?.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesCompany = selectedCompany === '' || 
+            const matchesCompany = selectedCompany === '' ||
                 appraisal.company?.id?.toString() === selectedCompany;
 
             return matchesSearch && matchesCompany;
@@ -588,14 +589,14 @@ const HRSalaryAppraisalPage = () => {
         if (selectedEmployeeDetails && formData.change_by) {
             const currentSalary = parseFloat(selectedEmployeeDetails.current_salary || 0);
             const changeAmount = parseFloat(formData.change_by || 0);
-            
+
             let finalSalary = currentSalary;
             if (formData.appraisal_type === 'increment') {
                 finalSalary = currentSalary + changeAmount;
             } else {
                 finalSalary = currentSalary - changeAmount;
             }
-            
+
             setCalculatedFinalSalary(finalSalary);
         } else {
             setCalculatedFinalSalary(0);
@@ -890,13 +891,13 @@ const HRSalaryAppraisalPage = () => {
                                                         <td>{startIndex + idx + 1}</td>
                                                         <td>
                                                             <div className="fw-medium">
-                                                                {activeTab === 'appraisals' 
-                                                                    ? item.employee?.name 
+                                                                {activeTab === 'appraisals'
+                                                                    ? item.employee?.name
                                                                     : item.employee_name}
                                                             </div>
                                                             <small className="text-muted">
-                                                                {activeTab === 'appraisals' 
-                                                                    ? item.employee?.id 
+                                                                {activeTab === 'appraisals'
+                                                                    ? item.employee?.id
                                                                     : item.employee}
                                                             </small>
                                                         </td>
@@ -1081,8 +1082,8 @@ const HRSalaryAppraisalPage = () => {
                                         </Form.Label>
                                         <Form.Select
                                             value={formData.company_id}
-                                            onChange={(e) => setFormData(prev => ({ 
-                                                ...prev, 
+                                            onChange={(e) => setFormData(prev => ({
+                                                ...prev,
                                                 company_id: e.target.value,
                                                 employee_id: ''
                                             }))}
@@ -1122,7 +1123,7 @@ const HRSalaryAppraisalPage = () => {
                                         >
                                             <option value="">Select Employee</option>
                                             {employees
-                                                .filter(employee => 
+                                                .filter(employee =>
                                                     employeeSearchTerm === '' ||
                                                     employee.employee_id?.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
                                                     employee.employee_full_name?.toLowerCase().includes(employeeSearchTerm.toLowerCase())
@@ -1190,7 +1191,7 @@ const HRSalaryAppraisalPage = () => {
                                                 <div className="mb-2">
                                                     <small className="text-muted">Effective Period</small>
                                                     <div className="fw-medium">
-                                                        {selectedEmployeeDetails.effective_from 
+                                                        {selectedEmployeeDetails.effective_from
                                                             ? new Date(selectedEmployeeDetails.effective_from).toLocaleDateString()
                                                             : 'N/A'}
                                                     </div>
@@ -1219,7 +1220,7 @@ const HRSalaryAppraisalPage = () => {
                                                 )}
                                             </Col>
                                         </Row>
-                                        
+
                                         {!selectedEmployeeDetails.is_active && (
                                             <Alert variant="warning" className="mb-0 mt-3">
                                                 <small>
@@ -1379,7 +1380,7 @@ const HRSalaryAppraisalPage = () => {
                             <Alert variant="info" className="mb-0">
                                 <small>
                                     <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                    <strong>Note:</strong> If effective date is today, the appraisal will be applied immediately. 
+                                    <strong>Note:</strong> If effective date is today, the appraisal will be applied immediately.
                                     Otherwise, it will be scheduled for the specified date.
                                 </small>
                             </Alert>
@@ -1818,7 +1819,7 @@ const HRSalaryAppraisalPage = () => {
                                                 {selectedItem.final_increment && selectedItem.final_increment !== selectedItem.increment_by && (
                                                     <Alert variant="info" className="mt-3 mb-0">
                                                         <small>
-                                                            <strong>Note:</strong> Final approved increment (৳{formatCurrency(selectedItem.final_increment)}) 
+                                                            <strong>Note:</strong> Final approved increment (৳{formatCurrency(selectedItem.final_increment)})
                                                             differs from requested amount.
                                                         </small>
                                                     </Alert>
@@ -1922,7 +1923,7 @@ const HRSalaryAppraisalPage = () => {
                                     <Alert variant="info" className="mb-0">
                                         <small>
                                             <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                            <strong>Note:</strong> If effective date is today, the increment will be applied immediately. 
+                                            <strong>Note:</strong> If effective date is today, the increment will be applied immediately.
                                             Otherwise, it will be scheduled for automatic application on the specified date.
                                         </small>
                                     </Alert>

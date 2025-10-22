@@ -18,11 +18,12 @@ import {
 } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 // Helper function to get token safely
 const getToken = () => {
     if (typeof window !== 'undefined') {
-        return localStorage.getItem('access_token');
+        return secureTokenManager.getToken('access_token');
     }
     return null;
 };

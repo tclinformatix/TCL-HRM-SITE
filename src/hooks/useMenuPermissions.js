@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;
 
@@ -64,7 +65,7 @@ export const useMenuPermissions = () => {
     // ✅ Get user ID based on superuser status
     const getUserId = useCallback(() => {
         try {
-            const isSuperUser = localStorage.getItem('super_user') === 'true';
+            const isSuperUser = authManager.isSuperUser();
 
             if (isSuperUser) {
                 // For superuser, use username
@@ -139,7 +140,7 @@ export const useMenuPermissions = () => {
             const basePermissions = createBasePermissionMap();
 
             // ✅ IMMEDIATE SUPERUSER CHECK - No API calls needed
-            const isSuperUser = localStorage.getItem('super_user') === 'true';
+            const isSuperUser = authManager.isSuperUser();
             // console.log(`👤 Menu permissions - User type: ${isSuperUser ? 'SUPERUSER' : 'REGULAR'}`);
 
             if (isSuperUser) {
@@ -174,7 +175,7 @@ export const useMenuPermissions = () => {
 
             // Get user ID based on user type
             const userId = getUserId();
-            const accessToken = localStorage.getItem('access_token');
+            const accessToken = secureTokenManager.getToken('access_token');
 
             if (!userId || !accessToken) {
                 throw new Error('Missing user credentials');

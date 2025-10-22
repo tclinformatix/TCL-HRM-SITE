@@ -7,10 +7,11 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const EmployeeLoanPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // States
     const [loans, setLoans] = useState([]);
@@ -2607,9 +2608,8 @@ const EmployeeLoanPage = () => {
                             </Row>
 
                             <Row className="g-3 mt-2">
-                                <Col md={6}>
-                                    {/* Show calculated installment amount */}
-                                    {formData.loan_amount && formData.total_installments && formData.interest_rate && (
+                                {formData.loan_amount && formData.total_installments && formData.interest_rate && (
+                                    <Col md={6}>
                                         <Form.Group>
                                             <Form.Label>Estimated Monthly Installment</Form.Label>
                                             <InputGroup>
@@ -2628,8 +2628,8 @@ const EmployeeLoanPage = () => {
                                                 Auto-calculated based on amount, interest rate, and installments
                                             </Form.Text>
                                         </Form.Group>
-                                    )}
-                                </Col>
+                                    </Col>
+                                )}
                                 <Col md={6}>
                                     <Form.Group>
                                         <Form.Label>Remarks</Form.Label>
@@ -2946,8 +2946,8 @@ const EmployeeLoanPage = () => {
                                                                 <div>
                                                                     <strong>Row {loan.row}</strong>
                                                                     <div className="small text-muted">
-                                                                        Employee: {loan.employee_id} | 
-                                                                        Loan Type: {loan.loan_type} | 
+                                                                        Employee: {loan.employee_id} |
+                                                                        Loan Type: {loan.loan_type} |
                                                                         Amount: ৳{formatCurrency(loan.loan_amount)}
                                                                     </div>
                                                                 </div>

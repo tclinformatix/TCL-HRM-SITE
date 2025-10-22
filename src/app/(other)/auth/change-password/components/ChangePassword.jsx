@@ -9,6 +9,7 @@ import { Alert, Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Spinner
 import { useForm } from 'react-hook-form';
 import * as yup from 'yup';
 import { apiEndpoints } from '@/utils/api';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const ChangePassword = () => {
     const [loading, setLoading] = useState(false);
@@ -70,7 +71,7 @@ const ChangePassword = () => {
         setApiResponse(null);
 
         try {
-            const token = localStorage.getItem('access_token');
+            const token = secureTokenManager.getToken('access_token');
 
             const response = await fetch(`${apiEndpoints.auth.login.replace('/login/', '/change-password/')}`, {
                 method: 'POST',

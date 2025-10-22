@@ -7,6 +7,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const EmployeeAddPage = () => {
   // ✅ PERMISSIONS: Hook for add-employee permissions
@@ -43,7 +44,7 @@ const EmployeeAddPage = () => {
 
   // API Configuration
   const API_BASE_URL = BaseURL;
-  const API_TOKEN = localStorage.getItem('access_token') || '';
+  const API_TOKEN = secureTokenManager.getToken('access_token');
 
   const fetchDropdownData = useCallback(async () => {
     try {

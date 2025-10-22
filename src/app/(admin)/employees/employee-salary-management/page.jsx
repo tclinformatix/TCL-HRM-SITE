@@ -7,10 +7,11 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const EmployeeSalaryManagementPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // States
     const [employees, setEmployees] = useState([]);
@@ -66,24 +67,14 @@ const EmployeeSalaryManagementPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('employee-salary-management', [
-        'view', 'create', 'update', 'delete', 'import',
-        'approve', 'reject', 'generate', 'preview'
+        'view', 'create'
     ]);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canImport: hasPermission('import'),
-        canApprove: hasPermission('approve'),
-        canReject: hasPermission('reject'),
-        canGenerate: hasPermission('generate'),
-        canPreview: hasPermission('preview'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
         setAlert({ show: true, message, type });
@@ -616,12 +607,6 @@ const EmployeeSalaryManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Employee Salary Management
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                Read Only
-                                            </Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2 flex-wrap">
                                         {employeesWithoutStructure.length > 0 && uiPermissions.canCreate && (

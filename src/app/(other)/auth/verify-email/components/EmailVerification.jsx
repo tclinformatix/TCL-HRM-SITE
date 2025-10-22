@@ -25,7 +25,6 @@ const EmailVerification = () => {
     useEffect(() => {
         document.body.classList.add('authentication-bg');
 
-        // Get user_id from localStorage (set during signup)
         const pendingUserId = localStorage.getItem('pending_user_id');
         if (!pendingUserId) {
             // No pending verification, redirect to signup

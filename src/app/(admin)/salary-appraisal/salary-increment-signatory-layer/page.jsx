@@ -10,10 +10,11 @@ import PageAccessGuard from '@/components/PageAccessGuard';
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const SalaryIncrementSignatoryPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Permissions
     const {
@@ -572,7 +573,7 @@ const SalaryIncrementSignatoryPage = () => {
 
                                 <Alert variant="info" className="mt-3 mb-0">
                                     <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                    Signatory layers define the approval workflow for salary increment requests. 
+                                    Signatory layers define the approval workflow for salary increment requests.
                                     Layer 1 approves first, followed by Layer 2, and so on.
                                 </Alert>
 
@@ -785,8 +786,8 @@ const SalaryIncrementSignatoryPage = () => {
                                         </Form.Label>
                                         <Form.Select
                                             value={formData.company_id}
-                                            onChange={(e) => setFormData(prev => ({ 
-                                                ...prev, 
+                                            onChange={(e) => setFormData(prev => ({
+                                                ...prev,
                                                 company_id: e.target.value,
                                                 employee_ids: []
                                             }))}
@@ -1151,7 +1152,7 @@ const SalaryIncrementSignatoryPage = () => {
                                 </Alert>
 
                                 <p>Are you sure you want to delete <strong>Layer {selectedLayer.signatory_layer}</strong> for <strong>{selectedLayer.company_name}</strong>?</p>
-                                
+
                                 <div className="bg-light p-3 rounded">
                                     <strong>Signatories in this layer:</strong>
                                     <div className="mt-2">

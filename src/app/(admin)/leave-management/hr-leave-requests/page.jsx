@@ -10,10 +10,11 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const HRLeaveRequestsPage = () => {
     const API_BASE_URL = BaseURL;
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // ✅ PERMISSIONS: Hook for hr-leave-requests permissions
     const {
@@ -455,17 +456,17 @@ const HRLeaveRequestsPage = () => {
 
             // Find the selected policy
             const selectedPolicy = leavePolicies.find(p => p.id.toString() === formData.leave_policy.toString());
-            
+
             // If policy includes holidays, count all days
             if (selectedPolicy && selectedPolicy.include_holidays) {
                 let totalDays = 0;
                 const currentDate = new Date(startDate);
-                
+
                 while (currentDate <= endDate) {
                     totalDays++;
                     currentDate.setDate(currentDate.getDate() + 1);
                 }
-                
+
                 return totalDays;
             }
 
@@ -1404,7 +1405,7 @@ const HRLeaveRequestsPage = () => {
                                             const policy = filteredLeavePolicies.find(p => p.id.toString() === formData.leave_policy.toString());
                                             return policy && (
                                                 <div className="mt-1 text-muted">
-                                                    {policy.include_holidays 
+                                                    {policy.include_holidays
                                                         ? '(All calendar days are counted including holidays)'
                                                         : '(Holidays and non-working days are excluded from the calculation)'}
                                                 </div>

@@ -1,8 +1,9 @@
 // utils/profileApi.js
 import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const getAuthHeaders = () => {
-    const token = localStorage.getItem('access_token');
+    const token = secureTokenManager.getToken('access_token');
     return {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
@@ -99,7 +100,7 @@ export const profileAPI = {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+                        'Authorization': `Bearer ${secureTokenManager.getToken('access_token')}`,
                         // Don't set Content-Type for FormData - let browser set it with boundary
                     },
                     body: formData,
