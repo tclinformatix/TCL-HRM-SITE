@@ -26,7 +26,7 @@ const CompanySalaryAppraisalPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('company-salary-appraisal', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('auto-created-appraisals', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -295,9 +295,9 @@ const CompanySalaryAppraisalPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="company-salary-appraisal" requiredAction="view">
+        <PageAccessGuard featureName="auto-created-appraisals" requiredAction="view">
             <>
-                <PageTitle subName="Salary Appraisal" title="Auto-Created Appraisals" />
+                <PageTitle subName="Salary Appraisal" title="Auto Created Appraisals" />
 
                 {/* Alert */}
                 {alert.show && (
@@ -316,7 +316,7 @@ const CompanySalaryAppraisalPage = () => {
                         <Card>
                             <CardHeader className="border-bottom">
                                 <CardTitle as={'h4'} className="mb-3">
-                                    Auto-Created Salary Appraisals
+                                    Auto Created Salary Appraisals
                                 </CardTitle>
 
                                 {/* Filters */}

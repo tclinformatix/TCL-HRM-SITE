@@ -348,9 +348,9 @@ export const MENU_ITEMS = [
       url: '/salary-appraisal/company-salary-appraisal-settings',
       parentKey: 'salary-appraisal'
     }, {
-      key: 'company-salary-appraisal',
-      label: 'Company Appraisal',
-      url: '/salary-appraisal/company-salary-appraisal',
+      key: 'auto-created-appraisals',
+      label: 'Auto Created Appraisals',
+      url: '/salary-appraisal/auto-created-appraisals',
       parentKey: 'salary-appraisal'
     }, {
       key: 'employee-salary-increment-request',
