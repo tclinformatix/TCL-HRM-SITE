@@ -55,9 +55,25 @@ const CompanySalaryAppraisalPage = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [selectedAppraisal, setSelectedAppraisal] = useState(null);
 
+    const [lookupData, setLookupData] = useState({
+        companies: [],
+        locations: [],
+        departments: [],
+        designations: [],
+        salaryStructures: []
+    });
+    const [filteredLookupData, setFilteredLookupData] = useState({
+        locations: [],
+        departments: [],
+        designations: [],
+        salaryStructures: []
+    });
+    const [loadingLookup, setLoadingLookup] = useState(false);
+
     // Apply Form States
     const [applyFormData, setApplyFormData] = useState({
         change_by: '',
+        final_company_id: '',
         final_designation_id: '',
         final_salary_structure_id: '',
         final_working_location_id: '',
@@ -76,11 +92,43 @@ const CompanySalaryAppraisalPage = () => {
     const resetApplyForm = () => {
         setApplyFormData({
             change_by: '',
+            final_company_id: '',
             final_designation_id: '',
             final_salary_structure_id: '',
             final_working_location_id: '',
             final_department_id: ''
         });
+        setFilteredLookupData({
+            locations: [],
+            departments: [],
+            designations: [],
+            salaryStructures: []
+        });
+    };
+
+    const getCompanyName = (id) => {
+        const company = lookupData.companies.find(c => c.id === id);
+        return company?.name || `ID: ${id}`;
+    };
+
+    const getLocationName = (id) => {
+        const location = lookupData.locations.find(l => l.id === id);
+        return location?.name || `ID: ${id}`;
+    };
+
+    const getDepartmentName = (id) => {
+        const department = lookupData.departments.find(d => d.id === id);
+        return department?.name || `ID: ${id}`;
+    };
+
+    const getDesignationName = (id) => {
+        const designation = lookupData.designations.find(d => d.id === id);
+        return designation?.title || `ID: ${id}`;
+    };
+
+    const getSalaryStructureName = (id) => {
+        const structure = lookupData.salaryStructures.find(s => s.id === id);
+        return structure?.structure_name || `ID: ${id}`;
     };
 
     const formatCurrency = (amount) => {
@@ -101,6 +149,32 @@ const CompanySalaryAppraisalPage = () => {
     };
 
     // API Functions
+    const fetchLookupData = useCallback(async () => {
+        try {
+            setLoadingLookup(true);
+            const [companies, locations, departments, designations, salaryStructures] = await Promise.all([
+                fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers: getAuthHeaders() }).then(r => r.json()),
+                fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers: getAuthHeaders() }).then(r => r.json()),
+                fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all`, { headers: getAuthHeaders() }).then(r => r.json()),
+                fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers: getAuthHeaders() }).then(r => r.json()),
+                fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/fetch-all/`, { headers: getAuthHeaders() }).then(r => r.json())
+            ]);
+
+            setLookupData({
+                companies: Array.isArray(companies) ? companies : [],
+                locations: Array.isArray(locations) ? locations : [],
+                departments: Array.isArray(departments) ? departments : [],
+                designations: Array.isArray(designations) ? designations : [],
+                salaryStructures: Array.isArray(salaryStructures) ? salaryStructures : []
+            });
+        } catch (error) {
+            console.error('Failed to fetch lookup data:', error);
+            showAlert('Failed to load dropdown options', 'warning');
+        } finally {
+            setLoadingLookup(false);
+        }
+    }, [API_BASE_URL, showAlert]);
+
     const fetchAppraisals = useCallback(async () => {
         try {
             const response = await fetch(
@@ -153,6 +227,101 @@ const CompanySalaryAppraisalPage = () => {
         } finally {
             setSubmitting(false);
         }
+    };
+
+    // Filter locations, salary structures based on company
+    const handleCompanyChange = (companyId) => {
+        setApplyFormData(prev => ({
+            ...prev,
+            final_company_id: companyId,
+            final_working_location_id: '',
+            final_department_id: '',
+            final_designation_id: '',
+            final_salary_structure_id: ''
+        }));
+
+        if (companyId) {
+            const filteredLocations = lookupData.locations.filter(loc => loc.company === parseInt(companyId));
+            const filteredSalaryStructures = lookupData.salaryStructures.filter(ss => ss.company === parseInt(companyId));
+
+            setFilteredLookupData(prev => ({
+                ...prev,
+                locations: filteredLocations,
+                departments: [],
+                designations: [],
+                salaryStructures: filteredSalaryStructures
+            }));
+        } else {
+            setFilteredLookupData({
+                locations: [],
+                departments: [],
+                designations: [],
+                salaryStructures: []
+            });
+        }
+    };
+
+    // Filter departments based on location
+    const handleLocationChange = (locationId) => {
+        setApplyFormData(prev => ({
+            ...prev,
+            final_working_location_id: locationId,
+            final_department_id: '',
+            final_designation_id: ''
+        }));
+
+        if (locationId) {
+            const filteredDepartments = lookupData.departments.filter(dept => dept.location === parseInt(locationId));
+
+            setFilteredLookupData(prev => ({
+                ...prev,
+                departments: filteredDepartments,
+                designations: []
+            }));
+        } else {
+            setFilteredLookupData(prev => ({
+                ...prev,
+                departments: [],
+                designations: []
+            }));
+        }
+    };
+
+    // Filter designations based on department
+    const handleDepartmentChange = (departmentId) => {
+        setApplyFormData(prev => ({
+            ...prev,
+            final_department_id: departmentId,
+            final_designation_id: ''
+        }));
+
+        if (departmentId) {
+            const filteredDesignations = lookupData.designations.filter(des => des.department === parseInt(departmentId));
+
+            setFilteredLookupData(prev => ({
+                ...prev,
+                designations: filteredDesignations
+            }));
+        } else {
+            setFilteredLookupData(prev => ({
+                ...prev,
+                designations: []
+            }));
+        }
+    };
+
+    const handleApplyClick = async (appraisal) => {
+        setSelectedAppraisal(appraisal);
+        setApplyFormData({
+            change_by: appraisal.change_by || '',
+            final_company_id: '',
+            final_designation_id: '',
+            final_salary_structure_id: '',
+            final_working_location_id: '',
+            final_department_id: ''
+        });
+        setShowApplyModal(true);
+        await fetchLookupData();
     };
 
     const deleteAppraisal = async () => {
@@ -264,17 +433,13 @@ const CompanySalaryAppraisalPage = () => {
     }, [searchTerm, selectedCompany, selectedStatus]);
 
     useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            const loadData = async () => {
-                setLoading(true);
-                await fetchAppraisals();
-                setLoading(false);
-            };
-            loadData();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
+        const loadData = async () => {
+            setLoading(true);
+            await Promise.all([fetchAppraisals(), fetchLookupData()]);
             setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView, fetchAppraisals]);
+        };
+        loadData();
+    }, [fetchAppraisals, fetchLookupData]);
 
     if (permissionsLoading || loading) {
         return (
@@ -345,9 +510,9 @@ const CompanySalaryAppraisalPage = () => {
                                                 onChange={(e) => setSelectedCompany(e.target.value)}
                                             >
                                                 <option value="">All Companies</option>
-                                                {companies.map(company => (
-                                                    <option key={company} value={company}>
-                                                        {company}
+                                                {lookupData.companies.map(company => (
+                                                    <option key={company.id} value={company.name}>
+                                                        {company.name}
                                                     </option>
                                                 ))}
                                             </Form.Select>
@@ -443,7 +608,7 @@ const CompanySalaryAppraisalPage = () => {
                                                             <div className="fw-medium">{appraisal.employee_name || 'N/A'}</div>
                                                         </td>
                                                         <td>
-                                                            <small className="text-muted">{appraisal.company?.name || 'N/A'}</small>
+                                                            <small className="text-muted">{getCompanyName(appraisal.company)}</small>
                                                         </td>
                                                         <td>
                                                             <Badge bg={appraisal.appraisal_type === 'increment' ? 'success' : 'danger'}>
@@ -609,7 +774,7 @@ const CompanySalaryAppraisalPage = () => {
                                             <Col md={6}>
                                                 <div className="mb-3">
                                                     <small className="text-muted d-block">Company</small>
-                                                    <h6 className="mb-0">{selectedAppraisal.company?.name || 'N/A'}</h6>
+                                                    <h6 className="mb-0">{getCompanyName(selectedAppraisal.company)}</h6>
                                                 </div>
                                             </Col>
                                         </Row>
@@ -683,25 +848,25 @@ const CompanySalaryAppraisalPage = () => {
                                             <Col md={6}>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Designation</small>
-                                                    <span>{selectedAppraisal.current_designation?.title || 'N/A'}</span>
+                                                    <span>{getDesignationName(selectedAppraisal.current_designation)}</span>
                                                 </div>
                                             </Col>
                                             <Col md={6}>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Department</small>
-                                                    <span>{selectedAppraisal.current_department?.name || 'N/A'}</span>
+                                                    <span>{getDepartmentName(selectedAppraisal.current_department)}</span>
                                                 </div>
                                             </Col>
                                             <Col md={6}>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Salary Structure</small>
-                                                    <span>{selectedAppraisal.current_salary_structure?.structure_name || 'N/A'}</span>
+                                                    <span>{getSalaryStructureName(selectedAppraisal.current_salary_structure)}</span>
                                                 </div>
                                             </Col>
                                             <Col md={6}>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Working Location</small>
-                                                    <span>{selectedAppraisal.current_working_location?.name || 'N/A'}</span>
+                                                    <span>{getLocationName(selectedAppraisal.current_working_location)}</span>
                                                 </div>
                                             </Col>
                                         </Row>
@@ -845,40 +1010,27 @@ const CompanySalaryAppraisalPage = () => {
                                 </Form.Group>
 
                                 <Row>
-                                    <Col md={6}>
+                                    <Col md={12}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label>Final Designation (Optional)</Form.Label>
-                                            <Form.Control
-                                                type="text"
-                                                value={applyFormData.final_designation_id}
-                                                onChange={(e) => setApplyFormData(prev => ({
-                                                    ...prev,
-                                                    final_designation_id: e.target.value
-                                                }))}
-                                                disabled={submitting}
-                                                placeholder="Enter designation ID"
-                                            />
-                                            <Form.Text className="text-muted">
-                                                Leave empty to keep current designation
-                                            </Form.Text>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Final Department (Optional)</Form.Label>
-                                            <Form.Control
-                                                type="text"
-                                                value={applyFormData.final_department_id}
-                                                onChange={(e) => setApplyFormData(prev => ({
-                                                    ...prev,
-                                                    final_department_id: e.target.value
-                                                }))}
-                                                disabled={submitting}
-                                                placeholder="Enter department ID"
-                                            />
-                                            <Form.Text className="text-muted">
-                                                Leave empty to keep current department
-                                            </Form.Text>
+                                            <Form.Label>Final Company (Optional)</Form.Label>
+                                            {loadingLookup ? (
+                                                <Form.Control as="select" disabled>
+                                                    <option>Loading...</option>
+                                                </Form.Control>
+                                            ) : (
+                                                <Form.Select
+                                                    value={applyFormData.final_company_id}
+                                                    onChange={(e) => handleCompanyChange(e.target.value)}
+                                                    disabled={submitting}
+                                                >
+                                                    <option value="">Keep current company</option>
+                                                    {lookupData.companies.map(company => (
+                                                        <option key={company.id} value={company.id}>
+                                                            {company.name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            )}
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -886,38 +1038,123 @@ const CompanySalaryAppraisalPage = () => {
                                 <Row>
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label>Final Salary Structure (Optional)</Form.Label>
-                                            <Form.Control
-                                                type="text"
-                                                value={applyFormData.final_salary_structure_id}
-                                                onChange={(e) => setApplyFormData(prev => ({
-                                                    ...prev,
-                                                    final_salary_structure_id: e.target.value
-                                                }))}
-                                                disabled={submitting}
-                                                placeholder="Enter salary structure ID"
-                                            />
-                                            <Form.Text className="text-muted">
-                                                Leave empty to keep current structure
-                                            </Form.Text>
+                                            <Form.Label>Final Working Location (Optional)</Form.Label>
+                                            {loadingLookup ? (
+                                                <Form.Control as="select" disabled>
+                                                    <option>Loading...</option>
+                                                </Form.Control>
+                                            ) : (
+                                                <Form.Select
+                                                    value={applyFormData.final_working_location_id}
+                                                    onChange={(e) => handleLocationChange(e.target.value)}
+                                                    disabled={submitting || !applyFormData.final_company_id}
+                                                >
+                                                    <option value="">Keep current location</option>
+                                                    {filteredLookupData.locations.map(location => (
+                                                        <option key={location.id} value={location.id}>
+                                                            {location.name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            )}
+                                            {!applyFormData.final_company_id && (
+                                                <Form.Text className="text-muted">
+                                                    Select a company first
+                                                </Form.Text>
+                                            )}
                                         </Form.Group>
                                     </Col>
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label>Final Working Location (Optional)</Form.Label>
-                                            <Form.Control
-                                                type="text"
-                                                value={applyFormData.final_working_location_id}
-                                                onChange={(e) => setApplyFormData(prev => ({
-                                                    ...prev,
-                                                    final_working_location_id: e.target.value
-                                                }))}
-                                                disabled={submitting}
-                                                placeholder="Enter location ID"
-                                            />
-                                            <Form.Text className="text-muted">
-                                                Leave empty to keep current location
-                                            </Form.Text>
+                                            <Form.Label>Final Department (Optional)</Form.Label>
+                                            {loadingLookup ? (
+                                                <Form.Control as="select" disabled>
+                                                    <option>Loading...</option>
+                                                </Form.Control>
+                                            ) : (
+                                                <Form.Select
+                                                    value={applyFormData.final_department_id}
+                                                    onChange={(e) => handleDepartmentChange(e.target.value)}
+                                                    disabled={submitting || !applyFormData.final_working_location_id}
+                                                >
+                                                    <option value="">Keep current department</option>
+                                                    {filteredLookupData.departments.map(department => (
+                                                        <option key={department.id} value={department.id}>
+                                                            {department.name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            )}
+                                            {!applyFormData.final_working_location_id && (
+                                                <Form.Text className="text-muted">
+                                                    Select a location first
+                                                </Form.Text>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Final Designation (Optional)</Form.Label>
+                                            {loadingLookup ? (
+                                                <Form.Control as="select" disabled>
+                                                    <option>Loading...</option>
+                                                </Form.Control>
+                                            ) : (
+                                                <Form.Select
+                                                    value={applyFormData.final_designation_id}
+                                                    onChange={(e) => setApplyFormData(prev => ({
+                                                        ...prev,
+                                                        final_designation_id: e.target.value
+                                                    }))}
+                                                    disabled={submitting || !applyFormData.final_department_id}
+                                                >
+                                                    <option value="">Keep current designation</option>
+                                                    {filteredLookupData.designations.map(designation => (
+                                                        <option key={designation.id} value={designation.id}>
+                                                            {designation.title}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            )}
+                                            {!applyFormData.final_department_id && (
+                                                <Form.Text className="text-muted">
+                                                    Select a department first
+                                                </Form.Text>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Final Salary Structure (Optional)</Form.Label>
+                                            {loadingLookup ? (
+                                                <Form.Control as="select" disabled>
+                                                    <option>Loading...</option>
+                                                </Form.Control>
+                                            ) : (
+                                                <Form.Select
+                                                    value={applyFormData.final_salary_structure_id}
+                                                    onChange={(e) => setApplyFormData(prev => ({
+                                                        ...prev,
+                                                        final_salary_structure_id: e.target.value
+                                                    }))}
+                                                    disabled={submitting || !applyFormData.final_company_id}
+                                                >
+                                                    <option value="">Keep current structure</option>
+                                                    {filteredLookupData.salaryStructures.map(structure => (
+                                                        <option key={structure.id} value={structure.id}>
+                                                            {structure.structure_name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            )}
+                                            {!applyFormData.final_company_id && (
+                                                <Form.Text className="text-muted">
+                                                    Select a company first
+                                                </Form.Text>
+                                            )}
                                         </Form.Group>
                                     </Col>
                                 </Row>

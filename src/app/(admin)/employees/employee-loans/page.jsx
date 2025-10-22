@@ -2608,9 +2608,8 @@ const EmployeeLoanPage = () => {
                             </Row>
 
                             <Row className="g-3 mt-2">
-                                <Col md={6}>
-                                    {/* Show calculated installment amount */}
-                                    {formData.loan_amount && formData.total_installments && formData.interest_rate && (
+                                {formData.loan_amount && formData.total_installments && formData.interest_rate && (
+                                    <Col md={6}>
                                         <Form.Group>
                                             <Form.Label>Estimated Monthly Installment</Form.Label>
                                             <InputGroup>
@@ -2629,8 +2628,8 @@ const EmployeeLoanPage = () => {
                                                 Auto-calculated based on amount, interest rate, and installments
                                             </Form.Text>
                                         </Form.Group>
-                                    )}
-                                </Col>
+                                    </Col>
+                                )}
                                 <Col md={6}>
                                     <Form.Group>
                                         <Form.Label>Remarks</Form.Label>
