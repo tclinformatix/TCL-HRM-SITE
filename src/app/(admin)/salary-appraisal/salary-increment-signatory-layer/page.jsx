@@ -668,7 +668,6 @@ const SalaryIncrementSignatoryPage = () => {
                                                             <div className="d-flex gap-1">
                                                                 <Button
                                                                     variant="soft-info"
-                                                                    size="sm"
                                                                     onClick={() => handleShowDetailsModal(layer)}
                                                                     title="View Details"
                                                                 >
@@ -677,7 +676,6 @@ const SalaryIncrementSignatoryPage = () => {
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-primary"
-                                                                        size="sm"
                                                                         onClick={() => handleShowEditModal(layer)}
                                                                         title="Edit Layer"
                                                                     >
@@ -687,7 +685,6 @@ const SalaryIncrementSignatoryPage = () => {
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
-                                                                        size="sm"
                                                                         onClick={() => handleShowDeleteModal(layer)}
                                                                         title="Delete Layer"
                                                                     >

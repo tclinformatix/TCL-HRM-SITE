@@ -473,6 +473,139 @@ const HRSalaryAppraisalPage = () => {
     };
 
     // Modal Handlers
+    // Helper function to parse change_by
+    const parseChangeBy = (changeBy) => {
+        if (!changeBy) return { value: 0, isPercentage: false };
+        const str = changeBy.toString();
+        const isPercentage = str.includes('%');
+        const value = parseFloat(str.replace('%', '').trim()) || 0;
+        return { value, isPercentage };
+    };
+
+    // Calculate change amount
+    const calculateChangeAmount = (currentSalary, changeBy) => {
+        const { value, isPercentage } = parseChangeBy(changeBy);
+        if (isPercentage) {
+            return (parseFloat(currentSalary) * value) / 100;
+        }
+        return value;
+    };
+
+    // Searchable Employee Dropdown Component
+    const SearchableEmployeeDropdown = ({
+        employees,
+        value,
+        onChange,
+        placeholder = "Select Employee",
+        isInvalid = false,
+        name = "employee",
+        disabled = false
+    }) => {
+        const [isOpen, setIsOpen] = useState(false);
+        const [searchTerm, setSearchTerm] = useState('');
+        const [selectedEmployee, setSelectedEmployee] = useState(null);
+
+        useEffect(() => {
+            if (value) {
+                const employee = employees.find(emp => emp.employee_id?.toString() === value.toString());
+                setSelectedEmployee(employee);
+            } else {
+                setSelectedEmployee(null);
+            }
+        }, [value, employees]);
+
+        const filteredEmployees = useMemo(() => {
+            if (!searchTerm) return employees;
+            return employees.filter(employee =>
+                employee.employee_full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                employee.employee_id?.toString().includes(searchTerm)
+            );
+        }, [employees, searchTerm]);
+
+        const handleSelect = (employee) => {
+            setSelectedEmployee(employee);
+            onChange({
+                target: {
+                    name: name,
+                    value: employee.employee_id
+                }
+            });
+            setIsOpen(false);
+            setSearchTerm('');
+        };
+
+        return (
+            <div className="position-relative">
+                <div
+                    className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+                    style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                    onClick={() => !disabled && setIsOpen(!isOpen)}
+                >
+                    <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                        {selectedEmployee ?
+                            `${selectedEmployee.employee_full_name} (ID: ${selectedEmployee.employee_id})` :
+                            placeholder
+                        }
+                    </span>
+                    <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                </div>
+
+                {isOpen && !disabled && (
+                    <div
+                        className="dropdown-menu show w-100 shadow-lg"
+                        style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            right: 0,
+                            zIndex: 1050,
+                            maxHeight: '350px',
+                            overflow: 'auto'
+                        }}
+                    >
+                        <div className="p-2">
+                            <input
+                                type="text"
+                                className="form-control form-control-sm"
+                                placeholder="Search employees by name or ID..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                autoFocus
+                            />
+                        </div>
+
+                        {filteredEmployees.length === 0 ? (
+                            <div className="dropdown-item-text text-muted text-center py-3">
+                                No employees found
+                            </div>
+                        ) : (
+                            filteredEmployees.map(employee => (
+                                <button
+                                    key={employee.employee_id}
+                                    type="button"
+                                    className="dropdown-item d-flex align-items-center"
+                                    onClick={() => handleSelect(employee)}
+                                >
+                                    <div className="me-2">
+                                        <div className="avatar-xs bg-light rounded-circle d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:user-broken" className="text-muted fs-12" />
+                                        </div>
+                                    </div>
+                                    <div className="flex-grow-1">
+                                        <div className="fw-medium">
+                                            {employee.employee_full_name}
+                                        </div>
+                                        <small className="text-muted">ID: {employee.employee_id}</small>
+                                    </div>
+                                </button>
+                            ))
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     const handleShowCreateModal = () => {
         if (!uiPermissions.canCreate) {
             showAlert('You do not have permission to create appraisals', 'warning');
@@ -482,25 +615,37 @@ const HRSalaryAppraisalPage = () => {
         setShowCreateModal(true);
     };
 
-    const handleShowEditModal = (appraisal) => {
+    const handleShowEditModal = async (appraisal) => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to edit appraisals', 'warning');
             return;
         }
 
         setSelectedItem(appraisal);
+
+        // Fetch employee details first to get current salary for conversion
+        if (appraisal.employee?.id) {
+            await fetchEmployeeDetails(appraisal.employee.id);
+        }
+
+        // Convert change_by from percentage to amount if it contains %
+        let changeByValue = appraisal.change_by || '';
+        if (changeByValue && appraisal.current_salary) {
+            const changeAmount = calculateChangeAmount(appraisal.current_salary, changeByValue);
+            changeByValue = changeAmount.toString();
+        }
+
         setFormData({
             company_id: appraisal.company?.id || '',
             employee_id: appraisal.employee?.id || '',
             appraisal_type: appraisal.appraisal_type || 'increment',
-            change_by: appraisal.change_by || '',
+            change_by: changeByValue,
             effective_from: appraisal.effective_from || '',
             effective_to: appraisal.effective_to || '',
             final_designation_id: appraisal.final_designation?.id || '',
             final_salary_structure_id: appraisal.final_salary_structure?.id || ''
         });
         setEmployeeSearchTerm('');
-        // Employee details will be fetched by useEffect
         setShowEditModal(true);
     };
 
@@ -588,7 +733,7 @@ const HRSalaryAppraisalPage = () => {
     useEffect(() => {
         if (selectedEmployeeDetails && formData.change_by) {
             const currentSalary = parseFloat(selectedEmployeeDetails.current_salary || 0);
-            const changeAmount = parseFloat(formData.change_by || 0);
+            const changeAmount = calculateChangeAmount(currentSalary, formData.change_by);
 
             let finalSalary = currentSalary;
             if (formData.appraisal_type === 'increment') {
@@ -612,6 +757,17 @@ const HRSalaryAppraisalPage = () => {
             setFilteredDesignations(designations);
         }
     }, [formData.employee_id, fetchEmployeeDetails, designations]);
+
+    // Filter designations based on employee's department
+    useEffect(() => {
+        if (selectedEmployeeDetails && selectedEmployeeDetails.employee_department) {
+            const employeeDepartmentId = selectedEmployeeDetails.employee_department;
+            const filtered = designations.filter(designation =>
+                designation.department === employeeDepartmentId
+            );
+            setFilteredDesignations(filtered);
+        }
+    }, [selectedEmployeeDetails, designations]);
 
     // Initialize filtered designations
     useEffect(() => {
@@ -916,7 +1072,7 @@ const HRSalaryAppraisalPage = () => {
                                                                 <td>৳{formatCurrency(item.current_salary)}</td>
                                                                 <td>
                                                                     <span className={item.appraisal_type === 'increment' ? 'text-success' : 'text-danger'}>
-                                                                        {item.appraisal_type === 'increment' ? '+' : '-'}৳{formatCurrency(item.change_by)}
+                                                                        {item.appraisal_type === 'increment' ? '+' : '-'}৳{formatCurrency(calculateChangeAmount(item.current_salary, item.change_by))}
                                                                     </span>
                                                                 </td>
                                                                 <td className="fw-medium">৳{formatCurrency(item.final_salary)}</td>
@@ -1103,37 +1259,14 @@ const HRSalaryAppraisalPage = () => {
                                         <Form.Label>
                                             Employee <span className="text-danger">*</span>
                                         </Form.Label>
-                                        <Form.Control
-                                            type="text"
-                                            placeholder="Search employee by ID or name..."
-                                            value={employeeSearchTerm}
-                                            onChange={(e) => setEmployeeSearchTerm(e.target.value)}
-                                            disabled={submitting || !formData.company_id}
-                                            className="mb-2"
-                                        />
-                                        <Form.Select
+                                        <SearchableEmployeeDropdown
+                                            employees={employees}
                                             value={formData.employee_id}
-                                            onChange={(e) => {
-                                                setFormData(prev => ({ ...prev, employee_id: e.target.value }));
-                                                setEmployeeSearchTerm('');
-                                            }}
+                                            onChange={(e) => setFormData(prev => ({ ...prev, employee_id: e.target.value }))}
+                                            placeholder="Select Employee"
                                             disabled={submitting || !formData.company_id}
-                                            size="sm"
-                                            style={{ maxHeight: '200px', overflowY: 'auto' }}
-                                        >
-                                            <option value="">Select Employee</option>
-                                            {employees
-                                                .filter(employee =>
-                                                    employeeSearchTerm === '' ||
-                                                    employee.employee_id?.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
-                                                    employee.employee_full_name?.toLowerCase().includes(employeeSearchTerm.toLowerCase())
-                                                )
-                                                .map(employee => (
-                                                    <option key={employee.employee_id} value={employee.employee_id}>
-                                                        {employee.employee_id} - {employee.employee_full_name}
-                                                    </option>
-                                                ))}
-                                        </Form.Select>
+                                            name="employee_id"
+                                        />
                                         {!formData.company_id && (
                                             <Form.Text className="text-muted">
                                                 Select a company first
@@ -1680,7 +1813,7 @@ const HRSalaryAppraisalPage = () => {
                                                         <div className="text-center p-3 border rounded">
                                                             <small className="text-muted d-block mb-2">Change Amount</small>
                                                             <h5 className={`mb-0 ${selectedItem.appraisal_type === 'increment' ? 'text-success' : 'text-danger'}`}>
-                                                                {selectedItem.appraisal_type === 'increment' ? '+' : '-'}৳{formatCurrency(selectedItem.change_by)}
+                                                                {selectedItem.appraisal_type === 'increment' ? '+' : '-'}৳{formatCurrency(calculateChangeAmount(selectedItem.current_salary, selectedItem.change_by))}
                                                             </h5>
                                                         </div>
                                                     </Col>

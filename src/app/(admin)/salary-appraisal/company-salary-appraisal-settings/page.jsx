@@ -53,6 +53,9 @@ const CompanySalaryAppraisalSettingsPage = () => {
     const [showDetailsModal, setShowDetailsModal] = useState(false);
     const [selectedSetting, setSelectedSetting] = useState(null);
 
+    // Alert State
+    const [modalError, setModalError] = useState(''); // Add this line
+
     const getDaysInMonth = (month) => {
         const daysInMonth = {
             1: 31,  // January
@@ -157,9 +160,12 @@ const CompanySalaryAppraisalSettingsPage = () => {
 
     const createSettings = async () => {
         if (!formData.company || formData.policy < 0) {
-            showAlert('Please fill all required fields correctly', 'warning');
+            setModalError('Please fill all required fields correctly'); // Replace showAlert with this
             return;
         }
+
+        setSubmitting(true);
+        setModalError(''); // Add this line
 
         try {
             setSubmitting(true);
@@ -188,17 +194,20 @@ const CompanySalaryAppraisalSettingsPage = () => {
                 showAlert(`Failed to create settings: ${error.error || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            showAlert('Failed to create settings', 'danger');
+            setModalError('An error occurred while creating settings'); // Add this instead of showAlert
         } finally {
             setSubmitting(false);
         }
     };
 
     const updateSettings = async () => {
-        if (!selectedSetting || formData.policy < 0) {
-            showAlert('Please fill all required fields correctly', 'warning');
+        if (!formData.company || formData.policy < 0) {
+            setModalError('Please fill all required fields correctly'); // Replace showAlert
             return;
         }
+
+        setSubmitting(true);
+        setModalError(''); // Add this line
 
         try {
             setSubmitting(true);
@@ -224,11 +233,11 @@ const CompanySalaryAppraisalSettingsPage = () => {
                 setSelectedSetting(null);
                 resetForm();
             } else {
-                const error = await response.json();
-                showAlert(`Failed to update settings: ${error.error || 'Unknown error'}`, 'danger');
+                const errorData = await response.json();
+                setModalError(errorData.message || 'Failed to update settings'); // Add this
             }
         } catch (error) {
-            showAlert('Failed to update settings', 'danger');
+            setModalError('An error occurred while updating settings'); // Add this
         } finally {
             setSubmitting(false);
         }
@@ -263,6 +272,19 @@ const CompanySalaryAppraisalSettingsPage = () => {
     };
 
     // Modal Handlers
+    const handleCloseCreateModal = () => {
+        setShowCreateModal(false);
+        setModalError(''); // Add this line
+        resetForm();
+    };
+
+    const handleCloseEditModal = () => {
+        setShowEditModal(false);
+        setModalError(''); // Add this line
+        setSelectedSetting(null);
+        resetForm();
+    };
+
     const handleShowDetailsModal = (setting) => {
         setSelectedSetting(setting);
         setShowDetailsModal(true);
@@ -684,6 +706,12 @@ const CompanySalaryAppraisalSettingsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" className="mb-3" dismissible onClose={() => setModalError('')}>
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
                         <Form>
                             <Form.Group className="mb-3">
                                 <Form.Label>
@@ -841,6 +869,12 @@ const CompanySalaryAppraisalSettingsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" className="mb-3" dismissible onClose={() => setModalError('')}>
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
                         {selectedSetting && (
                             <Form>
                                 <Form.Group className="mb-3">
