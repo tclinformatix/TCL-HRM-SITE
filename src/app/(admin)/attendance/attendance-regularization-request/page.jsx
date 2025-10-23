@@ -349,11 +349,7 @@ const AttendanceRegularizationPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                const regularizableRecords = data.attendance_records.filter(record =>
-                    !record.is_regularized &&
-                    (record.status === 'absent' || record.status === 'late' ||
-                        !record.check_in_time || !record.check_out_time)
-                );
+                const regularizableRecords = data.attendance_records;
                 setAttendanceRecords(regularizableRecords);
             }
         } catch (error) {
@@ -1827,9 +1823,6 @@ const AttendanceRegularizationPage = () => {
                                                     min={`${selectedDate}T00:00`}
                                                     max={`${selectedDate}T23:59`}
                                                 />
-                                                <Form.Text className="text-muted">
-                                                    Time must be on {selectedDate}.
-                                                </Form.Text>
                                             </Form.Group>
                                         </Col>
                                         <Col md={6}>
@@ -1854,9 +1847,6 @@ const AttendanceRegularizationPage = () => {
                                                     min={`${selectedDate}T00:00`}
                                                     max={`${selectedDate}T23:59`}
                                                 />
-                                                <Form.Text className="text-muted">
-                                                    Time must be on {selectedDate}.
-                                                </Form.Text>
                                             </Form.Group>
                                         </Col>
                                     </Row>
@@ -1866,7 +1856,7 @@ const AttendanceRegularizationPage = () => {
                                             <Form.Group className="mb-3">
                                                 <Form.Label>Attendance Status</Form.Label>
                                                 <Form.Select
-                                                    value={createFormData.requested_status || selectedRequest?.requested_status || ""}
+                                                    value={createFormData.requested_status || selectedRequest?.requested_status}
                                                     onChange={(e) => {
                                                         const newStatus = e.target.value;
                                                         setCreateFormData(prev => ({
@@ -1884,20 +1874,12 @@ const AttendanceRegularizationPage = () => {
                                                         }
                                                     }}
                                                 >
-                                                    <option value="">Select status</option>
                                                     {ATTENDANCE_STATUS_OPTIONS.map(option => (
                                                         <option key={option.value} value={option.value}>
                                                             {option.label}
                                                         </option>
                                                     ))}
                                                 </Form.Select>
-                                                <Form.Text className="text-muted">
-                                                    Current status: <strong>{selectedRequest?.attendance_record?.status || 'Not set'}</strong>.
-                                                    {selectedRequest?.requested_status && (
-                                                        <span> Employee requested: <strong>{selectedRequest.requested_status}</strong>.</span>
-                                                    )}
-                                                    {" "}Choose a new status or leave as shown to approve the employee&apos;s request.
-                                                </Form.Text>
                                             </Form.Group>
                                         </Col>
                                     </Row>

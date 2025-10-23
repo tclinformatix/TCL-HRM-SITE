@@ -34,6 +34,7 @@ const EmployeeInvestmentPage = () => {
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
+
     const CURRENT_USER = (() => {
         try {
             const userStr = localStorage.getItem('user');
@@ -84,6 +85,8 @@ const EmployeeInvestmentPage = () => {
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [modalError, setModalError] = useState(''); // Add this line
+
 
     // Options
     const investmentTypes = [
@@ -110,6 +113,24 @@ const EmployeeInvestmentPage = () => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
+
+    const parseBackendError = (error) => {
+        if (typeof error === 'string') return error;
+
+        if (typeof error === 'object' && error !== null) {
+            const errorMessages = [];
+            for (const [field, messages] of Object.entries(error)) {
+                if (Array.isArray(messages)) {
+                    errorMessages.push(...messages);
+                } else if (typeof messages === 'string') {
+                    errorMessages.push(messages);
+                }
+            }
+            return errorMessages.join(', ');
+        }
+
+        return 'An error occurred';
+    };
 
     const resetForm = () => {
         setFormData({
@@ -226,7 +247,16 @@ const EmployeeInvestmentPage = () => {
                 showAlert(`Failed to create investment: ${error.error || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            showAlert('Failed to create investment', 'danger');
+            if (error.message) {
+                try {
+                    const errorData = JSON.parse(error.message);
+                    setModalError(parseBackendError(errorData));
+                } catch {
+                    setModalError(error.message || 'Failed to create investment');
+                }
+            } else {
+                setModalError('Failed to create investment');
+            }
         } finally {
             setSubmitting(false);
         }
@@ -278,7 +308,16 @@ const EmployeeInvestmentPage = () => {
                 showAlert(`Failed to update investment: ${error.error || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            showAlert('Failed to update investment', 'danger');
+            if (error.message) {
+                try {
+                    const errorData = JSON.parse(error.message);
+                    setModalError(parseBackendError(errorData));
+                } catch {
+                    setModalError(error.message || 'Failed to update investment');
+                }
+            } else {
+                setModalError('Failed to update investment');
+            }
         } finally {
             setSubmitting(false);
         }
@@ -307,7 +346,16 @@ const EmployeeInvestmentPage = () => {
                 showAlert(`Failed to delete investment: ${error.error || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            showAlert('Failed to delete investment', 'danger');
+            if (error.message) {
+                try {
+                    const errorData = JSON.parse(error.message);
+                    setModalError(parseBackendError(errorData));
+                } catch {
+                    setModalError(error.message || 'Failed to delete investment');
+                }
+            } else {
+                setModalError('Failed to delete investment');
+            }
         } finally {
             setSubmitting(false);
         }
@@ -321,6 +369,7 @@ const EmployeeInvestmentPage = () => {
         }
         resetForm();
         setShowCreateModal(true);
+        setModalError(''); // Add this
     };
 
     const handleShowEditModal = (investment) => {
@@ -346,6 +395,7 @@ const EmployeeInvestmentPage = () => {
             investment_document: null
         });
         setShowEditModal(true);
+        setModalError(''); // Add this
     };
 
     const handleShowDeleteModal = (investment) => {
@@ -361,6 +411,7 @@ const EmployeeInvestmentPage = () => {
 
         setSelectedInvestment(investment);
         setShowDeleteModal(true);
+        setModalError(''); // Add this
     };
 
     const handleShowViewModal = (investment) => {
@@ -814,6 +865,12 @@ const EmployeeInvestmentPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" dismissible onClose={() => setModalError('')}>
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
                         <Form>
                             {isSuperUser && (
                                 <Form.Group className="mb-3">
@@ -933,6 +990,7 @@ const EmployeeInvestmentPage = () => {
                             setShowCreateModal(false);
                             setShowEditModal(false);
                             setSelectedInvestment(null);
+                            setModalError(''); // Add this line
                             resetForm();
                         }} disabled={submitting}>
                             Cancel
@@ -962,6 +1020,12 @@ const EmployeeInvestmentPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" dismissible onClose={() => setModalError('')} className="mb-3">
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
                         {selectedInvestment && (
                             <div>
                                 <Alert variant="danger">
