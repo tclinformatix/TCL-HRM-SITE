@@ -106,9 +106,8 @@ const TerminationApprovalAdminPage = () => {
         if (typeof employee === 'string') {
             return '';
         }
-        const firstName = employee?.employee_first_name || ''; // Fixed: was 'name' instead of 'firstName'
-        const lastName = employee?.employee_last_name || '';
-        return `${firstName} ${lastName}`.trim();
+        const fullName = employee?.employee_full_name || '';
+        return `${fullName}`.trim();
     };
 
     const getStatusBadge = (status) => {

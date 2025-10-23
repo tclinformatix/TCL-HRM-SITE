@@ -595,7 +595,7 @@ const LeaveBalancesPage = () => {
 
     const getEmployeeName = (empId) => {
         const emp = employees.find(e => e.employee_id === empId);
-        return emp ? `${emp.employee_first_name} ${emp.employee_last_name}` : 'Unknown';
+        return emp ? `${emp.employee_full_name}` : 'Unknown';
     };
 
     const getPolicyName = (policyId) => {
@@ -837,7 +837,7 @@ const LeaveBalancesPage = () => {
                                                 <option value="">All Employees</option>
                                                 {companyEmployees.map(emp => (
                                                     <option key={emp.employee_id} value={emp.employee_id}>
-                                                        {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
+                                                        {emp.employee_full_name} ({emp.employee_id})
                                                     </option>
                                                 ))}
                                             </Form.Select>
@@ -1184,7 +1184,7 @@ const LeaveBalancesPage = () => {
                                                 .filter(emp => modalMode === 'edit' || emp.employee_company?.toString() === selectedCompany)
                                             ).map(emp => (
                                                 <option key={emp.employee_id} value={emp.employee_id}>
-                                                    {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
+                                                    {emp.employee_full_name} ({emp.employee_id})
                                                 </option>
                                             ))}
                                         </Form.Select>
@@ -1627,9 +1627,9 @@ const LeaveBalancesPage = () => {
                                                                                 </small>
                                                                             )}
                                                                         </div>
-                                                                        {error.data.employee_first_name && (
+                                                                        {error.data.employee_full_name && (
                                                                             <div className="small text-muted mb-1">
-                                                                                Employee: {error.data.employee_first_name}
+                                                                                Employee: {error.data.employee_full_name}
                                                                             </div>
                                                                         )}
                                                                         <ul className="small text-danger mb-0 ps-3">

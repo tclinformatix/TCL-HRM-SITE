@@ -772,7 +772,7 @@ const EmployeeAttendanceReportPage = () => {
                             <Col md={8}>
                                 <h4 className="mb-1">
                                     <IconifyIcon icon="solar:chart-square-broken" className="me-2" />
-                                    Attendance Report - {profileData?.employee_first_name} {profileData?.employee_middle_name} {profileData?.employee_last_name}
+                                    Attendance Report - {profileData?.employee_full_name}
                                 </h4>
                                 <p className="text-muted mb-2">
                                     <IconifyIcon icon="solar:id-card-broken" className="me-1" />
@@ -1521,7 +1521,7 @@ const EmployeeAttendanceReportPage = () => {
                                 Download Summary
                             </h6>
                             <p className="mb-1">
-                                <strong>Employee:</strong> {profileData?.employee_first_name} {profileData?.employee_middle_name} {profileData?.employee_last_name}
+                                <strong>Employee:</strong> {profileData?.employee_full_name}
                             </p>
                             <p className="mb-1">
                                 <strong>Period:</strong> {periodOptions.find(p => p.value === downloadPeriod)?.label}

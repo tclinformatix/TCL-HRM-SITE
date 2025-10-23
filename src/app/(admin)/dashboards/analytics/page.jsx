@@ -2544,7 +2544,7 @@ const EmployeeDashboardPage = () => {
                 </div>
               </Col>
               <Col md={8}>
-                <h4 className="mb-1">Welcome back, {profileData?.employee_first_name || 'Employee'} {profileData?.employee_middle_name} {profileData?.employee_last_name}!</h4>
+                <h4 className="mb-1">Welcome back, {profileData?.employee_full_name}!</h4>
                 <p className="text-muted mb-2">
                   <IconifyIcon icon="solar:id-card-broken" className="me-1" />
                   {profileData?.employee_id}
@@ -3222,7 +3222,7 @@ const EmployeeDashboardPage = () => {
                 Export Information
               </h6>
               <div className="mb-2">
-                <strong>Employee:</strong> {profileData?.employee_first_name} {profileData?.employee_middle_name} {profileData?.employee_last_name}
+                <strong>Employee:</strong> {profileData?.employee_full_name}
               </div>
               <div className="mb-2">
                 <strong>Employee ID:</strong> {profileData?.employee_id}

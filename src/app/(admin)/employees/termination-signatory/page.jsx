@@ -370,7 +370,7 @@ const TerminationSignatoryPage = () => {
 
         // Set search values for edit
         if (selectedEmployee) {
-            setEditEmployeeSearch(`${selectedEmployee.employee_first_name} ${selectedEmployee.employee_last_name} (${selectedEmployee.employee_id || selectedEmployee.id})`);
+            setEditEmployeeSearch(`${selectedEmployee.employee_full_name} (${selectedEmployee.employee_id || selectedEmployee.id})`);
         }
         if (selectedDepartment) {
             setEditDepartmentSearch(`${selectedDepartment.department_name || selectedDepartment.name} (${selectedDepartment.company?.company_name || selectedDepartment.company_name || 'N/A'})`);
@@ -393,8 +393,7 @@ const TerminationSignatoryPage = () => {
     const filteredLayers = useMemo(() => {
         return signatoryLayers.filter(layer => {
             const matchesSearch = searchTerm === '' ||
-                (layer.signatory?.employee_first_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-                (layer.signatory?.employee_last_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (layer.signatory?.employee_full_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                 (layer.signatory?.employee_id || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                 (layer.signatory_department?.department_name || '').toLowerCase().includes(searchTerm.toLowerCase());
 
@@ -420,10 +419,10 @@ const TerminationSignatoryPage = () => {
     // Helper functions
     const getEmployeeName = (employee) => {
         if (typeof employee === 'object' && employee !== null) {
-            return `${employee.employee_first_name || ''} ${employee.employee_last_name || ''}`.trim();
+            return `${employee.employee_full_name || ''}`.trim();
         }
         const emp = employees.find(e => e.employee_id === employee || e.id === employee);
-        return emp ? `${emp.employee_first_name || ''} ${emp.employee_last_name || ''}`.trim() : employee;
+        return emp ? `${emp.employee_full_name || ''}`.trim() : employee;
     };
 
     const getDepartmentName = (department) => {
@@ -815,14 +814,14 @@ const TerminationSignatoryPage = () => {
                                         }}
                                         searchValue={createEmployeeSearch}
                                         onSearchChange={setCreateEmployeeSearch}
-                                        searchFields={['employee_first_name', 'employee_last_name', 'employee_id']}
+                                        searchFields={['employee_full_name', 'employee_id']}
                                         placeholder="Search employee by name or ID..."
                                         isInvalid={!!formErrors.signatory}
                                         errorMessage={formErrors.signatory}
                                         showSelectedConfirmation
                                         getItemValue={(item) => item.employee_id || item.id}
-                                        getItemDisplay={(item) => `${item.employee_first_name} ${item.employee_last_name} (${item.employee_id || item.id})`}
-                                        getSelectedDisplay={(item) => `${item.employee_first_name} ${item.employee_last_name}`}
+                                        getItemDisplay={(item) => `${item.employee_full_name} (${item.employee_id || item.id})`}
+                                        getSelectedDisplay={(item) => `${item.employee_full_name}`}
                                         emptyMessage="No employees found"
                                         emptyIcon="solar:user-cross-broken"
                                         className="mb-3"
@@ -841,7 +840,7 @@ const TerminationSignatoryPage = () => {
                                                     </div>
                                                     <div>
                                                         <div className="fw-medium">
-                                                            {item.employee_first_name} {item.employee_last_name}
+                                                            {item.employee_full_name}
                                                         </div>
                                                         <small className="text-muted">ID: {item.employee_id || item.id}</small>
                                                     </div>
@@ -993,14 +992,14 @@ const TerminationSignatoryPage = () => {
                                         }}
                                         searchValue={editEmployeeSearch}
                                         onSearchChange={setEditEmployeeSearch}
-                                        searchFields={['employee_first_name', 'employee_last_name', 'employee_id']}
+                                        searchFields={['employee_full_name', 'employee_id']}
                                         placeholder="Search employee by name or ID..."
                                         isInvalid={!!formErrors.signatory}
                                         errorMessage={formErrors.signatory}
                                         showSelectedConfirmation
                                         getItemValue={(item) => item.employee_id || item.id}
-                                        getItemDisplay={(item) => `${item.employee_first_name} ${item.employee_last_name} (${item.employee_id || item.id})`}
-                                        getSelectedDisplay={(item) => `${item.employee_first_name} ${item.employee_last_name}`}
+                                        getItemDisplay={(item) => `${item.employee_full_name} (${item.employee_id || item.id})`}
+                                        getSelectedDisplay={(item) => `${item.employee_full_name}`}
                                         emptyMessage="No employees found"
                                         emptyIcon="solar:user-cross-broken"
                                         className="mb-3"
@@ -1019,7 +1018,7 @@ const TerminationSignatoryPage = () => {
                                                     </div>
                                                     <div>
                                                         <div className="fw-medium">
-                                                            {item.employee_first_name} {item.employee_last_name}
+                                                            {item.employee_full_name}
                                                         </div>
                                                         <small className="text-muted">ID: {item.employee_id || item.id}</small>
                                                     </div>

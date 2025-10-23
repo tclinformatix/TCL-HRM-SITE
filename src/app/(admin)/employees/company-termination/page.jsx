@@ -290,7 +290,7 @@ const CompanyTerminationPage = () => {
     const filteredEmployees = useMemo(() => {
         if (!employeeSearch) return employees;
         return employees.filter(employee => {
-            const fullName = `${employee.employee_first_name || ''} ${employee.employee_last_name || ''}`.toLowerCase();
+            const fullName = `${employee.employee_full_name || ''}`.toLowerCase();
             const employeeId = (employee.employee_id || employee.id || '').toString().toLowerCase();
             const searchTerm = employeeSearch.toLowerCase();
             return fullName.includes(searchTerm) || employeeId.includes(searchTerm);
@@ -515,7 +515,7 @@ const CompanyTerminationPage = () => {
     // Get helper functions
     const getEmployeeName = (employeeId) => {
         const employee = employees.find(emp => emp.employee_id === employeeId || emp.id === employeeId);
-        return employee ? `${employee.employee_first_name || ''} ${employee.employee_last_name || ''}`.trim() : employeeId;
+        return employee ? `${employee.employee_full_name || ''}`.trim() : employeeId;
     };
 
     const getTypeLabel = (type) => {
@@ -858,7 +858,7 @@ const CompanyTerminationPage = () => {
                                                                 style={{ cursor: 'pointer' }}
                                                                 onClick={() => {
                                                                     const employeeId = employee.employee_id || employee.id;
-                                                                    const employeeName = `${employee.employee_first_name || ''} ${employee.employee_last_name || ''}`.trim();
+                                                                    const employeeName = `${employee.employee_full_name || ''}`.trim();
                                                                     setFormData(prev => ({ ...prev, employee: employeeId }));
                                                                     setEmployeeSearch(`${employeeName} (${employeeId})`);
                                                                     setShowEmployeeDropdown(false);
@@ -875,7 +875,7 @@ const CompanyTerminationPage = () => {
                                                                     </div>
                                                                     <div>
                                                                         <div className="fw-medium">
-                                                                            {employee.employee_first_name} {employee.employee_last_name}
+                                                                            {employee.employee_full_name}
                                                                         </div>
                                                                         <small className="text-muted">ID: {employee.employee_id || employee.id}</small>
                                                                     </div>
