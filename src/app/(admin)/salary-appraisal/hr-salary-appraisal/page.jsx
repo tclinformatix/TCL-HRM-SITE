@@ -474,22 +474,22 @@ const HRSalaryAppraisalPage = () => {
 
     // Modal Handlers
     // Helper function to parse change_by
-    const parseChangeBy = (changeBy) => {
+    const parseChangeBy = useCallback((changeBy) => {
         if (!changeBy) return { value: 0, isPercentage: false };
         const str = changeBy.toString();
         const isPercentage = str.includes('%');
         const value = parseFloat(str.replace('%', '').trim()) || 0;
         return { value, isPercentage };
-    };
+    }, []);
 
     // Calculate change amount
-    const calculateChangeAmount = (currentSalary, changeBy) => {
+    const calculateChangeAmount = useCallback((currentSalary, changeBy) => {
         const { value, isPercentage } = parseChangeBy(changeBy);
         if (isPercentage) {
             return (parseFloat(currentSalary) * value) / 100;
         }
         return value;
-    };
+    }, [parseChangeBy]);
 
     // Searchable Employee Dropdown Component
     const SearchableEmployeeDropdown = ({
@@ -746,7 +746,7 @@ const HRSalaryAppraisalPage = () => {
         } else {
             setCalculatedFinalSalary(0);
         }
-    }, [selectedEmployeeDetails, formData.change_by, formData.appraisal_type]);
+    }, [selectedEmployeeDetails, formData.change_by, formData.appraisal_type, calculateChangeAmount]);
 
     // Fetch employee details when employee is selected
     useEffect(() => {

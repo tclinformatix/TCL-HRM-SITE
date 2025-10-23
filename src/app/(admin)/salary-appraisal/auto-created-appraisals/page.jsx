@@ -106,10 +106,10 @@ const CompanySalaryAppraisalPage = () => {
         });
     };
 
-    const getCompanyName = (id) => {
+    const getCompanyName = useCallback((id) => {
         const company = lookupData.companies.find(c => c.id === id);
         return company?.name || `ID: ${id}`;
-    };
+    }, [lookupData.companies]);
 
     const getLocationName = (id) => {
         const location = lookupData.locations.find(l => l.id === id);
@@ -402,7 +402,7 @@ const CompanySalaryAppraisalPage = () => {
     const companies = useMemo(() => {
         const uniqueCompanies = [...new Set(appraisals.map(a => getCompanyName(a.company)).filter(Boolean))];
         return uniqueCompanies.sort();
-    }, [appraisals, lookupData.companies]);
+    }, [appraisals, getCompanyName]);
 
     // Filtered data
     const filteredAppraisals = useMemo(() => {
@@ -427,7 +427,7 @@ const CompanySalaryAppraisalPage = () => {
         filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
         return filtered;
-    }, [appraisals, searchTerm, selectedCompany, selectedStatus, lookupData.companies]);
+    }, [appraisals, searchTerm, selectedCompany, selectedStatus, getCompanyName]);
 
     // Pagination
     const totalPages = Math.ceil(filteredAppraisals.length / itemsPerPage);
@@ -1043,7 +1043,7 @@ const CompanySalaryAppraisalPage = () => {
                                                 readOnly
                                             />
                                             <Form.Text className="text-muted">
-                                                Company is automatically set from employee's assignment
+                                                Company is automatically set from employee&apos;s assignment
                                             </Form.Text>
                                         </Form.Group>
                                     </Col>
