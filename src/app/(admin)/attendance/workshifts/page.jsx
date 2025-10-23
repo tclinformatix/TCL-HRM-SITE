@@ -2158,7 +2158,6 @@ const WorkShiftsManagementPage = () => {
                                                         {filteredEmployees.map((emp) => {
                                                             const isSelected = selectedEmployees.includes(emp.employee.employee_id);
                                                             const fullName = emp.employee.employee_full_name ||
-                                                                `${emp.employee.employee_first_name || ''} ${emp.employee.employee_last_name || ''}`.trim() ||
                                                                 'Unknown Name';
 
                                                             // Get initials for avatar
@@ -2514,7 +2513,6 @@ const WorkShiftsManagementPage = () => {
                                                         <div className="flex-grow-1">
                                                             <h6 className="mb-1 fs-14">
                                                                 {emp.employee_full_name ||
-                                                                    `${emp.employee_first_name || ''} ${emp.employee_last_name || ''}`.trim() ||
                                                                     'Unknown Name'}
                                                             </h6>
                                                             <div className="d-flex gap-2 align-items-center mb-2">

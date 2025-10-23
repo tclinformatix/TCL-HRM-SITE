@@ -861,16 +861,12 @@ const DesignationManagementPage = () => {
         }
 
         return employees.filter(employee => {
-            const firstName = (employee.employee_first_name || '').toString().toLowerCase();
-            const lastName = (employee.employee_last_name || '').toString().toLowerCase();
+            const fullName = (employee.employee_full_name || '').toString().toLowerCase();
             const employeeId = (employee.employee_id || '').toString().toLowerCase();
-            const fullName = `${firstName} ${lastName}`.toLowerCase().trim();
             const searchTerm = employeeSearchTerm.toLowerCase().trim();
 
             const matchesSearch = searchTerm === '' ||
                 fullName.includes(searchTerm) ||
-                firstName.includes(searchTerm) ||
-                lastName.includes(searchTerm) ||
                 employeeId.includes(searchTerm);
 
             const employeeStatus = employee.employee_status || 'Active';
@@ -895,16 +891,12 @@ const DesignationManagementPage = () => {
         }
 
         return designationEmployees.filter(employee => {
-            const firstName = (employee.employee_first_name || '').toString().toLowerCase();
-            const lastName = (employee.employee_last_name || '').toString().toLowerCase();
+            const fullName = (employee.employee_full_name || '').toString().toLowerCase();
             const employeeId = (employee.employee_id || '').toString().toLowerCase();
-            const fullName = `${firstName} ${lastName}`.toLowerCase().trim();
             const searchTerm = employeeSearchTerm.toLowerCase().trim();
 
             const matchesSearch = searchTerm === '' ||
                 fullName.includes(searchTerm) ||
-                firstName.includes(searchTerm) ||
-                lastName.includes(searchTerm) ||
                 employeeId.includes(searchTerm);
 
             const employeeStatus = employee.employee_status || 'Active';
@@ -918,16 +910,12 @@ const DesignationManagementPage = () => {
         if (!bulkEmployeesData.length) return [];
 
         return bulkEmployeesData.filter(employee => {
-            const firstName = (employee.employee_first_name || '').toString().toLowerCase();
-            const lastName = (employee.employee_last_name || '').toString().toLowerCase();
+            const fullName = (employee.employee_full_name || '').toString().toLowerCase();
             const employeeId = (employee.employee_id || '').toString().toLowerCase();
-            const fullName = `${firstName} ${lastName}`.toLowerCase().trim();
             const searchTerm = bulkSearchTerm.toLowerCase().trim();
 
             const matchesSearch = searchTerm === '' ||
                 fullName.includes(searchTerm) ||
-                firstName.includes(searchTerm) ||
-                lastName.includes(searchTerm) ||
                 employeeId.includes(searchTerm);
 
             const employeeStatus = employee.employee_status || 'Active';
@@ -2680,8 +2668,7 @@ const DesignationManagementPage = () => {
                                     </thead>
                                     <tbody>
                                         {filteredEmployeesForAssignment.map((employee) => {
-                                            const firstName = employee.employee_first_name || '';
-                                            const lastName = employee.employee_last_name || '';
+                                            const fullName = employee.employee_full_name || '';
                                             const employeeId = employee.employee_id || '';
                                             const status = employee.employee_status || 'Active';
                                             const currentDesignation = employee.employee_designation_name || '';
@@ -2713,7 +2700,7 @@ const DesignationManagementPage = () => {
                                                             <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
                                                                 <IconifyIcon icon="solar:user-broken" className="text-primary fs-14" />
                                                             </div>
-                                                            <span>{firstName} {lastName}</span>
+                                                            <span>{fullName}</span>
                                                         </div>
                                                     </td>
                                                     <td>
@@ -2932,8 +2919,7 @@ const DesignationManagementPage = () => {
                                             </thead>
                                             <tbody>
                                                 {filteredBulkEmployees.map((employee) => {
-                                                    const firstName = employee.employee_first_name || '';
-                                                    const lastName = employee.employee_last_name || '';
+                                                    const fullName = employee.employee_full_name || '';
                                                     const employeeId = employee.employee_id || '';
                                                     const status = employee.employee_status || 'Active';
                                                     const currentDesignation = employee.employee_designation_name || '';
@@ -2962,7 +2948,7 @@ const DesignationManagementPage = () => {
                                                                     <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
                                                                         <IconifyIcon icon="solar:user-broken" className="text-primary fs-14" />
                                                                     </div>
-                                                                    <span>{firstName} {lastName}</span>
+                                                                    <span>{fullName}</span>
                                                                 </div>
                                                             </td>
                                                             <td>
