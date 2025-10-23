@@ -204,19 +204,21 @@ const EmployeeInvestmentPage = () => {
         }
 
         if (!finalFormData.employee_id || !finalFormData.investment_type || !finalFormData.investment_amount || !finalFormData.investment_date) {
-            showAlert('Please fill all required fields', 'warning');
+            setModalError('Please fill all required fields');
             return;
         }
 
         // Validate investment date is not in the future
         const today = new Date().toISOString().split('T')[0];
         if (finalFormData.investment_date > today) {
-            showAlert('Investment date cannot be in the future', 'warning');
+            setModalError('Investment date cannot be in the future');
             return;
         }
 
         try {
             setSubmitting(true);
+            setModalError(''); // Clear previous errors
+
             const formDataToSend = new FormData();
 
             Object.keys(formData).forEach(key => {
@@ -237,26 +239,20 @@ const EmployeeInvestmentPage = () => {
                 body: formDataToSend
             });
 
+            const data = await response.json();
+
             if (response.ok) {
                 showAlert('Investment request created successfully', 'success');
                 await fetchInvestments();
                 setShowCreateModal(false);
                 resetForm();
             } else {
-                const error = await response.json();
-                showAlert(`Failed to create investment: ${error.error || 'Unknown error'}`, 'danger');
+                // Parse backend validation errors
+                setModalError(parseBackendError(data));
             }
         } catch (error) {
-            if (error.message) {
-                try {
-                    const errorData = JSON.parse(error.message);
-                    setModalError(parseBackendError(errorData));
-                } catch {
-                    setModalError(error.message || 'Failed to create investment');
-                }
-            } else {
-                setModalError('Failed to create investment');
-            }
+            console.error('Create error:', error);
+            setModalError('Failed to create investment. Please try again.');
         } finally {
             setSubmitting(false);
         }
@@ -264,14 +260,14 @@ const EmployeeInvestmentPage = () => {
 
     const updateInvestment = async () => {
         if (!selectedInvestment || !formData.investment_type || !formData.investment_amount || !formData.investment_date) {
-            showAlert('Please fill all required fields', 'warning');
+            setModalError('Please fill all required fields');
             return;
         }
 
         // Validate investment date is not in the future
         const today = new Date().toISOString().split('T')[0];
         if (formData.investment_date > today) {
-            showAlert('Investment date cannot be in the future', 'warning');
+            setModalError('Investment date cannot be in the future');
             return;
         }
 
@@ -305,7 +301,7 @@ const EmployeeInvestmentPage = () => {
                 resetForm();
             } else {
                 const error = await response.json();
-                showAlert(`Failed to update investment: ${error.error || 'Unknown error'}`, 'danger');
+                setModalError(`Failed to update investment: ${error.error}`);
             }
         } catch (error) {
             if (error.message) {
@@ -343,7 +339,7 @@ const EmployeeInvestmentPage = () => {
                 setSelectedInvestment(null);
             } else {
                 const error = await response.json();
-                showAlert(`Failed to delete investment: ${error.error || 'Unknown error'}`, 'danger');
+                setModalError(`Failed to delete investment: ${error.error || 'Unknown error'}`);
             }
         } catch (error) {
             if (error.message) {
