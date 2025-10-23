@@ -83,7 +83,7 @@ const EmployeeAttendanceReportPage = () => {
     // Filter states
     const [selectedPeriod, setSelectedPeriod] = useState('monthly');
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-    const [downloadFormat, setDownloadFormat] = useState('');
+    const [downloadFormat, setDownloadFormat] = useState('pdf');
     const [downloadPeriod, setDownloadPeriod] = useState('monthly');
 
     const [recordsFilter, setRecordsFilter] = useState({
@@ -319,7 +319,7 @@ const EmployeeAttendanceReportPage = () => {
             const params = new URLSearchParams({
                 period: downloadPeriod,
                 date: selectedDate,
-                format: downloadFormat
+                file_format: downloadFormat
             });
 
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/download-attendance-report/?${params}`, {
@@ -1495,7 +1495,7 @@ const EmployeeAttendanceReportPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Row>
-                            <Col md={6}>
+                            <Col md={12}>
                                 <Form.Group className="mb-3">
                                     <Form.Label className="fw-semibold">
                                         <IconifyIcon icon="solar:calendar-broken" className="me-1" />
@@ -1506,24 +1506,6 @@ const EmployeeAttendanceReportPage = () => {
                                         onChange={(e) => setDownloadPeriod(e.target.value)}
                                     >
                                         {periodOptions.map(option => (
-                                            <option key={option.value} value={option.value}>
-                                                {option.label}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label className="fw-semibold">
-                                        <IconifyIcon icon="solar:file-broken" className="me-1" />
-                                        File Format
-                                    </Form.Label>
-                                    <Form.Select
-                                        value={downloadFormat}
-                                        onChange={(e) => setDownloadFormat(e.target.value)}
-                                    >
-                                        {formatOptions.map(option => (
                                             <option key={option.value} value={option.value}>
                                                 {option.label}
                                             </option>
