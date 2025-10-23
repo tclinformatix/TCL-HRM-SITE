@@ -83,7 +83,7 @@ const EmployeeAttendanceReportPage = () => {
     // Filter states
     const [selectedPeriod, setSelectedPeriod] = useState('monthly');
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-    const [downloadFormat, setDownloadFormat] = useState('excel');
+    const [downloadFormat, setDownloadFormat] = useState('');
     const [downloadPeriod, setDownloadPeriod] = useState('monthly');
 
     const [recordsFilter, setRecordsFilter] = useState({
@@ -123,7 +123,6 @@ const EmployeeAttendanceReportPage = () => {
 
     // Format options for download
     const formatOptions = [
-        { value: 'excel', label: 'Excel (.xlsx)', icon: 'solar:file-excel-broken' },
         { value: 'pdf', label: 'PDF (.pdf)', icon: 'solar:file-broken' }
     ];
 
@@ -380,7 +379,6 @@ const EmployeeAttendanceReportPage = () => {
             // Fallback filename if extraction fails (this should rarely happen)
             if (!filename) {
                 const fileExtensions = {
-                    'excel': 'xlsx',
                     'pdf': 'pdf'
                 };
                 filename = `attendance_report_${downloadPeriod}_${selectedDate}.${fileExtensions[downloadFormat]}`;
