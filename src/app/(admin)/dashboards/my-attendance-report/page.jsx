@@ -83,7 +83,7 @@ const EmployeeAttendanceReportPage = () => {
     // Filter states
     const [selectedPeriod, setSelectedPeriod] = useState('monthly');
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-    const [downloadFormat, setDownloadFormat] = useState('excel');
+    const [downloadFormat, setDownloadFormat] = useState('pdf');
     const [downloadPeriod, setDownloadPeriod] = useState('monthly');
 
     const [recordsFilter, setRecordsFilter] = useState({
@@ -123,7 +123,6 @@ const EmployeeAttendanceReportPage = () => {
 
     // Format options for download
     const formatOptions = [
-        { value: 'excel', label: 'Excel (.xlsx)', icon: 'solar:file-excel-broken' },
         { value: 'pdf', label: 'PDF (.pdf)', icon: 'solar:file-broken' }
     ];
 
@@ -320,7 +319,7 @@ const EmployeeAttendanceReportPage = () => {
             const params = new URLSearchParams({
                 period: downloadPeriod,
                 date: selectedDate,
-                format: downloadFormat
+                file_format: downloadFormat
             });
 
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/download-attendance-report/?${params}`, {
@@ -380,7 +379,6 @@ const EmployeeAttendanceReportPage = () => {
             // Fallback filename if extraction fails (this should rarely happen)
             if (!filename) {
                 const fileExtensions = {
-                    'excel': 'xlsx',
                     'pdf': 'pdf'
                 };
                 filename = `attendance_report_${downloadPeriod}_${selectedDate}.${fileExtensions[downloadFormat]}`;
@@ -1497,7 +1495,7 @@ const EmployeeAttendanceReportPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Row>
-                            <Col md={6}>
+                            <Col md={12}>
                                 <Form.Group className="mb-3">
                                     <Form.Label className="fw-semibold">
                                         <IconifyIcon icon="solar:calendar-broken" className="me-1" />
@@ -1508,24 +1506,6 @@ const EmployeeAttendanceReportPage = () => {
                                         onChange={(e) => setDownloadPeriod(e.target.value)}
                                     >
                                         {periodOptions.map(option => (
-                                            <option key={option.value} value={option.value}>
-                                                {option.label}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label className="fw-semibold">
-                                        <IconifyIcon icon="solar:file-broken" className="me-1" />
-                                        File Format
-                                    </Form.Label>
-                                    <Form.Select
-                                        value={downloadFormat}
-                                        onChange={(e) => setDownloadFormat(e.target.value)}
-                                    >
-                                        {formatOptions.map(option => (
                                             <option key={option.value} value={option.value}>
                                                 {option.label}
                                             </option>
