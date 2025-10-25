@@ -26,13 +26,15 @@ const CompanySalaryAppraisalPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('auto-created-appraisals', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('auto-created-appraisals', ['view', 'create', 'update', 'delete', 'approve', 'reject']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
+        canApprove: hasPermission('approve'),
+        canReject: hasPermission('reject'),
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
@@ -54,6 +56,7 @@ const CompanySalaryAppraisalPage = () => {
     const [showApplyModal, setShowApplyModal] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [selectedAppraisal, setSelectedAppraisal] = useState(null);
+    const [showRejectModal, setShowRejectModal] = useState(false);
 
     const [lookupData, setLookupData] = useState({
         companies: [],
@@ -104,6 +107,21 @@ const CompanySalaryAppraisalPage = () => {
             designations: [],
             salaryStructures: []
         });
+    };
+
+    const calculateFinalSalary = (currentSalary, changeBy, appraisalType = 'increment') => {
+        if (!currentSalary || changeBy === null || changeBy === undefined || changeBy === '') {
+            return parseFloat(currentSalary) || 0;
+        }
+
+        const current = parseFloat(currentSalary) || 0;
+        const percentage = parseFloat(changeBy) || 0;
+
+        if (appraisalType === 'increment' || appraisalType === 'INCREMENT') {
+            return current + (current * (percentage / 100));
+        } else {
+            return Math.max(0, current - (current * (percentage / 100)));
+        }
     };
 
     const getCompanyName = useCallback((id) => {
@@ -210,13 +228,12 @@ const CompanySalaryAppraisalPage = () => {
                     headers: getAuthHeaders(),
                     body: JSON.stringify({
                         ...applyFormData,
-                        is_applied: true  // Add this line
                     })
                 }
             );
 
             if (response.ok) {
-                showAlert('Salary appraisal applied successfully', 'success');
+                showAlert('Salary appraisal approved successfully', 'success');
                 await fetchAppraisals();
                 setShowApplyModal(false);
                 setSelectedAppraisal(null);
@@ -227,6 +244,35 @@ const CompanySalaryAppraisalPage = () => {
             }
         } catch (error) {
             showAlert('Failed to apply appraisal', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const rejectAppraisal = async () => {
+        if (!selectedAppraisal) return;
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/salary_appraisal/company-salary-appraisal/${selectedAppraisal.id}/reject-salary-appraisal/`,
+                {
+                    method: 'PUT',
+                    headers: getAuthHeaders()
+                }
+            );
+
+            const data = await response.json();
+
+            if (response.ok) {
+                showAlert('Salary appraisal rejected successfully', 'success');
+                setShowRejectModal(false);
+                fetchAppraisals();
+            } else {
+                showAlert(data.error || 'Failed to reject appraisal', 'danger');
+            }
+        } catch (error) {
+            showAlert('An error occurred while rejecting the appraisal', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -313,6 +359,33 @@ const CompanySalaryAppraisalPage = () => {
         }
     };
 
+    // Filter lookup data based on company
+    const filterLookupDataByCompany = (companyId) => {
+        if (!companyId) {
+            setFilteredLookupData({
+                locations: [],
+                departments: [],
+                designations: [],
+                salaryStructures: []
+            });
+            return;
+        }
+
+        const filteredLocations = lookupData.locations.filter(
+            loc => loc.company === parseInt(companyId)
+        );
+        const filteredSalaryStructures = lookupData.salaryStructures.filter(
+            ss => ss.company === parseInt(companyId)
+        );
+
+        setFilteredLookupData({
+            locations: filteredLocations,
+            departments: [],
+            designations: [],
+            salaryStructures: filteredSalaryStructures
+        });
+    };
+
     const handleApplyClick = async (appraisal) => {
         setSelectedAppraisal(appraisal);
         await fetchLookupData();
@@ -364,22 +437,45 @@ const CompanySalaryAppraisalPage = () => {
         setShowDetailsModal(true);
     };
 
-    const handleShowApplyModal = (appraisal) => {
-        if (!uiPermissions.canUpdate) {
+    const handleShowApplyModal = async (appraisal) => {
+        if (!appraisal || !appraisal.id) {
+            showAlert('Invalid appraisal data', 'danger');
+            return;
+        }
+
+        if (!uiPermissions.canApprove) {
             showAlert('You do not have permission to apply appraisals', 'warning');
             return;
         }
 
-        setSelectedAppraisal(appraisal);
-        setApplyFormData({
-            change_by: appraisal.change_by || '',
-            final_company_id: appraisal.company, // Auto-set from employee's company
-            final_designation_id: appraisal.final_designation?.id || '',
-            final_salary_structure_id: appraisal.final_salary_structure?.id || '',
-            final_working_location_id: appraisal.final_working_location?.id || '',
-            final_department_id: appraisal.final_department?.id || ''
-        });
-        setShowApplyModal(true);
+        try {
+            setSelectedAppraisal(appraisal);
+
+            // Fetch lookup data if not already loaded
+            if (!lookupData.companies.length) {
+                await fetchLookupData();
+            }
+
+            // Initialize form data
+            setApplyFormData({
+                change_by: appraisal?.change_by?.toString() || '',
+                final_company_id: appraisal?.company || '',
+                final_designation_id: appraisal?.final_designation?.id || appraisal?.final_designation || '',
+                final_salary_structure_id: appraisal?.final_salary_structure?.id || appraisal?.final_salary_structure || '',
+                final_working_location_id: appraisal?.final_working_location?.id || appraisal?.final_working_location || '',
+                final_department_id: appraisal?.final_department?.id || appraisal?.final_department || ''
+            });
+
+            // Filter lookup data by company
+            if (appraisal?.company) {
+                filterLookupDataByCompany(appraisal.company);
+            }
+
+            setShowApplyModal(true);
+        } catch (error) {
+            console.error('Error opening apply modal:', error);
+            showAlert('Failed to open apply modal. Please try again.', 'danger');
+        }
     };
 
     const handleShowDeleteModal = (appraisal) => {
@@ -411,14 +507,16 @@ const CompanySalaryAppraisalPage = () => {
 
             const matchesSearch = searchTerm === '' ||
                 appraisal.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                appraisal.employee?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 companyName?.toLowerCase().includes(searchTerm.toLowerCase());
 
             const matchesCompany = selectedCompany === '' ||
                 companyName === selectedCompany;
 
             const matchesStatus = selectedStatus === '' ||
-                (selectedStatus === 'applied' && appraisal.is_applied) ||
-                (selectedStatus === 'pending' && !appraisal.is_applied);
+                (selectedStatus === 'approved' && appraisal.auto_created_approval_status === "Approved") ||
+                (selectedStatus === 'rejected' && appraisal.auto_created_approval_status === "Rejected") ||
+                (selectedStatus === 'pending' && appraisal.auto_created_approval_status === "Pending");
 
             return matchesSearch && matchesCompany && matchesStatus;
         });
@@ -509,7 +607,7 @@ const CompanySalaryAppraisalPage = () => {
 
                                 {/* Filters */}
                                 <Row className="g-3">
-                                    <Col md={3}>
+                                    <Col md={5}>
                                         <Form.Group>
                                             <Form.Label className="small">Search</Form.Label>
                                             <InputGroup>
@@ -518,7 +616,7 @@ const CompanySalaryAppraisalPage = () => {
                                                 </InputGroup.Text>
                                                 <Form.Control
                                                     type="text"
-                                                    placeholder="Search by employee or company..."
+                                                    placeholder="Search by employee name, ID, or company..."
                                                     value={searchTerm}
                                                     onChange={(e) => setSearchTerm(e.target.value)}
                                                 />
@@ -543,14 +641,15 @@ const CompanySalaryAppraisalPage = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label className="small">Is Applied</Form.Label>
+                                            <Form.Label className="small">Status</Form.Label>
                                             <Form.Select
                                                 value={selectedStatus}
                                                 onChange={(e) => setSelectedStatus(e.target.value)}
                                             >
                                                 <option value="">All</option>
-                                                <option value="pending">Not Applied</option>
-                                                <option value="applied">Applied</option>
+                                                <option value="pending">Pending</option>
+                                                <option value="approved">Approved</option>
+                                                <option value="rejected">Rejected</option>
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
@@ -582,7 +681,6 @@ const CompanySalaryAppraisalPage = () => {
                                             Showing {filteredAppraisals.length} of {appraisals.length} appraisals
                                             {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {selectedCompany && <span className="ms-1">• Company: {selectedCompany}</span>}
-                                            {selectedStatus && <span className="ms-1">• Is Applied: {selectedStatus === 'applied' ? 'Yes' : 'No'}</span>}
                                         </small>
                                     </div>
                                 )}
@@ -618,7 +716,7 @@ const CompanySalaryAppraisalPage = () => {
                                                     <th>Current Salary</th>
                                                     <th>Change %</th>
                                                     <th>Final Salary</th>
-                                                    <th>Is Applied</th>
+                                                    <th>Status</th>
                                                     <th>Effective From</th>
                                                     <th style={{ width: '150px' }}>Actions</th>
                                                 </tr>
@@ -629,6 +727,7 @@ const CompanySalaryAppraisalPage = () => {
                                                         <td>{startIndex + idx + 1}</td>
                                                         <td>
                                                             <div className="fw-medium">{appraisal.employee_name || 'N/A'}</div>
+                                                            <small className="text-muted">ID: {appraisal.employee || 'N/A'}</small>
                                                         </td>
                                                         <td>
                                                             <small className="text-muted">{getCompanyName(appraisal.company)}</small>
@@ -650,10 +749,15 @@ const CompanySalaryAppraisalPage = () => {
                                                             {formatCurrency(appraisal.final_salary)}
                                                         </td>
                                                         <td>
-                                                            {appraisal.is_applied ? (
+                                                            {appraisal.auto_created_approval_status === 'Approved' ? (
                                                                 <Badge bg="success">
                                                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                                    Applied
+                                                                    Approved
+                                                                </Badge>
+                                                            ) : appraisal.auto_created_approval_status === 'Rejected' ? (
+                                                                <Badge bg="danger">
+                                                                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                                                    Rejected
                                                                 </Badge>
                                                             ) : (
                                                                 <Badge bg="warning">
@@ -668,30 +772,57 @@ const CompanySalaryAppraisalPage = () => {
                                                             </small>
                                                         </td>
                                                         <td>
-                                                            <div className="d-flex gap-1">
-                                                                <Button
-                                                                    variant="soft-info"
-                                                                    size="sm"
-                                                                    onClick={() => handleShowDetailsModal(appraisal)}
-                                                                    title="View Details"
-                                                                >
-                                                                    <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
-                                                                {!appraisal.is_applied && uiPermissions.canUpdate && (
+                                                            <div className="d-flex gap-2">
+                                                                {uiPermissions.canView && (
                                                                     <Button
-                                                                        variant="soft-success"
-                                                                        size="sm"
-                                                                        onClick={() => handleShowApplyModal(appraisal)}
-                                                                        title="Apply Appraisal"
+                                                                        variant="soft-primary"
+                                                                        onClick={() => {
+                                                                            setSelectedAppraisal(appraisal);
+                                                                            setShowDetailsModal(true);
+                                                                        }}
+                                                                        title="View Details"
                                                                     >
-                                                                        <IconifyIcon icon="solar:check-circle-broken" />
+                                                                        <IconifyIcon icon="solar:eye-broken" />
                                                                     </Button>
                                                                 )}
+
+                                                                {appraisal.auto_created_approval_status === "Pending" && (
+                                                                    <>
+                                                                        {uiPermissions.canApprove && (
+                                                                            <Button
+                                                                                variant="soft-success"
+                                                                                onClick={() => {
+                                                                                    handleShowApplyModal(appraisal);
+                                                                                }}
+                                                                                title="Apply/Approve Appraisal"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:check-circle-broken" />
+                                                                            </Button>
+                                                                        )}
+
+                                                                        {uiPermissions.canReject && (
+                                                                            <Button
+                                                                                variant="soft-danger"
+                                                                                onClick={() => {
+                                                                                    setSelectedAppraisal(appraisal);
+                                                                                    setShowRejectModal(true);
+                                                                                }}
+                                                                                title="Reject Appraisal"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:close-circle-broken" />
+                                                                            </Button>
+                                                                        )}
+                                                                    </>
+                                                                )}
+
+                                                                {/* Delete Button - Only if user has delete permission */}
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
-                                                                        size="sm"
-                                                                        onClick={() => handleShowDeleteModal(appraisal)}
+                                                                        onClick={() => {
+                                                                            setSelectedAppraisal(appraisal);
+                                                                            setShowDeleteModal(true);
+                                                                        }}
                                                                         title="Delete Appraisal"
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-trash-broken" />
@@ -844,14 +975,19 @@ const CompanySalaryAppraisalPage = () => {
                                             </Col>
                                             <Col md={6}>
                                                 <div className="mb-3">
-                                                    <small className="text-muted d-block">Is Applied</small>
-                                                    {selectedAppraisal.is_applied ? (
-                                                        <Badge bg="success" className="fs-6">
+                                                    <small className="text-muted d-block">Status</small>
+                                                    {selectedAppraisal.auto_created_approval_status === 'Approved' ? (
+                                                        <Badge bg="success">
                                                             <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                            Applied
+                                                            Approved
+                                                        </Badge>
+                                                    ) : selectedAppraisal.auto_created_approval_status === 'Rejected' ? (
+                                                        <Badge bg="danger">
+                                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                                            Rejected
                                                         </Badge>
                                                     ) : (
-                                                        <Badge bg="warning" className="fs-6">
+                                                        <Badge bg="warning">
                                                             <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
                                                             Pending
                                                         </Badge>
@@ -957,16 +1093,6 @@ const CompanySalaryAppraisalPage = () => {
                                                     <span>{formatDate(selectedAppraisal.effective_to)}</span>
                                                 </div>
                                             </Col>
-                                            {selectedAppraisal.is_applied && selectedAppraisal.applied_at && (
-                                                <Col md={12}>
-                                                    <div className="mt-2">
-                                                        <small className="text-muted d-block">Applied At</small>
-                                                        <span className="text-success fw-medium">
-                                                            {formatDate(selectedAppraisal.applied_at)}
-                                                        </span>
-                                                    </div>
-                                                </Col>
-                                            )}
                                         </Row>
                                     </CardBody>
                                 </Card>
@@ -977,7 +1103,7 @@ const CompanySalaryAppraisalPage = () => {
                         <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
                         </Button>
-                        {!selectedAppraisal?.is_applied && uiPermissions.canUpdate && (
+                        {selectedAppraisal?.auto_created_approval_status === 'Pending' && uiPermissions.canUpdate && (
                             <Button
                                 variant="success"
                                 onClick={() => {
@@ -1010,27 +1136,44 @@ const CompanySalaryAppraisalPage = () => {
                                     <strong>Current Salary:</strong> {formatCurrency(selectedAppraisal.current_salary)}
                                 </Alert>
 
-                                <Form.Group className="mb-3">
-                                    <Form.Label>
-                                        Change Percentage (%) <span className="text-danger">*</span>
-                                    </Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        value={applyFormData.change_by}
-                                        onChange={(e) => setApplyFormData(prev => ({
-                                            ...prev,
-                                            change_by: e.target.value
-                                        }))}
-                                        disabled={submitting}
-                                        placeholder="Enter change percentage"
-                                        min="0"
-                                        step="0.01"
-                                        required
-                                    />
-                                    <Form.Text className="text-muted">
-                                        Percentage of salary change for this appraisal
-                                    </Form.Text>
-                                </Form.Group>
+                                <Row>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Change By (%)<span className="text-danger">*</span></Form.Label>
+                                            <Form.Control
+                                                type="number"
+                                                placeholder="Enter percentage"
+                                                value={applyFormData.change_by}
+                                                onChange={(e) => setApplyFormData(prev => ({
+                                                    ...prev,
+                                                    change_by: e.target.value
+                                                }))}
+                                                disabled={submitting}
+                                                min="0"
+                                                step="0.01"
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Final Salary (Calculated)</Form.Label>
+                                            <Form.Control
+                                                type="text"
+                                                value={formatCurrency(calculateFinalSalary(
+                                                    selectedAppraisal?.current_salary,
+                                                    applyFormData.change_by,
+                                                    selectedAppraisal?.appraisal_type
+                                                ))}
+                                                disabled
+                                                className="bg-light fw-bold"
+                                            />
+                                            <Form.Text className="text-muted">
+                                                Current: {formatCurrency(selectedAppraisal?.current_salary)}
+                                                {applyFormData.change_by && ` + ${applyFormData.change_by}%`}
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
 
                                 <Row>
                                     <Col md={12}>
@@ -1179,7 +1322,7 @@ const CompanySalaryAppraisalPage = () => {
                         <Button
                             variant="success"
                             onClick={applyAppraisal}
-                            disabled={submitting || !applyFormData.change_by}
+                            disabled={submitting || !applyFormData.change_by || !uiPermissions.canApprove}
                         >
                             {submitting ? (
                                 <>
@@ -1220,11 +1363,11 @@ const CompanySalaryAppraisalPage = () => {
                                         <li>Current Salary: <strong>{formatCurrency(selectedAppraisal.current_salary)}</strong></li>
                                         <li>Change: <strong>{selectedAppraisal.change_by}%</strong></li>
                                         <li>Final Salary: <strong>{formatCurrency(selectedAppraisal.final_salary)}</strong></li>
-                                        <li>Is Applied: <strong>{selectedAppraisal.is_applied ? 'Yes' : 'No'}</strong></li>
+                                        <li>Status: <strong>{selectedAppraisal.auto_created_approval_status === "Pending" ? "Pending" : selectedAppraisal.auto_created_approval_status === "Approved" ? "Approved" : "Rejected"}</strong></li>
                                     </ul>
                                 </div>
 
-                                {selectedAppraisal.is_applied && (
+                                {!selectedAppraisal.auto_created_approval_status === "Pending" && (
                                     <Alert variant="warning" className="mt-3 mb-0">
                                         <small>
                                             <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
@@ -1249,6 +1392,66 @@ const CompanySalaryAppraisalPage = () => {
                                 <>
                                     <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
                                     Yes, Delete Appraisal
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                {/* Reject Confirmation Modal */}
+                <Modal show={showRejectModal} onHide={() => setShowRejectModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-warning">
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                            Reject Appraisal
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedAppraisal && (
+                            <div>
+                                <Alert variant="warning">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    <strong>Confirmation Required:</strong> Are you sure you want to reject this salary appraisal?
+                                </Alert>
+
+                                <p>You are about to reject the salary appraisal for <strong>{selectedAppraisal.employee_name}</strong>.</p>
+
+                                <div className="bg-light p-3 rounded">
+                                    <h6 className="mb-2">Appraisal Details:</h6>
+                                    <ul className="mb-0">
+                                        <li>Employee: <strong>{selectedAppraisal.employee_name}</strong></li>
+                                        <li>Current Salary: <strong>{formatCurrency(selectedAppraisal.current_salary)}</strong></li>
+                                        <li>Change: <strong>{selectedAppraisal.change_by}%</strong></li>
+                                        <li>Expected Final Salary: <strong>{formatCurrency(selectedAppraisal.final_salary)}</strong></li>
+                                    </ul>
+                                </div>
+
+                                <Alert variant="info" className="mt-3 mb-0">
+                                    <small>
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                        <strong>Note:</strong> The appraisal status will be changed to "Rejected" and no changes will be applied to the employee record.
+                                    </small>
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowRejectModal(false)} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="warning"
+                            onClick={rejectAppraisal}
+                            disabled={submitting || !uiPermissions.canReject}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Rejecting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                    Yes, Reject Appraisal
                                 </>
                             )}
                         </Button>
