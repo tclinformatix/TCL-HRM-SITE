@@ -2,22 +2,22 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal, Accordion
+    Button, Card, CardBody, CardFooter, CardHeader, Col, Row, Form,
+    InputGroup, Alert, Badge, Table, Spinner, Modal
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
-const SalaryIncrementApprovalPage = () => {
+const SalaryIncrementApprovalsPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
-    // Permissions
+    // ✅ PERMISSIONS
     const {
         permissions,
         loading: permissionsLoading,
@@ -35,17 +35,35 @@ const SalaryIncrementApprovalPage = () => {
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
+    // Single Approval View States
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const [singleViewMode, setSingleViewMode] = useState(false);
+    const [singleApprovalId, setSingleApprovalId] = useState(null);
+    const [singleApprovalData, setSingleApprovalData] = useState(null);
+    const [notFound, setNotFound] = useState(false);
+
+    const [designations, setDesignations] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [locations, setLocations] = useState([]);
+    const [salaryStructures, setSalaryStructures] = useState([]);
+    const [recommendedSalaryStructure, setRecommendedSalaryStructure] = useState('');
+    const [recommendedDesignation, setRecommendedDesignation] = useState('');
+    const [recommendedDepartment, setRecommendedDepartment] = useState('');
+    const [recommendedLocation, setRecommendedLocation] = useState('');
+    const [calculatedNewSalary, setCalculatedNewSalary] = useState(0);
+    const [calculatedIncrementAmount, setCalculatedIncrementAmount] = useState(0);
+    const [currentEmployeeAssignment, setCurrentEmployeeAssignment] = useState(null);
+
     // State Management
     const [allApprovals, setAllApprovals] = useState([]);
-    const [salaryStructures, setSalaryStructures] = useState([]);
-    const [designations, setDesignations] = useState([]);
+    const [filteredApprovals, setFilteredApprovals] = useState([]);
+    const [detailedApprovalData, setDetailedApprovalData] = useState(null);
+    const [loadingDetailedData, setLoadingDetailedData] = useState(false);
+
+    // Loading states
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
-    const [locations, setLocations] = useState([]);
-    const [departments, setDepartments] = useState([]);
-    const [filteredDesignations, setFilteredDesignations] = useState([]);
-    const [recommendedLocation, setRecommendedLocation] = useState('');
-    const [recommendedDepartment, setRecommendedDepartment] = useState('');
 
     // Filter States
     const [selectedStatus, setSelectedStatus] = useState('');
@@ -59,15 +77,8 @@ const SalaryIncrementApprovalPage = () => {
     const [selectedApproval, setSelectedApproval] = useState(null);
     const [approvalAction, setApprovalAction] = useState('');
     const [comments, setComments] = useState('');
-
-    // Recommendation States
-    const [recommendedIncrement, setRecommendedIncrement] = useState('');
-    const [recommendedSalaryStructure, setRecommendedSalaryStructure] = useState('');
-    const [recommendedDesignation, setRecommendedDesignation] = useState('');
-
-    // Override Confirmation Modal States
-    const [showOverrideModal, setShowOverrideModal] = useState(false);
-    const [pendingOverrideAction, setPendingOverrideAction] = useState(null);
+    const [recommendedPercentage, setRecommendedPercentage] = useState('');
+    const [effectiveRecommendations, setEffectiveRecommendations] = useState(null);
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -95,41 +106,16 @@ const SalaryIncrementApprovalPage = () => {
         }).format(amount);
     };
 
+    const getStatusBadge = (status) => {
+        const statusMap = {
+            'Pending': 'warning',
+            'Approved': 'success',
+            'Rejected': 'danger',
+        };
+        return statusMap[status] || 'secondary';
+    };
+
     // API Functions
-    const fetchLocations = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setLocations(Array.isArray(data) ? data : []);
-            }
-        } catch (error) {
-            console.error('Error fetching locations:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    const fetchDepartments = useCallback(async (locationId) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/?location_id=${locationId}`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setDepartments(Array.isArray(data) ? data : []);
-            }
-        } catch (error) {
-            console.error('Error fetching departments:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
     const fetchAllApprovals = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/fetch-all/`, {
@@ -138,17 +124,67 @@ const SalaryIncrementApprovalPage = () => {
                     'Content-Type': 'application/json',
                 },
             });
+
             if (response.ok) {
                 const data = await response.json();
-                setAllApprovals(Array.isArray(data) ? data : []);
+                setAllApprovals(data);
             } else {
                 throw new Error('Failed to fetch approvals');
             }
         } catch (error) {
-            showAlert('Failed to load approval requests', 'danger');
-            setAllApprovals([]);
+            console.error('Error fetching approvals:', error);
+            showAlert('Failed to load salary increment approvals', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    const fetchCurrentAssignment = useCallback(async (employeeId) => {
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/employee-salary-structures/fetch-current-assignment/?employee_id=${employeeId}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                }
+            );
+            if (response.ok) {
+                const data = await response.json();
+                setCurrentEmployeeAssignment(data[0] || null);
+            }
+        } catch (error) {
+            console.error('Error fetching current assignment:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchSingleApproval = useCallback(async (id) => {
+        setLoading(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/${id}/fetch-a-approval/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setSingleApprovalData(data);
+                setNotFound(false);
+            } else if (response.status === 404) {
+                setNotFound(true);
+                setSingleApprovalData(null);
+            } else {
+                throw new Error('Failed to fetch approval');
+            }
+        } catch (error) {
+            console.error('Error fetching single approval:', error);
+            setNotFound(true);
+            setSingleApprovalData(null);
+        } finally {
+            setLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
 
     const fetchSalaryStructures = useCallback(async () => {
         try {
@@ -160,12 +196,174 @@ const SalaryIncrementApprovalPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setSalaryStructures(Array.isArray(data) ? data : []);
+                setSalaryStructures(data);
             }
         } catch (error) {
             console.error('Error fetching salary structures:', error);
         }
     }, [API_BASE_URL, API_TOKEN]);
+
+    const handleApprove = async () => {
+        if (!comments.trim()) {
+            showAlert('Comments are required for approval', 'danger');
+            return;
+        }
+
+        if (!selectedApproval) return;
+
+        setSubmitting(true);
+        try {
+            const requestBody = {
+                comments: comments,
+            };
+
+            if (recommendedPercentage) {
+                requestBody.recommended_salary_increment_percentage = parseFloat(recommendedPercentage);
+            }
+            if (recommendedSalaryStructure) {
+                requestBody.recommended_salary_structure_id = parseInt(recommendedSalaryStructure);
+            }
+            if (recommendedDesignation) {
+                requestBody.recommended_designation_id = parseInt(recommendedDesignation);
+            }
+            if (recommendedDepartment) {
+                requestBody.recommended_department_id = parseInt(recommendedDepartment);
+            }
+            if (recommendedLocation) {
+                requestBody.recommended_working_location_id = parseInt(recommendedLocation);
+            }
+
+            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/${selectedApproval.id}/approve/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(requestBody),
+            });
+
+            if (response.ok) {
+                showAlert('Salary increment approved successfully', 'success');
+                handleCloseApprovalModal();
+                if (singleViewMode) {
+                    fetchSingleApproval(singleApprovalId);
+                } else {
+                    fetchAllApprovals();
+                }
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to approve');
+            }
+        } catch (error) {
+            console.error('Error approving:', error);
+            showAlert(error.message || 'Failed to approve salary increment', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleReject = async () => {
+        if (!selectedApproval || !comments.trim()) {
+            showAlert('Rejection reason is required', 'danger');
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/${selectedApproval.id}/reject/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    comments: comments,
+                }),
+            });
+
+            if (response.ok) {
+                showAlert('Salary increment rejected successfully', 'success');
+                handleCloseApprovalModal();
+                if (singleViewMode) {
+                    fetchSingleApproval(singleApprovalId);
+                } else {
+                    fetchAllApprovals();
+                }
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to reject');
+            }
+        } catch (error) {
+            console.error('Error rejecting:', error);
+            showAlert(error.message || 'Failed to reject salary increment', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleShowApprovalModal = (action, approval) => {
+        setApprovalAction(action);
+        setSelectedApproval(approval);
+        setComments('');
+        setRecommendedPercentage('');
+        setRecommendedDesignation('');
+        setRecommendedDepartment('');
+        setRecommendedLocation('');
+        setRecommendedSalaryStructure('');
+        setShowApprovalModal(true);
+
+        // Fetch current assignment
+        if (approval?.employee_id) {
+            fetchCurrentAssignment(approval.employee_id);
+        }
+    };
+
+    const handleCloseApprovalModal = () => {
+        setShowApprovalModal(false);
+        setSelectedApproval(null);
+        setComments('');
+        setRecommendedPercentage('');
+        setRecommendedSalaryStructure('');
+        setEffectiveRecommendations(null);
+        setCurrentEmployeeAssignment(null); // Add this line
+    };
+
+    const handleShowDetails = (approval) => {
+        setSelectedApproval(approval);
+        setShowDetailsModal(true);
+    };
+
+    const handleSeeAll = () => {
+        router.push('/salary-appraisal/salary-increment-approval');
+        setSingleViewMode(false);
+        setSingleApprovalId(null);
+        setSingleApprovalData(null);
+        setNotFound(false);
+    };
+
+    // Helper functions to get names from IDs
+    const getDesignationName = (designationId) => {
+        const designation = designations.find(d => d.id === designationId);
+        return designation ? designation.title : 'N/A';
+    };
+
+    const getDepartmentName = (departmentId) => {
+        const department = departments.find(d => d.id === departmentId);
+        return department ? department.name : 'N/A';
+    };
+
+    const getLocationName = (locationId) => {
+        const location = locations.find(l => l.id === locationId);
+        return location ? location.name : 'N/A';
+    };
+
+    const calculateSalaryDetails = (currentSalary, percentage) => {
+        const salary = parseFloat(currentSalary) || 0;
+        const percent = parseFloat(percentage) || 0;
+        const incrementAmount = (salary * percent) / 100;
+        const newSalary = salary + incrementAmount;
+        return { incrementAmount, newSalary };
+    };
 
     const fetchDesignations = useCallback(async () => {
         try {
@@ -177,151 +375,16 @@ const SalaryIncrementApprovalPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setDesignations(Array.isArray(data) ? data : []);
+                setDesignations(data);
             }
         } catch (error) {
             console.error('Error fetching designations:', error);
         }
     }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchEffectiveRecommendations = async (approvalId) => {
+    const fetchDepartments = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/${approvalId}/effective-recommendations/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                return await response.json();
-            }
-        } catch (error) {
-            console.error('Error fetching effective recommendations:', error);
-        }
-        return null;
-    };
-
-    const approveRequest = async (approvalId, approvalComments, recommendations) => {
-        if (!uiPermissions.canApprove) {
-            showAlert('You do not have permission to approve requests', 'warning');
-            return;
-        }
-
-        try {
-            setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/${approvalId}/approve/`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    comments: approvalComments || 'Approved',
-                    recommended_salary_increment: recommendations.increment || null,
-                    recommended_salary_structure_id: recommendations.salaryStructure || null,
-                    recommended_designation_id: recommendations.designation || null
-                })
-            });
-
-            if (response.ok) {
-                const result = await response.json();
-                if (result.is_final_approval) {
-                    showAlert('Final approval granted! Salary increment request has been approved.', 'success');
-                } else {
-                    showAlert('Approval granted successfully. Request forwarded to next layer.', 'success');
-                }
-                await fetchAllApprovals();
-                handleCloseApprovalModal();
-            } else {
-                const error = await response.json();
-                showAlert(`Failed to approve: ${error.error || 'Unknown error'}`, 'danger');
-            }
-        } catch (error) {
-            showAlert('Failed to approve request', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const rejectRequest = async (approvalId, approvalComments) => {
-        if (!uiPermissions.canReject) {
-            showAlert('You do not have permission to reject requests', 'warning');
-            return;
-        }
-
-        if (!approvalComments?.trim()) {
-            showAlert('Rejection reason is required', 'warning');
-            return;
-        }
-
-        try {
-            setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/${approvalId}/reject/`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ comments: approvalComments })
-            });
-
-            if (response.ok) {
-                showAlert('Salary increment request rejected successfully', 'success');
-                await fetchAllApprovals();
-                handleCloseApprovalModal();
-            } else {
-                const error = await response.json();
-                showAlert(`Failed to reject: ${error.error || 'Unknown error'}`, 'danger');
-            }
-        } catch (error) {
-            showAlert('Failed to reject request', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    // Modal Handlers
-    const handleShowApprovalModal = async (action, approval) => {
-        if (action === 'approve' && !uiPermissions.canApprove) {
-            showAlert('You do not have permission to approve requests', 'warning');
-            return;
-        }
-        if (action === 'reject' && !uiPermissions.canReject) {
-            showAlert('You do not have permission to reject requests', 'warning');
-            return;
-        }
-
-        // Check if this is an override action
-        const isOverrideAction = approval.can_override &&
-            ((action === 'approve' && approval.status === 'Rejected') ||
-                (action === 'reject' && approval.status === 'Approved'));
-
-        if (isOverrideAction) {
-            handleOverrideConfirmation(action, approval);
-            return;
-        }
-
-        // Fetch effective recommendations
-        const effectiveData = await fetchEffectiveRecommendations(approval.id);
-        if (effectiveData) {
-            approval.effective_recommendations = effectiveData.effective_recommendations;
-        }
-
-        setApprovalAction(action);
-        setSelectedApproval(approval);
-        setComments('');
-        setRecommendedIncrement('');
-        setRecommendedSalaryStructure('');
-        setRecommendedDesignation('');
-        setRecommendedLocation('');        // Add this
-        setRecommendedDepartment('');      // Add this
-        setFilteredDesignations([]);       // Add this
-        setShowApprovalModal(true);
-    };
-
-    const handleShowDetails = async (approval) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/${approval.id}/fetch-a-approval/`, {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -329,176 +392,87 @@ const SalaryIncrementApprovalPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                data.can_override = calculateCanOverride(data);
-
-                // Fetch effective recommendations
-                const effectiveData = await fetchEffectiveRecommendations(data.id);
-                if (effectiveData) {
-                    data.effective_recommendations = effectiveData.effective_recommendations;
-                }
-
-                setSelectedApproval(data);
-                setShowDetailsModal(true);
-            } else {
-                throw new Error('Failed to fetch approval details');
+                setDepartments(data);
             }
         } catch (error) {
-            showAlert('Failed to load approval details', 'danger');
+            console.error('Error fetching departments:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const handleOverrideConfirmation = (action, approval) => {
-        const overrideInfo = {
-            action,
-            approval,
-            isApproveOverride: action === 'approve' && approval.status === 'Rejected',
-            isRejectOverride: action === 'reject' && approval.status === 'Approved'
-        };
-
-        setPendingOverrideAction(overrideInfo);
-        setShowOverrideModal(true);
-    };
-
-    const handleOverrideConfirmed = async () => {
-        if (pendingOverrideAction) {
-            setShowOverrideModal(false);
-
-            // Fetch effective recommendations
-            const effectiveData = await fetchEffectiveRecommendations(pendingOverrideAction.approval.id);
-            if (effectiveData) {
-                pendingOverrideAction.approval.effective_recommendations = effectiveData.effective_recommendations;
-            }
-
-            setApprovalAction(pendingOverrideAction.action);
-            setSelectedApproval(pendingOverrideAction.approval);
-            setComments('');
-            setRecommendedIncrement('');
-            setRecommendedSalaryStructure('');
-            setRecommendedDesignation('');
-            setShowApprovalModal(true);
-            setPendingOverrideAction(null);
-        }
-    };
-
-    const handleOverrideCancelled = () => {
-        setShowOverrideModal(false);
-        setPendingOverrideAction(null);
-    };
-
-    const handleCloseApprovalModal = () => {
-        setShowApprovalModal(false);
-        setSelectedApproval(null);
-        setApprovalAction('');
-        setComments('');
-        setRecommendedIncrement('');
-        setRecommendedSalaryStructure('');
-        setRecommendedDesignation('');
-        setRecommendedLocation('');        // Add this
-        setRecommendedDepartment('');      // Add this
-        setFilteredDesignations([]);       // Add this
-    };
-
-    const handleCloseDetailsModal = () => {
-        setShowDetailsModal(false);
-        setSelectedApproval(null);
-    };
-
-    const handleSubmitApproval = () => {
-        if (approvalAction === 'approve') {
-            approveRequest(selectedApproval.id, comments, {
-                increment: recommendedIncrement,
-                salaryStructure: recommendedSalaryStructure,
-                designation: recommendedDesignation
+    const fetchLocations = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
             });
-        } else if (approvalAction === 'reject') {
-            rejectRequest(selectedApproval.id, comments);
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(data);
+            }
+        } catch (error) {
+            console.error('Error fetching locations:', error);
         }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const getSalaryStructureName = (structureId) => {
+        const structure = salaryStructures.find(s => s.id === structureId);
+        return structure ? structure.name : 'N/A';
     };
+
+    // Call these in useEffect
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchDesignations();
+            fetchDepartments();
+            fetchLocations();
+            fetchSalaryStructures();
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchDesignations, fetchDepartments, fetchLocations, fetchSalaryStructures]);
+
+    useEffect(() => {
+        if (recommendedPercentage && selectedApproval) {
+            const { incrementAmount, newSalary } = calculateSalaryDetails(
+                selectedApproval.current_salary,
+                recommendedPercentage
+            );
+            setCalculatedIncrementAmount(incrementAmount);
+            setCalculatedNewSalary(newSalary);
+        } else if (selectedApproval) {
+            const { incrementAmount, newSalary } = calculateSalaryDetails(
+                selectedApproval.current_salary,
+                selectedApproval.requested_increment_percentage
+            );
+            setCalculatedIncrementAmount(incrementAmount);
+            setCalculatedNewSalary(newSalary);
+        }
+    }, [recommendedPercentage, selectedApproval]);
+
+    // Filtering
+    useEffect(() => {
+        let filtered = [...allApprovals];
+
+        if (selectedStatus) {
+            filtered = filtered.filter(a => a.status === selectedStatus);
+        }
+
+        if (searchTerm) {
+            const search = searchTerm.toLowerCase();
+            filtered = filtered.filter(a =>
+                a.employee_name?.toLowerCase().includes(search) ||
+                a.employee_id?.toLowerCase().includes(search) ||
+                a.id?.toString().includes(search)
+            );
+        }
+
+        setFilteredApprovals(filtered);
+    }, [allApprovals, selectedStatus, searchTerm]);
 
     const clearFilters = () => {
         setSearchTerm('');
         setSelectedStatus('');
-        setCurrentPage(1);
     };
-
-    const formatComments = useCallback((comments) => {
-        if (!comments || typeof comments !== 'object' || Object.keys(comments).length === 0) {
-            return '-';
-        }
-
-        const timestamps = Object.keys(comments).sort().reverse();
-        const latestTimestamp = timestamps[0];
-        const latestComment = comments[latestTimestamp];
-
-        if (timestamps.length === 1) {
-            return `${latestComment} (${latestTimestamp})`;
-        } else {
-            return `${latestComment} (${latestTimestamp}) +${timestamps.length - 1} more`;
-        }
-    }, []);
-
-    const getAllCommentsFormatted = useCallback((comments) => {
-        if (!comments || typeof comments !== 'object' || Object.keys(comments).length === 0) {
-            return [];
-        }
-
-        return Object.keys(comments)
-            .sort()
-            .reverse()
-            .map(timestamp => ({
-                timestamp,
-                comment: comments[timestamp]
-            }));
-    }, []);
-
-    const getStatusBadge = (status) => {
-        const statusMap = {
-            'pending': 'warning',
-            'approved': 'success',
-            'rejected': 'danger',
-        };
-        return statusMap[status?.toLowerCase()] || 'secondary';
-    };
-
-    const calculateCanOverride = useCallback((approval) => {
-        if (!approval.signatory_layer_number || !approval.highest_layer_number) {
-            return false;
-        }
-        return approval.signatory_layer_number === approval.highest_layer_number;
-    }, []);
-
-    const filteredApprovals = useMemo(() => {
-        let filtered = allApprovals;
-
-        if (!Array.isArray(filtered)) {
-            return [];
-        }
-
-        filtered = filtered.filter(approval => {
-            const matchesSearch = searchTerm === '' ||
-                approval.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                approval.employee_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                approval.company_name?.toLowerCase().includes(searchTerm.toLowerCase());
-
-            const matchesStatus = selectedStatus === '' || approval.status === selectedStatus;
-
-            return matchesSearch && matchesStatus;
-        });
-
-        filtered = filtered.map(approval => ({
-            ...approval,
-            can_override: calculateCanOverride(approval)
-        }));
-
-        filtered.sort((a, b) => {
-            const statusOrder = { 'Pending': 0, 'Approved': 1, 'Rejected': 2 };
-            const aOrder = statusOrder[a.status] ?? 2;
-            const bOrder = statusOrder[b.status] ?? 2;
-            return aOrder - bOrder;
-        });
-
-        return filtered;
-    }, [allApprovals, searchTerm, selectedStatus, calculateCanOverride]);
 
     // Pagination
     const totalPages = Math.ceil(filteredApprovals.length / itemsPerPage);
@@ -511,73 +485,39 @@ const SalaryIncrementApprovalPage = () => {
     }, [searchTerm, selectedStatus]);
 
     useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
+        if (!permissionsLoading && uiPermissions.canView && !singleViewMode) {
             const loadData = async () => {
                 setLoading(true);
-                await Promise.all([
-                    fetchAllApprovals(),
-                    fetchSalaryStructures(),
-                    fetchLocations(),
-                    fetchDesignations()  // Make sure this is called
-                ]);
+                await fetchAllApprovals();
                 setLoading(false);
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals, fetchSalaryStructures, fetchDesignations, fetchLocations]);
+    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals, singleViewMode]);
 
-    // Filter designations based on selected department
     useEffect(() => {
-        if (recommendedDepartment && designations.length > 0) {
-            const filtered = designations.filter(
-                designation => designation.department?.toString() === recommendedDepartment.toString()
-            );
-            setFilteredDesignations(filtered);
+        const id = searchParams.get('id');
 
-            // Clear designation if current selection is not in filtered list
-            if (recommendedDesignation && !filtered.some(d => d.id.toString() === recommendedDesignation.toString())) {
-                setRecommendedDesignation('');
+        if (id && !permissionsLoading && uiPermissions.canView) {
+            if (!singleViewMode || singleApprovalId !== id) {
+                setSingleViewMode(true);
+                setSingleApprovalId(id);
+                fetchSingleApproval(id);
             }
-        } else {
-            setFilteredDesignations([]);
-            setRecommendedDesignation('');
+        } else if (!id && singleViewMode) {
+            setSingleViewMode(false);
+            setSingleApprovalId(null);
+            setSingleApprovalData(null);
+            setNotFound(false);
         }
-    }, [recommendedDepartment, designations, recommendedDesignation]);
-
-    // Fetch locations when company is available
-    useEffect(() => {
-        fetchLocations();
-    }, [fetchLocations]);
-
-    // Fetch departments when location changes
-    useEffect(() => {
-        if (recommendedLocation) {
-            fetchDepartments(recommendedLocation);
-        } else {
-            setDepartments([]);
-            setRecommendedDepartment('');
-            setFilteredDesignations([]);
-            setRecommendedDesignation('');
-        }
-    }, [recommendedLocation, fetchDepartments]);
-
-    // Clear downstream selections when location changes
-    useEffect(() => {
-        setRecommendedDepartment('');
-        setRecommendedDesignation('');
-    }, [recommendedLocation]);
-
-    // Clear designation when department changes
-    useEffect(() => {
-        setRecommendedDesignation('');
-    }, [recommendedDepartment]);
+    }, [searchParams, permissionsLoading, uiPermissions.canView, singleViewMode, singleApprovalId, fetchSingleApproval]);
 
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Salary Appraisal" title="Increment Approvals" />
+                <PageTitle subName="Salary Appraisal" title="Salary Increment Approvals" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -595,13 +535,13 @@ const SalaryIncrementApprovalPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Salary Appraisal" title="Increment Approvals" />
+                <PageTitle subName="Salary Appraisal" title="Salary Increment Approvals" />
                 <Row>
                     <Col xl={12}>
                         <Card>
                             <CardBody className="text-center py-5">
                                 <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading approval requests...</p>
+                                <p className="mt-2">Loading salary increment approvals...</p>
                             </CardBody>
                         </Card>
                     </Col>
@@ -626,652 +566,828 @@ const SalaryIncrementApprovalPage = () => {
                     </Row>
                 )}
 
-                {/* Main Content */}
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardHeader className="border-bottom">
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <CardTitle as={'h4'} className="mb-0">
-                                        Increment Approval Management
-                                    </CardTitle>
-                                </div>
-
-                                {/* Filters */}
-                                <Row className="g-3">
-                                    <Col md={4}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Search</Form.Label>
-                                            <InputGroup>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search by employee, company..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                                />
-                                            </InputGroup>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Status</Form.Label>
-                                            <Form.Select
-                                                value={selectedStatus}
-                                                onChange={(e) => setSelectedStatus(e.target.value)}
-                                            >
-                                                {statusOptions.map(option => (
-                                                    <option key={option.value} value={option.value}>
-                                                        {option.label}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">&nbsp;</Form.Label>
-                                            <Button
-                                                variant="outline-secondary"
-                                                className="w-100"
-                                                onClick={clearFilters}
-                                                disabled={!searchTerm && !selectedStatus}
-                                            >
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear
+                {singleViewMode ? (
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardHeader>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <h5 className="mb-0">
+                                            <IconifyIcon icon="solar:clipboard-check-broken" className="me-2" />
+                                            Approval Details #{singleApprovalId}
+                                        </h5>
+                                        <Button variant="outline-primary" size="sm" onClick={handleSeeAll}>
+                                            <IconifyIcon icon="solar:list-check-broken" className="me-1" />
+                                            See All Approvals
+                                        </Button>
+                                    </div>
+                                </CardHeader>
+                                <CardBody>
+                                    {notFound ? (
+                                        <div className="text-center py-5">
+                                            <IconifyIcon icon="solar:file-remove-broken" className="fs-48 text-danger mb-3" />
+                                            <h5 className="text-danger">404 - Approval Not Found</h5>
+                                            <p className="text-muted mb-3">
+                                                The approval with ID #{singleApprovalId} does not exist or you don't have permission to view it.
+                                            </p>
+                                            <Button variant="primary" onClick={handleSeeAll}>
+                                                <IconifyIcon icon="solar:list-check-broken" className="me-2" />
+                                                View All Approvals
                                             </Button>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
+                                        </div>
+                                    ) : singleApprovalData ? (
+                                        <div>
+                                            {/* Display single approval details here */}
+                                            <Row>
+                                                <Col md={6}>
+                                                    <h6>Employee Information</h6>
+                                                    <div className="mb-3">
+                                                        <strong>Name:</strong> {singleApprovalData.employee_name}<br />
+                                                        <strong>ID:</strong> {singleApprovalData.employee_id}<br />
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <h6>Approval Information</h6>
+                                                    <div className="mb-3">
+                                                        <strong>Layer:</strong> {singleApprovalData.signatory_layer_number || 'Department Lead'}<br />
+                                                        <strong>Status:</strong> <Badge bg={getStatusBadge(singleApprovalData.status)}>{singleApprovalData.status}</Badge><br />
+                                                    </div>
+                                                </Col>
+                                            </Row>
 
-                                {/* Override Authority Info */}
-                                {filteredApprovals.some(approval => approval.can_override) && (
-                                    <div className="mt-3">
-                                        <Alert variant="info" className="mb-0">
-                                            <div className="d-flex align-items-start">
-                                                <IconifyIcon icon="solar:shield-star-broken" className="me-2 mt-1" />
-                                                <div>
-                                                    <strong>Override Authority Detected</strong>
-                                                    <p className="mb-0 small">
-                                                        As a highest-layer approver, you can override previous decisions on some requests.
-                                                    </p>
+                                            <div className="mb-3">
+                                                <h6>Salary Increment Details</h6>
+                                                <div className="bg-light p-3 rounded">
+                                                    <div><strong>Current Salary:</strong> ৳{formatCurrency(singleApprovalData.current_salary)}</div>
+                                                    <div><strong>Requested Increment:</strong> {singleApprovalData.requested_increment_percentage}%</div>
+                                                    <div><strong>Status:</strong> <Badge bg={getStatusBadge(singleApprovalData.request_status)}>{singleApprovalData.request_status}</Badge></div>
                                                 </div>
                                             </div>
-                                        </Alert>
-                                    </div>
-                                )}
 
-                                {/* Filter Summary */}
-                                {(searchTerm || selectedStatus) && (
-                                    <div className="mt-3">
-                                        <small className="text-muted">
-                                            Showing {filteredApprovals.length} of {allApprovals.length} approvals
-                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                            {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
-                                        </small>
-                                    </div>
-                                )}
-                            </CardHeader>
-
-                            <CardBody className="p-0">
-                                {currentApprovals.length === 0 ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Approvals Found</h5>
-                                        <p className="text-muted mb-3">
-                                            {filteredApprovals.length === 0 && allApprovals.length > 0
-                                                ? 'Try adjusting your search or filter criteria'
-                                                : 'No salary increment approvals found.'}
-                                        </p>
-                                        {filteredApprovals.length === 0 && allApprovals.length > 0 && (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear Filters
-                                            </Button>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <div className="table-responsive">
-                                        <Table className="align-middle text-nowrap table-hover mb-0">
-                                            <thead className="bg-light-subtle">
-                                                <tr>
-                                                    <th>#</th>
-                                                    <th>Employee</th>
-                                                    <th>Current Salary</th>
-                                                    <th>Requested</th>
-                                                    <th>Layer</th>
-                                                    <th>Status</th>
-                                                    <th style={{ width: '200px' }}>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {currentApprovals.map((approval, idx) => (
-                                                    <tr key={approval.id}>
-                                                        <td>{startIndex + idx + 1}</td>
-                                                        <td>
-                                                            <div className="fw-medium">{approval.employee_name}</div>
-                                                            <small className="text-muted">{approval.employee_id}</small>
-                                                        </td>
-                                                        <td>
-                                                            <div className="fw-medium">৳{formatCurrency(approval.current_salary)}</div>
-                                                        </td>
-                                                        <td>
-                                                            <div className="text-success">+৳{formatCurrency(approval.requested_increment)}</div>
-                                                            <small className="text-muted">
-                                                                ({((approval.requested_increment / approval.current_salary) * 100).toFixed(2)}%)
-                                                            </small>
-                                                        </td>
-                                                        <td>
-                                                            <div>
-                                                                <Badge bg="primary">
-                                                                    Layer {approval.signatory_layer_number}
-                                                                </Badge>
-                                                                {approval.can_override && (
-                                                                    <div className="mt-1">
-                                                                        <Badge bg="warning" className="small">
-                                                                            <IconifyIcon icon="solar:shield-star-broken" className="me-1" />
-                                                                            Highest
-                                                                        </Badge>
-                                                                    </div>
-                                                                )}
+                                            {singleApprovalData.comments && Object.keys(singleApprovalData.comments).length > 0 && (
+                                                <div className="mb-3">
+                                                    <h6>Comments</h6>
+                                                    <div className="bg-light p-3 rounded">
+                                                        {Object.entries(singleApprovalData.comments).map(([timestamp, comment], idx) => (
+                                                            <div key={idx} className="mb-2">
+                                                                <small className="text-muted">{timestamp}:</small>
+                                                                <div>{comment}</div>
                                                             </div>
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex flex-column align-items-start">
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {singleApprovalData.status === 'Pending' && uiPermissions.canManage && (
+                                                <div className="d-flex gap-2 mt-4">
+                                                    {uiPermissions.canApprove && (
+                                                        <Button variant="success" onClick={() => handleShowApprovalModal('approve', singleApprovalData)}>
+                                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                            Approve
+                                                        </Button>
+                                                    )}
+                                                    {uiPermissions.canReject && (
+                                                        <Button variant="danger" onClick={() => handleShowApprovalModal('reject', singleApprovalData)}>
+                                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                                            Reject
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div className="text-center py-5">
+                                            <Spinner animation="border" variant="primary" />
+                                        </div>
+                                    )}
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                ) : (
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardHeader>
+                                    {!singleViewMode && (
+                                        <>
+                                            <div className="d-flex justify-content-between align-items-center mb-3">
+                                                <h5 className="mb-0">
+                                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-2" />
+                                                    Salary Increment Approvals
+                                                </h5>
+                                                <div className="text-muted">
+                                                    <small>Total: {allApprovals.length} | Pending: {allApprovals.filter(a => a.status === 'Pending').length}</small>
+                                                </div>
+                                            </div>
+
+                                            {/* Filters */}
+                                            <Row className="g-3">
+                                                <Col md={6}>
+                                                    <Form.Group>
+                                                        <InputGroup>
+                                                            <InputGroup.Text>
+                                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                                            </InputGroup.Text>
+                                                            <Form.Control
+                                                                type="text"
+                                                                placeholder="Search by employee name, ID, or request ID..."
+                                                                value={searchTerm}
+                                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                                            />
+                                                        </InputGroup>
+                                                    </Form.Group>
+                                                </Col>
+                                                <Col md={3}>
+                                                    <Form.Select
+                                                        value={selectedStatus}
+                                                        onChange={(e) => setSelectedStatus(e.target.value)}
+                                                    >
+                                                        {statusOptions.map(option => (
+                                                            <option key={option.value} value={option.value}>
+                                                                {option.label}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Col>
+                                                <Col md={3}>
+                                                    <Form.Group>
+                                                        <Button
+                                                            variant="outline-secondary"
+                                                            className="w-100"
+                                                            onClick={clearFilters}
+                                                            disabled={!searchTerm && !selectedStatus}
+                                                        >
+                                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                            Clear
+                                                        </Button>
+                                                    </Form.Group>
+                                                </Col>
+                                            </Row>
+
+                                            {/* Filter Summary */}
+                                            {(searchTerm || selectedStatus) && (
+                                                <div className="mt-3">
+                                                    <small className="text-muted">
+                                                        Showing {filteredApprovals.length} of {allApprovals.length} approvals
+                                                        {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                                        {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
+                                                    </small>
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
+                                </CardHeader>
+
+                                <CardBody className="p-0">
+                                    {currentApprovals.length === 0 ? (
+                                        <div className="text-center py-5">
+                                            <IconifyIcon icon="solar:clipboard-check-broken" className="fs-48 text-muted mb-3" />
+                                            <h5 className="text-muted">No Approvals Found</h5>
+                                            <p className="text-muted mb-3">
+                                                {filteredApprovals.length === 0 && allApprovals.length > 0
+                                                    ? 'Try adjusting your search or filter criteria'
+                                                    : 'No approvals found in the system.'
+                                                }
+                                            </p>
+                                            {filteredApprovals.length === 0 && allApprovals.length > 0 && (
+                                                <Button variant="outline-primary" onClick={clearFilters}>
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    Clear Filters
+                                                </Button>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div className="table-responsive">
+                                            <Table className="align-middle text-nowrap table-hover mb-0">
+                                                <thead className="bg-light-subtle">
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th>Employee</th>
+                                                        <th>Salary Details</th>
+                                                        <th>Increment</th>
+                                                        <th>Status</th>
+                                                        <th>Request Status</th>
+                                                        <th style={{ width: '150px' }}>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {currentApprovals.map((approval, idx) => (
+                                                        <tr key={approval.id}>
+                                                            <td>{startIndex + idx + 1}</td>
+                                                            <td>
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                                        <IconifyIcon icon="solar:user-broken" className="text-muted" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <div className="fw-medium">
+                                                                            {approval.employee_name}
+                                                                        </div>
+                                                                        <small className="text-muted">
+                                                                            ID: {approval.employee_id}
+                                                                        </small>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div>
+                                                                    <div className="small">
+                                                                        Current: ৳{formatCurrency(approval.current_salary)}
+                                                                    </div>
+                                                                    <small className="text-muted">
+                                                                        Request #{approval.id}
+                                                                    </small>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <Badge bg="info">
+                                                                    {approval.requested_increment_percentage}%
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
                                                                 <Badge bg={getStatusBadge(approval.status)}>
                                                                     {approval.status}
                                                                 </Badge>
-                                                                {approval.can_override && approval.status !== 'Pending' && (
-                                                                    <small className="text-muted mt-1" style={{ fontSize: '10px' }}>
-                                                                        Can override
-                                                                    </small>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex gap-1">
-                                                                <Button
-                                                                    variant="soft-info"
-                                                                    size="sm"
-                                                                    onClick={() => handleShowDetails(approval)}
-                                                                    title="View Details"
-                                                                >
-                                                                    <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                            </td>
+                                                            <td>
+                                                                <Badge bg={getStatusBadge(approval.request_status)}>
+                                                                    {approval.request_status}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <div className="d-flex gap-1">
+                                                                    <Button
+                                                                        variant="soft-info"
+                                                                        onClick={() => handleShowDetails(approval)}
+                                                                        title="View Details"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:eye-broken" />
+                                                                    </Button>
 
-                                                                {uiPermissions.canApprove && (
-                                                                    (approval.status === 'Pending' ||
-                                                                        (approval.can_override && approval.status === 'Rejected')) && (
-                                                                        <Button
-                                                                            variant={approval.status === 'Rejected' ? 'success' : 'soft-success'}
-                                                                            size="sm"
-                                                                            onClick={() => handleShowApprovalModal('approve', approval)}
-                                                                            disabled={submitting}
-                                                                            title="Approve"
-                                                                        >
-                                                                            <IconifyIcon icon="solar:check-circle-broken" />
-                                                                        </Button>
-                                                                    )
-                                                                )}
+                                                                    {approval.request_status !== 'Cancelled' && approval.status === 'Pending' && (
+                                                                        <>
+                                                                            {uiPermissions.canApprove && (
+                                                                                <Button
+                                                                                    variant="soft-success"
+                                                                                    onClick={() => handleShowApprovalModal('approve', approval)}
+                                                                                    disabled={submitting}
+                                                                                    title="Approve Request"
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:check-circle-broken" />
+                                                                                </Button>
+                                                                            )}
 
-                                                                {uiPermissions.canReject && (
-                                                                    (approval.status === 'Pending' ||
-                                                                        (approval.can_override && approval.status === 'Approved')) && (
-                                                                        <Button
-                                                                            variant={approval.status === 'Approved' ? 'danger' : 'soft-danger'}
-                                                                            size="sm"
-                                                                            onClick={() => handleShowApprovalModal('reject', approval)}
-                                                                            disabled={submitting}
-                                                                            title="Reject"
-                                                                        >
-                                                                            <IconifyIcon icon="solar:close-circle-broken" />
-                                                                        </Button>
-                                                                    )
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </Table>
-                                    </div>
-                                )}
-                            </CardBody>
-
-                            {/* Pagination */}
-                            {totalPages > 1 && (
-                                <CardFooter>
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <div className="text-muted">
-                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredApprovals.length)} of {filteredApprovals.length} approvals
+                                                                            {uiPermissions.canReject && (
+                                                                                <Button
+                                                                                    variant="soft-danger"
+                                                                                    onClick={() => handleShowApprovalModal('reject', approval)}
+                                                                                    disabled={submitting}
+                                                                                    title="Reject Request"
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                                                                </Button>
+                                                                            )}
+                                                                        </>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
                                         </div>
-                                        <nav>
-                                            <ul className="pagination justify-content-end mb-0">
-                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage - 1)}
-                                                        disabled={currentPage === 1}
-                                                    >
-                                                        Previous
-                                                    </Button>
-                                                </li>
+                                    )}
+                                </CardBody>
 
-                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                    let pageNum;
-                                                    if (totalPages <= 5) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage <= 3) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage >= totalPages - 2) {
-                                                        pageNum = totalPages - 4 + i;
-                                                    } else {
-                                                        pageNum = currentPage - 2 + i;
-                                                    }
+                                {/* Pagination */}
+                                {totalPages > 1 && (
+                                    <CardFooter>
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <div className="text-muted">
+                                                Showing {startIndex + 1} to {Math.min(endIndex, filteredApprovals.length)} of {filteredApprovals.length} approvals
+                                            </div>
+                                            <nav aria-label="Page navigation">
+                                                <ul className="pagination justify-content-end mb-0">
+                                                    <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                        <Button
+                                                            className="page-link"
+                                                            variant="link"
+                                                            onClick={() => setCurrentPage(currentPage - 1)}
+                                                            disabled={currentPage === 1}
+                                                        >
+                                                            Previous
+                                                        </Button>
+                                                    </li>
 
-                                                    return (
-                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
-                                                                className="page-link"
-                                                                variant="link"
-                                                                onClick={() => setCurrentPage(pageNum)}
-                                                            >
-                                                                {pageNum}
-                                                            </Button>
-                                                        </li>
-                                                    );
-                                                })}
+                                                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                        let pageNum;
+                                                        if (totalPages <= 5) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage <= 3) {
+                                                            pageNum = i + 1;
+                                                        } else if (currentPage >= totalPages - 2) {
+                                                            pageNum = totalPages - 4 + i;
+                                                        } else {
+                                                            pageNum = currentPage - 2 + i;
+                                                        }
 
-                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage + 1)}
-                                                        disabled={currentPage === totalPages}
-                                                    >
-                                                        Next
-                                                    </Button>
-                                                </li>
-                                            </ul>
-                                        </nav>
-                                    </div>
-                                </CardFooter>
-                            )}
-                        </Card>
-                    </Col>
-                </Row>
+                                                        return (
+                                                            <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                                <Button
+                                                                    className="page-link"
+                                                                    variant="link"
+                                                                    onClick={() => setCurrentPage(pageNum)}
+                                                                >
+                                                                    {pageNum}
+                                                                </Button>
+                                                            </li>
+                                                        );
+                                                    })}
+
+                                                    <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                        <Button
+                                                            className="page-link"
+                                                            variant="link"
+                                                            onClick={() => setCurrentPage(currentPage + 1)}
+                                                            disabled={currentPage === totalPages}
+                                                        >
+                                                            Next
+                                                        </Button>
+                                                    </li>
+                                                </ul>
+                                            </nav>
+                                        </div>
+                                    </CardFooter>
+                                )}
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
 
                 {/* Approval Action Modal */}
-                <Modal show={showApprovalModal} onHide={handleCloseApprovalModal} size="xl" centered>
+                <Modal show={showApprovalModal} onHide={handleCloseApprovalModal} centered size="lg">
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon
                                 icon={approvalAction === 'approve' ? 'solar:check-circle-broken' : 'solar:close-circle-broken'}
                                 className="me-2"
                             />
-                            {(() => {
-                                const isOverride = selectedApproval?.can_override &&
-                                    ((approvalAction === 'approve' && selectedApproval?.status === 'Rejected') ||
-                                        (approvalAction === 'reject' && selectedApproval?.status === 'Approved'));
-
-                                if (isOverride) {
-                                    return approvalAction === 'approve'
-                                        ? 'Override and Approve Increment Request'
-                                        : 'Override and Reject Increment Request';
-                                } else {
-                                    return approvalAction === 'approve'
-                                        ? 'Approve Increment Request'
-                                        : 'Reject Increment Request';
-                                }
-                            })()}
+                            {approvalAction === 'approve' ? 'Approve Salary Increment Request' : 'Reject Salary Increment Request'}
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         {selectedApproval && (
                             <div>
-                                {/* Employee & Request Information */}
-                                <Card className="border mb-3">
-                                    <CardHeader className="bg-light">
-                                        <h6 className="mb-0">Employee Request Details</h6>
-                                    </CardHeader>
+                                {/* Employee Information Card */}
+                                <Card className="mb-3 border">
                                     <CardBody>
+                                        <h6 className="mb-3">
+                                            <IconifyIcon icon="solar:user-broken" className="me-2" />
+                                            Employee Information
+                                        </h6>
                                         <Row>
                                             <Col md={6}>
                                                 <div className="mb-2">
-                                                    <strong>Employee:</strong> {selectedApproval.employee_name}
-                                                </div>
-                                                <div className="mb-2">
-                                                    <strong>Employee ID:</strong> {selectedApproval.employee_id}
-                                                </div>
-                                                <div className="mb-2">
-                                                    <strong>Company:</strong> {selectedApproval.company_name}
+                                                    <small className="text-muted d-block">Employee Name</small>
+                                                    <strong>{selectedApproval.employee_name}</strong>
                                                 </div>
                                             </Col>
                                             <Col md={6}>
                                                 <div className="mb-2">
-                                                    <strong>Current Salary:</strong> ৳{formatCurrency(selectedApproval.current_salary)}
+                                                    <small className="text-muted d-block">Employee ID</small>
+                                                    <strong>{selectedApproval.employee_id}</strong>
                                                 </div>
+                                            </Col>
+                                            <Col md={4}>
                                                 <div className="mb-2">
-                                                    <strong>Requested Increment:</strong>{' '}
-                                                    <span className="text-success">+৳{formatCurrency(selectedApproval.requested_increment)}</span>
+                                                    <small className="text-muted d-block">Current Designation</small>
+                                                    <strong>{getDesignationName(selectedApproval.employee_details?.designation) || 'N/A'}</strong>
                                                 </div>
+                                            </Col>
+                                            <Col md={4}>
                                                 <div className="mb-2">
-                                                    <strong>Expected Salary:</strong>{' '}
-                                                    <span className="text-primary">
-                                                        ৳{formatCurrency(parseFloat(selectedApproval.current_salary) + parseFloat(selectedApproval.requested_increment))}
-                                                    </span>
+                                                    <small className="text-muted d-block">Current Department</small>
+                                                    <strong>{getDepartmentName(selectedApproval.employee_details?.department) || 'N/A'}</strong>
+                                                </div>
+                                            </Col>
+                                            <Col md={4}>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Current Location</small>
+                                                    <strong>{getLocationName(selectedApproval.employee_details?.location) || 'N/A'}</strong>
+                                                </div>
+                                            </Col>
+                                            <Col md={6}>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Current Salary Structure</small>
+                                                    <strong>{getSalaryStructureName(selectedApproval.employee_details?.current_salary_structure) || 'N/A'}</strong>
                                                 </div>
                                             </Col>
                                         </Row>
-                                        <div className="mt-2">
-                                            <strong>Request Status:</strong>{' '}
-                                            <Badge bg={getStatusBadge(selectedApproval.request_status)}>
-                                                {selectedApproval.request_status}
+                                    </CardBody>
+                                </Card>
+
+                                {/* Current Salary Details */}
+                                <Card className="mb-3 border">
+                                    <CardBody>
+                                        <h6 className="mb-3">
+                                            <IconifyIcon icon="solar:dollar-minimalistic-broken" className="me-2" />
+                                            Current Salary Information
+                                        </h6>
+                                        <Row>
+                                            <Col md={4}>
+                                                <div className="text-center bg-light p-3 rounded">
+                                                    <small className="text-muted d-block">Current Salary</small>
+                                                    <h5 className="mb-0 text-primary">৳{formatCurrency(selectedApproval.current_salary)}</h5>
+                                                </div>
+                                            </Col>
+                                            <Col md={4}>
+                                                <div className="text-center bg-light p-3 rounded">
+                                                    <small className="text-muted d-block">Requested Increment</small>
+                                                    <h5 className="mb-0 text-info">{selectedApproval.requested_increment_percentage}%</h5>
+                                                </div>
+                                            </Col>
+                                            <Col md={4}>
+                                                <div className="text-center bg-light p-3 rounded">
+                                                    <small className="text-muted d-block">Requested Amount</small>
+                                                    <h5 className="mb-0 text-success">
+                                                        ৳{formatCurrency(calculateSalaryDetails(selectedApproval.current_salary, selectedApproval.requested_increment_percentage).incrementAmount)}
+                                                    </h5>
+                                                </div>
+                                            </Col>
+                                        </Row>
+                                        <div className="mt-3 text-center">
+                                            <Badge bg="secondary" className="fs-6">
+                                                Expected New Salary: ৳{formatCurrency(calculateSalaryDetails(selectedApproval.current_salary, selectedApproval.requested_increment_percentage).newSalary)}
                                             </Badge>
                                         </div>
                                     </CardBody>
                                 </Card>
 
+                                {/* Approval Layers Status */}
+                                <Card className="mb-3 border">
+                                    <CardBody>
+                                        <h6 className="mb-3">
+                                            <IconifyIcon icon="solar:layers-minimalistic-broken" className="me-2" />
+                                            Approval Layers Status
+                                        </h6>
+                                        <div className="table-responsive">
+                                            <Table size="sm" bordered className="mb-0">
+                                                <thead className="bg-light">
+                                                    <tr>
+                                                        <th>Layer</th>
+                                                        <th>Approver(s)</th>
+                                                        <th>Status</th>
+                                                        <th>Approved %</th>
+                                                        <th>Action By</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {selectedApproval.approved_layers && selectedApproval.approved_layers
+                                                        .sort((a, b) => a.layer - b.layer)
+                                                        .map((layer, idx) => (
+                                                            <tr key={idx}>
+                                                                <td>
+                                                                    <Badge bg="primary">
+                                                                        Layer {layer.layer}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>
+                                                                    {Array.isArray(layer.name)
+                                                                        ? layer.name.join(', ')
+                                                                        : layer.name}
+                                                                </td>
+                                                                <td>
+                                                                    <Badge bg={getStatusBadge(layer.status)}>
+                                                                        {layer.status}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>
+                                                                    {layer.approved_percentage ? `${layer.approved_percentage}%` : '-'}
+                                                                </td>
+                                                                <td>
+                                                                    <small>{layer.action_by?.name || 'Pending'}</small>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    </CardBody>
+                                </Card>
+
                                 {/* Previous Layer Recommendations */}
-                                {selectedApproval.effective_recommendations && (
-                                    <Card className="border mb-3">
-                                        <CardHeader className="bg-light">
-                                            <h6 className="mb-0">
-                                                <IconifyIcon icon="solar:hierarchy-square-broken" className="me-2" />
+                                {(selectedApproval.recommended_salary_increment_percentage ||
+                                    selectedApproval.recommended_salary_structure_name ||
+                                    selectedApproval.recommended_designation_title ||
+                                    selectedApproval.recommended_department_name ||
+                                    selectedApproval.recommended_working_location_name) && (
+                                        <Alert variant="info" className="mb-3">
+                                            <h6 className="mb-3">
+                                                <IconifyIcon icon="solar:lightbulb-broken" className="me-2" />
                                                 Previous Layer Recommendations
                                             </h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            {selectedApproval.effective_recommendations.effective_salary_increment?.value ? (
-                                                <div className="mb-3">
-                                                    <Alert variant="info" className="mb-2">
-                                                        <strong>Recommended by Previous Layers:</strong>
-                                                    </Alert>
+                                            <Row>
+                                                {selectedApproval.recommended_salary_increment_percentage && (
+                                                    <Col md={6} className="mb-2">
+                                                        <small className="text-muted d-block">Recommended Increment %</small>
+                                                        <strong>{selectedApproval.recommended_salary_increment_percentage}%</strong>
+                                                    </Col>
+                                                )}
+                                                {selectedApproval.recommended_salary_structure_name && (
+                                                    <Col md={6} className="mb-2">
+                                                        <small className="text-muted d-block">Recommended Salary Structure</small>
+                                                        <strong>{selectedApproval.recommended_salary_structure_name}</strong>
+                                                    </Col>
+                                                )}
+                                                {selectedApproval.recommended_designation_title && (
+                                                    <Col md={6} className="mb-2">
+                                                        <small className="text-muted d-block">Recommended Designation</small>
+                                                        <strong>{selectedApproval.recommended_designation_title}</strong>
+                                                    </Col>
+                                                )}
+                                                {selectedApproval.recommended_department_name && (
+                                                    <Col md={6} className="mb-2">
+                                                        <small className="text-muted d-block">Recommended Department</small>
+                                                        <strong>{selectedApproval.recommended_department_name}</strong>
+                                                    </Col>
+                                                )}
+                                                {selectedApproval.recommended_working_location_name && (
+                                                    <Col md={6} className="mb-2">
+                                                        <small className="text-muted d-block">Recommended Location</small>
+                                                        <strong>{selectedApproval.recommended_working_location_name}</strong>
+                                                    </Col>
+                                                )}
+                                            </Row>
+                                        </Alert>
+                                    )}
 
-                                                    <Row>
-                                                        <Col md={4}>
-                                                            <div className="p-3 border rounded bg-light">
-                                                                <small className="text-muted d-block">Salary Increment</small>
-                                                                {selectedApproval.effective_recommendations.effective_salary_increment.value ? (
-                                                                    <>
-                                                                        <h5 className="mb-0 text-success">
-                                                                            +৳{formatCurrency(selectedApproval.effective_recommendations.effective_salary_increment.value)}
-                                                                        </h5>
-                                                                        <small className="text-muted">
-                                                                            From Layer {selectedApproval.effective_recommendations.effective_salary_increment.source_layer}
-                                                                        </small>
-                                                                    </>
-                                                                ) : (
-                                                                    <div className="text-muted">Using employee&apos;s request</div>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                        <Col md={4}>
-                                                            <div className="p-3 border rounded bg-light">
-                                                                <small className="text-muted d-block">Salary Structure</small>
-                                                                {selectedApproval.effective_recommendations.effective_salary_structure.value ? (
-                                                                    <>
-                                                                        <h6 className="mb-0">
-                                                                            {selectedApproval.effective_recommendations.effective_salary_structure.value.name}
-                                                                        </h6>
-                                                                        <small className="text-muted">
-                                                                            From Layer {selectedApproval.effective_recommendations.effective_salary_structure.source_layer}
-                                                                        </small>
-                                                                    </>
-                                                                ) : (
-                                                                    <div className="text-muted">No change recommended</div>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                        <Col md={4}>
-                                                            <div className="p-3 border rounded bg-light">
-                                                                <small className="text-muted d-block">Designation</small>
-                                                                {selectedApproval.effective_recommendations.effective_designation.value ? (
-                                                                    <>
-                                                                        <h6 className="mb-0">
-                                                                            {selectedApproval.effective_recommendations.effective_designation.value.title}
-                                                                        </h6>
-                                                                        <small className="text-muted">
-                                                                            From Layer {selectedApproval.effective_recommendations.effective_designation.source_layer}
-                                                                        </small>
-                                                                    </>
-                                                                ) : (
-                                                                    <div className="text-muted">No change recommended</div>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                    </Row>
+                                {/* Effective Recommendations Display */}
+                                {currentEmployeeAssignment?.effective_recommendations && (
+                                    <Card className="mb-3 border border-info">
+                                        <CardBody>
+                                            <h6 className="mb-3 text-info">
+                                                <IconifyIcon icon="solar:star-shine-broken" className="me-2" />
+                                                Effective Recommendations (From Previous Layers)
+                                            </h6>
+                                            <div className="bg-light p-3 rounded mb-3">
+                                                <Row>
+                                                    <Col md={6}>
+                                                        <small className="text-muted d-block">Effective Increment %</small>
+                                                        <strong className="text-info">
+                                                            {currentEmployeeAssignment.effective_recommendations.effective_salary_increment_percentage?.value || 0}%
+                                                        </strong>
+                                                        {currentEmployeeAssignment.effective_recommendations.effective_salary_increment_percentage?.source_layer && (
+                                                            <small className="text-muted d-block">
+                                                                (From Layer {currentEmployeeAssignment.effective_recommendations.effective_salary_increment_percentage.source_layer})
+                                                            </small>
+                                                        )}
+                                                    </Col>
+                                                    <Col md={6}>
+                                                        <small className="text-muted d-block">Original Request</small>
+                                                        <strong>{currentEmployeeAssignment.effective_recommendations.effective_salary_increment_percentage?.original_request || 0}%</strong>
+                                                    </Col>
+                                                </Row>
+                                            </div>
+
+                                            {currentEmployeeAssignment.effective_recommendations.effective_designation?.value && (
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Effective Designation</small>
+                                                    <strong>{currentEmployeeAssignment.effective_recommendations.effective_designation.value.title}</strong>
+                                                    <small className="text-muted ms-2">
+                                                        (Layer {currentEmployeeAssignment.effective_recommendations.effective_designation.source_layer})
+                                                    </small>
                                                 </div>
-                                            ) : (
-                                                <Alert variant="secondary" className="mb-0">
-                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                                    No previous layer recommendations. This is the first approval layer.
-                                                </Alert>
+                                            )}
+
+                                            {currentEmployeeAssignment.effective_recommendations.effective_working_location?.value && (
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Effective Location</small>
+                                                    <strong>{currentEmployeeAssignment.effective_recommendations.effective_working_location.value.name}</strong>
+                                                    <small className="text-muted ms-2">
+                                                        (Layer {currentEmployeeAssignment.effective_recommendations.effective_working_location.source_layer})
+                                                    </small>
+                                                </div>
+                                            )}
+
+                                            {currentEmployeeAssignment.effective_recommendations.effective_department?.value && (
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Effective Department</small>
+                                                    <strong>{currentEmployeeAssignment.effective_recommendations.effective_department.value.name}</strong>
+                                                    <small className="text-muted ms-2">
+                                                        (Layer {currentEmployeeAssignment.effective_recommendations.effective_department.source_layer})
+                                                    </small>
+                                                </div>
                                             )}
                                         </CardBody>
                                     </Card>
                                 )}
 
-                                {/* Override Warning */}
-                                {selectedApproval.can_override &&
-                                    ((approvalAction === 'approve' && selectedApproval.status === 'Rejected') ||
-                                        (approvalAction === 'reject' && selectedApproval.status === 'Approved')) && (
-                                        <Alert variant="warning" className="mb-3">
-                                            <IconifyIcon icon="solar:shield-warning-broken" className="me-2" />
-                                            <strong>Override Action:</strong> You are overriding the current {selectedApproval.status.toLowerCase()} status.
-                                        </Alert>
+                                {/* Recommended Values from API */}
+                                {(currentEmployeeAssignment?.recommended_salary_increment_percentage ||
+                                    currentEmployeeAssignment?.recommended_designation ||
+                                    currentEmployeeAssignment?.recommended_working_location ||
+                                    currentEmployeeAssignment?.recommended_department) && (
+                                        <Card className="mb-3 border border-warning">
+                                            <CardBody>
+                                                <h6 className="mb-3 text-warning">
+                                                    <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                                                    Current Recommended Values
+                                                </h6>
+                                                {currentEmployeeAssignment.recommended_salary_increment_percentage && (
+                                                    <div className="mb-2">
+                                                        <small className="text-muted d-block">Recommended Increment %</small>
+                                                        <strong>{currentEmployeeAssignment.recommended_salary_increment_percentage}%</strong>
+                                                    </div>
+                                                )}
+                                                {currentEmployeeAssignment.recommended_designation_title && (
+                                                    <div className="mb-2">
+                                                        <small className="text-muted d-block">Recommended Designation</small>
+                                                        <strong>{currentEmployeeAssignment.recommended_designation_title}</strong>
+                                                    </div>
+                                                )}
+                                                {currentEmployeeAssignment.recommended_working_location_name && (
+                                                    <div className="mb-2">
+                                                        <small className="text-muted d-block">Recommended Location</small>
+                                                        <strong>{currentEmployeeAssignment.recommended_working_location_name}</strong>
+                                                    </div>
+                                                )}
+                                                {currentEmployeeAssignment.recommended_department_name && (
+                                                    <div className="mb-2">
+                                                        <small className="text-muted d-block">Recommended Department</small>
+                                                        <strong>{currentEmployeeAssignment.recommended_department_name}</strong>
+                                                    </div>
+                                                )}
+                                            </CardBody>
+                                        </Card>
                                     )}
 
-                                {/* Your Recommendations (Only for Approve) */}
                                 {approvalAction === 'approve' && (
-                                    <Card className="border mb-3 border-success">
-                                        <CardHeader className="bg-success bg-opacity-10">
-                                            <h6 className="mb-0 text-success">
-                                                <IconifyIcon icon="solar:star-broken" className="me-2" />
-                                                Your Recommendations (Optional)
-                                            </h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <Alert variant="info" className="mb-3">
-                                                <small>
-                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                                    You can modify the increment amount, salary structure, or designation.
-                                                    Leave blank to approve the employee&apos;s original request or previous recommendations.
-                                                </small>
-                                            </Alert>
+                                    <>
+                                        {/* Recommended Increment Percentage */}
+                                        <Card className="mb-3 border border-success">
+                                            <CardBody>
+                                                <h6 className="mb-3 text-success">
+                                                    <IconifyIcon icon="solar:star-broken" className="me-2" />
+                                                    Your Recommendations
+                                                </h6>
 
-                                            <Row>
-                                                <Col md={12}>
-                                                    <Form.Group className="mb-3">
-                                                        <Form.Label>
-                                                            Recommended Increment Amount (৳)
-                                                        </Form.Label>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>
+                                                        Recommended Increment Percentage
+                                                        <span className="text-muted ms-2">(Leave empty to use requested: {selectedApproval.requested_increment_percentage}%)</span>
+                                                    </Form.Label>
+                                                    <InputGroup>
                                                         <Form.Control
                                                             type="number"
-                                                            value={recommendedIncrement}
-                                                            onChange={(e) => setRecommendedIncrement(e.target.value)}
-                                                            placeholder="Enter amount or leave blank"
-                                                            min="0"
                                                             step="0.01"
+                                                            placeholder="Enter recommended percentage"
+                                                            value={recommendedPercentage}
+                                                            onChange={(e) => {
+                                                                const value = e.target.value;
+                                                                // Prevent "-" character
+                                                                if (value.includes('-')) {
+                                                                    return;
+                                                                }
+                                                                // Allow only 2 decimal places
+                                                                if (value.includes('.')) {
+                                                                    const parts = value.split('.');
+                                                                    if (parts[1] && parts[1].length > 2) {
+                                                                        return;
+                                                                    }
+                                                                }
+                                                                setRecommendedPercentage(value);
+                                                            }}
+                                                            onKeyDown={(e) => {
+                                                                // Prevent minus key
+                                                                if (e.key === '-') {
+                                                                    e.preventDefault();
+                                                                }
+                                                            }}
                                                         />
-                                                        <Form.Text className="text-muted">
-                                                            Leave blank to use {selectedApproval.effective_recommendations?.effective_salary_increment?.value
-                                                                ? 'previous recommendation'
-                                                                : "employee's request"}
-                                                        </Form.Text>
-                                                    </Form.Group>
-                                                </Col>
-                                            </Row>
+                                                        <InputGroup.Text>%</InputGroup.Text>
+                                                    </InputGroup>
+                                                </Form.Group>
 
-                                            <Row>
-                                                <Col md={6}>
-                                                    <Form.Group className="mb-3">
-                                                        <Form.Label>
-                                                            Recommended Salary Structure
-                                                        </Form.Label>
-                                                        <Form.Select
-                                                            value={recommendedSalaryStructure}
-                                                            onChange={(e) => setRecommendedSalaryStructure(e.target.value)}
-                                                        >
-                                                            <option value="">No change</option>
-                                                            {salaryStructures.map(structure => (
-                                                                <option key={structure.id} value={structure.id}>
-                                                                    {structure.structure_name}
+                                                {/* Calculated New Salary Display */}
+                                                <div className="bg-light p-3 rounded">
+                                                    <Row>
+                                                        <Col md={4}>
+                                                            <small className="text-muted d-block">Increment %</small>
+                                                            <h6 className="mb-0 text-info">
+                                                                {recommendedPercentage || selectedApproval.requested_increment_percentage}%
+                                                            </h6>
+                                                        </Col>
+                                                        <Col md={4}>
+                                                            <small className="text-muted d-block">Increment Amount</small>
+                                                            <h6 className="mb-0 text-success">
+                                                                ৳{formatCurrency(calculatedIncrementAmount)}
+                                                            </h6>
+                                                        </Col>
+                                                        <Col md={4}>
+                                                            <small className="text-muted d-block">New Salary</small>
+                                                            <h6 className="mb-0 text-primary">
+                                                                ৳{formatCurrency(calculatedNewSalary)}
+                                                            </h6>
+                                                        </Col>
+                                                    </Row>
+                                                </div>
+
+                                                <hr />
+
+                                                {/* Optional: Change Salary Structure */}
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>
+                                                        Change Salary Structure <small className="text-muted">(Optional)</small>
+                                                    </Form.Label>
+                                                    <Form.Select
+                                                        value={recommendedSalaryStructure}
+                                                        onChange={(e) => setRecommendedSalaryStructure(e.target.value)}
+                                                    >
+                                                        <option value="">Keep Current Salary Structure</option>
+                                                        {salaryStructures.map(structure => (
+                                                            <option key={structure.id} value={structure.id}>
+                                                                {structure.name}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+
+                                                {/* Optional: Change Location */}
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>
+                                                        Change Working Location <small className="text-muted">(Optional)</small>
+                                                    </Form.Label>
+                                                    <Form.Select
+                                                        value={recommendedLocation}
+                                                        onChange={(e) => setRecommendedLocation(e.target.value)}
+                                                    >
+                                                        <option value="">Keep Current Location</option>
+                                                        {locations.map(loc => (
+                                                            <option key={loc.id} value={loc.id}>
+                                                                {loc.name}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+
+                                                {/* Optional: Change Department */}
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>
+                                                        Change Department <small className="text-muted">(Optional)</small>
+                                                    </Form.Label>
+                                                    <Form.Select
+                                                        value={recommendedDepartment}
+                                                        onChange={(e) => setRecommendedDepartment(e.target.value)}
+                                                        disabled={!recommendedLocation}
+                                                    >
+                                                        <option value="">Keep Current Department</option>
+                                                        {departments.filter(dept => dept.location === parseInt(recommendedLocation))
+                                                            .map(dept => (
+                                                                <option key={dept.id} value={dept.id}>
+                                                                    {dept.name}
                                                                 </option>
                                                             ))}
-                                                        </Form.Select>
-                                                        <Form.Text className="text-muted">
-                                                            Optional: Recommend a new structure
-                                                        </Form.Text>
-                                                    </Form.Group>
-                                                </Col>
-                                            </Row>
+                                                    </Form.Select>
+                                                </Form.Group>
 
-                                            {/* Cascading Designation Selection */}
-                                            <div className="border rounded p-3 bg-light mb-3">
-                                                <h6 className="mb-3">Recommended Designation (Optional)</h6>
-                                                <Row>
-                                                    <Col md={4}>
-                                                        <Form.Group className="mb-3">
-                                                            <Form.Label>Location</Form.Label>
-                                                            <Form.Select
-                                                                value={recommendedLocation}
-                                                                onChange={(e) => setRecommendedLocation(e.target.value)}
-                                                            >
-                                                                <option value="">Select Location</option>
-                                                                {locations.map(location => (
-                                                                    <option key={location.id} value={location.id}>
-                                                                        {location.name}
-                                                                    </option>
-                                                                ))}
-                                                            </Form.Select>
-                                                            <Form.Text className="text-muted">
-                                                                Step 1: Choose location
-                                                            </Form.Text>
-                                                        </Form.Group>
-                                                    </Col>
-                                                    <Col md={4}>
-                                                        <Form.Group className="mb-3">
-                                                            <Form.Label>Department</Form.Label>
-                                                            <Form.Select
-                                                                value={recommendedDepartment}
-                                                                onChange={(e) => setRecommendedDepartment(e.target.value)}
-                                                                disabled={!recommendedLocation}
-                                                            >
-                                                                <option value="">Select Department</option>
-                                                                {departments.map(department => (
-                                                                    <option key={department.id} value={department.id}>
-                                                                        {department.name}
-                                                                    </option>
-                                                                ))}
-                                                            </Form.Select>
-                                                            <Form.Text className="text-muted">
-                                                                Step 2: Choose department
-                                                            </Form.Text>
-                                                        </Form.Group>
-                                                    </Col>
-                                                    <Col md={4}>
-                                                        <Form.Group className="mb-3">
-                                                            <Form.Label>Designation</Form.Label>
-                                                            <Form.Select
-                                                                value={recommendedDesignation}
-                                                                onChange={(e) => setRecommendedDesignation(e.target.value)}
-                                                                disabled={!recommendedDepartment}
-                                                            >
-                                                                <option value="">Select Designation</option>
-                                                                {filteredDesignations.map(designation => (
-                                                                    <option key={designation.id} value={designation.id}>
-                                                                        {designation.title}
-                                                                    </option>
-                                                                ))}
-                                                            </Form.Select>
-                                                            <Form.Text className="text-muted">
-                                                                Step 3: Choose designation
-                                                            </Form.Text>
-                                                        </Form.Group>
-                                                    </Col>
-                                                </Row>
-                                                {!recommendedLocation && (
-                                                    <Alert variant="secondary" className="mb-0">
-                                                        <small>Select a location to start choosing a designation</small>
-                                                    </Alert>
-                                                )}
-                                                {recommendedLocation && !recommendedDepartment && (
-                                                    <Alert variant="secondary" className="mb-0">
-                                                        <small>Select a department to see available designations</small>
-                                                    </Alert>
-                                                )}
-                                                {recommendedDepartment && filteredDesignations.length === 0 && (
-                                                    <Alert variant="warning" className="mb-0">
-                                                        <small>No designations found for the selected department</small>
-                                                    </Alert>
-                                                )}
-                                            </div>
+                                                {/* Optional: Change Designation */}
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>
+                                                        Change Designation <small className="text-muted">(Optional)</small>
+                                                    </Form.Label>
+                                                    <Form.Select
+                                                        value={recommendedDesignation}
+                                                        onChange={(e) => setRecommendedDesignation(e.target.value)}
+                                                        disabled={!recommendedDepartment}
+                                                    >
+                                                        <option value="">Keep Current Designation</option>
+                                                        {designations.filter(des => des.department === parseInt(recommendedDepartment))
+                                                            .map(des => (
+                                                                <option key={des.id} value={des.id}>
+                                                                    {des.title}
+                                                                </option>
+                                                            ))}
+                                                    </Form.Select>
+                                                </Form.Group>
 
-                                            {/* Calculation Preview */}
-                                            {recommendedIncrement && (
-                                                <Alert variant="success" className="mb-0">
-                                                    <strong>Your Recommendation:</strong>
-                                                    <div className="mt-2">
-                                                        Increment: <strong>+৳{formatCurrency(recommendedIncrement)}</strong>
-                                                        {' '}→ New Salary: <strong>৳{formatCurrency(parseFloat(selectedApproval.current_salary) + parseFloat(recommendedIncrement))}</strong>
-                                                    </div>
-                                                    {recommendedSalaryStructure && (
-                                                        <div className="mt-1">
-                                                            Salary Structure: <strong>{salaryStructures.find(s => s.id.toString() === recommendedSalaryStructure)?.structure_name}</strong>
-                                                        </div>
-                                                    )}
-                                                    {recommendedDesignation && (
-                                                        <div className="mt-1">
-                                                            New Designation: <strong>{filteredDesignations.find(d => d.id.toString() === recommendedDesignation)?.title}</strong>
-                                                        </div>
-                                                    )}
-                                                </Alert>
-                                            )}
-                                        </CardBody>
-                                    </Card>
+                                            </CardBody>
+                                        </Card>
+                                    </>
                                 )}
 
                                 {/* Comments */}
                                 <Form.Group className="mb-3">
                                     <Form.Label>
-                                        {(() => {
-                                            const isOverride = selectedApproval?.can_override &&
-                                                ((approvalAction === 'approve' && selectedApproval?.status === 'Rejected') ||
-                                                    (approvalAction === 'reject' && selectedApproval?.status === 'Approved'));
-
-                                            if (approvalAction === 'approve') {
-                                                return isOverride ? 'Override Reason' : 'Comments';
-                                            } else {
-                                                return isOverride ? 'Override Reason' : 'Rejection Reason';
-                                            }
-                                        })()}
-                                        {approvalAction === 'reject' && <span className="text-danger">*</span>}
+                                        {approvalAction === 'approve' ? 'Comments' : 'Rejection Reason'}
+                                        <span className="text-danger">*</span>
                                     </Form.Label>
                                     <Form.Control
                                         as="textarea"
                                         rows={4}
                                         value={comments}
                                         onChange={(e) => setComments(e.target.value)}
-                                        placeholder={(() => {
-                                            const isOverride = selectedApproval?.can_override &&
-                                                ((approvalAction === 'approve' && selectedApproval?.status === 'Rejected') ||
-                                                    (approvalAction === 'reject' && selectedApproval?.status === 'Approved'));
-
-                                            if (approvalAction === 'approve') {
-                                                return isOverride
-                                                    ? 'Enter reason for overriding the rejection...'
-                                                    : 'Enter any comments for approval...';
-                                            } else {
-                                                return isOverride
-                                                    ? 'Enter reason for overriding the approval...'
-                                                    : 'Please provide a reason for rejection...';
-                                            }
-                                        })()}
-                                        disabled={submitting}
+                                        placeholder={approvalAction === 'approve' ? 'Add any comments...' : 'Please provide a reason for rejection...'}
                                     />
                                 </Form.Group>
                             </div>
@@ -1283,23 +1399,13 @@ const SalaryIncrementApprovalPage = () => {
                         </Button>
                         <Button
                             variant={approvalAction === 'approve' ? 'success' : 'danger'}
-                            onClick={handleSubmitApproval}
-                            disabled={submitting || (approvalAction === 'reject' && !comments.trim())}
+                            onClick={approvalAction === 'approve' ? handleApprove : handleReject}
+                            disabled={submitting || !comments.trim()}
                         >
                             {submitting ? (
                                 <>
                                     <Spinner animation="border" size="sm" className="me-1" />
-                                    {(() => {
-                                        const isOverride = selectedApproval?.can_override &&
-                                            ((approvalAction === 'approve' && selectedApproval?.status === 'Rejected') ||
-                                                (approvalAction === 'reject' && selectedApproval?.status === 'Approved'));
-
-                                        if (approvalAction === 'approve') {
-                                            return isOverride ? 'Overriding...' : 'Approving...';
-                                        } else {
-                                            return isOverride ? 'Overriding...' : 'Rejecting...';
-                                        }
-                                    })()}
+                                    {approvalAction === 'approve' ? 'Approving...' : 'Rejecting...'}
                                 </>
                             ) : (
                                 <>
@@ -1307,17 +1413,7 @@ const SalaryIncrementApprovalPage = () => {
                                         icon={approvalAction === 'approve' ? 'solar:check-circle-broken' : 'solar:close-circle-broken'}
                                         className="me-1"
                                     />
-                                    {(() => {
-                                        const isOverride = selectedApproval?.can_override &&
-                                            ((approvalAction === 'approve' && selectedApproval?.status === 'Rejected') ||
-                                                (approvalAction === 'reject' && selectedApproval?.status === 'Approved'));
-
-                                        if (approvalAction === 'approve') {
-                                            return isOverride ? 'Override and Approve' : 'Approve';
-                                        } else {
-                                            return isOverride ? 'Override and Reject' : 'Reject';
-                                        }
-                                    })()}
+                                    {approvalAction === 'approve' ? 'Approve' : 'Reject'}
                                 </>
                             )}
                         </Button>
@@ -1325,311 +1421,174 @@ const SalaryIncrementApprovalPage = () => {
                 </Modal>
 
                 {/* Details Modal */}
-                <Modal show={showDetailsModal} onHide={handleCloseDetailsModal} size="xl" centered>
+                <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} centered size="lg">
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:document-text-broken" className="me-2" />
-                            Salary Increment Request Details
+                            Salary Increment Details
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body>
                         {selectedApproval && (
                             <div>
                                 {/* Employee Information */}
-                                <Card className="border mb-3">
-                                    <CardHeader className="bg-light">
-                                        <h6 className="mb-0">Employee Information</h6>
-                                    </CardHeader>
+                                <Card className="mb-3">
                                     <CardBody>
+                                        <h6 className="mb-3">
+                                            <IconifyIcon icon="solar:user-broken" className="me-2" />
+                                            Employee Information
+                                        </h6>
                                         <Row>
                                             <Col md={6}>
                                                 <div className="mb-2">
-                                                    <strong>Employee:</strong> {selectedApproval.employee_name}
+                                                    <strong>Name:</strong> {selectedApproval.employee_name}
                                                 </div>
                                                 <div className="mb-2">
-                                                    <strong>Employee ID:</strong> {selectedApproval.employee_id}
+                                                    <strong>ID:</strong> {selectedApproval.employee_id}
                                                 </div>
+                                            </Col>
+                                            <Col md={6}>
                                                 <div className="mb-2">
                                                     <strong>Company:</strong> {selectedApproval.company_name}
                                                 </div>
                                             </Col>
-                                            <Col md={6}>
-                                                <div className="mb-2">
-                                                    <strong>Request Status:</strong>{' '}
-                                                    <Badge bg={getStatusBadge(selectedApproval.request_status)}>
-                                                        {selectedApproval.request_status}
-                                                    </Badge>
-                                                </div>
-                                                <div className="mb-2">
-                                                    <strong>Approval Layer:</strong> Layer {selectedApproval.signatory_layer_number}
-                                                </div>
-                                                {selectedApproval.can_override && (
-                                                    <div className="mb-2">
-                                                        <Badge bg="warning">
-                                                            <IconifyIcon icon="solar:shield-star-broken" className="me-1" />
-                                                            Override Authority
-                                                        </Badge>
-                                                    </div>
-                                                )}
-                                            </Col>
                                         </Row>
                                     </CardBody>
                                 </Card>
 
-                                {/* Salary Details */}
-                                <Card className="border mb-3">
-                                    <CardHeader className="bg-light">
-                                        <h6 className="mb-0">Salary Information</h6>
-                                    </CardHeader>
+                                {/* Salary Information */}
+                                <Card className="mb-3">
                                     <CardBody>
+                                        <h6 className="mb-3">
+                                            <IconifyIcon icon="solar:dollar-minimalistic-broken" className="me-2" />
+                                            Salary Details
+                                        </h6>
                                         <Row>
                                             <Col md={3}>
-                                                <div className="text-center p-3 border rounded">
-                                                    <small className="text-muted d-block mb-2">Current Salary</small>
-                                                    <h5 className="mb-0">৳{formatCurrency(selectedApproval.current_salary)}</h5>
+                                                <div className="text-center bg-light p-3 rounded">
+                                                    <small className="text-muted d-block">Current Salary</small>
+                                                    <h6 className="mb-0">৳{formatCurrency(selectedApproval.current_salary)}</h6>
                                                 </div>
                                             </Col>
                                             <Col md={3}>
-                                                <div className="text-center p-3 border rounded">
-                                                    <small className="text-muted d-block mb-2">Requested Increment</small>
-                                                    <h5 className="mb-0 text-success">
-                                                        +৳{formatCurrency(selectedApproval.requested_increment)}
-                                                    </h5>
-                                                    <small className="text-muted">
-                                                        ({((selectedApproval.requested_increment / selectedApproval.current_salary) * 100).toFixed(2)}%)
-                                                    </small>
+                                                <div className="text-center bg-light p-3 rounded">
+                                                    <small className="text-muted d-block">Requested %</small>
+                                                    <h6 className="mb-0">{selectedApproval.requested_increment_percentage}%</h6>
                                                 </div>
                                             </Col>
                                             <Col md={3}>
-                                                <div className="text-center p-3 border rounded">
-                                                    <small className="text-muted d-block mb-2">Expected Salary</small>
-                                                    <h5 className="mb-0 text-primary">
-                                                        ৳{formatCurrency(parseFloat(selectedApproval.current_salary) + parseFloat(selectedApproval.requested_increment))}
-                                                    </h5>
+                                                <div className="text-center bg-light p-3 rounded">
+                                                    <small className="text-muted d-block">Increment Amount</small>
+                                                    <h6 className="mb-0">
+                                                        ৳{formatCurrency(calculateSalaryDetails(selectedApproval.current_salary, selectedApproval.requested_increment_percentage).incrementAmount)}
+                                                    </h6>
                                                 </div>
                                             </Col>
                                             <Col md={3}>
-                                                <div className="text-center p-3 border rounded">
-                                                    <small className="text-muted d-block mb-2">Status</small>
-                                                    <Badge bg={getStatusBadge(selectedApproval.status)} className="fs-6">
-                                                        {selectedApproval.status}
-                                                    </Badge>
+                                                <div className="text-center bg-light p-3 rounded">
+                                                    <small className="text-muted d-block">New Salary</small>
+                                                    <h6 className="mb-0 text-success">
+                                                        ৳{formatCurrency(calculateSalaryDetails(selectedApproval.current_salary, selectedApproval.requested_increment_percentage).newSalary)}
+                                                    </h6>
                                                 </div>
                                             </Col>
                                         </Row>
                                     </CardBody>
                                 </Card>
 
-                                {/* Layer Recommendations */}
-                                {selectedApproval.effective_recommendations && (
-                                    <Card className="border mb-3">
-                                        <CardHeader className="bg-light">
-                                            <h6 className="mb-0">
-                                                <IconifyIcon icon="solar:hierarchy-square-broken" className="me-2" />
-                                                Effective Recommendations
-                                            </h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <Row>
-                                                <Col md={4}>
-                                                    <div className="p-3 border rounded">
-                                                        <small className="text-muted d-block mb-2">Increment Amount</small>
-                                                        {selectedApproval.effective_recommendations.effective_salary_increment?.value ? (
-                                                            <>
-                                                                <h5 className="text-success">
-                                                                    +৳{formatCurrency(selectedApproval.effective_recommendations.effective_salary_increment.value)}
-                                                                </h5>
-                                                                <small className="text-muted">
-                                                                    Layer {selectedApproval.effective_recommendations.effective_salary_increment.source_layer}
-                                                                </small>
-                                                            </>
-                                                        ) : (
-                                                            <div className="text-muted">Using employee&apos;s request</div>
-                                                        )}
-                                                    </div>
-                                                </Col>
-                                                <Col md={4}>
-                                                    <div className="p-3 border rounded">
-                                                        <small className="text-muted d-block mb-2">Salary Structure</small>
-                                                        {selectedApproval.effective_recommendations.effective_salary_structure?.value ? (
-                                                            <>
-                                                                <h6>{selectedApproval.effective_recommendations.effective_salary_structure.value.name}</h6>
-                                                                <small className="text-muted">
-                                                                    Layer {selectedApproval.effective_recommendations.effective_salary_structure.source_layer}
-                                                                </small>
-                                                            </>
-                                                        ) : (
-                                                            <div className="text-muted">No change</div>
-                                                        )}
-                                                    </div>
-                                                </Col>
-                                                <Col md={4}>
-                                                    <div className="p-3 border rounded">
-                                                        <small className="text-muted d-block mb-2">Designation</small>
-                                                        {selectedApproval.effective_recommendations.effective_designation?.value ? (
-                                                            <>
-                                                                <h6>{selectedApproval.effective_recommendations.effective_designation.value.title}</h6>
-                                                                <small className="text-muted">
-                                                                    Layer {selectedApproval.effective_recommendations.effective_designation.source_layer}
-                                                                </small>
-                                                            </>
-                                                        ) : (
-                                                            <div className="text-muted">No change</div>
-                                                        )}
-                                                    </div>
-                                                </Col>
-                                            </Row>
-                                        </CardBody>
-                                    </Card>
-                                )}
-
-                                {/* Comments History */}
-                                {selectedApproval.comments && Object.keys(selectedApproval.comments || {}).length > 0 && (
-                                    <Card className="border mb-3">
-                                        <CardHeader className="bg-light">
-                                            <h6 className="mb-0">Comments History</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            {getAllCommentsFormatted(selectedApproval.comments).map(({ timestamp, comment }, idx) => (
-                                                <div key={idx} className="mb-2 pb-2 border-bottom">
-                                                    <div className="small text-muted mb-1">{timestamp}</div>
-                                                    <div>{comment}</div>
-                                                </div>
-                                            ))}
-                                        </CardBody>
-                                    </Card>
-                                )}
-
-                                {/* Timeline */}
-                                <Card className="border">
-                                    <CardHeader className="bg-light">
-                                        <h6 className="mb-0">Timeline</h6>
-                                    </CardHeader>
+                                {/* Approval Layers */}
+                                <Card className="mb-3">
                                     <CardBody>
-                                        <div><strong>Created:</strong> {new Date(selectedApproval.created_at).toLocaleString()}</div>
-                                        <div><strong>Last Updated:</strong> {new Date(selectedApproval.updated_at).toLocaleString()}</div>
-                                        {selectedApproval.action_by_details && (
-                                            <div className="mt-2">
-                                                <strong>Action By:</strong> {selectedApproval.action_by_details.name} ({selectedApproval.action_by_details.employee_id})
-                                            </div>
-                                        )}
+                                        <h6 className="mb-3">
+                                            <IconifyIcon icon="solar:layers-minimalistic-broken" className="me-2" />
+                                            Approval Status
+                                        </h6>
+                                        <div className="table-responsive">
+                                            <Table size="sm" bordered>
+                                                <thead className="bg-light">
+                                                    <tr>
+                                                        <th>Layer</th>
+                                                        <th>Approver(s)</th>
+                                                        <th>Status</th>
+                                                        <th>Approved %</th>
+                                                        <th>Action By</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {selectedApproval.approved_layers && selectedApproval.approved_layers
+                                                        .sort((a, b) => a.layer - b.layer)
+                                                        .map((layer, idx) => (
+                                                            <tr key={idx}>
+                                                                <td>
+                                                                    <Badge bg="primary">Layer {layer.layer}</Badge>
+                                                                </td>
+                                                                <td>
+                                                                    {Array.isArray(layer.name)
+                                                                        ? layer.name.join(', ')
+                                                                        : layer.name}
+                                                                </td>
+                                                                <td>
+                                                                    <Badge bg={getStatusBadge(layer.status)}>
+                                                                        {layer.status}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>{layer.approved_percentage ? `${layer.approved_percentage}%` : '-'}</td>
+                                                                <td><small>{layer.action_by?.name || 'Pending'}</small></td>
+                                                            </tr>
+                                                        ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
                                     </CardBody>
                                 </Card>
+
+                                {/* Comments */}
+                                {selectedApproval.comments && Object.keys(selectedApproval.comments).length > 0 && (
+                                    <Card className="mb-3">
+                                        <CardBody>
+                                            <h6 className="mb-3">
+                                                <IconifyIcon icon="solar:chat-line-broken" className="me-2" />
+                                                Comments History
+                                            </h6>
+                                            <div className="bg-light p-3 rounded">
+                                                {Object.entries(selectedApproval.comments).map(([timestamp, comment], idx) => (
+                                                    <div key={idx} className="mb-2 border-bottom pb-2">
+                                                        <small className="text-muted d-block">{timestamp}</small>
+                                                        <div>{comment}</div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                )}
+
+                                {/* Status Badge */}
+                                <div className="text-center">
+                                    <Badge bg={getStatusBadge(selectedApproval.status)} className="fs-6 px-4 py-2">
+                                        {selectedApproval.status}
+                                    </Badge>
+                                </div>
                             </div>
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseDetailsModal}>
+                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
                         </Button>
                     </Modal.Footer>
                 </Modal>
 
-                {/* Override Confirmation Modal */}
-                <Modal show={showOverrideModal} onHide={handleOverrideCancelled} centered size="lg">
-                    <Modal.Header closeButton className="border-0 pb-0">
-                        <Modal.Title className="d-flex align-items-center">
-                            <div className="rounded-circle bg-warning bg-opacity-10 p-2 me-3">
-                                <IconifyIcon
-                                    icon="solar:shield-warning-broken"
-                                    className="text-warning"
-                                    style={{ fontSize: '24px' }}
-                                />
-                            </div>
-                            <div>
-                                <h5 className="mb-0">Override Confirmation Required</h5>
-                                <small className="text-muted">Highest-layer approver action</small>
-                            </div>
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body className="pt-0">
-                        {pendingOverrideAction && (
-                            <div>
-                                <Alert variant="warning" className="mb-4 border-0" style={{ backgroundColor: '#fff8e1' }}>
-                                    <div className="d-flex align-items-start">
-                                        <IconifyIcon
-                                            icon="solar:danger-triangle-broken"
-                                            className="me-3 mt-1 text-warning"
-                                            style={{ fontSize: '20px' }}
-                                        />
-                                        <div className="flex-grow-1">
-                                            <h6 className="mb-2 text-warning">
-                                                {pendingOverrideAction.isApproveOverride ? 'Override Rejection' : 'Override Approval'}
-                                            </h6>
-                                            <p className="mb-0">
-                                                {pendingOverrideAction.isApproveOverride &&
-                                                    "You are about to override a rejected salary increment request."}
-                                                {pendingOverrideAction.isRejectOverride &&
-                                                    "You are about to override an approved salary increment request."}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </Alert>
-
-                                <Card className="mb-3 border-0 shadow-sm">
-                                    <CardHeader className="bg-light border-0">
-                                        <h6 className="mb-0">Request Details</h6>
-                                    </CardHeader>
-                                    <CardBody>
-                                        <div className="mb-2">
-                                            <strong>Employee:</strong> {pendingOverrideAction.approval.employee_name}
-                                        </div>
-                                        <div className="mb-2">
-                                            <strong>Current Status:</strong>{' '}
-                                            <Badge bg={getStatusBadge(pendingOverrideAction.approval.status)}>
-                                                {pendingOverrideAction.approval.status}
-                                            </Badge>
-                                        </div>
-                                        <div>
-                                            <strong>Increment Request:</strong> +৳{formatCurrency(pendingOverrideAction.approval.requested_increment)}
-                                        </div>
-                                    </CardBody>
-                                </Card>
-
-                                <div className="text-center mb-3">
-                                    <div className="d-flex align-items-center justify-content-center">
-                                        <Badge bg={getStatusBadge(pendingOverrideAction.approval.status)} className="px-3 py-2">
-                                            Current: {pendingOverrideAction.approval.status}
-                                        </Badge>
-                                        <IconifyIcon icon="solar:arrow-right-broken" className="mx-3 text-muted" />
-                                        <Badge
-                                            bg={pendingOverrideAction.isApproveOverride ? 'success' : 'danger'}
-                                            className="px-3 py-2"
-                                        >
-                                            New: {pendingOverrideAction.isApproveOverride ? 'Approved' : 'Rejected'}
-                                        </Badge>
-                                    </div>
-                                </div>
-
-                                <Alert variant="light" className="border mb-0">
-                                    <small>
-                                        <IconifyIcon icon="solar:lightbulb-broken" className="me-1 text-primary" />
-                                        As a highest-layer approver, you have authority to override this decision.
-                                    </small>
-                                </Alert>
-                            </div>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer className="border-0 pt-0">
-                        <Button variant="outline-secondary" onClick={handleOverrideCancelled} className="px-4">
-                            Cancel
-                        </Button>
-                        <Button
-                            variant={pendingOverrideAction?.isApproveOverride ? "success" : "danger"}
-                            onClick={handleOverrideConfirmed}
-                            className="px-4"
-                        >
-                            {pendingOverrideAction?.isApproveOverride ? "Proceed to Approve" : "Proceed to Reject"}
-                        </Button>
-                    </Modal.Footer>
-                </Modal>
-
                 <style jsx>{`
-                    .fs-48 { font-size: 3rem; }
+                    .fs-48 {
+                        font-size: 3rem;
+                    }
+                    .table-hover tbody tr:hover {
+                        background-color: rgba(0, 0, 0, 0.02);
+                    }
                 `}</style>
             </>
         </PageAccessGuard>
     );
 };
 
-export default SalaryIncrementApprovalPage;
+export default SalaryIncrementApprovalsPage;

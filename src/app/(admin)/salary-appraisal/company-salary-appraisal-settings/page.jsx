@@ -177,7 +177,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                 },
                 body: JSON.stringify({
                     company: formData.company,
-                    policy: parseInt(formData.policy),
+                    policy: formData.policy,
                     date: parseInt(formData.date),
                     month: parseInt(formData.month),
                     is_department_lead_first_signatory: formData.is_department_lead_first_signatory,
@@ -219,7 +219,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                 },
                 body: JSON.stringify({
                     company: formData.company,
-                    policy: parseInt(formData.policy),
+                    policy: formData.policy,
                     date: parseInt(formData.date),
                     month: parseInt(formData.month),
                     is_department_lead_first_signatory: formData.is_department_lead_first_signatory
@@ -741,12 +741,35 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                 <Form.Control
                                     type="number"
                                     value={formData.policy}
-                                    onChange={(e) => setFormData(prev => ({ ...prev, policy: e.target.value }))}
+                                    onChange={(e) => {
+                                        const value = e.target.value;
+                                        const decimalPlaces = value.includes('.') ? value.split('.')[1].length : 0;
+
+                                        if (decimalPlaces > 2) {
+                                            setModalError('Policy percentage cannot have more than 2 decimal places');
+                                        } else {
+                                            setModalError('');
+                                            setFormData(prev => ({ ...prev, policy: value }));
+                                        }
+                                    }}
+                                    onBlur={(e) => {
+                                        const value = parseFloat(e.target.value);
+                                        if (!isNaN(value)) {
+                                            setFormData(prev => ({ ...prev, policy: value.toFixed(2) }));
+                                        }
+                                    }}
                                     disabled={submitting}
                                     placeholder="Enter policy percentage"
                                     min="0"
+                                    step="0.01"
+                                    isInvalid={modalError !== ''}
                                     required
                                 />
+                                {modalError && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {modalError}
+                                    </Form.Control.Feedback>
+                                )}
                                 <Form.Text className="text-muted">
                                     Default salary increment policy percentage for the company.
                                 </Form.Text>
@@ -843,7 +866,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                         <Button
                             variant="primary"
                             onClick={createSettings}
-                            disabled={submitting || !formData.company}
+                            disabled={submitting || !formData.company || modalError !== ''}
                         >
                             {submitting ? (
                                 <>
@@ -894,12 +917,35 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                     <Form.Control
                                         type="number"
                                         value={formData.policy}
-                                        onChange={(e) => setFormData(prev => ({ ...prev, policy: e.target.value }))}
+                                        onChange={(e) => {
+                                            const value = e.target.value;
+                                            const decimalPlaces = value.includes('.') ? value.split('.')[1].length : 0;
+
+                                            if (decimalPlaces > 2) {
+                                                setModalError('Policy percentage cannot have more than 2 decimal places');
+                                            } else {
+                                                setModalError('');
+                                                setFormData(prev => ({ ...prev, policy: value }));
+                                            }
+                                        }}
+                                        onBlur={(e) => {
+                                            const value = parseFloat(e.target.value);
+                                            if (!isNaN(value)) {
+                                                setFormData(prev => ({ ...prev, policy: value.toFixed(2) }));
+                                            }
+                                        }}
                                         disabled={submitting}
                                         placeholder="Enter policy percentage"
                                         min="0"
+                                        step="0.01"
+                                        isInvalid={modalError !== ''}
                                         required
                                     />
+                                    {modalError && (
+                                        <Form.Control.Feedback type="invalid">
+                                            {modalError}
+                                        </Form.Control.Feedback>
+                                    )}
                                 </Form.Group>
 
                                 <Row>
@@ -989,7 +1035,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                         <Button
                             variant="primary"
                             onClick={updateSettings}
-                            disabled={submitting}
+                            disabled={submitting || modalError !== ''}
                         >
                             {submitting ? (
                                 <>
