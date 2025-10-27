@@ -41,7 +41,7 @@ const SalaryIncrementApprovalsPage = () => {
     const [singleViewMode, setSingleViewMode] = useState(false);
     const [singleApprovalId, setSingleApprovalId] = useState(null);
     const [singleApprovalData, setSingleApprovalData] = useState(null);
-    const [notFound, setNotFound] = useState(false);
+    const [approvalNotFound, setApprovalNotFound] = useState(false);
 
     const [designations, setDesignations] = useState([]);
     const [departments, setDepartments] = useState([]);
@@ -171,16 +171,16 @@ const SalaryIncrementApprovalsPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setSingleApprovalData(data);
-                setNotFound(false);
+                setApprovalNotFound(false);
             } else if (response.status === 404) {
-                setNotFound(true);
+                setApprovalNotFound(true);
                 setSingleApprovalData(null);
             } else {
                 throw new Error('Failed to fetch approval');
             }
         } catch (error) {
             console.error('Error fetching single approval:', error);
-            setNotFound(true);
+            setApprovalNotFound(true);
             setSingleApprovalData(null);
         } finally {
             setLoading(false);
@@ -343,7 +343,7 @@ const SalaryIncrementApprovalsPage = () => {
         setSingleViewMode(false);
         setSingleApprovalId(null);
         setSingleApprovalData(null);
-        setNotFound(false);
+        setApprovalNotFound(false);
     };
 
     // Helper functions to get names from IDs
@@ -515,7 +515,7 @@ const SalaryIncrementApprovalsPage = () => {
             setSingleViewMode(false);
             setSingleApprovalId(null);
             setSingleApprovalData(null);
-            setNotFound(false);
+            setApprovalNotFound(false);
         }
     }, [searchParams, permissionsLoading, uiPermissions.canView, singleViewMode, singleApprovalId, fetchSingleApproval]);
 
@@ -588,7 +588,7 @@ const SalaryIncrementApprovalsPage = () => {
                                     </div>
                                 </CardHeader>
                                 <CardBody>
-                                    {notFound ? (
+                                    {approvalNotFound ? (
                                         <div className="text-center py-5">
                                             <IconifyIcon icon="solar:file-remove-broken" className="fs-48 text-danger mb-3" />
                                             <h5 className="text-danger">404 - Approval Not Found</h5>
@@ -961,13 +961,13 @@ const SalaryIncrementApprovalsPage = () => {
                                             <Col md={6}>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Employee Name</small>
-                                                    <strong>{selectedApproval.employee_name}</strong>
+                                                    <strong>{selectedApproval?.employee_name}</strong>
                                                 </div>
                                             </Col>
                                             <Col md={6}>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Employee ID</small>
-                                                    <strong>{selectedApproval.employee_id}</strong>
+                                                    <strong>{selectedApproval?.employee_id}</strong>
                                                 </div>
                                             </Col>
                                             <Col md={4}>
@@ -1009,20 +1009,20 @@ const SalaryIncrementApprovalsPage = () => {
                                             <Col md={4}>
                                                 <div className="text-center bg-light p-3 rounded">
                                                     <small className="text-muted d-block">Current Salary</small>
-                                                    <h5 className="mb-0 text-primary">৳{formatCurrency(selectedApproval.current_salary)}</h5>
+                                                    <h5 className="mb-0 text-primary">৳{formatCurrency(selectedApproval?.current_salary)}</h5>
                                                 </div>
                                             </Col>
                                             <Col md={4}>
                                                 <div className="text-center bg-light p-3 rounded">
                                                     <small className="text-muted d-block">Requested Increment</small>
-                                                    <h5 className="mb-0 text-info">{selectedApproval.requested_increment_percentage}%</h5>
+                                                    <h5 className="mb-0 text-info">{selectedApproval?.requested_increment_percentage}%</h5>
                                                 </div>
                                             </Col>
                                             <Col md={4}>
                                                 <div className="text-center bg-light p-3 rounded">
                                                     <small className="text-muted d-block">Requested Amount</small>
                                                     <h5 className="mb-0 text-success">
-                                                        ৳{formatCurrency(calculateSalaryDetails(selectedApproval.current_salary, selectedApproval.requested_increment_percentage).incrementAmount)}
+                                                        ৳{formatCurrency(calculateSalaryDetails(selectedApproval?.current_salary, selectedApproval?.requested_increment_percentage)?.incrementAmount)}
                                                     </h5>
                                                 </div>
                                             </Col>
@@ -1065,8 +1065,8 @@ const SalaryIncrementApprovalsPage = () => {
                                                                 </td>
                                                                 <td>
                                                                     {Array.isArray(layer.name)
-                                                                        ? layer.name.join(', ')
-                                                                        : layer.name}
+                                                                        ? layer.name.map(n => typeof n === 'object' ? n.name : n).join(', ')
+                                                                        : (typeof layer.name === 'object' ? layer.name.name : layer.name)}
                                                                 </td>
                                                                 <td>
                                                                     <Badge bg={getStatusBadge(layer.status)}>
@@ -1089,9 +1089,9 @@ const SalaryIncrementApprovalsPage = () => {
 
                                 {/* Previous Layer Recommendations */}
                                 {(selectedApproval?.recommended_salary_increment_percentage ||
-                                    selectedApproval.recommended_salary_structure_name ||
-                                    selectedApproval.recommended_designation_title ||
-                                    selectedApproval.recommended_department_name ||
+                                    selectedApproval?.recommended_salary_structure_name ||
+                                    selectedApproval?.recommended_designation_title ||
+                                    selectedApproval?.recommended_department_name ||
                                     selectedApproval?.recommended_working_location_name) && (
                                         <Alert variant="info" className="mb-3">
                                             <h6 className="mb-3">
@@ -1247,7 +1247,7 @@ const SalaryIncrementApprovalsPage = () => {
                                                 <Form.Group className="mb-3">
                                                     <Form.Label>
                                                         Recommended Increment Percentage
-                                                        <span className="text-muted ms-2">(Leave empty to use requested: {selectedApproval.requested_increment_percentage}%)</span>
+                                                        <span className="text-muted ms-2">(Leave empty to use requested: {selectedApproval?.requested_increment_percentage}%)</span>
                                                     </Form.Label>
                                                     <InputGroup>
                                                         <Form.Control
@@ -1287,7 +1287,7 @@ const SalaryIncrementApprovalsPage = () => {
                                                         <Col md={4}>
                                                             <small className="text-muted d-block">Increment %</small>
                                                             <h6 className="mb-0 text-info">
-                                                                {recommendedPercentage || selectedApproval.requested_increment_percentage}%
+                                                                {recommendedPercentage || selectedApproval?.requested_increment_percentage}%
                                                             </h6>
                                                         </Col>
                                                         <Col md={4}>
@@ -1515,11 +1515,11 @@ const SalaryIncrementApprovalsPage = () => {
                                 </Card>
 
                                 {/* Current Recommendations */}
-                                {(selectedApproval.recommended_salary_increment_percentage !== "0.00" ||
-                                    selectedApproval.recommended_salary_structure ||
-                                    selectedApproval.recommended_designation ||
-                                    selectedApproval.recommended_working_location ||
-                                    selectedApproval.recommended_department) && (
+                                {(selectedApproval?.recommended_salary_increment_percentage !== "0.00" ||
+                                    selectedApproval?.recommended_salary_structure ||
+                                    selectedApproval?.recommended_designation ||
+                                    selectedApproval?.recommended_working_location ||
+                                    selectedApproval?.recommended_department) && (
                                         <Card className="mb-3">
                                             <CardBody>
                                                 <h6 className="mb-3">
@@ -1558,7 +1558,7 @@ const SalaryIncrementApprovalsPage = () => {
                                     )}
 
                                 {/* Effective Recommendations */}
-                                {selectedApproval.effective_recommendations && (
+                                {selectedApproval?.effective_recommendations && (
                                     <Card className="mb-3">
                                         <CardBody>
                                             <h6 className="mb-3">
@@ -1644,8 +1644,8 @@ const SalaryIncrementApprovalsPage = () => {
                                                                 </td>
                                                                 <td>
                                                                     {Array.isArray(layer.name)
-                                                                        ? layer.name.join(', ')
-                                                                        : layer.name}
+                                                                        ? layer.name.map(n => typeof n === 'object' ? n.name : n).join(', ')
+                                                                        : (typeof layer.name === 'object' ? layer.name.name : layer.name)}
                                                                 </td>
                                                                 <td>
                                                                     <Badge bg={getStatusBadge(layer.status)}>
@@ -1663,7 +1663,7 @@ const SalaryIncrementApprovalsPage = () => {
                                 </Card>
 
                                 {/* Comments */}
-                                {selectedApproval.comments && Object.keys(selectedApproval.comments).length > 0 && (
+                                {selectedApproval?.comments && Object.keys(selectedApproval.comments).length > 0 && (
                                     <Card className="mb-3">
                                         <CardBody>
                                             <h6 className="mb-3">
