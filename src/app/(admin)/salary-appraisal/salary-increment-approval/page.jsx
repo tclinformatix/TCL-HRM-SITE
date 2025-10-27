@@ -82,6 +82,7 @@ const SalaryIncrementApprovalsPage = () => {
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [modalError, setModalError] = useState(''); // ADD THIS LINE
 
     // Status options
     const statusOptions = [
@@ -150,7 +151,7 @@ const SalaryIncrementApprovalsPage = () => {
             );
             if (response.ok) {
                 const data = await response.json();
-                setCurrentEmployeeAssignment(data[0] || null);
+                setCurrentEmployeeAssignment(data);
             }
         } catch (error) {
             console.error('Error fetching current assignment:', error);
@@ -252,11 +253,10 @@ const SalaryIncrementApprovalsPage = () => {
                 }
             } else {
                 const errorData = await response.json();
+                setModalError(errorData.error || 'Failed to approve increment');
                 throw new Error(errorData.error || 'Failed to approve');
             }
         } catch (error) {
-            console.error('Error approving:', error);
-            showAlert(error.message || 'Failed to approve salary increment', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -291,17 +291,16 @@ const SalaryIncrementApprovalsPage = () => {
                 }
             } else {
                 const errorData = await response.json();
+                setModalError(errorData.error || 'Failed to reject increment'); // ADD THIS LINE
                 throw new Error(errorData.error || 'Failed to reject');
             }
         } catch (error) {
-            console.error('Error rejecting:', error);
-            showAlert(error.message || 'Failed to reject salary increment', 'danger');
         } finally {
             setSubmitting(false);
         }
     };
 
-    const handleShowApprovalModal = (action, approval) => {
+    const handleShowApprovalModal = useCallback(async (action, approval) => {
         setApprovalAction(action);
         setSelectedApproval(approval);
         setComments('');
@@ -311,12 +310,13 @@ const SalaryIncrementApprovalsPage = () => {
         setRecommendedLocation('');
         setRecommendedSalaryStructure('');
         setShowApprovalModal(true);
+        setModalError('');
 
         // Fetch current assignment
         if (approval?.employee_id) {
-            fetchCurrentAssignment(approval.employee_id);
+            await fetchCurrentAssignment(approval.employee_id);
         }
-    };
+    }, [fetchCurrentAssignment]);
 
     const handleCloseApprovalModal = () => {
         setShowApprovalModal(false);
@@ -328,9 +328,14 @@ const SalaryIncrementApprovalsPage = () => {
         setCurrentEmployeeAssignment(null); // Add this line
     };
 
-    const handleShowDetails = (approval) => {
+    const handleShowDetails = async (approval) => {
         setSelectedApproval(approval);
         setShowDetailsModal(true);
+
+        // Fetch current assignment for the details modal
+        if (approval?.employee_id) {
+            await fetchCurrentAssignment(approval.employee_id);
+        }
     };
 
     const handleSeeAll = () => {
@@ -937,6 +942,12 @@ const SalaryIncrementApprovalsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" onClose={() => setModalError('')} dismissible className="mb-3">
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
                         {selectedApproval && (
                             <div>
                                 {/* Employee Information Card */}
@@ -980,7 +991,7 @@ const SalaryIncrementApprovalsPage = () => {
                                             <Col md={6}>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Current Salary Structure</small>
-                                                    <strong>{getSalaryStructureName(selectedApproval.employee_details?.current_salary_structure) || 'N/A'}</strong>
+                                                    <strong>{currentEmployeeAssignment?.structure_name || 'N/A'}</strong>
                                                 </div>
                                             </Col>
                                         </Row>
@@ -1077,42 +1088,42 @@ const SalaryIncrementApprovalsPage = () => {
                                 </Card>
 
                                 {/* Previous Layer Recommendations */}
-                                {(selectedApproval.recommended_salary_increment_percentage ||
+                                {(selectedApproval?.recommended_salary_increment_percentage ||
                                     selectedApproval.recommended_salary_structure_name ||
                                     selectedApproval.recommended_designation_title ||
                                     selectedApproval.recommended_department_name ||
-                                    selectedApproval.recommended_working_location_name) && (
+                                    selectedApproval?.recommended_working_location_name) && (
                                         <Alert variant="info" className="mb-3">
                                             <h6 className="mb-3">
                                                 <IconifyIcon icon="solar:lightbulb-broken" className="me-2" />
                                                 Previous Layer Recommendations
                                             </h6>
                                             <Row>
-                                                {selectedApproval.recommended_salary_increment_percentage && (
+                                                {selectedApproval?.recommended_salary_increment_percentage && (
                                                     <Col md={6} className="mb-2">
                                                         <small className="text-muted d-block">Recommended Increment %</small>
                                                         <strong>{selectedApproval.recommended_salary_increment_percentage}%</strong>
                                                     </Col>
                                                 )}
-                                                {selectedApproval.recommended_salary_structure_name && (
+                                                {selectedApproval?.recommended_salary_structure_name && (
                                                     <Col md={6} className="mb-2">
                                                         <small className="text-muted d-block">Recommended Salary Structure</small>
                                                         <strong>{selectedApproval.recommended_salary_structure_name}</strong>
                                                     </Col>
                                                 )}
-                                                {selectedApproval.recommended_designation_title && (
+                                                {selectedApproval?.recommended_designation_title && (
                                                     <Col md={6} className="mb-2">
                                                         <small className="text-muted d-block">Recommended Designation</small>
                                                         <strong>{selectedApproval.recommended_designation_title}</strong>
                                                     </Col>
                                                 )}
-                                                {selectedApproval.recommended_department_name && (
+                                                {selectedApproval?.recommended_department_name && (
                                                     <Col md={6} className="mb-2">
                                                         <small className="text-muted d-block">Recommended Department</small>
                                                         <strong>{selectedApproval.recommended_department_name}</strong>
                                                     </Col>
                                                 )}
-                                                {selectedApproval.recommended_working_location_name && (
+                                                {selectedApproval?.recommended_working_location_name && (
                                                     <Col md={6} className="mb-2">
                                                         <small className="text-muted d-block">Recommended Location</small>
                                                         <strong>{selectedApproval.recommended_working_location_name}</strong>
@@ -1123,7 +1134,7 @@ const SalaryIncrementApprovalsPage = () => {
                                     )}
 
                                 {/* Effective Recommendations Display */}
-                                {currentEmployeeAssignment?.effective_recommendations && (
+                                {selectedApproval?.effective_recommendations && (
                                     <Card className="mb-3 border border-info">
                                         <CardBody>
                                             <h6 className="mb-3 text-info">
@@ -1135,47 +1146,47 @@ const SalaryIncrementApprovalsPage = () => {
                                                     <Col md={6}>
                                                         <small className="text-muted d-block">Effective Increment %</small>
                                                         <strong className="text-info">
-                                                            {currentEmployeeAssignment.effective_recommendations.effective_salary_increment_percentage?.value || 0}%
+                                                            {selectedApproval.effective_recommendations.effective_salary_increment_percentage?.value || 0}%
                                                         </strong>
-                                                        {currentEmployeeAssignment.effective_recommendations.effective_salary_increment_percentage?.source_layer && (
+                                                        {selectedApproval.effective_recommendations.effective_salary_increment_percentage?.source_layer && (
                                                             <small className="text-muted d-block">
-                                                                (From Layer {currentEmployeeAssignment.effective_recommendations.effective_salary_increment_percentage.source_layer})
+                                                                (From Layer {selectedApproval.effective_recommendations.effective_salary_increment_percentage.source_layer})
                                                             </small>
                                                         )}
                                                     </Col>
                                                     <Col md={6}>
                                                         <small className="text-muted d-block">Original Request</small>
-                                                        <strong>{currentEmployeeAssignment.effective_recommendations.effective_salary_increment_percentage?.original_request || 0}%</strong>
+                                                        <strong>{selectedApproval.effective_recommendations.effective_salary_increment_percentage?.original_request || 0}%</strong>
                                                     </Col>
                                                 </Row>
                                             </div>
 
-                                            {currentEmployeeAssignment.effective_recommendations.effective_designation?.value && (
+                                            {selectedApproval.effective_recommendations.effective_designation?.value && (
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Effective Designation</small>
-                                                    <strong>{currentEmployeeAssignment.effective_recommendations.effective_designation.value.title}</strong>
+                                                    <strong>{selectedApproval.effective_recommendations.effective_designation.value}</strong>
                                                     <small className="text-muted ms-2">
-                                                        (Layer {currentEmployeeAssignment.effective_recommendations.effective_designation.source_layer})
+                                                        (Layer {selectedApproval.effective_recommendations.effective_designation.source_layer})
                                                     </small>
                                                 </div>
                                             )}
 
-                                            {currentEmployeeAssignment.effective_recommendations.effective_working_location?.value && (
+                                            {selectedApproval.effective_recommendations.effective_working_location?.value && (
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Effective Location</small>
-                                                    <strong>{currentEmployeeAssignment.effective_recommendations.effective_working_location.value.name}</strong>
+                                                    <strong>{selectedApproval.effective_recommendations.effective_working_location.value}</strong>
                                                     <small className="text-muted ms-2">
-                                                        (Layer {currentEmployeeAssignment.effective_recommendations.effective_working_location.source_layer})
+                                                        (Layer {selectedApproval.effective_recommendations.effective_working_location.source_layer})
                                                     </small>
                                                 </div>
                                             )}
 
-                                            {currentEmployeeAssignment.effective_recommendations.effective_department?.value && (
+                                            {selectedApproval.effective_recommendations.effective_department?.value && (
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Effective Department</small>
-                                                    <strong>{currentEmployeeAssignment.effective_recommendations.effective_department.value.name}</strong>
+                                                    <strong>{selectedApproval.effective_recommendations.effective_department.value}</strong>
                                                     <small className="text-muted ms-2">
-                                                        (Layer {currentEmployeeAssignment.effective_recommendations.effective_department.source_layer})
+                                                        (Layer {selectedApproval.effective_recommendations.effective_department.source_layer})
                                                     </small>
                                                 </div>
                                             )}
@@ -1184,38 +1195,39 @@ const SalaryIncrementApprovalsPage = () => {
                                 )}
 
                                 {/* Recommended Values from API */}
-                                {(currentEmployeeAssignment?.recommended_salary_increment_percentage ||
-                                    currentEmployeeAssignment?.recommended_designation ||
-                                    currentEmployeeAssignment?.recommended_working_location ||
-                                    currentEmployeeAssignment?.recommended_department) && (
+                                {(selectedApproval?.recommended_salary_increment_percentage ||
+                                    selectedApproval?.recommended_salary_structure_name ||
+                                    selectedApproval?.recommended_designation_title ||
+                                    selectedApproval?.recommended_working_location_name ||
+                                    selectedApproval?.recommended_department_name) && (
                                         <Card className="mb-3 border border-warning">
                                             <CardBody>
                                                 <h6 className="mb-3 text-warning">
                                                     <IconifyIcon icon="solar:document-text-broken" className="me-2" />
                                                     Current Recommended Values
                                                 </h6>
-                                                {currentEmployeeAssignment.recommended_salary_increment_percentage && (
+                                                {selectedApproval.recommended_salary_increment_percentage && (
                                                     <div className="mb-2">
                                                         <small className="text-muted d-block">Recommended Increment %</small>
-                                                        <strong>{currentEmployeeAssignment.recommended_salary_increment_percentage}%</strong>
+                                                        <strong>{selectedApproval.recommended_salary_increment_percentage}%</strong>
                                                     </div>
                                                 )}
-                                                {currentEmployeeAssignment.recommended_designation_title && (
+                                                {selectedApproval.recommended_designation_title && (
                                                     <div className="mb-2">
                                                         <small className="text-muted d-block">Recommended Designation</small>
-                                                        <strong>{currentEmployeeAssignment.recommended_designation_title}</strong>
+                                                        <strong>{selectedApproval.recommended_designation_title}</strong>
                                                     </div>
                                                 )}
-                                                {currentEmployeeAssignment.recommended_working_location_name && (
+                                                {selectedApproval.recommended_working_location_name && (
                                                     <div className="mb-2">
                                                         <small className="text-muted d-block">Recommended Location</small>
-                                                        <strong>{currentEmployeeAssignment.recommended_working_location_name}</strong>
+                                                        <strong>{selectedApproval.recommended_working_location_name}</strong>
                                                     </div>
                                                 )}
-                                                {currentEmployeeAssignment.recommended_department_name && (
+                                                {selectedApproval.recommended_department_name && (
                                                     <div className="mb-2">
                                                         <small className="text-muted d-block">Recommended Department</small>
-                                                        <strong>{currentEmployeeAssignment.recommended_department_name}</strong>
+                                                        <strong>{selectedApproval.recommended_department_name}</strong>
                                                     </div>
                                                 )}
                                             </CardBody>
@@ -1307,7 +1319,7 @@ const SalaryIncrementApprovalsPage = () => {
                                                         <option value="">Keep Current Salary Structure</option>
                                                         {salaryStructures.map(structure => (
                                                             <option key={structure.id} value={structure.id}>
-                                                                {structure.name}
+                                                                {structure.structure_name} - Base Salary: ৳{formatCurrency(structure.base_salary)}
                                                             </option>
                                                         ))}
                                                     </Form.Select>
@@ -1391,6 +1403,12 @@ const SalaryIncrementApprovalsPage = () => {
                                     />
                                 </Form.Group>
                             </div>
+                        )}
+                        {modalError && (
+                            <Alert variant="danger" onClose={() => setModalError('')} dismissible className="mb-3">
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
                         )}
                     </Modal.Body>
                     <Modal.Footer>
@@ -1495,6 +1513,108 @@ const SalaryIncrementApprovalsPage = () => {
                                         </Row>
                                     </CardBody>
                                 </Card>
+
+                                {/* Current Recommendations */}
+                                {(selectedApproval.recommended_salary_increment_percentage !== "0.00" ||
+                                    selectedApproval.recommended_salary_structure ||
+                                    selectedApproval.recommended_designation ||
+                                    selectedApproval.recommended_working_location ||
+                                    selectedApproval.recommended_department) && (
+                                        <Card className="mb-3">
+                                            <CardBody>
+                                                <h6 className="mb-3">
+                                                    <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                                                    Current Layer Recommendations
+                                                </h6>
+                                                <div className="bg-light p-3 rounded">
+                                                    {selectedApproval.recommended_salary_increment_percentage !== "0.00" && (
+                                                        <div className="mb-2">
+                                                            <strong>Salary Increment:</strong> {selectedApproval.recommended_salary_increment_percentage}%
+                                                        </div>
+                                                    )}
+                                                    {selectedApproval.recommended_salary_structure_name && (
+                                                        <div className="mb-2">
+                                                            <strong>Salary Structure:</strong> {selectedApproval.recommended_salary_structure_name}
+                                                        </div>
+                                                    )}
+                                                    {selectedApproval.recommended_designation_title && (
+                                                        <div className="mb-2">
+                                                            <strong>Designation:</strong> {selectedApproval.recommended_designation_title}
+                                                        </div>
+                                                    )}
+                                                    {selectedApproval.recommended_working_location_name && (
+                                                        <div className="mb-2">
+                                                            <strong>Location:</strong> {selectedApproval.recommended_working_location_name}
+                                                        </div>
+                                                    )}
+                                                    {selectedApproval.recommended_department_name && (
+                                                        <div className="mb-2">
+                                                            <strong>Department:</strong> {selectedApproval.recommended_department_name}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </CardBody>
+                                        </Card>
+                                    )}
+
+                                {/* Effective Recommendations */}
+                                {selectedApproval.effective_recommendations && (
+                                    <Card className="mb-3">
+                                        <CardBody>
+                                            <h6 className="mb-3">
+                                                <IconifyIcon icon="solar:star-broken" className="me-2" />
+                                                Effective Recommendations (Layer {selectedApproval.effective_recommendations.current_layer})
+                                            </h6>
+                                            <div className="bg-info bg-opacity-10 p-3 rounded">
+                                                {selectedApproval.effective_recommendations.effective_salary_increment_percentage?.value && (
+                                                    <div className="mb-2">
+                                                        <strong>Salary Increment:</strong> {selectedApproval.effective_recommendations.effective_salary_increment_percentage.value}%
+                                                        {selectedApproval.effective_recommendations.effective_salary_increment_percentage.source_layer && (
+                                                            <small className="text-muted"> (from Layer {selectedApproval.effective_recommendations.effective_salary_increment_percentage.source_layer})</small>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {!selectedApproval.effective_recommendations.effective_salary_increment_percentage?.value && (
+                                                    <div className="mb-2">
+                                                        <strong>Original Request:</strong> {selectedApproval.effective_recommendations.effective_salary_increment_percentage?.original_request}%
+                                                    </div>
+                                                )}
+                                                {selectedApproval.effective_recommendations.effective_salary_structure?.value && (
+                                                    <div className="mb-2">
+                                                        <strong>Salary Structure:</strong> {selectedApproval.effective_recommendations.effective_salary_structure.value}
+                                                        {selectedApproval.effective_recommendations.effective_salary_structure.source_layer && (
+                                                            <small className="text-muted"> (from Layer {selectedApproval.effective_recommendations.effective_salary_structure.source_layer})</small>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {selectedApproval.effective_recommendations.effective_designation?.value && (
+                                                    <div className="mb-2">
+                                                        <strong>Designation:</strong> {selectedApproval.effective_recommendations.effective_designation.value}
+                                                        {selectedApproval.effective_recommendations.effective_designation.source_layer && (
+                                                            <small className="text-muted"> (from Layer {selectedApproval.effective_recommendations.effective_designation.source_layer})</small>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {selectedApproval.effective_recommendations.effective_working_location?.value && (
+                                                    <div className="mb-2">
+                                                        <strong>Location:</strong> {selectedApproval.effective_recommendations.effective_working_location.value}
+                                                        {selectedApproval.effective_recommendations.effective_working_location.source_layer && (
+                                                            <small className="text-muted"> (from Layer {selectedApproval.effective_recommendations.effective_working_location.source_layer})</small>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {selectedApproval.effective_recommendations.effective_department?.value && (
+                                                    <div className="mb-2">
+                                                        <strong>Department:</strong> {selectedApproval.effective_recommendations.effective_department.value}
+                                                        {selectedApproval.effective_recommendations.effective_department.source_layer && (
+                                                            <small className="text-muted"> (from Layer {selectedApproval.effective_recommendations.effective_department.source_layer})</small>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                )}
 
                                 {/* Approval Layers */}
                                 <Card className="mb-3">
