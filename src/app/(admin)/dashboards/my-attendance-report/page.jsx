@@ -150,7 +150,7 @@ const EmployeeAttendanceReportPage = () => {
                 record.date.toLowerCase().includes(searchLower) ||
                 (record.employee_name && record.employee_name.toLowerCase().includes(searchLower)) ||
                 record.status.toLowerCase().includes(searchLower) ||
-                (record.notes && record.notes.toLowerCase().includes(searchLower));
+                (record.display_notes && record.display_notes.toLowerCase().includes(searchLower));
 
             const matchesStatus = !recordsFilter.status || record.status === recordsFilter.status;
             const matchesMethod = !recordsFilter.method ||
@@ -1330,7 +1330,7 @@ const EmployeeAttendanceReportPage = () => {
                                             <tbody>
                                                 {filteredRecords.map((record, index) => {
                                                     const isToday = record.date === new Date().toISOString().split('T')[0];
-                                                    const hasNotes = record.notes && record.notes.trim() !== '';
+                                                    const hasNotes = record.display_notes && record.display_notes.trim() !== '';
                                                     return (
                                                         <tr key={record.id || index} className={isToday ? 'table-warning' : ''}>
                                                             <td>
@@ -1444,7 +1444,7 @@ const EmployeeAttendanceReportPage = () => {
                                                                     <Button
                                                                         variant="outline-primary"
                                                                         size="sm"
-                                                                        onClick={() => showFullNotes(record.notes, record.date)}
+                                                                        onClick={() => showFullNotes(record.display_notes, record.date)}
                                                                         title="Click to view full notes"
                                                                     >
                                                                         <IconifyIcon icon="solar:document-text-broken" className="me-1" />

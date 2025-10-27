@@ -78,6 +78,7 @@ const LeaveApprovalsPage = () => {
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [modalError, setModalError] = useState('');
 
     // Status options
     const statusOptions = [
@@ -158,20 +159,21 @@ const LeaveApprovalsPage = () => {
 
             if (response.ok) {
                 showAlert('Leave request approved successfully', 'success');
+                setModalError(''); // ADD THIS LINE
                 await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
                 setTimeout(() => {
                     window.location.reload();
-                }, 2000);
+                }, 1000);
             } else {
-                const error = await response.json();
-                showAlert(`Failed to approve request: ${error.detail || 'Unknown error'}`, 'danger');
+                const errorData = await response.json(); // ADD THIS LINE
+                setModalError(errorData.error); // ADD THIS LINE
             }
         } catch (error) {
             // console.error('Error approving request:', error);
-            showAlert('Failed to approve leave request', 'danger');
+            setModalError('Failed to approve leave request');
         } finally {
             setSubmitting(false);
         }
@@ -184,7 +186,7 @@ const LeaveApprovalsPage = () => {
         }
 
         if (!approvalComments?.trim()) {
-            showAlert('Rejection reason is required', 'warning');
+            setModalError('Rejection reason is required');
             return;
         }
 
@@ -201,6 +203,7 @@ const LeaveApprovalsPage = () => {
 
             if (response.ok) {
                 showAlert('Leave request rejected successfully', 'success');
+                setModalError(''); // ADD THIS LINE
                 await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
                 setShowApprovalModal(false);
                 setComments('');
@@ -209,8 +212,8 @@ const LeaveApprovalsPage = () => {
                     window.location.reload();
                 }, 2000);
             } else {
-                const error = await response.json();
-                showAlert(`Failed to reject request: ${error.detail || 'Unknown error'}`, 'danger');
+                const errorData = await response.json(); // ADD THIS LINE
+                setModalError(errorData.error); // ADD THIS LINE
             }
         } catch (error) {
             // console.error('Error rejecting request:', error);
@@ -249,10 +252,10 @@ const LeaveApprovalsPage = () => {
                 }, 2000);
             } else {
                 const error = await response.json();
-                showAlert(`Failed to cancel request: ${error.detail || 'Unknown error'}`, 'danger');
+                setModalError(error.error);
             }
         } catch (error) {
-            showAlert('Failed to cancel leave request', 'danger');
+            setModalError('Failed to cancel leave request');
         } finally {
             setSubmitting(false);
         }
@@ -312,6 +315,7 @@ const LeaveApprovalsPage = () => {
         setSelectedApproval(null);
         setCancelReason('');
         setDetailedApprovalData(null); // ADD this line
+        setModalError('');
     };
 
     const handleCloseDetailsModal = () => {
@@ -433,6 +437,7 @@ const LeaveApprovalsPage = () => {
         setApprovalAction('');
         setComments('');
         setDetailedApprovalData(null); // ADD this line
+        setModalError('');
     };
 
     const handleSubmitApproval = () => {
@@ -1692,6 +1697,12 @@ const LeaveApprovalsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError && ( // ADD THIS BLOCK
+                            <Alert variant="danger" onClose={() => setModalError('')} dismissible className="mb-3">
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
                         {loadingDetailedData && (
                             <div className="text-center py-3 mb-3">
                                 <Spinner animation="border" size="sm" variant="primary" />
@@ -1889,6 +1900,12 @@ const LeaveApprovalsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError && ( // ADD THIS BLOCK
+                            <Alert variant="danger" onClose={() => setModalError('')} dismissible className="mb-3">
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
                         {loadingDetailedData && (
                             <div className="text-center py-3 mb-3">
                                 <Spinner animation="border" size="sm" variant="primary" />
@@ -2049,6 +2066,12 @@ const LeaveApprovalsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body className="pt-0">
+                        {modalError && ( // ADD THIS BLOCK
+                            <Alert variant="danger" onClose={() => setModalError('')} dismissible className="mb-3">
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
                         {loadingDetailedData && (
                             <div className="text-center py-3 mb-3">
                                 <Spinner animation="border" size="sm" variant="primary" />
@@ -2296,6 +2319,12 @@ const LeaveApprovalsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError && ( // ADD THIS BLOCK
+                            <Alert variant="danger" onClose={() => setModalError('')} dismissible className="mb-3">
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
                         {loadingDetailedData && (
                             <div className="text-center py-3 mb-3">
                                 <Spinner animation="border" size="sm" variant="primary" />
