@@ -26,16 +26,13 @@ const CompanySalaryAppraisalPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('auto-created-appraisals', ['view', 'create', 'update', 'delete', 'approve', 'reject']);
+    } = usePagePermissions('auto-created-appraisals', ['view', 'delete', 'approve', 'reject']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
@@ -794,7 +791,7 @@ const CompanySalaryAppraisalPage = () => {
                                                                                 onClick={() => {
                                                                                     handleShowApplyModal(appraisal);
                                                                                 }}
-                                                                                title="Apply/Approve Appraisal"
+                                                                                title="Approve Appraisal"
                                                                             >
                                                                                 <IconifyIcon icon="solar:check-circle-broken" />
                                                                             </Button>
@@ -1103,7 +1100,7 @@ const CompanySalaryAppraisalPage = () => {
                         <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
                         </Button>
-                        {selectedAppraisal?.auto_created_approval_status === 'Pending' && uiPermissions.canUpdate && (
+                        {selectedAppraisal?.auto_created_approval_status === 'Pending' && uiPermissions.canApprove && (
                             <Button
                                 variant="success"
                                 onClick={() => {

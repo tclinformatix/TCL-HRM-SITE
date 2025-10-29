@@ -740,20 +740,26 @@ const SalaryIncrementApprovalsPage = () => {
                             {uiPermissions.canManage && singleApprovalData.status === 'Pending' && (
                                 <Row>
                                     <Col className="d-flex gap-2 justify-content-end">
-                                        <Button
-                                            variant="success"
-                                            onClick={() => handleApprovalAction(singleApprovalData, 'approve')}
-                                        >
-                                            <IconifyIcon icon="solar:check-circle-bold-duotone" className="me-2" />
-                                            Approve
-                                        </Button>
-                                        <Button
-                                            variant="danger"
-                                            onClick={() => handleApprovalAction(singleApprovalData, 'reject')}
-                                        >
-                                            <IconifyIcon icon="solar:close-circle-bold-duotone" className="me-2" />
-                                            Reject
-                                        </Button>
+                                        {uiPermissions.canApprove && (
+                                            <Button
+                                                variant="success"
+                                                onClick={() => handleApprovalAction(singleApprovalData, 'approve')}
+                                            >
+                                                <IconifyIcon icon="solar:check-circle-bold-duotone" className="me-2" />
+                                                Approve
+                                            </Button>
+                                        )}
+                                        {uiPermissions.canReject && (
+
+                                            <Button
+                                                variant="danger"
+                                                onClick={() => handleApprovalAction(singleApprovalData, 'reject')}
+                                            >
+                                                <IconifyIcon icon="solar:close-circle-bold-duotone" className="me-2" />
+                                                Reject
+                                            </Button>
+                                        )}
+
                                     </Col>
                                 </Row>
                             )}
@@ -884,23 +890,24 @@ const SalaryIncrementApprovalsPage = () => {
                                                         >
                                                             <IconifyIcon icon="solar:eye-linear" />
                                                         </Button>
-                                                        {uiPermissions.canManage && approval.status === 'Pending' && (
-                                                            <>
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline-success"
-                                                                    onClick={() => handleApprovalAction(approval, 'approve')}
-                                                                >
-                                                                    <IconifyIcon icon="solar:check-circle-linear" />
-                                                                </Button>
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline-danger"
-                                                                    onClick={() => handleApprovalAction(approval, 'reject')}
-                                                                >
-                                                                    <IconifyIcon icon="solar:close-circle-linear" />
-                                                                </Button>
-                                                            </>
+                                                        {uiPermissions.canApprove && approval.status === 'Pending' && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline-success"
+                                                                onClick={() => handleApprovalAction(approval, 'approve')}
+                                                            >
+                                                                <IconifyIcon icon="solar:check-circle-linear" />
+                                                            </Button>
+                                                        )}
+                                                        {uiPermissions.canReject && approval.status === 'Pending' && (
+
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline-danger"
+                                                                onClick={() => handleApprovalAction(approval, 'reject')}
+                                                            >
+                                                                <IconifyIcon icon="solar:close-circle-linear" />
+                                                            </Button>
                                                         )}
                                                     </div>
                                                 </td>

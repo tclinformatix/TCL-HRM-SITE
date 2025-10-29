@@ -28,10 +28,10 @@ const HRSalaryAppraisalPage = () => {
     } = usePagePermissions('hr-salary-appraisal', [
         'view',
         'approve',
-        'reject',
         'delete',
         'create',
         'update',
+        'export',
         'excel_export',
         'view_salary_requests',
         'view_salary_appraisals'
@@ -40,14 +40,13 @@ const HRSalaryAppraisalPage = () => {
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canApprove: hasPermission('approve'),
-        canReject: hasPermission('reject'),
         canDelete: hasPermission('delete'),
+        canExport: hasPermission('export'),
         canExportExcel: hasPermission('excel_export'),
         canViewSalaryRequests: hasPermission('view_salary_requests'),
         canViewSalaryAppraisals: hasPermission('view_salary_appraisals'),
-        canManage: hasAnyPermission(['approve', 'reject', 'delete']),
-        canCreate: hasAnyPermission(['approve', 'reject', 'create']),
-        canUpdate: hasAnyPermission(['approve', 'reject', 'update']),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject', 'delete']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
@@ -504,8 +503,8 @@ const HRSalaryAppraisalPage = () => {
 
     const openAppraisalApprovalModal = (appraisal) => {
         setSelectedItem(appraisal);
-        setEffectiveFrom('');
-        setEffectiveTo('');
+        setEffectiveFrom(appraisal.effective_from || '');
+        setEffectiveTo(appraisal.effective_to || '');
         setModalError('');
         setShowAppraisalApprovalModal(true);
     };
@@ -630,7 +629,7 @@ const HRSalaryAppraisalPage = () => {
         try {
             setSubmitting(true);
             const response = await fetch(
-                `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${selectedItem.id}/approve-appraisal/`,
+                `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${selectedItem.id}/approve/`,
                 {
                     method: 'POST',
                     headers: {
@@ -705,7 +704,7 @@ const HRSalaryAppraisalPage = () => {
 
             // Then approve it
             const approveResponse = await fetch(
-                `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${appraisalId}/approve-appraisal/`,
+                `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${appraisalId}/approve/`,
                 {
                     method: 'POST',
                     headers: {
@@ -860,9 +859,16 @@ const HRSalaryAppraisalPage = () => {
             return;
         }
 
+        // Clear any previous modal errors
+        setModalError('');
+
         try {
+            const endpoint = format === 'pdf'
+                ? 'export-pdf'
+                : 'export-excel';
+
             const response = await fetch(
-                `${API_BASE_URL}/api/salary_appraisal/generate-report/export-pdf/?company_id=${selectedCompany}`,
+                `${API_BASE_URL}/api/salary_appraisal/generate-report/${endpoint}/?company_id=${selectedCompany}`,
                 {
                     headers: {
                         'Authorization': `Bearer ${API_TOKEN}`,
@@ -871,23 +877,38 @@ const HRSalaryAppraisalPage = () => {
             );
 
             if (response.ok) {
+                // Get filename from Content-Disposition header
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = `salary_change_report_${selectedCompany}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
                 const blob = await response.blob();
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `salary_change_report_${selectedCompany}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
+                a.download = filename;
                 document.body.appendChild(a);
                 a.click();
                 window.URL.revokeObjectURL(url);
                 document.body.removeChild(a);
+
                 showAlert(`${format.toUpperCase()} report generated successfully`, 'success');
                 setShowReportModal(false);
+                setSelectedCompany(''); // Reset company selection
             } else {
-                showAlert('Failed to generate report', 'danger');
+                // Handle error response
+                const errorData = await response.json();
+                setModalError(errorData.error || 'Failed to generate report');
             }
         } catch (error) {
             console.error('Error generating report:', error);
-            showAlert('An error occurred while generating the report', 'danger');
+            setModalError('An error occurred while generating the report');
         }
     };
 
@@ -1034,7 +1055,7 @@ const HRSalaryAppraisalPage = () => {
                                                 </Button>
                                             )}
                                             {/* Generate Report button */}
-                                            {uiPermissions.canExportExcel && (
+                                            {uiPermissions.canExport && (
                                                 <Button
                                                     variant="info"
                                                     size="sm"
@@ -1201,7 +1222,6 @@ const HRSalaryAppraisalPage = () => {
                                                                 <th>Change By</th>
                                                                 <th>Final Salary</th>
                                                                 <th>Effective From</th>
-                                                                <th>Status</th>
                                                                 <th>Applied</th>
                                                                 <th>Actions</th>
                                                             </tr>
@@ -1231,11 +1251,6 @@ const HRSalaryAppraisalPage = () => {
                                                                         </td>
                                                                         <td>{appraisal.effective_from || 'Not set'}</td>
                                                                         <td>
-                                                                            <Badge bg={appraisal.is_applied ? 'success' : 'warning'}>
-                                                                                {appraisal.is_applied ? 'Applied' : 'Pending'}
-                                                                            </Badge>
-                                                                        </td>
-                                                                        <td>
                                                                             <Badge bg={appraisal.is_applied ? 'success' : 'secondary'}>
                                                                                 {appraisal.is_applied ? 'Yes' : 'No'}
                                                                             </Badge>
@@ -1260,17 +1275,6 @@ const HRSalaryAppraisalPage = () => {
                                                                                         title="Edit Appraisal"
                                                                                     >
                                                                                         <IconifyIcon icon="solar:pen-broken" />
-                                                                                    </Button>
-                                                                                )}
-
-                                                                                {uiPermissions.canApprove && !appraisal.is_applied && (
-                                                                                    <Button
-                                                                                        variant="success"
-                                                                                        size="sm"
-                                                                                        onClick={() => openAppraisalApprovalModal(appraisal)}
-                                                                                        title="Approve Appraisal"
-                                                                                    >
-                                                                                        <IconifyIcon icon="solar:check-circle-broken" />
                                                                                     </Button>
                                                                                 )}
 
@@ -1604,6 +1608,10 @@ const HRSalaryAppraisalPage = () => {
                                                 {activeTab === 'appraisals' && (
                                                     <>
                                                         <p className="mb-2">
+                                                            <small className="text-muted d-block">Company</small>
+                                                            <strong>{selectedItem.company?.name || 'N/A'}</strong>
+                                                        </p>
+                                                        <p className="mb-2">
                                                             <small className="text-muted d-block">Type</small>
                                                             <Badge bg={getAppraisalTypeBadge(selectedItem.appraisal_type)}>
                                                                 {selectedItem.appraisal_type?.toUpperCase()}
@@ -1652,6 +1660,75 @@ const HRSalaryAppraisalPage = () => {
                                     </CardBody>
                                 </Card>
 
+                                {/* Assignment Details - Only for Appraisals */}
+                                {activeTab === 'appraisals' && (
+                                    <>
+                                        {/* Current Assignment */}
+                                        <Card className="mb-3 border">
+                                            <CardBody>
+                                                <h6 className="mb-3">
+                                                    <IconifyIcon icon="solar:case-minimalistic-broken" className="me-2" />
+                                                    Current Assignment
+                                                </h6>
+                                                <Row>
+                                                    <Col md={6}>
+                                                        <p className="mb-2">
+                                                            <small className="text-muted d-block">Location</small>
+                                                            <strong>{selectedItem.current_working_location?.name || 'N/A'}</strong>
+                                                        </p>
+                                                        <p className="mb-2">
+                                                            <small className="text-muted d-block">Department</small>
+                                                            <strong>{selectedItem.current_department?.name || 'N/A'}</strong>
+                                                        </p>
+                                                    </Col>
+                                                    <Col md={6}>
+                                                        <p className="mb-2">
+                                                            <small className="text-muted d-block">Designation</small>
+                                                            <strong>{selectedItem.current_designation?.title || 'N/A'}</strong>
+                                                        </p>
+                                                        <p className="mb-2">
+                                                            <small className="text-muted d-block">Salary Structure</small>
+                                                            <strong>{selectedItem.current_salary_structure?.name || 'N/A'}</strong>
+                                                        </p>
+                                                    </Col>
+                                                </Row>
+                                            </CardBody>
+                                        </Card>
+
+                                        {/* Final Assignment */}
+                                        <Card className="mb-3 border">
+                                            <CardBody>
+                                                <h6 className="mb-3">
+                                                    <IconifyIcon icon="solar:case-check-broken" className="me-2" />
+                                                    Final Assignment
+                                                </h6>
+                                                <Row>
+                                                    <Col md={6}>
+                                                        <p className="mb-2">
+                                                            <small className="text-muted d-block">Location</small>
+                                                            <strong>{selectedItem.final_working_location?.name || 'N/A'}</strong>
+                                                        </p>
+                                                        <p className="mb-2">
+                                                            <small className="text-muted d-block">Department</small>
+                                                            <strong>{selectedItem.final_department?.name || 'N/A'}</strong>
+                                                        </p>
+                                                    </Col>
+                                                    <Col md={6}>
+                                                        <p className="mb-2">
+                                                            <small className="text-muted d-block">Designation</small>
+                                                            <strong>{selectedItem.final_designation?.title || 'N/A'}</strong>
+                                                        </p>
+                                                        <p className="mb-2">
+                                                            <small className="text-muted d-block">Salary Structure</small>
+                                                            <strong>{selectedItem.final_salary_structure?.name || 'N/A'}</strong>
+                                                        </p>
+                                                    </Col>
+                                                </Row>
+                                            </CardBody>
+                                        </Card>
+                                    </>
+                                )}
+
                                 {/* Status Information */}
                                 <Card className="mb-3 border">
                                     <CardBody>
@@ -1661,12 +1738,6 @@ const HRSalaryAppraisalPage = () => {
                                         </h6>
                                         <Row>
                                             <Col md={6}>
-                                                <p className="mb-2">
-                                                    <small className="text-muted d-block">Status</small>
-                                                    <Badge bg={getStatusBadge(activeTab === 'requests' ? selectedItem.status : (selectedItem.is_applied ? 'Applied' : 'Pending'))}>
-                                                        {activeTab === 'requests' ? selectedItem.status : (selectedItem.is_applied ? 'Applied' : 'Pending')}
-                                                    </Badge>
-                                                </p>
                                                 {activeTab === 'requests' && (
                                                     <p className="mb-2">
                                                         <small className="text-muted d-block">HR Approved</small>
@@ -1675,8 +1746,6 @@ const HRSalaryAppraisalPage = () => {
                                                         </Badge>
                                                     </p>
                                                 )}
-                                            </Col>
-                                            <Col md={6}>
                                                 <p className="mb-2">
                                                     <small className="text-muted d-block">Applied</small>
                                                     <Badge bg={selectedItem.is_applied ? 'success' : 'secondary'}>
@@ -1705,6 +1774,22 @@ const HRSalaryAppraisalPage = () => {
                                                 </p>
                                             </Col>
                                         </Row>
+                                        {activeTab === 'appraisals' && (
+                                            <Row className="mt-2">
+                                                <Col md={6}>
+                                                    <p className="mb-2">
+                                                        <small className="text-muted d-block">Created At</small>
+                                                        <strong>{new Date(selectedItem.created_at).toLocaleString()}</strong>
+                                                    </p>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <p className="mb-2">
+                                                        <small className="text-muted d-block">Updated At</small>
+                                                        <strong>{new Date(selectedItem.updated_at).toLocaleString()}</strong>
+                                                    </p>
+                                                </Col>
+                                            </Row>
+                                        )}
                                     </CardBody>
                                 </Card>
                             </>
@@ -1796,7 +1881,7 @@ const HRSalaryAppraisalPage = () => {
                                             <Col md={6}>
                                                 <p className="mb-2">
                                                     <small className="text-muted d-block">Location</small>
-                                                    <strong>{selectedEmployeeDetails.employee_working_location?.name || 'N/A'}</strong>
+                                                    <strong>{selectedEmployeeDetails.employee_working_location_name || 'N/A'}</strong>
                                                 </p>
                                                 <p className="mb-2">
                                                     <small className="text-muted d-block">Current Salary</small>
@@ -1833,18 +1918,60 @@ const HRSalaryAppraisalPage = () => {
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Change Amount (৳) <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            placeholder="Enter amount"
-                                            value={appraisalForm.change_by}
-                                            onChange={(e) => handleAppraisalFormChange('change_by', e.target.value)}
-                                        />
+                                        <Form.Label>
+                                            Change Percentage <span className="text-danger">*</span>
+                                        </Form.Label>
+                                        <InputGroup>
+                                            <Form.Control
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                placeholder="Enter percentage (e.g., 10 for 10%)"
+                                                value={appraisalForm.change_by}
+                                                onChange={(e) => handleAppraisalFormChange('change_by', e.target.value)}
+                                                required
+                                            />
+                                            <InputGroup.Text>%</InputGroup.Text>
+                                        </InputGroup>
                                         <Form.Text className="text-muted">
-                                            Enter the amount to {appraisalForm.appraisal_type === 'increment' ? 'increase' : 'decrease'}
+                                            Enter the percentage of {appraisalForm.appraisal_type === 'increment' ? 'increment' : 'decrement'}
                                         </Form.Text>
                                     </Form.Group>
+
+                                    {/* Show Calculation Preview */}
+                                    {selectedEmployeeDetails && appraisalForm.change_by && parseFloat(appraisalForm.change_by) > 0 && (
+                                        (() => {
+                                            const currentSalary = parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary) || 0;
+                                            const changePercent = parseFloat(appraisalForm.change_by) || 0;
+                                            const changeAmount = (currentSalary * changePercent) / 100;
+                                            const finalSalary = appraisalForm.appraisal_type === 'increment'
+                                                ? currentSalary + changeAmount
+                                                : currentSalary - changeAmount;
+
+                                            return (
+                                                <Alert variant="info" className="mb-3">
+                                                    <div className="mb-2">
+                                                        <strong>Current Salary:</strong> ৳{formatCurrency(currentSalary)}
+                                                    </div>
+                                                    <div className="mb-2">
+                                                        <strong>
+                                                            {appraisalForm.appraisal_type === 'increment' ? 'Increment' : 'Decrement'} Amount ({changePercent}%):
+                                                        </strong>{' '}
+                                                        <span className={appraisalForm.appraisal_type === 'increment' ? 'text-success' : 'text-danger'}>
+                                                            {appraisalForm.appraisal_type === 'increment' ? '+' : '-'}৳
+                                                            {formatCurrency(changeAmount)}
+                                                        </span>
+                                                    </div>
+                                                    <div>
+                                                        <strong>Final Salary:</strong>{' '}
+                                                        <span className={appraisalForm.appraisal_type === 'increment' ? 'text-success fw-bold' : 'text-danger fw-bold'}>
+                                                            ৳{formatCurrency(finalSalary)}
+                                                        </span>
+                                                    </div>
+                                                </Alert>
+                                            );
+                                        })()
+                                    )}
                                 </Col>
                             </Row>
 
@@ -1946,7 +2073,7 @@ const HRSalaryAppraisalPage = () => {
                                             <option value="">-- No Change --</option>
                                             {salaryStructures.map((structure) => (
                                                 <option key={structure.id} value={structure.id}>
-                                                    {structure.structure_name}
+                                                    {structure.structure_name} (Base Salary: ৳{formatCurrency(structure.base_salary)})
                                                 </option>
                                             ))}
                                         </Form.Select>
@@ -1996,24 +2123,7 @@ const HRSalaryAppraisalPage = () => {
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                    Create Only
-                                </>
-                            )}
-                        </Button>
-                        <Button
-                            variant="success"
-                            onClick={handleCreateAndApproveAppraisal}
-                            disabled={submitting}
-                        >
-                            {submitting ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-2" />
-                                    Processing...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    Create & Approve
+                                    Create Appraisal
                                 </>
                             )}
                         </Button>
@@ -2039,7 +2149,6 @@ const HRSalaryAppraisalPage = () => {
                             <small>
                                 <strong>Employee:</strong> {editingAppraisal?.employee?.name || 'N/A'}<br />
                                 <strong>Employee ID:</strong> {editingAppraisal?.employee?.id || 'N/A'}<br />
-                                <strong>Current Salary:</strong> ৳{formatCurrency(editingAppraisal?.current_salary)}
                             </small>
                         </Alert>
 
@@ -2062,22 +2171,22 @@ const HRSalaryAppraisalPage = () => {
                                         <Col md={6}>
                                             <p className="mb-2">
                                                 <small className="text-muted d-block">Designation</small>
-                                                <strong>{selectedEmployeeDetails.employee_designation?.title || 'N/A'}</strong>
+                                                <strong>{selectedEmployeeDetails.employee_designation_name || 'N/A'}</strong>
                                             </p>
                                             <p className="mb-2">
                                                 <small className="text-muted d-block">Department</small>
-                                                <strong>{selectedEmployeeDetails.employee_department?.name || 'N/A'}</strong>
+                                                <strong>{selectedEmployeeDetails.employee_department_name || 'N/A'}</strong>
                                             </p>
                                         </Col>
                                         <Col md={6}>
                                             <p className="mb-2">
                                                 <small className="text-muted d-block">Location</small>
-                                                <strong>{selectedEmployeeDetails.employee_working_location?.name || 'N/A'}</strong>
+                                                <strong>{selectedEmployeeDetails.employee_working_location_name || 'N/A'}</strong>
                                             </p>
                                             <p className="mb-2">
                                                 <small className="text-muted d-block">Current Salary</small>
                                                 <strong className="text-success">
-                                                    ৳{formatCurrency(selectedEmployeeDetails.salaryInfo?.salary_amount || 0)}
+                                                    ৳{formatCurrency(selectedEmployeeDetails.salaryInfo?.custom_base_salary || 0)}
                                                 </strong>
                                             </p>
                                         </Col>
@@ -2110,15 +2219,60 @@ const HRSalaryAppraisalPage = () => {
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Change Amount (৳) <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            step="0.01"
-                                            placeholder="Enter amount"
-                                            value={appraisalForm.change_by}
-                                            onChange={(e) => handleAppraisalFormChange('change_by', e.target.value)}
-                                        />
+                                        <Form.Label>
+                                            Change Percentage <span className="text-danger">*</span>
+                                        </Form.Label>
+                                        <InputGroup>
+                                            <Form.Control
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                placeholder="Enter percentage (e.g., 10 for 10%)"
+                                                value={appraisalForm.change_by}
+                                                onChange={(e) => handleAppraisalFormChange('change_by', e.target.value)}
+                                                required
+                                            />
+                                            <InputGroup.Text>%</InputGroup.Text>
+                                        </InputGroup>
+                                        <Form.Text className="text-muted">
+                                            Enter the percentage of {appraisalForm.appraisal_type === 'increment' ? 'increment' : 'decrement'}
+                                        </Form.Text>
                                     </Form.Group>
+
+                                    {/* Show Calculation Preview */}
+                                    {selectedEmployeeDetails && appraisalForm.change_by && parseFloat(appraisalForm.change_by) > 0 && (
+                                        (() => {
+                                            const currentSalary = parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary) || 0;
+                                            const changePercent = parseFloat(appraisalForm.change_by) || 0;
+                                            const changeAmount = (currentSalary * changePercent) / 100;
+                                            const finalSalary = appraisalForm.appraisal_type === 'increment'
+                                                ? currentSalary + changeAmount
+                                                : currentSalary - changeAmount;
+
+                                            return (
+                                                <Alert variant="info" className="mb-3">
+                                                    <div className="mb-2">
+                                                        <strong>Current Salary:</strong> ৳{formatCurrency(currentSalary)}
+                                                    </div>
+                                                    <div className="mb-2">
+                                                        <strong>
+                                                            {appraisalForm.appraisal_type === 'increment' ? 'Increment' : 'Decrement'} Amount ({changePercent}%):
+                                                        </strong>{' '}
+                                                        <span className={appraisalForm.appraisal_type === 'increment' ? 'text-success' : 'text-danger'}>
+                                                            {appraisalForm.appraisal_type === 'increment' ? '+' : '-'}৳
+                                                            {formatCurrency(changeAmount)}
+                                                        </span>
+                                                    </div>
+                                                    <div>
+                                                        <strong>Final Salary:</strong>{' '}
+                                                        <span className={appraisalForm.appraisal_type === 'increment' ? 'text-success fw-bold' : 'text-danger fw-bold'}>
+                                                            ৳{formatCurrency(finalSalary)}
+                                                        </span>
+                                                    </div>
+                                                </Alert>
+                                            );
+                                        })()
+                                    )}
                                 </Col>
                             </Row>
 
@@ -2146,42 +2300,10 @@ const HRSalaryAppraisalPage = () => {
                             </Row>
 
                             <hr className="my-3" />
-                            <h6 className="mb-3">Optional Changes</h6>
-
-                            <Row>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Final Designation</Form.Label>
-                                        <Form.Select
-                                            value={appraisalForm.final_designation_id}
-                                            onChange={(e) => handleAppraisalFormChange('final_designation_id', e.target.value)}
-                                        >
-                                            <option value="">-- No Change --</option>
-                                            {designations.map((designation) => (
-                                                <option key={designation.id} value={designation.id}>
-                                                    {designation.title}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Final Department</Form.Label>
-                                        <Form.Select
-                                            value={appraisalForm.final_department_id}
-                                            onChange={(e) => handleAppraisalFormChange('final_department_id', e.target.value)}
-                                        >
-                                            <option value="">-- No Change --</option>
-                                            {departments.map((department) => (
-                                                <option key={department.id} value={department.id}>
-                                                    {department.name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                            </Row>
+                            <h6 className="mb-3">
+                                <IconifyIcon icon="solar:settings-broken" className="me-2" />
+                                Optional Changes (Leave empty to keep current)
+                            </h6>
 
                             <Row>
                                 <Col md={6}>
@@ -2202,6 +2324,45 @@ const HRSalaryAppraisalPage = () => {
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
+                                        <Form.Label>Final Department</Form.Label>
+                                        <Form.Select
+                                            value={appraisalForm.final_department_id}
+                                            onChange={(e) => handleAppraisalFormChange('final_department_id', e.target.value)}
+                                            disabled={!appraisalForm.final_location_id}
+                                        >
+                                            <option value="">-- No Change --</option>
+                                            {departments.filter((dept) => dept.location === parseInt(appraisalForm.final_location_id))
+                                                .map((department) => (
+                                                    <option key={department.id} value={department.id}>
+                                                        {department.name}
+                                                    </option>
+                                                ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Final Designation</Form.Label>
+                                        <Form.Select
+                                            value={appraisalForm.final_designation_id}
+                                            onChange={(e) => handleAppraisalFormChange('final_designation_id', e.target.value)}
+                                            disabled={!appraisalForm.final_department_id}
+                                        >
+                                            <option value="">-- No Change --</option>
+                                            {designations.filter((desig) => desig.department === parseInt(appraisalForm.final_department_id))
+                                                .map((designation) => (
+                                                    <option key={designation.id} value={designation.id}>
+                                                        {designation.title}
+                                                    </option>
+                                                ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
                                         <Form.Label>Final Salary Structure</Form.Label>
                                         <Form.Select
                                             value={appraisalForm.final_salary_structure_id}
@@ -2210,7 +2371,7 @@ const HRSalaryAppraisalPage = () => {
                                             <option value="">-- No Change --</option>
                                             {salaryStructures.map((structure) => (
                                                 <option key={structure.id} value={structure.id}>
-                                                    {structure.structure_name}
+                                                    {structure.structure_name} (Base Salary: ৳{formatCurrency(structure.base_salary)})
                                                 </option>
                                             ))}
                                         </Form.Select>
@@ -2260,7 +2421,11 @@ const HRSalaryAppraisalPage = () => {
                 </Modal>
 
                 {/* Generate Report Modal */}
-                <Modal show={showReportModal} onHide={() => setShowReportModal(false)} centered>
+                <Modal show={showReportModal} onHide={() => {
+                    setShowReportModal(false);
+                    setModalError(''); // Clear error when closing
+                    setSelectedCompany(''); // Reset company selection
+                }} centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:document-text-broken" className="me-2" />
@@ -2268,6 +2433,13 @@ const HRSalaryAppraisalPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {/* Show error in modal */}
+                        {modalError && (
+                            <Alert variant="danger" dismissible onClose={() => setModalError('')}>
+                                {modalError}
+                            </Alert>
+                        )}
+
                         <Form.Group className="mb-3">
                             <Form.Label>
                                 Select Company <span className="text-danger">*</span>
@@ -2294,7 +2466,11 @@ const HRSalaryAppraisalPage = () => {
                         </Alert>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowReportModal(false)}>
+                        <Button variant="secondary" onClick={() => {
+                            setShowReportModal(false);
+                            setModalError(''); // Clear error when closing
+                            setSelectedCompany(''); // Reset company selection
+                        }}>
                             Cancel
                         </Button>
                         <Button
