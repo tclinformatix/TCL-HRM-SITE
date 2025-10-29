@@ -395,7 +395,7 @@ const EmployeeLeavePage = () => {
                 setValidationErrors({});
             } else {
                 const error = await response.json();
-                showModalError(`Failed to create request: ${error.detail || 'Unknown error'}`, 'danger');
+                showModalError(`Failed to create request: ${error.error || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
             console.error('Error creating leave request:', error);
@@ -1404,6 +1404,11 @@ const EmployeeLeavePage = () => {
                                 </div>
                             )}
                         </Form>
+                        {modalError.show && (
+                            <Alert variant="danger" dismissible onClose={clearModalError} className="mt-3">
+                                {modalError.message}
+                            </Alert>
+                        )}
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={handleCloseModal} disabled={submitting}>
