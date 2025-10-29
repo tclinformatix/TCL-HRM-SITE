@@ -11,6 +11,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import FileUploadComponent from '@/components/FileUploadComponent';
 
 const HRLeaveRequestsPage = () => {
     const API_BASE_URL = BaseURL;
@@ -80,6 +81,9 @@ const HRLeaveRequestsPage = () => {
 
     const [filteredEmployees, setFilteredEmployees] = useState([]);
     const [filteredLeavePolicies, setFilteredLeavePolicies] = useState([]);
+    const [documents, setDocuments] = useState([]);
+    const [selectedLeavePolicy, setSelectedLeavePolicy] = useState(null);
+    const [validationErrors, setValidationErrors] = useState({});
 
     // Form States
     const [formData, setFormData] = useState({
@@ -286,6 +290,41 @@ const HRLeaveRequestsPage = () => {
         return [];
     }, [API_BASE_URL, API_TOKEN]);
 
+    const validateDates = () => {
+        const errors = {};
+        const today = new Date().setHours(0, 0, 0, 0);
+
+        if (selectedLeavePolicy && !selectedLeavePolicy.allow_previous_date) {
+            // Check start date
+            if (formData.leave_start_date) {
+                const startDate = new Date(formData.leave_start_date).setHours(0, 0, 0, 0);
+                if (startDate < today) {
+                    errors.leave_start_date = 'Previous dates are not allowed for this leave type';
+                }
+            }
+
+            // Check end date
+            if (formData.leave_end_date) {
+                const endDate = new Date(formData.leave_end_date).setHours(0, 0, 0, 0);
+                if (endDate < today) {
+                    errors.leave_end_date = 'Previous dates are not allowed for this leave type';
+                }
+            }
+        }
+
+        // Check if start date is before end date
+        if (formData.leave_start_date && formData.leave_end_date) {
+            const startDate = new Date(formData.leave_start_date);
+            const endDate = new Date(formData.leave_end_date);
+            if (startDate > endDate) {
+                errors.leave_end_date = 'End date must be after start date';
+            }
+        }
+
+        setValidationErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
+
     // Add this function to check if a date is a holiday
     const isHoliday = useCallback((date, holidaysList = holidays) => {
         const checkDate = new Date(date);
@@ -389,6 +428,26 @@ const HRLeaveRequestsPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
+    const handleLeavePolicyChange = async (policyId) => {
+        setFormData({ ...formData, leave_policy: policyId });
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/${policyId}/fetch-policy/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const policy = await response.json();
+                setSelectedLeavePolicy(policy);
+            }
+        } catch (error) {
+            console.error('Error fetching policy:', error);
+        }
+    };
+
     const fetchLeaveRequests = useCallback(async () => {
         try {
             const params = new URLSearchParams();
@@ -420,21 +479,47 @@ const HRLeaveRequestsPage = () => {
             return;
         }
 
+        // Additional check: Verify no validation errors exist
+        if (Object.keys(validationErrors).length > 0) {
+            showAlert('Please fix all validation errors before submitting', 'danger');
+            return;
+        }
+
         try {
             setSubmitting(true);
+
+            // Create FormData for multipart/form-data
+            const formDataToSend = new FormData();
+
+            // Append regular form fields
+            Object.keys(formData).forEach(key => {
+                if (formData[key] !== '' && formData[key] !== null) {
+                    formDataToSend.append(key, formData[key]);
+                }
+            });
+
+            // Append documents if any
+            if (documents.length > 0) {
+                documents.forEach((file) => {
+                    formDataToSend.append('documents', file);
+                });
+            }
+
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/create/`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
+                    // Don't set Content-Type - let browser set it with boundary for FormData
                 },
-                body: JSON.stringify(formData)
+                body: formDataToSend
             });
 
             if (response.ok) {
                 showAlert('Leave request created successfully', 'success');
                 fetchLeaveRequests();
                 handleCloseModal();
+                setDocuments([]);
+                setValidationErrors({});
             } else {
                 const error = await response.json();
                 showAlert(`Failed to create request: ${error.detail || 'Unknown error'}`, 'danger');
@@ -492,21 +577,47 @@ const HRLeaveRequestsPage = () => {
             return;
         }
 
+        // Additional check: Verify no validation errors exist
+        if (Object.keys(validationErrors).length > 0) {
+            showAlert('Please fix all validation errors before submitting', 'danger');
+            return;
+        }
+
         try {
             setSubmitting(true);
+
+            // Create FormData for multipart/form-data
+            const formDataToSend = new FormData();
+
+            // Append regular form fields
+            Object.keys(formData).forEach(key => {
+                if (formData[key] !== '' && formData[key] !== null) {
+                    formDataToSend.append(key, formData[key]);
+                }
+            });
+
+            // Append documents if any
+            if (documents.length > 0) {
+                documents.forEach((file) => {
+                    formDataToSend.append('documents', file);
+                });
+            }
+
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${selectedRequest.id}/update/`, {
                 method: 'PUT',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
+                    // Don't set Content-Type - let browser set it with boundary for FormData
                 },
-                body: JSON.stringify(formData)
+                body: formDataToSend
             });
 
             if (response.ok) {
                 showAlert('Leave request updated successfully', 'success');
                 fetchLeaveRequests();
                 handleCloseModal();
+                setDocuments([]);
+                setValidationErrors({});
             } else {
                 const error = await response.json();
                 showAlert(`Failed to update request: ${error.detail || 'Unknown error'}`, 'danger');
@@ -820,9 +931,9 @@ const HRLeaveRequestsPage = () => {
             leave_reason: '',
             status: 'Pending'
         });
-        // Reset filtered data
-        setFilteredEmployees([]);
-        setFilteredLeavePolicies([]);
+        setDocuments([]);
+        setValidationErrors({});
+        setSelectedLeavePolicy(null);
     };
 
     const handleSubmit = () => {
@@ -1337,7 +1448,7 @@ const HRLeaveRequestsPage = () => {
                                         <Form.Label>Leave Policy <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             value={formData.leave_policy}
-                                            onChange={(e) => setFormData({ ...formData, leave_policy: e.target.value })}
+                                            onChange={(e) => handleLeavePolicyChange(e.target.value)}
                                             disabled={!formData.company || submitting}
                                             required
                                         >
@@ -1366,10 +1477,19 @@ const HRLeaveRequestsPage = () => {
                                         <Form.Control
                                             type="date"
                                             value={formData.leave_start_date}
-                                            onChange={(e) => setFormData({ ...formData, leave_start_date: e.target.value })}
+                                            onChange={(e) => {
+                                                setFormData({ ...formData, leave_start_date: e.target.value });
+                                                if (validationErrors.leave_start_date) {
+                                                    setValidationErrors({ ...validationErrors, leave_start_date: null });
+                                                }
+                                            }}
+                                            isInvalid={!!validationErrors.leave_start_date}
                                             disabled={submitting}
                                             required
                                         />
+                                        <Form.Control.Feedback type="invalid">
+                                            {validationErrors.leave_start_date}
+                                        </Form.Control.Feedback>
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
@@ -1378,11 +1498,20 @@ const HRLeaveRequestsPage = () => {
                                         <Form.Control
                                             type="date"
                                             value={formData.leave_end_date}
-                                            onChange={(e) => setFormData({ ...formData, leave_end_date: e.target.value })}
-                                            disabled={submitting}
+                                            onChange={(e) => {
+                                                setFormData({ ...formData, leave_end_date: e.target.value });
+                                                if (validationErrors.leave_end_date) {
+                                                    setValidationErrors({ ...validationErrors, leave_end_date: null });
+                                                }
+                                            }}
                                             min={formData.leave_start_date}
+                                            isInvalid={!!validationErrors.leave_end_date}
+                                            disabled={submitting}
                                             required
                                         />
+                                        <Form.Control.Feedback type="invalid">
+                                            {validationErrors.leave_end_date}
+                                        </Form.Control.Feedback>
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -1426,6 +1555,25 @@ const HRLeaveRequestsPage = () => {
                                     placeholder="Enter reason for leave..."
                                 />
                             </Form.Group>
+
+                            {/* Document Upload Section - Conditional */}
+                            {selectedLeavePolicy?.allow_document_upload && (
+                                <div className="mb-4">
+                                    <div className="d-flex align-items-center mb-3">
+                                        <IconifyIcon icon="solar:document-add-bold-duotone" className="text-primary fs-24 me-2" />
+                                        <h6 className="mb-0">Supporting Documents</h6>
+                                        <Badge bg="info" className="ms-2">Optional</Badge>
+                                    </div>
+                                    <FileUploadComponent
+                                        onFilesChange={setDocuments}
+                                        maxFiles={5}
+                                        allowedTypes={['image/*', 'application/pdf', '.doc', '.docx']}
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Upload any supporting documents for the leave request (Medical certificates, travel documents, etc.)
+                                    </Form.Text>
+                                </div>
+                            )}
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
@@ -1435,7 +1583,15 @@ const HRLeaveRequestsPage = () => {
                         <Button
                             variant="primary"
                             onClick={handleSubmit}
-                            disabled={submitting || !formData.company || !formData.employee || !formData.leave_policy || !formData.leave_start_date || !formData.leave_end_date}
+                            disabled={
+                                submitting ||
+                                !formData.company ||
+                                !formData.employee ||
+                                !formData.leave_policy ||
+                                !formData.leave_start_date ||
+                                !formData.leave_end_date ||
+                                Object.keys(validationErrors).length > 0
+                            }
                         >
                             {submitting ? (
                                 <>

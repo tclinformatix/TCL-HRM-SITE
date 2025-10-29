@@ -13,6 +13,72 @@ import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
+const DocumentViewer = ({ documents }) => {
+    if (!documents || documents.length === 0) {
+        return null;
+    }
+
+    const getFileIcon = (url) => {
+        const extension = url.split('.').pop().toLowerCase();
+        if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) {
+            return 'solar:gallery-bold';
+        } else if (extension === 'pdf') {
+            return 'solar:file-text-bold';
+        } else if (['doc', 'docx'].includes(extension)) {
+            return 'solar:document-bold';
+        }
+        return 'solar:file-bold';
+    };
+
+    const getFileName = (url) => {
+        return url.split('/').pop();
+    };
+
+    return (
+        <div className="mb-4">
+            <div className="d-flex align-items-center mb-3">
+                <IconifyIcon icon="solar:document-bold-duotone" className="text-primary fs-24 me-2" />
+                <h6 className="mb-0">Attached Documents</h6>
+                <Badge bg="primary" className="ms-2">{documents.length}</Badge>
+            </div>
+            <Row className="g-3">
+                {documents.map((doc, index) => (
+                    <Col md={4} key={index}>
+                        <Card className="shadow-sm h-100 border">
+                            <CardBody className="p-3">
+                                <div className="text-center mb-2">
+                                    <div
+                                        className="bg-primary bg-opacity-10 rounded d-inline-flex align-items-center justify-content-center"
+                                        style={{ width: '50px', height: '50px' }}
+                                    >
+                                        <IconifyIcon
+                                            icon={getFileIcon(doc.document)}
+                                            className="text-primary fs-24"
+                                        />
+                                    </div>
+                                </div>
+                                <p className="text-center small text-truncate mb-2" title={getFileName(doc.document)}>
+                                    {getFileName(doc.document)}
+                                </p>
+                                <div className="d-grid">
+                                    <Button
+                                        variant="outline-primary"
+                                        size="sm"
+                                        onClick={() => window.open(doc.document, '_blank')}
+                                    >
+                                        <IconifyIcon icon="solar:eye-bold" className="me-1" />
+                                        View
+                                    </Button>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                ))}
+            </Row>
+        </div>
+    );
+};
+
 const LeaveApprovalsPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
@@ -1727,6 +1793,12 @@ const LeaveApprovalsPage = () => {
                                     </div>
                                 </div>
 
+                                {/* Document Section */}
+                                {selectedApproval.leave_request_details?.documents &&
+                                    selectedApproval.leave_request_details.documents.length > 0 && (
+                                        <DocumentViewer documents={selectedApproval.leave_request_details.documents} />
+                                    )}
+
                                 {/* Override Warning */}
                                 {selectedApproval.can_override &&
                                     ((approvalAction === 'approve' && selectedApproval.status === 'Rejected') ||
@@ -1948,6 +2020,12 @@ const LeaveApprovalsPage = () => {
                                     </div>
                                 </div>
 
+                                {/* Document Section */}
+                                {selectedApproval.leave_request_details?.documents &&
+                                    selectedApproval.leave_request_details.documents.length > 0 && (
+                                        <DocumentViewer documents={selectedApproval.leave_request_details.documents} />
+                                    )}
+
                                 {selectedApproval.comments && (
                                     <div className="mb-3">
                                         <h6>Comments</h6>
@@ -2149,6 +2227,11 @@ const LeaveApprovalsPage = () => {
                                                 {new Date(pendingOverrideAction.approval.leave_request_details?.end_date).toLocaleDateString()}
                                             </span>
                                         </div>
+                                        {/* Document Section */}
+                                        {pendingOverrideAction.approval?.leave_request_details?.documents &&
+                                            pendingOverrideAction.approval.leave_request_details.documents.length > 0 && (
+                                                <DocumentViewer documents={pendingOverrideAction.approval.leave_request_details.documents} />
+                                            )}
                                     </CardBody>
                                 </Card>
 
