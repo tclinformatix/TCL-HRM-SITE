@@ -160,7 +160,7 @@ const EmployeeSalaryIncrementPage = () => {
             }
 
             const response = await fetch(
-                `${API_BASE_URL}/api/service_payroll/employee-salary-structures/fetch-current-assignment/?employee_id=${currentEmployeeId}`,
+                `${API_BASE_URL}/api/salary_appraisal/salary-appraisal/fetch-utils/?employee_id=${currentEmployeeId}`,
                 {
                     headers: {
                         'Authorization': `Bearer ${API_TOKEN}`,
@@ -198,6 +198,32 @@ const EmployeeSalaryIncrementPage = () => {
             console.error('Error fetching salary info:', error);
             showAlert('Failed to load current salary information', 'danger');
             setHasActiveSalaryAssignment(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    const fetchUtils = useCallback(async () => {
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/salary_appraisal/salary-appraisal/fetch-utils/`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                // data will contain: companies, locations, departments, designations, salary_structures
+                // Store these in state variables as needed
+                return data;
+            } else {
+                throw new Error('Failed to fetch utilities');
+            }
+        } catch (error) {
+            console.error('Error fetching utils:', error);
+            showAlert('Failed to load form utilities', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 

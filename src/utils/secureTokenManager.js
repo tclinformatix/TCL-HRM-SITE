@@ -149,6 +149,7 @@ const decryptData = (encryptedData) => {
         // Step 6: Verify fingerprint
         const currentFingerprint = getBrowserFingerprint();
         if (package1.fp !== currentFingerprint) {
+            console.warn('Fingerprint mismatch - possible security issue');
             return null;
         }
 
@@ -191,7 +192,7 @@ const isTokenExpired = (token) => {
 
     const expiryTime = payload.exp * 1000;
     const currentTime = Date.now();
-    const buffer = 30000; // 30 seconds
+    const buffer = 60000; // 60 seconds buffer - increased from 30s
 
     return currentTime >= (expiryTime - buffer);
 };
@@ -216,6 +217,7 @@ export const secureTokenManager = {
             }
             return false;
         } catch (e) {
+            console.error('Token storage error:', e);
             return false;
         }
     },
@@ -232,9 +234,9 @@ export const secureTokenManager = {
 
             const decrypted = decryptData(encrypted);
 
-            if (decrypted && isTokenExpired(decrypted)) {
-                secureTokenManager.removeToken(key);
-                return null;
+            // Don't auto-remove expired tokens - let the refresh logic handle it
+            if (decrypted && isTokenExpired(decrypted) && key === 'access_token') {
+                console.warn('Access token is expired, refresh needed');
             }
 
             return decrypted;
@@ -273,11 +275,13 @@ export const secureTokenManager = {
         if (!isBrowser) return;
 
         try {
+            // Clear sessionStorage tokens
             sessionStorage.removeItem('sec_access_token');
             sessionStorage.removeItem('sec_access_token_time');
             sessionStorage.removeItem('sec_refresh_token');
             sessionStorage.removeItem('sec_refresh_token_time');
 
+            // Clear localStorage data
             localStorage.removeItem('employee_id');
             localStorage.removeItem('company_id');
             localStorage.removeItem('user_id');
@@ -303,6 +307,62 @@ export const secureTokenManager = {
         if (!timestamp) return null;
 
         return Date.now() - parseInt(timestamp, 10);
+    }
+};
+
+/**
+ * Refresh access token using refresh token
+ */
+const refreshAccessToken = async () => {
+    const refreshToken = authManager.getRefreshToken();
+
+    if (!refreshToken) {
+        console.error('No refresh token available');
+        return false;
+    }
+
+    // Check if refresh token is expired
+    if (isTokenExpired(refreshToken)) {
+        console.error('Refresh token is expired');
+        authManager.logout();
+        return false;
+    }
+
+    try {
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
+
+        console.log('Attempting to refresh access token...');
+
+        const response = await fetch(`${API_BASE_URL}/api/auth/token/refresh/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ refresh: refreshToken })
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+
+            secureTokenManager.setToken('access_token', data.access);
+
+            // Update refresh token if provided
+            if (data.refresh) {
+                secureTokenManager.setToken('refresh_token', data.refresh);
+            }
+
+            console.log('Token refreshed successfully');
+            return true;
+        } else {
+            console.error('Token refresh failed:', response.status);
+            // If refresh fails, logout the user
+            authManager.logout();
+            return false;
+        }
+
+    } catch (error) {
+        console.error('Token refresh failed:', error);
+        return false;
     }
 };
 
@@ -360,65 +420,71 @@ export const authManager = {
         if (isBrowser) {
             window.location.href = '/auth/sign-in';
         }
-    }
-};
+    },
 
-/**
- * Refresh access token using refresh token
- */
-const refreshAccessToken = async () => {
-    const refreshToken = authManager.getRefreshToken();
+    // NEW: Check session status
+    checkSessionStatus: () => {
+        const accessToken = authManager.getAccessToken();
+        const refreshToken = authManager.getRefreshToken();
+        const userData = authManager.getUserData();
 
-    if (!refreshToken) {
-        return false;
-    }
+        return {
+            isAuthenticated: authManager.isAuthenticated(),
+            hasAccessToken: !!accessToken,
+            hasRefreshToken: !!refreshToken,
+            hasUserData: !!userData,
+            accessTokenExpired: accessToken ? isTokenExpired(accessToken) : true,
+            refreshTokenExpired: refreshToken ? isTokenExpired(refreshToken) : true,
+            accessTokenPayload: accessToken ? parseJWT(accessToken) : null,
+            userData: userData
+        };
+    },
 
-    try {
-        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
+    // NEW: Ensure valid session (refresh if needed)
+    ensureValidSession: async () => {
+        const status = authManager.checkSessionStatus();
 
-        const response = await fetch(`${API_BASE_URL}/api/auth/token/refresh/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ refresh: refreshToken })
-        });
+        // If no tokens at all, not authenticated
+        if (!status.hasAccessToken && !status.hasRefreshToken) {
+            return false;
+        }
 
-        if (response.ok) {
-            const data = await response.json();
-
-            secureTokenManager.setToken('access_token', data.access);
-
-            if (data.refresh) {
-                secureTokenManager.setToken('refresh_token', data.refresh);
-            }
-
+        // If access token is valid, all good
+        if (!status.accessTokenExpired) {
             return true;
         }
 
-        return false;
-    } catch (error) {
-        console.error('Token refresh failed:', error);
+        // If access token expired but refresh token is valid, try to refresh
+        if (status.accessTokenExpired && !status.refreshTokenExpired) {
+            return await refreshAccessToken();
+        }
+
+        // If both expired, logout
+        if (status.refreshTokenExpired) {
+            console.error('Session expired - both tokens invalid');
+            authManager.logout();
+            return false;
+        }
+
         return false;
     }
 };
 
 /**
- * Authenticated fetch wrapper
+ * Authenticated fetch wrapper with automatic token refresh
  */
 export const authenticatedFetch = async (url, options = {}) => {
     if (!isBrowser) throw new Error('authenticatedFetch can only be used in browser');
 
-    let token = authManager.getAccessToken();
+    // Ensure valid session before making request
+    const sessionValid = await authManager.ensureValidSession();
 
-    if (!token) {
-        const refreshed = await refreshAccessToken();
-        if (!refreshed) {
-            authManager.logout();
-            throw new Error('No valid authentication token');
-        }
-        token = authManager.getAccessToken();
+    if (!sessionValid) {
+        authManager.logout();
+        throw new Error('No valid authentication token');
     }
+
+    const token = authManager.getAccessToken();
 
     const headers = {
         'Content-Type': 'application/json',
@@ -429,7 +495,10 @@ export const authenticatedFetch = async (url, options = {}) => {
     try {
         const response = await fetch(url, { ...options, headers });
 
+        // If 401, try to refresh and retry once
         if (response.status === 401) {
+            console.warn('401 received, attempting token refresh...');
+
             const refreshed = await refreshAccessToken();
 
             if (refreshed) {
@@ -437,6 +506,7 @@ export const authenticatedFetch = async (url, options = {}) => {
                 headers['Authorization'] = `Bearer ${newToken}`;
                 return fetch(url, { ...options, headers });
             } else {
+                console.error('Token refresh failed, logging out');
                 authManager.logout();
                 throw new Error('Session expired');
             }

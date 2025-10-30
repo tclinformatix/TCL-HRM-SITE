@@ -7,6 +7,7 @@ import '@/assets/scss/app.scss';
 import { DEFAULT_PAGE_TITLE } from '@/context/constants';
 import MenuAPIInitializer from '@/components/MenuAPIInitializer';
 import DynamicFaviconLoader from '@/components/DynamicFaviconLoader';
+import SessionChecker from '@/components/SessionChecker';
 
 const figtree = Figtree({
   subsets: ['latin'],
@@ -77,6 +78,8 @@ export default function RootLayout({ children }) {
         <NextTopLoader color="#604ae3" showSpinner={false} />
         <div id="__next_splash">
           <AppProvidersWrapper>
+            {/* Monitor and maintain authentication session */}
+            <SessionChecker />
             {/* Initialize Menu API on app startup */}
             <MenuAPIInitializer />
             {children}

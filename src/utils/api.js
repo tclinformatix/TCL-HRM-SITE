@@ -1,6 +1,6 @@
 // utils/api.js
-import BaseURL from '@/components/BaseURL'; // Adjust the import path as necessary
-import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
+import BaseURL from '@/components/BaseURL';
+import { secureTokenManager, authManager, authenticatedFetch } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;
 
@@ -17,76 +17,54 @@ export const apiEndpoints = {
     }
 };
 
-// Utility function for API calls with automatic token handling
+/**
+ * Improved API call utility with automatic token refresh
+ */
 export const apiCall = async (url, options = {}) => {
-    const defaultOptions = {
-        headers: {
-            'Content-Type': 'application/json',
-            ...options.headers,
-        },
-        ...options,
-    };
+    // For auth endpoints, make direct calls without token
+    if (url.includes('/auth/login') ||
+        url.includes('/auth/signup') ||
+        url.includes('/auth/verify-email') ||
+        url.includes('/auth/password-reset/')) {
 
-    // Add authorization header if token exists (except for auth endpoints)
-    const token = secureTokenManager.getToken('access_token');
-    if (token && !url.includes('/auth/')) {
-        defaultOptions.headers.Authorization = `Bearer ${token}`;
-    }
-
-    try {
-        const response = await fetch(url, defaultOptions);
-
-        // Handle token refresh if 401 and refresh token exists
-        if (response.status === 401 && authManager.getRefreshToken()) {
-            const refreshResponse = await fetch(apiEndpoints.auth.tokenRefresh, {
-                method: 'POST',
+        try {
+            const response = await fetch(url, {
+                ...options,
                 headers: {
                     'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    refresh: authManager.getRefreshToken()
-                }),
+                    ...options.headers,
+                }
             });
-
-            if (refreshResponse.ok) {
-                const { access } = await refreshResponse.json();
-                secureTokenManager.setToken('access_token', access);
-
-                // Retry original request with new token
-                defaultOptions.headers.Authorization = `Bearer ${access}`;
-                return fetch(url, defaultOptions);
-            } else {
-                // Refresh failed, clear tokens and redirect to login
-                secureTokenManager.removeToken('access_token');
-                secureTokenManager.removeToken('refresh_token');
-                window.location.href = '/auth/sign-in';
-                return null;
-            }
+            return response;
+        } catch (error) {
+            console.error('API call error:', error);
+            throw error;
         }
+    }
 
-        return response;
+    // For protected endpoints, use authenticatedFetch which handles token refresh
+    try {
+        return await authenticatedFetch(url, options);
     } catch (error) {
-        // console.error('API call error:', error);
+        console.error('Authenticated API call error:', error);
         throw error;
     }
 };
 
 // Authentication utilities
 export const authUtils = {
+    /**
+     * Check if user is authenticated with valid token
+     */
     isAuthenticated: () => {
-        const token = secureTokenManager.getToken('access_token');
-        if (!token) return false;
-
-        try {
-            const payload = JSON.parse(atob(token.split('.')[1]));
-            return payload.exp > Date.now() / 1000;
-        } catch {
-            return false;
-        }
+        return authManager.isAuthenticated();
     },
 
+    /**
+     * Get user data from token
+     */
     getUserFromToken: () => {
-        const token = secureTokenManager.getToken('access_token');
+        const token = authManager.getAccessToken();
         if (!token) return null;
 
         try {
@@ -97,6 +75,30 @@ export const authUtils = {
         }
     },
 
+    /**
+     * Get user data from localStorage
+     */
+    getUserData: () => {
+        return authManager.getUserData();
+    },
+
+    /**
+     * Check current session status
+     */
+    getSessionStatus: () => {
+        return authManager.checkSessionStatus();
+    },
+
+    /**
+     * Ensure valid session (refresh if needed)
+     */
+    ensureValidSession: async () => {
+        return await authManager.ensureValidSession();
+    },
+
+    /**
+     * Logout user and clear all data
+     */
     logout: async () => {
         const accessToken = authManager.getAccessToken();
         const refreshToken = authManager.getRefreshToken();
@@ -115,15 +117,32 @@ export const authUtils = {
                     }),
                 });
             } catch (error) {
-                // console.error('Logout API call failed:', error);
+                console.error('Logout API call failed:', error);
             }
         }
 
+        // Clear all auth data and redirect
         authManager.logout();
-
     },
 
+    /**
+     * Clear all authentication data
+     */
     clearAuthData: () => {
         secureTokenManager.clearAll();
+    },
+
+    /**
+     * Check if user is super user
+     */
+    isSuperUser: () => {
+        return authManager.isSuperUser();
+    },
+
+    /**
+     * Get specific user field from localStorage
+     */
+    getUserField: (field) => {
+        return authManager.getUserField(field);
     }
 };
