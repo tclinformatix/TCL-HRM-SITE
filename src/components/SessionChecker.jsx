@@ -38,9 +38,20 @@ const SessionChecker = () => {
         }
 
         try {
+            // First, ensure we have a valid session (this will auto-refresh if needed)
+            const sessionValid = await authManager.ensureValidSession();
+
+            if (!sessionValid) {
+                console.error('❌ Session validation failed - redirecting to login');
+                authManager.clearAll();
+                router.push(`/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
+                return;
+            }
+
+            // Now check the status for logging purposes
             const status = authManager.checkSessionStatus();
 
-            console.log('Session Status:', {
+            console.log('✅ Session validated:', {
                 isAuthenticated: status.isAuthenticated,
                 hasAccessToken: status.hasAccessToken,
                 hasRefreshToken: status.hasRefreshToken,
@@ -49,45 +60,20 @@ const SessionChecker = () => {
                 hasUserData: status.hasUserData
             });
 
-            // If no tokens at all, redirect to login
-            if (!status.hasAccessToken && !status.hasRefreshToken) {
-                console.warn('No authentication tokens found, redirecting to login');
-                authManager.clearAll();
-                router.push(`/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
-                return;
-            }
-
-            // If both tokens expired, logout
-            if (status.refreshTokenExpired) {
-                console.error('Refresh token expired, logging out');
-                authManager.logout();
-                return;
-            }
-
-            // If access token expired but refresh token valid, refresh it
-            if (status.accessTokenExpired && !status.refreshTokenExpired) {
-                console.log('Access token expired, attempting refresh...');
-                const refreshed = await authManager.ensureValidSession();
-
-                if (!refreshed) {
-                    console.error('Token refresh failed, logging out');
-                    authManager.logout();
-                    return;
-                }
-
-                console.log('Token refreshed successfully');
-            }
-
             // Check if user data exists in localStorage
             if (!status.hasUserData && status.isAuthenticated) {
-                console.warn('User data missing from localStorage');
+                console.warn('⚠️ User data missing from localStorage');
             }
 
             setIsChecking(false);
 
         } catch (error) {
-            console.error('Session check error:', error);
+            console.error('❌ Session check error:', error);
             setIsChecking(false);
+
+            // On error, logout to be safe
+            authManager.clearAll();
+            router.push(`/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
         }
     }, [isPublicRoute, pathname, router]);
 
