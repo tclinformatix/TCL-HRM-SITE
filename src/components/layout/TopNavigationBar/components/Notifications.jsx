@@ -7,22 +7,24 @@ import Link from 'next/link';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Col, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Row, Spinner } from 'react-bootstrap';
 import BaseURL from '@/components/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { authenticatedFetch } from '@/utils/secureTokenManager';
 
-const token = secureTokenManager.getToken('access_token');
+// ✅ FIXED: Removed token from top - authenticatedFetch handles it automatically
+// ❌ OLD: const token = secureTokenManager.getToken('access_token');
 
-// API service functions
+// API service functions - NOW USING authenticatedFetch
 const notificationAPI = {
   // Get user notifications
   getUserNotifications: async () => {
     try {
-      const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-notifications/`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
+      // ✅ FIXED: Using authenticatedFetch - auto-refreshes token if needed
+      const response = await authenticatedFetch(
+        `${BaseURL}/api/service_notification/notification/fetch-user-notifications/`,
+        {
+          method: 'GET',
+        }
+      );
+
       if (!response.ok) throw new Error('Failed to fetch notifications');
       return await response.json();
     } catch (error) {
@@ -34,13 +36,14 @@ const notificationAPI = {
   // Get unread notifications
   getUnreadNotifications: async () => {
     try {
-      const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
+      // ✅ FIXED: Using authenticatedFetch
+      const response = await authenticatedFetch(
+        `${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/`,
+        {
+          method: 'GET',
+        }
+      );
+
       if (!response.ok) throw new Error('Failed to fetch unread notifications');
       return await response.json();
     } catch (error) {
@@ -63,13 +66,15 @@ const notificationAPI = {
         });
       }
 
-      const response = await fetch(`${BaseURL}/api/service_notification/notification/mark-as-read/`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-        body: formData,
-      });
+      // ✅ FIXED: Using authenticatedFetch
+      const response = await authenticatedFetch(
+        `${BaseURL}/api/service_notification/notification/mark-as-read/`,
+        {
+          method: 'PUT',
+          body: formData,
+          // Note: Don't set Content-Type for FormData - browser sets it automatically with boundary
+        }
+      );
 
       if (!response.ok) throw new Error('Failed to mark notifications as read');
       return await response.json();
@@ -114,7 +119,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
 
     // Navigate to link if provided
     if (notification.link) {
-      window.location.href = notification.link; // Changed from window.open(..., '_blank')
+      window.location.href = notification.link;
     }
   };
 
@@ -212,6 +217,7 @@ const Notifications = () => {
   const fetchNotifications = useCallback(async () => {
     setLoading(true);
     try {
+      // ✅ This now uses authenticatedFetch under the hood
       const [allNotifications, unreadNotifications] = await Promise.all([
         notificationAPI.getUserNotifications(),
         notificationAPI.getUnreadNotifications()
