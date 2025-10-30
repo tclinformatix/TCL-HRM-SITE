@@ -391,33 +391,7 @@ const HRSalaryAppraisalPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    // Fetch data on mount and tab change
-    useEffect(() => {
-        if (activeTab === 'requests') {
-            fetchAllRequests();
-        } else {
-            fetchAllAppraisals();
-        }
-        fetchCompanies();
-        fetchEmployees();
-        fetchDesignations();
-        fetchDepartments();
-        fetchLocations();
-        fetchSalaryStructures();
-    }, [activeTab, fetchAllRequests, fetchAllAppraisals, fetchCompanies,
-        fetchEmployees, fetchDesignations, fetchDepartments, fetchLocations, fetchSalaryStructures]);
-
-    // Check for single view mode
-    useEffect(() => {
-        const salaryRequestId = searchParams.get('salary_request_id');
-        if (salaryRequestId) {
-            setSingleViewMode(true);
-            setSingleApprovalId(salaryRequestId);
-            fetchSingleApproval(salaryRequestId);
-        }
-    }, [searchParams]);
-
-    const fetchSingleApproval = async (id) => {
+    const fetchSingleApproval = useCallback(async (id) => {
         try {
             setLoading(true);
             const response = await fetch(
@@ -443,7 +417,34 @@ const HRSalaryAppraisalPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    // Fetch data on mount and tab change
+    useEffect(() => {
+        if (activeTab === 'requests') {
+            fetchAllRequests();
+        } else {
+            fetchAllAppraisals();
+        }
+        fetchCompanies();
+        fetchEmployees();
+        fetchDesignations();
+        fetchDepartments();
+        fetchLocations();
+        fetchSalaryStructures();
+    }, [activeTab, fetchAllRequests, fetchAllAppraisals, fetchCompanies,
+        fetchEmployees, fetchDesignations, fetchDepartments, fetchLocations, fetchSalaryStructures]);
+
+    // Check for single view mode
+    useEffect(() => {
+        const salaryRequestId = searchParams.get('salary_request_id');
+        if (salaryRequestId) {
+            setSingleViewMode(true);
+            setSingleApprovalId(salaryRequestId);
+            fetchSingleApproval(salaryRequestId);
+        }
+    }, [searchParams, setSingleApprovalId, fetchSingleApproval]);
+
 
     // Filter data
     useEffect(() => {

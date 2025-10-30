@@ -34,7 +34,7 @@ const CompanySalaryAppraisalPage = () => {
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
 
     // State Management
     const [appraisals, setAppraisals] = useState([]);
@@ -1425,7 +1425,7 @@ const CompanySalaryAppraisalPage = () => {
                                 <Alert variant="info" className="mt-3 mb-0">
                                     <small>
                                         <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                        <strong>Note:</strong> The appraisal status will be changed to "Rejected" and no changes will be applied to the employee record.
+                                        <strong>Note:</strong> The appraisal status will be changed to &quot;Rejected&quot; and no changes will be applied to the employee record.
                                     </small>
                                 </Alert>
                             </div>

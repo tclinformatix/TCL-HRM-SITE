@@ -2,6 +2,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { Button, Card, Row, Col, Alert, ProgressBar } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
@@ -163,16 +164,18 @@ const FileUploadComponent = ({ onFilesChange, maxFiles = 5, allowedTypes = ['ima
                                             {/* File Icon/Preview */}
                                             <div className="me-3">
                                                 {file.preview ? (
-                                                    <img
-                                                        src={file.preview}
-                                                        alt={file.name}
-                                                        style={{
-                                                            width: '50px',
-                                                            height: '50px',
-                                                            objectFit: 'cover',
-                                                            borderRadius: '8px'
-                                                        }}
-                                                    />
+                                                    <div style={{ position: 'relative', width: '50px', height: '50px' }}>
+                                                        <Image
+                                                            src={file.preview}
+                                                            alt={file.name}
+                                                            fill
+                                                            style={{
+                                                                objectFit: 'cover',
+                                                                borderRadius: '8px'
+                                                            }}
+                                                            unoptimized
+                                                        />
+                                                    </div>
                                                 ) : (
                                                     <div
                                                         className="bg-primary bg-opacity-10 rounded d-flex align-items-center justify-content-center"

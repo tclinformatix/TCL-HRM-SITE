@@ -920,7 +920,7 @@ const EmployeeSalaryIncrementPage = () => {
                                     )}
                                 </InputGroup>
                                 <Form.Text className="text-muted">
-                                    Enter the percentage of salary increment you're requesting
+                                    Enter the percentage of salary increment you&apos;re requesting
                                 </Form.Text>
                             </Form.Group>
 
