@@ -598,13 +598,14 @@ const HRLeaveRequestsPage = () => {
                 }
             });
 
-            if (existingDocuments.length > 0) {
-                existingDocuments.forEach((doc) => {
-                    formDataToSend.append('documents', doc.id);
+            // Append documents to remove
+            if (documentsToRemove.length > 0) {
+                documentsToRemove.forEach((docId) => {
+                    formDataToSend.append('removed_docs', docId);
                 });
             }
 
-            // Append new files with the same key 'documents'
+            // Append new documents if any
             if (documents.length > 0) {
                 documents.forEach((file) => {
                     formDataToSend.append('documents', file);
