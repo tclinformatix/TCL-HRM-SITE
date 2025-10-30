@@ -1,10 +1,9 @@
 /**
- * Secure Token Manager - COMPLETE FINAL VERSION
+ * Secure Token Manager - FINAL FIX
  * - Access Token: 7 days
  * - Refresh Token: 14 days  
  * - Prevents data clearing during refresh
- * - Proper logout and redirect on session expiry
- * - Clears all data on logout
+ * - Preserves user data
  */
 
 const isBrowser = typeof window !== 'undefined';
@@ -82,7 +81,10 @@ const decryptData = (encryptedData) => {
         const layer1 = xorDecrypt(layer2, key);
         const package1 = JSON.parse(decodeURIComponent(atob(layer1)));
 
-        // Skip fingerprint check - it's causing issues
+        // SKIP fingerprint check - it's causing issues
+        // const currentFingerprint = getBrowserFingerprint();
+        // if (package1.fp !== currentFingerprint) return null;
+
         return package1.data;
     } catch (e) {
         return null;
@@ -176,10 +178,8 @@ export const secureTokenManager = {
             localStorage.removeItem('reset_user_id');
             localStorage.removeItem('access_token');
             localStorage.removeItem('refresh_token');
-
-            console.log('✅ All authentication data cleared');
         } catch (e) {
-            console.error('❌ Error clearing data:', e);
+            // Ignore errors
         }
     }
 };
@@ -201,14 +201,13 @@ const refreshAccessToken = async () => {
         const refreshToken = authManager.getRefreshToken();
 
         if (!refreshToken) {
-            console.error('❌ No refresh token available');
+            console.error('❌ No refresh token');
             isRefreshing = false;
-            authManager.logout();
             return false;
         }
 
         if (isTokenExpired(refreshToken)) {
-            console.error('❌ Refresh token expired - logging out');
+            console.error('❌ Refresh token expired');
             isRefreshing = false;
             authManager.logout();
             return false;
@@ -251,22 +250,16 @@ const refreshAccessToken = async () => {
                 refreshPromise = null;
                 return true;
             } else {
-                const errorText = await response.text();
-                console.error('❌ Token refresh failed:', response.status, errorText);
+                console.error('❌ Refresh failed:', response.status);
                 isRefreshing = false;
                 refreshPromise = null;
-
-                // Session expired, logout
                 authManager.logout();
                 return false;
             }
         } catch (error) {
-            console.error('❌ Token refresh error:', error);
+            console.error('❌ Refresh error:', error);
             isRefreshing = false;
             refreshPromise = null;
-
-            // Network error or other issue, logout
-            authManager.logout();
             return false;
         }
     })();
@@ -301,30 +294,14 @@ export const authManager = {
 
     logout: () => {
         console.log('🚪 Logging out user...');
-
-        // Clear all authentication data
         secureTokenManager.clearAll();
-
-        // Redirect to login page
-        if (isBrowser) {
-            // Save current path for redirect after login (optional)
-            const currentPath = window.location.pathname;
-
-            // Don't save login/signup paths
-            if (!currentPath.includes('/auth/')) {
-                sessionStorage.setItem('redirectAfterLogin', currentPath);
-            }
-
-            // Redirect to login
-            window.location.href = '/auth/sign-in';
-        }
+        if (isBrowser) window.location.href = '/auth/sign-in';
     },
 
     checkSessionStatus: () => {
         const accessToken = authManager.getAccessToken();
         const refreshToken = authManager.getRefreshToken();
         const userData = authManager.getUserData();
-
         return {
             isAuthenticated: authManager.isAuthenticated(),
             hasAccessToken: !!accessToken,
@@ -340,34 +317,22 @@ export const authManager = {
     ensureValidSession: async () => {
         const status = authManager.checkSessionStatus();
 
-        // No tokens at all - logout
         if (!status.hasAccessToken && !status.hasRefreshToken) {
-            console.error('❌ No authentication tokens - logging out');
-            authManager.logout();
+            console.error('❌ No authentication tokens');
             return false;
         }
 
-        // Access token is valid - all good
         if (!status.accessTokenExpired) {
             return true;
         }
 
-        // Access token expired but refresh token valid - try refresh
         if (status.accessTokenExpired && !status.refreshTokenExpired) {
-            console.log('🔄 Access token expired, attempting refresh...');
-            const refreshed = await refreshAccessToken();
-
-            if (!refreshed) {
-                // Refresh failed - logout handled in refreshAccessToken
-                return false;
-            }
-
-            return true;
+            console.log('🔄 Access token expired, refreshing...');
+            return await refreshAccessToken();
         }
 
-        // Both tokens expired - logout
         if (status.refreshTokenExpired) {
-            console.error('❌ All tokens expired - logging out');
+            console.error('❌ All tokens expired');
             authManager.logout();
             return false;
         }
@@ -379,69 +344,39 @@ export const authManager = {
 export const authenticatedFetch = async (url, options = {}) => {
     if (!isBrowser) throw new Error('Browser only');
 
-    // Ensure valid session (will auto-refresh or logout)
     const sessionValid = await authManager.ensureValidSession();
-
     if (!sessionValid) {
-        // Session invalid and logout already triggered
-        throw new Error('No valid authentication session');
+        authManager.logout();
+        throw new Error('No valid token');
     }
 
     const token = authManager.getAccessToken();
-
-    // Don't override Content-Type if it's FormData
-    const headers = { ...options.headers };
-
-    // Only set Content-Type if not already set and body is not FormData
-    if (!headers['Content-Type'] && !(options.body instanceof FormData)) {
-        headers['Content-Type'] = 'application/json';
-    }
-
-    headers['Authorization'] = `Bearer ${token}`;
+    const headers = {
+        'Content-Type': 'application/json',
+        ...options.headers,
+        'Authorization': `Bearer ${token}`
+    };
 
     try {
         const response = await fetch(url, { ...options, headers });
 
-        // If 401, try refresh once
         if (response.status === 401) {
-            console.warn('⚠️ 401 Unauthorized - attempting token refresh...');
-
+            console.warn('⚠️ 401 - trying refresh...');
             const refreshed = await refreshAccessToken();
-
             if (refreshed) {
-                // Retry with new token
                 const newToken = authManager.getAccessToken();
                 headers['Authorization'] = `Bearer ${newToken}`;
-                console.log('🔄 Retrying request with refreshed token...');
                 return fetch(url, { ...options, headers });
             } else {
-                // Refresh failed, logout already handled
-                throw new Error('Session expired - please login again');
+                authManager.logout();
+                throw new Error('Session expired');
             }
-        }
-
-        // If 403, might be permission issue, not auth issue
-        if (response.status === 403) {
-            console.warn('⚠️ 403 Forbidden - permission denied');
         }
 
         return response;
     } catch (error) {
-        console.error('❌ Request error:', error);
         throw error;
     }
 };
 
 export const authUtils = authManager;
-
-// Debug utilities (only in development)
-if (isBrowser && process.env.NODE_ENV === 'development') {
-    window.authDebug = {
-        checkStatus: () => authManager.checkSessionStatus(),
-        logout: () => authManager.logout(),
-        getAccessToken: () => authManager.getAccessToken(),
-        getRefreshToken: () => authManager.getRefreshToken(),
-        clearAll: () => secureTokenManager.clearAll(),
-    };
-    console.log('🔧 Auth debug utilities available: window.authDebug');
-}
