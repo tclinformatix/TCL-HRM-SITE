@@ -127,7 +127,7 @@ const EmployeeHierarchyManagementPage = () => {
         const filteredEmployees = useMemo(() => {
             if (!searchTerm) return employees;
             return employees.filter(employee =>
-                `${employee.employee_first_name} ${employee.employee_last_name}`
+                `${employee.employee_full_name}`
                     .toLowerCase().includes(searchTerm.toLowerCase()) ||
                 employee.employee_id?.toString().includes(searchTerm) ||
                 employee.employee_company_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -159,14 +159,14 @@ const EmployeeHierarchyManagementPage = () => {
                             showDetails ? (
                                 <div>
                                     <div className="fw-medium">
-                                        {selectedEmployee.employee_first_name} {selectedEmployee.employee_last_name} ({selectedEmployee.employee_id})
+                                        {selectedEmployee.employee_full_name} ({selectedEmployee.employee_id})
                                     </div>
                                     <small className="text-muted">
                                         {selectedEmployee.employee_company_name} • {selectedEmployee.employee_department_name}
                                     </small>
                                 </div>
                             ) : (
-                                `${selectedEmployee.employee_first_name} ${selectedEmployee.employee_last_name} (${selectedEmployee.employee_id})`
+                                `${selectedEmployee.employee_full_name} (${selectedEmployee.employee_id})`
                             )
                         ) : placeholder}
                     </span>
@@ -217,7 +217,7 @@ const EmployeeHierarchyManagementPage = () => {
                                         </div>
                                         <div className="flex-grow-1">
                                             <div className="fw-medium mb-1">
-                                                {employee.employee_first_name} {employee.employee_last_name}
+                                                {employee.employee_full_name}
                                             </div>
                                             <div className="text-muted fs-12 mb-1">ID: {employee.employee_id}</div>
                                             {showDetails && (
@@ -885,7 +885,7 @@ const EmployeeHierarchyManagementPage = () => {
     // Utility Functions
     const getEmployeeName = useCallback((employeeId) => {
         const employee = employees.find(emp => emp.employee_id === employeeId);
-        return employee ? employee.employee_full_name || `${employee.employee_first_name || ''} ${employee.employee_last_name || ''}`.trim() : employeeId;
+        return employee ? employee.employee_full_name || `${employee.employee_full_name || ''}`.trim() : employeeId;
     }, [employees]); // Add employees dependency
 
     const getEmployeeDetails = useCallback((employeeId) => {
@@ -2799,7 +2799,7 @@ const EmployeeHierarchyManagementPage = () => {
                                             {analytics.tree_metadata.filters_applied.company_id && `Company: ${companies.find(c => c.id.toString() === analytics.tree_metadata.filters_applied.company_id)?.name}`}
                                             {analytics.tree_metadata.filters_applied.location_id && ` • Location: ${locations.find(l => l.id.toString() === analytics.tree_metadata.filters_applied.location_id)?.name}`}
                                             {analytics.tree_metadata.filters_applied.department_id && ` • Department: ${departments.find(d => d.id.toString() === analytics.tree_metadata.filters_applied.department_id)?.name}`}
-                                            {analytics.tree_metadata.filters_applied.employee_id && ` • Employee: ${employees.find(e => e.employee_id === analytics.tree_metadata.filters_applied.employee_id)?.employee_first_name} ${employees.find(e => e.employee_id === analytics.tree_metadata.filters_applied.employee_id)?.employee_last_name}`}
+                                            {analytics.tree_metadata.filters_applied.employee_id && ` • Employee: ${employees.find(e => e.employee_id === analytics.tree_metadata.filters_applied.employee_id)?.employee_full_name}`}
                                         </small>
                                     </div>
                                 </Alert>

@@ -67,6 +67,8 @@ const LeavePoliciesPage = () => {
         is_paid: true,
         requires_approval: true,
         include_holidays: false,
+        allow_document_upload: false,    // ✅ NEW
+        allow_previous_date: false,      // ✅ NEW
         terms_and_conditions: ''
     });
 
@@ -241,6 +243,8 @@ const LeavePoliciesPage = () => {
                 is_paid: true,
                 requires_approval: true,
                 include_holidays: false,
+                allow_document_upload: false,
+                allow_previous_date: false,
                 terms_and_conditions: ''
             });
         } else if (policy) {
@@ -253,6 +257,8 @@ const LeavePoliciesPage = () => {
                 is_paid: policy.is_paid,
                 requires_approval: policy.requires_approval,
                 include_holidays: policy.include_holidays,
+                allow_document_upload: policy.allow_document_upload || false,
+                allow_previous_date: policy.allow_previous_date || false,
                 terms_and_conditions: policy.terms_and_conditions || ''
             });
         }
@@ -776,6 +782,40 @@ const LeavePoliciesPage = () => {
                                             disabled={submitting} />
                                     </Form.Group>
                                 </Col>
+
+                                {/* Allow Previous Date */}
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="switch"
+                                            id="allow_previous_date"
+                                            label="Allow Previous Date Selection"
+                                            checked={formData.allow_previous_date}
+                                            onChange={(e) => setFormData({ ...formData, allow_previous_date: e.target.checked })}
+                                            disabled={modalMode === 'view'}
+                                        />
+                                        <Form.Text className="text-muted">
+                                            If enabled, employees can select past dates when applying for leave
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+
+                                {/* Allow Document Upload */}
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="switch"
+                                            id="allow_document_upload"
+                                            label="Allow Document Upload"
+                                            checked={formData.allow_document_upload}
+                                            onChange={(e) => setFormData({ ...formData, allow_document_upload: e.target.checked })}
+                                            disabled={modalMode === 'view'}
+                                        />
+                                        <Form.Text className="text-muted">
+                                            If enabled, employees can upload supporting documents with their leave request
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
                             </Row>
 
                             <Form.Group className="mb-3">
@@ -899,6 +939,28 @@ const LeavePoliciesPage = () => {
                                             <p className="mb-0">
                                                 <Badge bg={selectedPolicy.include_holidays ? 'primary' : 'secondary'}>
                                                     {selectedPolicy.include_holidays ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Allow Previous Date</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.allow_previous_date ? 'primary' : 'secondary'}>
+                                                    {selectedPolicy.allow_previous_date ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Allow Document Upload</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.allow_document_upload ? 'primary' : 'secondary'}>
+                                                    {selectedPolicy.allow_document_upload ? 'Yes' : 'No'}
                                                 </Badge>
                                             </p>
                                         </div>

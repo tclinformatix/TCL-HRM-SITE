@@ -2046,7 +2046,7 @@ const EmployeeSalaryStructurePage = () => {
                                                                 <IconifyIcon icon="solar:user-broken" className="text-primary fs-12" />
                                                             </div>
                                                             <div>
-                                                                <div className="fw-medium">{employee.full_name || `${employee.employee_first_name} ${employee.employee_last_name}`}</div>
+                                                                <div className="fw-medium">{employee.full_name || `${employee.employee_full_name}`}</div>
                                                                 <small className="text-muted">ID: {employee.employee_id}</small>
                                                                 <div className="d-flex gap-2 mt-1">
                                                                     {employee.employee_company && (

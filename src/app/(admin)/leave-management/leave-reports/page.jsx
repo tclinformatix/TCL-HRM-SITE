@@ -641,7 +641,7 @@ const LeaveReportsPage = () => {
                                                             .filter(emp => !selectedCompany || emp.employee_company?.toString() === selectedCompany)
                                                             .map(emp => (
                                                                 <option key={emp.employee_id} value={emp.employee_id}>
-                                                                    {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
+                                                                    {emp.employee_full_name} ({emp.employee_id})
                                                                 </option>
                                                             ))}
                                                     </Form.Select>

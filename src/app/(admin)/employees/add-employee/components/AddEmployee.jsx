@@ -859,7 +859,7 @@ const AddEmployee = ({
           branch_name: data.branch_name || '',
           account_number: data.account_number || '',
           account_type: data.account_type || 'Salary',
-          account_holder_name: data.account_holder_name || `${data.employee_first_name} ${data.employee_last_name}`,
+          account_holder_name: data.account_holder_name || `${data.employee_full_name}`,
           bank_address: data.bank_address || '',
         };
 

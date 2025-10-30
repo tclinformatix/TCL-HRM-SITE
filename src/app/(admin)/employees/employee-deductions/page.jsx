@@ -339,7 +339,7 @@ const EmployeeDeductionPage = () => {
 
     const getEmployeeName = (employeeId) => {
         const employee = employees.find(emp => emp.employee_id === employeeId || emp.employee_id.toString() === employeeId.toString());
-        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : employeeId || '';
+        return employee ? `${employee.employee_full_name} (${employee.employee_id})` : employeeId || '';
     };
 
     const handleEmployeeSelect = (employeeId, type) => {
@@ -362,7 +362,7 @@ const EmployeeDeductionPage = () => {
         if (!searchTerm.trim()) return employees;
         const searchLower = searchTerm.toLowerCase();
         return employees.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
     };
@@ -776,7 +776,7 @@ const EmployeeDeductionPage = () => {
         if (!searchTerm.trim()) return filteredEmps;
         const searchLower = searchTerm.toLowerCase();
         return filteredEmps.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
     };
@@ -1039,7 +1039,7 @@ const EmployeeDeductionPage = () => {
                                                                     className="py-2 px-3 cursor-pointer hover-bg-light"
                                                                     onClick={() => handleEmployeeSelect(employee.employee_id, 'filter')}
                                                                 >
-                                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                    {employee.employee_full_name} ({employee.employee_id})
                                                                 </div>
                                                             ))}
                                                         </div>
@@ -1116,7 +1116,7 @@ const EmployeeDeductionPage = () => {
                                         <small className="text-muted">
                                             Showing {filteredDeductions.length} of {deductions.length} deductions
                                             {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                            {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_last_name}</span>}
+                                            {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_full_name}</span>}
                                             {categoryFilter && <span className="ms-1">• Category: {categoryFilter}</span>}
                                             {typeFilter && <span className="ms-1">• Type: {deductionTypes.find(t => t.id.toString() === typeFilter)?.deduction_name}</span>}
                                             {statusFilter && statusFilter !== 'active' && <span className="ms-1">• Status: {statusFilter}</span>}
@@ -1633,7 +1633,7 @@ const EmployeeDeductionPage = () => {
                                                                 .filter(emp => emp.employee_company?.toString() === formData.company)
                                                                 .filter(employee =>
                                                                     !createEmployeeSearchTerm.trim() ||
-                                                                    `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(createEmployeeSearchTerm.toLowerCase()) ||
+                                                                    `${employee.employee_full_name}`.toLowerCase().includes(createEmployeeSearchTerm.toLowerCase()) ||
                                                                     employee.employee_id.toLowerCase().includes(createEmployeeSearchTerm.toLowerCase())
                                                                 )
                                                                 .map(employee => (
@@ -1642,14 +1642,14 @@ const EmployeeDeductionPage = () => {
                                                                         className="py-2 px-3 cursor-pointer hover-bg-light"
                                                                         onClick={() => handleEmployeeSelect(employee.employee_id, 'create')}
                                                                     >
-                                                                        {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                        {employee.employee_full_name} ({employee.employee_id})
                                                                     </div>
                                                                 ))}
                                                             {employees
                                                                 .filter(emp => emp.employee_company?.toString() === formData.company)
                                                                 .filter(employee =>
                                                                     !createEmployeeSearchTerm.trim() ||
-                                                                    `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(createEmployeeSearchTerm.toLowerCase()) ||
+                                                                    `${employee.employee_full_name}`.toLowerCase().includes(createEmployeeSearchTerm.toLowerCase()) ||
                                                                     employee.employee_id.toLowerCase().includes(createEmployeeSearchTerm.toLowerCase())
                                                                 ).length === 0 && (
                                                                     <div className="py-2 px-3 text-muted">
@@ -2201,7 +2201,7 @@ const EmployeeDeductionPage = () => {
                                                                 .filter(emp => emp.employee_company?.toString() === bulkFormCompany)
                                                                 .map(employee => (
                                                                     <option key={employee.employee_id} value={employee.employee_id}>
-                                                                        {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                        {employee.employee_full_name} ({employee.employee_id})
                                                                     </option>
                                                                 ))}
                                                         </Form.Select>

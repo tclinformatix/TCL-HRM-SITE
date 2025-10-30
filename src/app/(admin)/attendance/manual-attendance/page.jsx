@@ -342,7 +342,7 @@ const ManualAttendancePage = () => {
                     let status = 'absent';
                     let checkInTime = '';
                     let checkOutTime = '';
-                    let notes = '';
+                    let manually_attendance_notes = '';
                     let checkInLocation = '';
                     let checkOutLocation = '';
                     let workhours = 0;
@@ -356,7 +356,7 @@ const ManualAttendancePage = () => {
                             new Date(attendanceRecord.check_in_time).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) : '';
                         checkOutTime = attendanceRecord.check_out_time ?
                             new Date(attendanceRecord.check_out_time).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) : '';
-                        notes = attendanceRecord.notes || '';
+                        manually_attendance_notes = attendanceRecord.manually_attendance_notes || '';
                         checkInLocation = attendanceRecord.check_in_location || '';
                         checkOutLocation = attendanceRecord.check_out_location || '';
                         workhours = parseFloat(attendanceRecord.workhours || 0);
@@ -383,7 +383,7 @@ const ManualAttendancePage = () => {
                         status: status,
                         check_in_time: checkInTime,
                         check_out_time: checkOutTime,
-                        notes: notes,
+                        manually_attendance_notes: manually_attendance_notes,
                         check_in_location: checkInLocation,
                         check_out_location: checkOutLocation,
                         workhours: workhours,
@@ -494,7 +494,7 @@ const ManualAttendancePage = () => {
                             status: emp.status,
                             check_in_time: formatTimeForAPI(emp.check_in_time),
                             check_out_time: formatTimeForAPI(emp.check_out_time),
-                            notes: emp.notes,
+                            manually_attendance_notes: emp.manually_attendance_notes,
                             check_in_location: emp.check_in_location,
                             check_out_location: emp.check_out_location,
                             // Add leave_id for on leave status
@@ -542,7 +542,7 @@ const ManualAttendancePage = () => {
                             status: emp.status,
                             check_in_time: formatTimeForAPI(emp.check_in_time),
                             check_out_time: formatTimeForAPI(emp.check_out_time),
-                            notes: emp.notes,
+                            manually_attendance_notes: emp.manually_attendance_notes,
                             check_in_location: emp.check_in_location,
                             check_out_location: emp.check_out_location
                         };
@@ -728,7 +728,7 @@ const ManualAttendancePage = () => {
 
     // Handle notes view modal
     const handleNotesView = useCallback((notes) => {
-        setSelectedNotes(notes || 'No notes available');
+        setSelectedNotes(notes || 'No remarks available');
         setShowNotesModal(true);
     }, []);
 
@@ -747,7 +747,7 @@ const ManualAttendancePage = () => {
     // Handle notes save
     const handleNotesSave = useCallback(() => {
         if (editingEmployeeId) {
-            handleAttendanceUpdate(editingEmployeeId, 'notes', editingNotes);
+            handleAttendanceUpdate(editingEmployeeId, 'manually_attendance_notes', editingNotes);
         }
         setShowEditNotesModal(false);
         setEditingEmployeeId(null);
@@ -1245,7 +1245,7 @@ const ManualAttendancePage = () => {
                                                     <th style={{ width: '140px', minWidth: '140px' }}>Check Out Location</th>
                                                     <th style={{ width: '80px', minWidth: '80px' }}>Hours</th>
                                                     <th style={{ width: '80px', minWidth: '80px' }}>Overtime</th>
-                                                    <th style={{ width: '200px', minWidth: '200px' }}>Notes</th>
+                                                    <th style={{ width: '200px', minWidth: '200px' }}>Remarks</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -1381,20 +1381,20 @@ const ManualAttendancePage = () => {
                                                         {/* Existing notes column remains the same */}
                                                         <td>
                                                             <div>
-                                                                {employee.notes ? (
+                                                                {employee.manually_attendance_notes ? (
                                                                     <div>
                                                                         <small className="text-muted">
-                                                                            {employee.notes.length > 15
-                                                                                ? `${employee.notes.substring(0, 15)}...`
-                                                                                : employee.notes
+                                                                            {employee.manually_attendance_notes.length > 15
+                                                                                ? `${employee.manually_attendance_notes.substring(0, 15)}...`
+                                                                                : employee.manually_attendance_notes
                                                                             }
                                                                         </small>
-                                                                        {employee.notes.length > 15 && (
+                                                                        {employee.manually_attendance_notes.length > 15 && (
                                                                             <Button
                                                                                 variant="link"
                                                                                 size="sm"
                                                                                 className="p-0 ms-1 text-decoration-none"
-                                                                                onClick={() => handleNotesView(employee.notes)}
+                                                                                onClick={() => handleNotesView(employee.manually_attendance_notes)}
                                                                             >
                                                                                 <small>View More</small>
                                                                             </Button>
@@ -1405,7 +1405,7 @@ const ManualAttendancePage = () => {
                                                                                 variant="link"
                                                                                 size="sm"
                                                                                 className="p-0 text-decoration-none"
-                                                                                onClick={() => handleNotesEdit(employee.employee_id, employee.notes)}
+                                                                                onClick={() => handleNotesEdit(employee.employee_id, employee.manually_attendance_notes)}
                                                                                 disabled={submitting}
                                                                             >
                                                                                 <small>
@@ -1417,7 +1417,7 @@ const ManualAttendancePage = () => {
                                                                     </div>
                                                                 ) : (
                                                                     <div>
-                                                                        <small className="text-muted">No notes</small>
+                                                                        <small className="text-muted">No remarks</small>
                                                                         <br />
                                                                         {!uiPermissions.isReadOnly && (
                                                                             <Button
@@ -1429,7 +1429,7 @@ const ManualAttendancePage = () => {
                                                                             >
                                                                                 <small>
                                                                                     <IconifyIcon icon="solar:plus-broken" className="me-1" />
-                                                                                    Add Notes
+                                                                                    Add Remarks
                                                                                 </small>
                                                                             </Button>
                                                                         )}
@@ -1516,7 +1516,7 @@ const ManualAttendancePage = () => {
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:notes-broken" className="me-2" />
-                            Attendance Notes
+                            Remarks
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
@@ -1540,19 +1540,19 @@ const ManualAttendancePage = () => {
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
-                            {editingNotes ? 'Edit Notes' : 'Add Notes'}
+                            {editingNotes ? 'Edit Remarks' : 'Add Remarks'}
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         <div className="p-3">
                             <Form.Group>
-                                <Form.Label>Notes</Form.Label>
+                                <Form.Label>Remarks</Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={6}
                                     value={editingNotes}
                                     onChange={(e) => setEditingNotes(e.target.value)}
-                                    placeholder="Enter attendance notes here..."
+                                    placeholder="Enter remarks here..."
                                     disabled={submitting || uiPermissions.isReadOnly}
                                 />
                                 <Form.Text className="text-muted">
@@ -1578,7 +1578,7 @@ const ManualAttendancePage = () => {
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    Save Notes
+                                    Save Remarks
                                 </>
                             )}
                         </Button>

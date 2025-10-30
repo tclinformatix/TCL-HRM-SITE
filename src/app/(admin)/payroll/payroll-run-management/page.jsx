@@ -3342,7 +3342,7 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center',
                                                         position: 'sticky',
-                                                        left: '370px', // Changed from 370px
+                                                        left: '350px', // Changed from 370px
                                                         zIndex: 106,
                                                     }}>Joining Date</th>
 
@@ -3721,7 +3721,7 @@ const PayrollRunManagementPage = () => {
                                                         <td style={{
                                                             width: columnWidths.joiningDate, // 80px
                                                             position: 'sticky',
-                                                            left: '370px', // Changed from 370px to 350px (40px + 80px + 150px + 80px)
+                                                            left: '350px', // Changed from 370px to 350px (40px + 80px + 150px + 80px)
                                                             backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 8,
                                                             border: '1px solid var(--bs-border-color)',

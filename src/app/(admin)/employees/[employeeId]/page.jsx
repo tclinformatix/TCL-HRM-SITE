@@ -966,7 +966,7 @@ const EmployeeDetailsPage = () => {
 
     // ✅ MODAL: Handle modal confirmation
     const handleConfirmDelete = () => {
-        const employeeName = `${employeeData.employee_first_name} ${employeeData.employee_last_name}`.trim();
+        const employeeName = `${employeeData.employee_full_name}`.trim();
         setShowDeleteModal(false);
         handleDeleteEmployee(employeeData.employee_id, employeeName);
     };

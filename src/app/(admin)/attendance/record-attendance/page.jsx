@@ -2729,20 +2729,20 @@ const AttendanceRecordPage = () => {
                                                             </td>
                                                             <td>
                                                                 <div>
-                                                                    {record.notes ? (
+                                                                    {record.display_notes ? (
                                                                         <div>
                                                                             <small className="text-muted">
-                                                                                {record.notes.length > 10
-                                                                                    ? `${record.notes.substring(0, 10)}...`
-                                                                                    : record.notes
+                                                                                {record.display_notes.length > 10
+                                                                                    ? `${record.display_notes.substring(0, 10)}...`
+                                                                                    : record.display_notes
                                                                                 }
                                                                             </small>
-                                                                            {record.notes.length > 10 && (
+                                                                            {record.display_notes.length > 10 && (
                                                                                 <Button
                                                                                     variant="link"
                                                                                     size="sm"
                                                                                     className="p-0 ms-1 text-decoration-none"
-                                                                                    onClick={() => handleNotesView(record.notes)}
+                                                                                    onClick={() => handleNotesView(record.display_notes)}
                                                                                 >
                                                                                     <small>View More</small>
                                                                                 </Button>

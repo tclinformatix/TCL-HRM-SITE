@@ -1,5 +1,6 @@
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { randomBytes } from 'crypto';
+
 export const fakeUsers = [{
     id: '1',
     email: 'user@demo.com',
@@ -10,6 +11,7 @@ export const fakeUsers = [{
     role: 'Admin',
     token: 'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0ZWNoemFhIiwiYXVkIjoiaHR0cHM6Ly90ZWNoemFhLmdldGFwcHVpLmNvbS8iLCJzdWIiOiJzdXBwb3J0QGNvZGVydGhlbWVzLmNvbSIsImxhc3ROYW1lIjoiVGVjaHphYSIsIkVtYWlsIjoidGVjaHphYXN0dWRpb0BnbWFpbC5jb20iLCJSb2xlIjoiQWRtaW4iLCJmaXJzdE5hbWUiOiJUZXN0VG9rZW4ifQ.ud4LnFZ-mqhHEYiPf2wCLM7KvLGoAxhXTBSymRIZEFLleFkO119AXd8p3OfPCpdUWSyeZl8-pZyElANc_KHj5w'
 }];
+
 export const options = {
     providers: [CredentialsProvider({
         name: 'credentials',
@@ -49,21 +51,40 @@ export const options = {
         }) {
             return true;
         },
-        session: ({
-            session,
-            token
-        }) => {
-            session.user = {
-                email: 'user@demo.com',
-                name: 'Test User'
-            };
-            return Promise.resolve(session);
+        // Fixed: Properly pass user data to JWT token
+        async jwt({ token, user, account }) {
+            if (user) {
+                token.id = user.id;
+                token.email = user.email;
+                token.firstName = user.firstName;
+                token.lastName = user.lastName;
+                token.role = user.role;
+                token.username = user.username;
+            }
+            return token;
+        },
+        // Fixed: Properly pass token data to session
+        async session({ session, token }) {
+            if (token) {
+                session.user = {
+                    id: token.id,
+                    email: token.email,
+                    name: `${token.firstName} ${token.lastName}`,
+                    firstName: token.firstName,
+                    lastName: token.lastName,
+                    role: token.role,
+                    username: token.username
+                };
+            }
+            return session;
         }
     },
     session: {
-        maxAge: 24 * 60 * 60 * 1000,
-        generateSessionToken: () => {
-            return randomBytes(32).toString('hex');
-        }
+        strategy: 'jwt', // Explicitly set JWT strategy
+        maxAge: 24 * 60 * 60, // 24 hours in seconds (not milliseconds!)
+        updateAge: 60 * 60, // Update session every 1 hour
+    },
+    jwt: {
+        maxAge: 24 * 60 * 60, // 24 hours in seconds - must match session maxAge
     }
 };
