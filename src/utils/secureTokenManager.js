@@ -1,38 +1,51 @@
 /**
- * Secure Token Manager - FINAL FIX
- * - Access Token: 7 days
- * - Refresh Token: 14 days  
- * - Prevents data clearing during refresh
- * - Preserves user data
+ * Secure Token Manager
+ * Provides encrypted token storage with browser fingerprinting
+ * Uses custom encryption/decryption methods
  */
 
+// Check if we're in browser environment
 const isBrowser = typeof window !== 'undefined';
 
+/**
+ * Generate a unique browser fingerprint for additional security
+ */
 const getBrowserFingerprint = () => {
     if (!isBrowser) return null;
+
     try {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         ctx.textBaseline = 'top';
         ctx.font = '14px Arial';
         ctx.fillText('fingerprint', 2, 2);
+
         return canvas.toDataURL().slice(-50);
     } catch (e) {
         return navigator.userAgent + navigator.language;
     }
 };
 
+/**
+ * Generate encryption key from browser fingerprint
+ */
 const generateKey = () => {
     const fingerprint = getBrowserFingerprint();
     let hash = 0;
     for (let i = 0; i < fingerprint.length; i++) {
         const char = fingerprint.charCodeAt(i);
         hash = ((hash << 5) - hash) + char;
-        hash = hash & hash;
+        hash = hash & hash; // Convert to 32bit integer
     }
     return Math.abs(hash);
 };
 
+/**
+ * Custom XOR cipher encryption
+ * @param {string} text - Text to encrypt
+ * @param {number} key - Encryption key
+ * @returns {string} - Encrypted text in hex format
+ */
 const xorEncrypt = (text, key) => {
     let result = '';
     for (let i = 0; i < text.length; i++) {
@@ -42,6 +55,12 @@ const xorEncrypt = (text, key) => {
     return result;
 };
 
+/**
+ * Custom XOR cipher decryption
+ * @param {string} encrypted - Encrypted text in hex format
+ * @param {number} key - Decryption key
+ * @returns {string} - Decrypted text
+ */
 const xorDecrypt = (encrypted, key) => {
     let result = '';
     for (let i = 0; i < encrypted.length; i += 2) {
@@ -52,51 +71,108 @@ const xorDecrypt = (encrypted, key) => {
     return result;
 };
 
+/**
+ * Advanced custom encryption using multiple layers
+ * @param {string} data - Data to encrypt
+ * @returns {string|null} - Encrypted data
+ */
 const encryptData = (data) => {
     if (!data) return null;
+
     try {
         const fingerprint = getBrowserFingerprint();
         const timestamp = Date.now();
-        const package1 = JSON.stringify({ data, fp: fingerprint, ts: timestamp });
+
+        // Step 1: Create data package with metadata
+        const package1 = JSON.stringify({
+            data,
+            fp: fingerprint,
+            ts: timestamp
+        });
+
+        // Step 2: First layer - Base64 encode
         const layer1 = btoa(encodeURIComponent(package1));
+
+        // Step 3: Second layer - XOR cipher with fingerprint-based key
         const key = generateKey();
         const layer2 = xorEncrypt(layer1, key);
+
+        // Step 4: Third layer - Reverse and shuffle
         const layer3 = layer2.split('').reverse().join('');
+
+        // Step 5: Fourth layer - Add random salt and encode again
         const salt = Math.random().toString(36).substring(2, 10);
-        const finalPackage = JSON.stringify({ d: layer3, s: salt, v: 1 });
+        const finalPackage = JSON.stringify({
+            d: layer3,
+            s: salt,
+            v: 1 // version for future compatibility
+        });
+
+        // Step 6: Final encoding
         return btoa(finalPackage);
+
     } catch (e) {
         return null;
     }
 };
 
+/**
+ * Advanced custom decryption (reverse of encryption)
+ * @param {string} encryptedData - Encrypted data
+ * @returns {string|null} - Decrypted data or null if invalid
+ */
 const decryptData = (encryptedData) => {
     if (!encryptedData) return null;
+
     try {
+        // Step 1: Decode final layer
         const finalPackage = JSON.parse(atob(encryptedData));
-        if (finalPackage.v !== 1) return null;
+
+        // Check version compatibility
+        if (finalPackage.v !== 1) {
+            return null;
+        }
+
+        // Step 2: Extract data and salt
         const layer3 = finalPackage.d;
+
+        // Step 3: Reverse the shuffle
         const layer2 = layer3.split('').reverse().join('');
+
+        // Step 4: Decrypt XOR cipher
         const key = generateKey();
         const layer1 = xorDecrypt(layer2, key);
+
+        // Step 5: Base64 decode
         const package1 = JSON.parse(decodeURIComponent(atob(layer1)));
 
-        // SKIP fingerprint check - it's causing issues
-        // const currentFingerprint = getBrowserFingerprint();
-        // if (package1.fp !== currentFingerprint) return null;
+        // Step 6: Verify fingerprint
+        const currentFingerprint = getBrowserFingerprint();
+        if (package1.fp !== currentFingerprint) {
+            return null;
+        }
 
+        // Step 7: Return decrypted data
         return package1.data;
+
     } catch (e) {
+        console.error('Decryption error:', e);
         return null;
     }
 };
 
+/**
+ * Parse JWT token to extract payload
+ */
 const parseJWT = (token) => {
     try {
         const base64Url = token.split('.')[1];
         const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
         const jsonPayload = decodeURIComponent(
-            atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
+            atob(base64)
+                .split('')
+                .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+                .join('')
         );
         return JSON.parse(jsonPayload);
     } catch (e) {
@@ -104,20 +180,33 @@ const parseJWT = (token) => {
     }
 };
 
+/**
+ * Check if JWT token is expired
+ */
 const isTokenExpired = (token) => {
     if (!token) return true;
+
     const payload = parseJWT(token);
     if (!payload || !payload.exp) return true;
+
     const expiryTime = payload.exp * 1000;
     const currentTime = Date.now();
-    // Buffer for 7-day tokens: 1 hour before expiry
-    const buffer = 3600000; // 1 hour in milliseconds
+    const buffer = 30000; // 30 seconds
+
     return currentTime >= (expiryTime - buffer);
 };
 
+/**
+ * Secure Token Storage Manager
+ * All methods automatically handle custom encryption/decryption
+ */
 export const secureTokenManager = {
+    /**
+     * Store token securely (AUTOMATICALLY ENCRYPTED with custom method)
+     */
     setToken: (key, value) => {
         if (!isBrowser || !value) return false;
+
         try {
             const encrypted = encryptData(value);
             if (encrypted) {
@@ -131,43 +220,64 @@ export const secureTokenManager = {
         }
     },
 
+    /**
+     * Get token securely (AUTOMATICALLY DECRYPTED with custom method)
+     */
     getToken: (key) => {
         if (!isBrowser) return null;
+
         try {
             const encrypted = sessionStorage.getItem(`sec_${key}`);
             if (!encrypted) return null;
-            return decryptData(encrypted);
+
+            const decrypted = decryptData(encrypted);
+
+            if (decrypted && isTokenExpired(decrypted)) {
+                secureTokenManager.removeToken(key);
+                return null;
+            }
+
+            return decrypted;
         } catch (e) {
+            console.error('Token retrieval error:', e);
             return null;
         }
     },
 
+    /**
+     * Remove token from storage
+     */
     removeToken: (key) => {
         if (!isBrowser) return;
+
         try {
             sessionStorage.removeItem(`sec_${key}`);
             sessionStorage.removeItem(`sec_${key}_time`);
         } catch (e) {
-            // Ignore errors
+            console.error('Token removal error:', e);
         }
     },
 
+    /**
+     * Check if valid token exists
+     */
     hasValidToken: (key) => {
         const token = secureTokenManager.getToken(key);
         return !!token && !isTokenExpired(token);
     },
 
+    /**
+     * Clear all authentication tokens and data
+     */
     clearAll: () => {
         if (!isBrowser) return;
-        console.log('🧹 Clearing all authentication data');
+
         try {
-            // Clear sessionStorage tokens
             sessionStorage.removeItem('sec_access_token');
             sessionStorage.removeItem('sec_access_token_time');
             sessionStorage.removeItem('sec_refresh_token');
             sessionStorage.removeItem('sec_refresh_token_time');
 
-            // Clear localStorage data
             localStorage.removeItem('employee_id');
             localStorage.removeItem('company_id');
             localStorage.removeItem('user_id');
@@ -179,98 +289,38 @@ export const secureTokenManager = {
             localStorage.removeItem('access_token');
             localStorage.removeItem('refresh_token');
         } catch (e) {
-            // Ignore errors
+            console.error('Clear all error:', e);
         }
+    },
+
+    /**
+     * Get token age in milliseconds
+     */
+    getTokenAge: (key) => {
+        if (!isBrowser) return null;
+
+        const timestamp = sessionStorage.getItem(`sec_${key}_time`);
+        if (!timestamp) return null;
+
+        return Date.now() - parseInt(timestamp, 10);
     }
 };
 
-// Flag to prevent concurrent refresh attempts
-let isRefreshing = false;
-let refreshPromise = null;
-
-const refreshAccessToken = async () => {
-    // If already refreshing, wait for that promise
-    if (isRefreshing && refreshPromise) {
-        console.log('🔄 Refresh already in progress, waiting...');
-        return await refreshPromise;
-    }
-
-    isRefreshing = true;
-
-    refreshPromise = (async () => {
-        const refreshToken = authManager.getRefreshToken();
-
-        if (!refreshToken) {
-            console.error('❌ No refresh token');
-            isRefreshing = false;
-            return false;
-        }
-
-        if (isTokenExpired(refreshToken)) {
-            console.error('❌ Refresh token expired');
-            isRefreshing = false;
-            authManager.logout();
-            return false;
-        }
-
-        try {
-            let API_BASE_URL;
-            try {
-                const BaseURLModule = await import('@/components/BaseURL');
-                API_BASE_URL = BaseURLModule.default;
-            } catch (error) {
-                API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-            }
-
-            if (!API_BASE_URL) {
-                console.error('❌ API Base URL not configured');
-                isRefreshing = false;
-                return false;
-            }
-
-            console.log('🔄 Refreshing access token...');
-
-            const response = await fetch(`${API_BASE_URL}/api/auth/token/refresh/`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refresh: refreshToken })
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-
-                // Store new tokens WITHOUT clearing user data
-                secureTokenManager.setToken('access_token', data.access);
-                if (data.refresh) {
-                    secureTokenManager.setToken('refresh_token', data.refresh);
-                }
-
-                console.log('✅ Token refreshed successfully');
-                isRefreshing = false;
-                refreshPromise = null;
-                return true;
-            } else {
-                console.error('❌ Refresh failed:', response.status);
-                isRefreshing = false;
-                refreshPromise = null;
-                authManager.logout();
-                return false;
-            }
-        } catch (error) {
-            console.error('❌ Refresh error:', error);
-            isRefreshing = false;
-            refreshPromise = null;
-            return false;
-        }
-    })();
-
-    return await refreshPromise;
-};
-
+/**
+ * Authentication Manager
+ */
 export const authManager = {
-    isAuthenticated: () => secureTokenManager.hasValidToken('access_token'),
-    getAccessToken: () => secureTokenManager.getToken('access_token'),
-    getRefreshToken: () => secureTokenManager.getToken('refresh_token'),
+    isAuthenticated: () => {
+        return secureTokenManager.hasValidToken('access_token');
+    },
+
+    getAccessToken: () => {
+        return secureTokenManager.getToken('access_token');
+    },
+
+    getRefreshToken: () => {
+        return secureTokenManager.getToken('refresh_token');
+    },
 
     setAuthTokens: (accessToken, refreshToken) => {
         const accessStored = secureTokenManager.setToken('access_token', accessToken);
@@ -280,77 +330,96 @@ export const authManager = {
 
     getUserData: () => {
         if (!isBrowser) return null;
+
         try {
             const userData = localStorage.getItem('user_data');
             return userData ? JSON.parse(userData) : null;
         } catch (e) {
+            console.error('Error parsing user data:', e);
             return null;
         }
     },
 
-    getUserField: (field) => isBrowser ? localStorage.getItem(field) : null,
-    isSuperUser: () => isBrowser && localStorage.getItem('super_user') === 'true',
-    getTokenPayload: (token = null) => parseJWT(token || authManager.getAccessToken()),
+    getUserField: (field) => {
+        if (!isBrowser) return null;
+        return localStorage.getItem(field);
+    },
+
+    isSuperUser: () => {
+        if (!isBrowser) return false;
+        return localStorage.getItem('super_user') === 'true';
+    },
+
+    getTokenPayload: (token = null) => {
+        const tokenToUse = token || authManager.getAccessToken();
+        return parseJWT(tokenToUse);
+    },
 
     logout: () => {
-        console.log('🚪 Logging out user...');
         secureTokenManager.clearAll();
-        if (isBrowser) window.location.href = '/auth/sign-in';
-    },
-
-    checkSessionStatus: () => {
-        const accessToken = authManager.getAccessToken();
-        const refreshToken = authManager.getRefreshToken();
-        const userData = authManager.getUserData();
-        return {
-            isAuthenticated: authManager.isAuthenticated(),
-            hasAccessToken: !!accessToken,
-            hasRefreshToken: !!refreshToken,
-            hasUserData: !!userData,
-            accessTokenExpired: accessToken ? isTokenExpired(accessToken) : true,
-            refreshTokenExpired: refreshToken ? isTokenExpired(refreshToken) : true,
-            accessTokenPayload: accessToken ? parseJWT(accessToken) : null,
-            userData: userData
-        };
-    },
-
-    ensureValidSession: async () => {
-        const status = authManager.checkSessionStatus();
-
-        if (!status.hasAccessToken && !status.hasRefreshToken) {
-            console.error('❌ No authentication tokens');
-            return false;
+        if (isBrowser) {
+            window.location.href = '/auth/sign-in';
         }
+    }
+};
 
-        if (!status.accessTokenExpired) {
+/**
+ * Refresh access token using refresh token
+ */
+const refreshAccessToken = async () => {
+    const refreshToken = authManager.getRefreshToken();
+
+    if (!refreshToken) {
+        return false;
+    }
+
+    try {
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
+
+        const response = await fetch(`${API_BASE_URL}/api/auth/token/refresh/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ refresh: refreshToken })
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+
+            secureTokenManager.setToken('access_token', data.access);
+
+            if (data.refresh) {
+                secureTokenManager.setToken('refresh_token', data.refresh);
+            }
+
             return true;
         }
 
-        if (status.accessTokenExpired && !status.refreshTokenExpired) {
-            console.log('🔄 Access token expired, refreshing...');
-            return await refreshAccessToken();
-        }
-
-        if (status.refreshTokenExpired) {
-            console.error('❌ All tokens expired');
-            authManager.logout();
-            return false;
-        }
-
+        return false;
+    } catch (error) {
+        console.error('Token refresh failed:', error);
         return false;
     }
 };
 
+/**
+ * Authenticated fetch wrapper
+ */
 export const authenticatedFetch = async (url, options = {}) => {
-    if (!isBrowser) throw new Error('Browser only');
+    if (!isBrowser) throw new Error('authenticatedFetch can only be used in browser');
 
-    const sessionValid = await authManager.ensureValidSession();
-    if (!sessionValid) {
-        authManager.logout();
-        throw new Error('No valid token');
+    let token = authManager.getAccessToken();
+
+    if (!token) {
+        const refreshed = await refreshAccessToken();
+        if (!refreshed) {
+            authManager.logout();
+            throw new Error('No valid authentication token');
+        }
+        token = authManager.getAccessToken();
     }
 
-    const token = authManager.getAccessToken();
     const headers = {
         'Content-Type': 'application/json',
         ...options.headers,
@@ -361,8 +430,8 @@ export const authenticatedFetch = async (url, options = {}) => {
         const response = await fetch(url, { ...options, headers });
 
         if (response.status === 401) {
-            console.warn('⚠️ 401 - trying refresh...');
             const refreshed = await refreshAccessToken();
+
             if (refreshed) {
                 const newToken = authManager.getAccessToken();
                 headers['Authorization'] = `Bearer ${newToken}`;
@@ -379,4 +448,5 @@ export const authenticatedFetch = async (url, options = {}) => {
     }
 };
 
+// Export for backward compatibility
 export const authUtils = authManager;
