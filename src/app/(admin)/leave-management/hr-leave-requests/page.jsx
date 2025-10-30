@@ -46,7 +46,9 @@ const HRLeaveRequestsPage = () => {
     const [leavePolicies, setLeavePolicies] = useState([]);
     const [leaveRequests, setLeaveRequests] = useState([]);
     const [filteredRequests, setFilteredRequests] = useState([]);
-
+    const [existingDocuments, setExistingDocuments] = useState([]);
+    const [documentsToRemove, setDocumentsToRemove] = useState([]);
+    const [modalDataLoading, setModalDataLoading] = useState(false);
     const [holidays, setHolidays] = useState([]);
     const [loadingHolidays, setLoadingHolidays] = useState(false);
 
@@ -596,7 +598,13 @@ const HRLeaveRequestsPage = () => {
                 }
             });
 
-            // Append documents if any
+            if (existingDocuments.length > 0) {
+                existingDocuments.forEach((doc) => {
+                    formDataToSend.append('documents', doc.id);
+                });
+            }
+
+            // Append new files with the same key 'documents'
             if (documents.length > 0) {
                 documents.forEach((file) => {
                     formDataToSend.append('documents', file);
@@ -849,7 +857,7 @@ const HRLeaveRequestsPage = () => {
     };
 
     // Modal Handlers
-    const handleShowModal = (mode, request = null) => {
+    const handleShowModal = async (mode, request = null) => {
         if (mode === 'create' && !uiPermissions.canCreate) {
             showAlert('You do not have permission to create leave requests', 'warning');
             return;
@@ -872,32 +880,78 @@ const HRLeaveRequestsPage = () => {
                 leave_reason: '',
                 status: 'Pending'
             });
-            // Reset filtered data
+            // Reset filtered data and documents
             setFilteredEmployees([]);
             setFilteredLeavePolicies([]);
+            setExistingDocuments([]);
+            setDocumentsToRemove([]);
+            setShowModal(true);
         } else if (request) {
-            // For edit mode, we need to get the company from the employee
-            const employee = employees.find(emp => emp.employee_id === request.employee);
-            const companyId = employee ? employee.employee_company : '';
+            // Show modal with loading state
+            setShowModal(true);
+            setModalDataLoading(true);
 
-            setFormData({
-                company: companyId,
-                employee: request.employee,
-                leave_policy: request.leave_policy,
-                leave_start_date: request.leave_start_date,
-                leave_end_date: request.leave_end_date,
-                leave_reason: request.leave_reason || '',
-                status: request.status
-            });
+            // Wrap in async IIFE to handle the async operations properly
+            (async () => {
+                try {
+                    // Fetch full request details
+                    const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${request.id}/fetch-request/`, {
+                        headers: {
+                            'Authorization': `Bearer ${API_TOKEN}`,
+                            'Content-Type': 'application/json',
+                        },
+                    });
 
-            // Set filtered data for edit mode
-            if (companyId) {
-                setFilteredEmployees(employees.filter(emp => emp.employee_company.toString() === companyId.toString()));
-                setFilteredLeavePolicies(leavePolicies.filter(policy => policy.company.toString() === companyId.toString()));
-            }
+                    if (response.ok) {
+                        const fullData = await response.json();
+                        setSelectedRequest(fullData);
+
+                        // Get the company from the employee
+                        const employee = employees.find(emp => emp.employee_id === fullData.employee);
+                        const companyId = employee ? employee.employee_company : '';
+
+                        // Set existing documents
+                        setExistingDocuments(fullData.documents || []);
+                        setDocumentsToRemove([]);
+
+                        // Set filtered data FIRST before setting form data
+                        if (companyId) {
+                            const companyEmployees = employees.filter(emp => emp.employee_company.toString() === companyId.toString());
+                            const companyPolicies = leavePolicies.filter(policy => policy.company.toString() === companyId.toString());
+
+                            setFilteredEmployees(companyEmployees);
+                            setFilteredLeavePolicies(companyPolicies);
+                        }
+
+                        // Fetch policy details first
+                        if (fullData.leave_policy) {
+                            await handleLeavePolicyChange(fullData.leave_policy);
+                        }
+
+                        // NOW set the form data after filtered lists are ready
+                        setFormData({
+                            company: companyId,
+                            employee: fullData.employee,
+                            leave_policy: fullData.leave_policy,
+                            leave_start_date: fullData.leave_start_date,
+                            leave_end_date: fullData.leave_end_date,
+                            leave_reason: fullData.leave_reason || '',
+                            status: fullData.status
+                        });
+
+                    } else {
+                        showAlert('Failed to load request details', 'danger');
+                        setShowModal(false);
+                    }
+                } catch (error) {
+                    console.error('Error fetching request details:', error);
+                    showAlert('Failed to load request details', 'danger');
+                    setShowModal(false);
+                } finally {
+                    setModalDataLoading(false);
+                }
+            })();
         }
-
-        setShowModal(true);
     };
 
     const handleShowDetails = async (request) => {
@@ -932,8 +986,22 @@ const HRLeaveRequestsPage = () => {
             status: 'Pending'
         });
         setDocuments([]);
+        setExistingDocuments([]);
+        setDocumentsToRemove([]);
         setValidationErrors({});
         setSelectedLeavePolicy(null);
+        setModalDataLoading(false);
+    };
+
+    const handleRemoveExistingDocument = (docId) => {
+        setDocumentsToRemove([...documentsToRemove, docId]);
+        setExistingDocuments(existingDocuments.filter(doc => doc.id !== docId));
+    };
+
+    const handleRemoveNewDocument = (index) => {
+        const newDocuments = [...documents];
+        newDocuments.splice(index, 1);
+        setDocuments(newDocuments);
     };
 
     const handleSubmit = () => {
@@ -1016,20 +1084,11 @@ const HRLeaveRequestsPage = () => {
 
             // Fetch holidays for the selected company
             fetchCompanyHolidays(formData.company);
-
-            // Reset employee and leave policy if they don't belong to the new company
-            if (formData.employee && !companyEmployees.find(emp => emp.employee_id.toString() === formData.employee.toString())) {
-                setFormData(prev => ({ ...prev, employee: '' }));
-            }
-            if (formData.leave_policy && !companyPolicies.find(policy => policy.id.toString() === formData.leave_policy.toString())) {
-                setFormData(prev => ({ ...prev, leave_policy: '' }));
-            }
         } else {
             setFilteredEmployees([]);
             setFilteredLeavePolicies([]);
-            setFormData(prev => ({ ...prev, employee: '', leave_policy: '' }));
         }
-    }, [formData.company, formData.employee, formData.leave_policy, employees, leavePolicies, fetchCompanyHolidays]);
+    }, [formData.company, employees, leavePolicies, fetchCompanyHolidays]);
 
     // Load requests when filters change
     useEffect(() => {
@@ -1406,178 +1465,298 @@ const HRLeaveRequestsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
-                        <Form>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
-                                    value={formData.company}
-                                    onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                                    disabled={submitting}
-                                    required
-                                >
-                                    <option value="">Select Company</option>
-                                    {companies.map(company => (
-                                        <option key={company.id} value={company.id}>
-                                            {company.name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
-                            </Form.Group>
-
-                            <Row>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                        <SearchableEmployeeDropdown
-                                            employees={filteredEmployees}
-                                            value={formData.employee}
-                                            onChange={(e) => setFormData({ ...formData, employee: e.target.value })}
-                                            placeholder={formData.company ? "Select Employee" : "Select Company First"}
-                                            isInvalid={false}
-                                            disabled={!formData.company || submitting}
-                                        />
-                                        {!formData.company && (
-                                            <Form.Text className="text-muted">
-                                                Please select a company first to see employees
-                                            </Form.Text>
-                                        )}
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Leave Policy <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
-                                            value={formData.leave_policy}
-                                            onChange={(e) => handleLeavePolicyChange(e.target.value)}
-                                            disabled={!formData.company || submitting}
-                                            required
-                                        >
-                                            <option value="">
-                                                {formData.company ? "Select Leave Policy" : "Select Company First"}
+                        {modalDataLoading ? (
+                            <div className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2">Loading request details...</p>
+                            </div>
+                        ) : (
+                            <Form>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        value={formData.company}
+                                        onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                                        disabled={modalMode === 'edit' || submitting}
+                                        required
+                                    >
+                                        <option value="">Select Company</option>
+                                        {companies.map(company => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
                                             </option>
-                                            {filteredLeavePolicies.map(policy => (
-                                                <option key={policy.id} value={policy.id}>
-                                                    {policy.leave_type}
+                                        ))}
+                                    </Form.Select>
+                                    {modalMode === 'edit' && (
+                                        <Form.Text className="text-muted">
+                                            Company cannot be changed in edit mode
+                                        </Form.Text>
+                                    )}
+                                </Form.Group>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+                                            <SearchableEmployeeDropdown
+                                                employees={filteredEmployees}
+                                                value={formData.employee}
+                                                onChange={(e) => setFormData({ ...formData, employee: e.target.value })}
+                                                placeholder={formData.company ? "Select Employee" : "Select Company First"}
+                                                isInvalid={false}
+                                                disabled={modalMode === 'edit' || !formData.company || submitting}
+                                            />
+                                            {modalMode === 'edit' && (
+                                                <Form.Text className="text-muted">
+                                                    Employee cannot be changed in edit mode
+                                                </Form.Text>
+                                            )}
+                                            {!formData.company && (
+                                                <Form.Text className="text-muted">
+                                                    Please select a company first to see employees
+                                                </Form.Text>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Leave Policy <span className="text-danger">*</span></Form.Label>
+                                            <Form.Select
+                                                value={formData.leave_policy}
+                                                onChange={(e) => handleLeavePolicyChange(e.target.value)}
+                                                disabled={modalMode === 'edit' || !formData.company || submitting}
+                                                required
+                                            >
+                                                <option value="">
+                                                    {formData.company ? "Select Leave Policy" : "Select Company First"}
                                                 </option>
-                                            ))}
-                                        </Form.Select>
-                                        {!formData.company && (
-                                            <Form.Text className="text-muted">
-                                                Please select a company first to see leave policies
-                                            </Form.Text>
-                                        )}
-                                    </Form.Group>
-                                </Col>
-                            </Row>
+                                                {filteredLeavePolicies.map(policy => (
+                                                    <option key={policy.id} value={policy.id}>
+                                                        {policy.leave_type}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                            {modalMode === 'edit' && (
+                                                <Form.Text className="text-muted">
+                                                    Leave policy cannot be changed in edit mode
+                                                </Form.Text>
+                                            )}
+                                            {!formData.company && (
+                                                <Form.Text className="text-muted">
+                                                    Please select a company first to see leave policies
+                                                </Form.Text>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
 
-                            <Row>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
-                                            type="date"
-                                            value={formData.leave_start_date}
-                                            onChange={(e) => {
-                                                setFormData({ ...formData, leave_start_date: e.target.value });
-                                                if (validationErrors.leave_start_date) {
-                                                    setValidationErrors({ ...validationErrors, leave_start_date: null });
-                                                }
-                                            }}
-                                            isInvalid={!!validationErrors.leave_start_date}
-                                            disabled={submitting}
-                                            required
-                                        />
-                                        <Form.Control.Feedback type="invalid">
-                                            {validationErrors.leave_start_date}
-                                        </Form.Control.Feedback>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
-                                            type="date"
-                                            value={formData.leave_end_date}
-                                            onChange={(e) => {
-                                                setFormData({ ...formData, leave_end_date: e.target.value });
-                                                if (validationErrors.leave_end_date) {
-                                                    setValidationErrors({ ...validationErrors, leave_end_date: null });
-                                                }
-                                            }}
-                                            min={formData.leave_start_date}
-                                            isInvalid={!!validationErrors.leave_end_date}
-                                            disabled={submitting}
-                                            required
-                                        />
-                                        <Form.Control.Feedback type="invalid">
-                                            {validationErrors.leave_end_date}
-                                        </Form.Control.Feedback>
-                                    </Form.Group>
-                                </Col>
-                            </Row>
+                                <Row>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={formData.leave_start_date}
+                                                onChange={(e) => {
+                                                    setFormData({ ...formData, leave_start_date: e.target.value });
+                                                    if (validationErrors.leave_start_date) {
+                                                        setValidationErrors({ ...validationErrors, leave_start_date: null });
+                                                    }
+                                                }}
+                                                isInvalid={!!validationErrors.leave_start_date}
+                                                disabled={submitting}
+                                                required
+                                            />
+                                            <Form.Control.Feedback type="invalid">
+                                                {validationErrors.leave_start_date}
+                                            </Form.Control.Feedback>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={formData.leave_end_date}
+                                                onChange={(e) => {
+                                                    setFormData({ ...formData, leave_end_date: e.target.value });
+                                                    if (validationErrors.leave_end_date) {
+                                                        setValidationErrors({ ...validationErrors, leave_end_date: null });
+                                                    }
+                                                }}
+                                                min={formData.leave_start_date}
+                                                isInvalid={!!validationErrors.leave_end_date}
+                                                disabled={submitting}
+                                                required
+                                            />
+                                            <Form.Control.Feedback type="invalid">
+                                                {validationErrors.leave_end_date}
+                                            </Form.Control.Feedback>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
 
-                            {formData.leave_start_date && formData.leave_end_date && (
-                                <Alert variant="info" className="mb-3">
-                                    <small>
-                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                        Total {(() => {
-                                            const policy = filteredLeavePolicies.find(p => p.id.toString() === formData.leave_policy.toString());
-                                            return policy?.include_holidays ? 'calendar' : 'working';
-                                        })()} days: <strong>{calculateLeaveDays()} days</strong>
-                                        {loadingHolidays && (
-                                            <span className="ms-2">
-                                                <Spinner animation="border" size="sm" />
-                                                <span className="ms-1">Checking holidays...</span>
-                                            </span>
-                                        )}
-                                        {formData.leave_policy && (() => {
-                                            const policy = filteredLeavePolicies.find(p => p.id.toString() === formData.leave_policy.toString());
-                                            return policy && (
-                                                <div className="mt-1 text-muted">
-                                                    {policy.include_holidays
-                                                        ? '(All calendar days are counted including holidays)'
-                                                        : '(Holidays and non-working days are excluded from the calculation)'}
-                                                </div>
-                                            );
-                                        })()}
-                                    </small>
-                                </Alert>
-                            )}
+                                {formData.leave_start_date && formData.leave_end_date && (
+                                    <Alert variant="info" className="mb-3">
+                                        <small>
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                            Total {(() => {
+                                                const policy = filteredLeavePolicies.find(p => p.id.toString() === formData.leave_policy.toString());
+                                                return policy?.include_holidays ? 'calendar' : 'working';
+                                            })()} days: <strong>{calculateLeaveDays()} days</strong>
+                                            {loadingHolidays && (
+                                                <span className="ms-2">
+                                                    <Spinner animation="border" size="sm" />
+                                                    <span className="ms-1">Checking holidays...</span>
+                                                </span>
+                                            )}
+                                            {formData.leave_policy && (() => {
+                                                const policy = filteredLeavePolicies.find(p => p.id.toString() === formData.leave_policy.toString());
+                                                return policy && (
+                                                    <div className="mt-1 text-muted">
+                                                        {policy.include_holidays
+                                                            ? '(All calendar days are counted including holidays)'
+                                                            : '(Holidays and non-working days are excluded from the calculation)'}
+                                                    </div>
+                                                );
+                                            })()}
+                                        </small>
+                                    </Alert>
+                                )}
 
-                            <Form.Group className="mb-3">
-                                <Form.Label>Reason</Form.Label>
-                                <Form.Control
-                                    as="textarea"
-                                    rows={3}
-                                    value={formData.leave_reason}
-                                    onChange={(e) => setFormData({ ...formData, leave_reason: e.target.value })}
-                                    disabled={submitting}
-                                    placeholder="Enter reason for leave..."
-                                />
-                            </Form.Group>
-
-                            {/* Document Upload Section - Conditional */}
-                            {selectedLeavePolicy?.allow_document_upload && (
-                                <div className="mb-4">
-                                    <div className="d-flex align-items-center mb-3">
-                                        <IconifyIcon icon="solar:document-add-bold-duotone" className="text-primary fs-24 me-2" />
-                                        <h6 className="mb-0">Supporting Documents</h6>
-                                        <Badge bg="info" className="ms-2">Optional</Badge>
-                                    </div>
-                                    <FileUploadComponent
-                                        onFilesChange={setDocuments}
-                                        maxFiles={5}
-                                        allowedTypes={['image/*', 'application/pdf', '.doc', '.docx']}
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Reason</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={3}
+                                        value={formData.leave_reason}
+                                        onChange={(e) => setFormData({ ...formData, leave_reason: e.target.value })}
+                                        disabled={submitting}
+                                        placeholder="Enter reason for leave..."
                                     />
-                                    <Form.Text className="text-muted">
-                                        Upload any supporting documents for the leave request (Medical certificates, travel documents, etc.)
-                                    </Form.Text>
-                                </div>
-                            )}
-                        </Form>
+                                </Form.Group>
+
+                                {/* Existing Documents Section */}
+                                {modalMode === 'edit' && existingDocuments && existingDocuments.length > 0 && (
+                                    <div className="mb-3">
+                                        <Form.Label>Existing Documents</Form.Label>
+                                        <div className="border rounded p-3">
+                                            {existingDocuments.map((doc, index) => (
+                                                <div key={doc.id} className="d-flex align-items-center justify-content-between mb-2 p-2 bg-light rounded">
+                                                    <div className="d-flex align-items-center">
+                                                        <IconifyIcon icon="solar:document-text-bold" className="text-primary fs-20 me-2" />
+                                                        <div>
+                                                            <a
+                                                                href={doc.document}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="text-primary text-decoration-none"
+                                                            >
+                                                                Document {index + 1}
+                                                            </a>
+                                                            <div className="small text-muted">
+                                                                {new Date(doc.uploaded_at).toLocaleDateString()}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <Button
+                                                        variant="soft-danger"
+                                                        size="sm"
+                                                        onClick={() => handleRemoveExistingDocument(doc.id)}
+                                                        disabled={submitting}
+                                                        title="Remove document"
+                                                    >
+                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                                    </Button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* New Documents to Upload */}
+                                {selectedLeavePolicy?.allow_document_upload && (
+                                    <div className="mb-4">
+                                        <div className="d-flex align-items-center justify-content-between mb-2">
+                                            <div className="d-flex align-items-center">
+                                                <IconifyIcon icon="solar:document-add-bold-duotone" className="text-primary fs-24 me-2" />
+                                                <h6 className="mb-0">
+                                                    {modalMode === 'edit' ? 'Add New Documents' : 'Supporting Documents'}
+                                                </h6>
+                                                <Badge bg="info" className="ms-2">Optional</Badge>
+                                            </div>
+                                            <Badge bg="secondary">
+                                                {documents.length + existingDocuments.length} / 5
+                                            </Badge>
+                                        </div>
+
+                                        {/* Show selected new files */}
+                                        {documents.length > 0 && (
+                                            <div className="border rounded p-3 mb-2">
+                                                <small className="text-muted d-block mb-2">New files to upload:</small>
+                                                {documents.map((file, index) => (
+                                                    <div key={index} className="d-flex align-items-center justify-content-between mb-2 p-2 bg-light rounded">
+                                                        <div className="d-flex align-items-center">
+                                                            <IconifyIcon icon="solar:file-broken" className="text-success fs-20 me-2" />
+                                                            <div>
+                                                                <div className="small">{file.name}</div>
+                                                                <div className="small text-muted">
+                                                                    {(file.size / 1024).toFixed(2)} KB
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <Button
+                                                            variant="soft-danger"
+                                                            size="sm"
+                                                            onClick={() => handleRemoveNewDocument(index)}
+                                                            disabled={submitting}
+                                                            title="Remove file"
+                                                        >
+                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                                        </Button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {/* File upload input - only show if not at limit */}
+                                        {(documents.length + existingDocuments.length) < 5 && (
+                                            <div>
+                                                <Form.Control
+                                                    type="file"
+                                                    multiple
+                                                    onChange={(e) => {
+                                                        const files = Array.from(e.target.files);
+                                                        const remainingSlots = 5 - (documents.length + existingDocuments.length);
+                                                        const filesToAdd = files.slice(0, remainingSlots);
+                                                        setDocuments([...documents, ...filesToAdd]);
+                                                        e.target.value = ''; // Reset input
+                                                    }}
+                                                    disabled={submitting}
+                                                    accept="image/*,application/pdf,.doc,.docx"
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    Upload supporting documents (Medical certificates, travel documents, etc.)
+                                                    Maximum {5 - (documents.length + existingDocuments.length)} more file(s) allowed.
+                                                </Form.Text>
+                                            </div>
+                                        )}
+
+                                        {(documents.length + existingDocuments.length) >= 5 && (
+                                            <Alert variant="warning" className="mb-0 mt-2">
+                                                <small>
+                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                                    Maximum 5 documents allowed. Remove existing documents to add new ones.
+                                                </small>
+                                            </Alert>
+                                        )}
+                                    </div>
+                                )}
+                            </Form>
+                        )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseModal} disabled={submitting}>
+                        <Button variant="secondary" onClick={handleCloseModal} disabled={submitting || modalDataLoading}>
                             Cancel
                         </Button>
                         <Button
@@ -1585,6 +1764,7 @@ const HRLeaveRequestsPage = () => {
                             onClick={handleSubmit}
                             disabled={
                                 submitting ||
+                                modalDataLoading ||
                                 !formData.company ||
                                 !formData.employee ||
                                 !formData.leave_policy ||
@@ -1724,6 +1904,44 @@ const HRLeaveRequestsPage = () => {
                                     <div className="mb-3">
                                         <h6>Reason</h6>
                                         <p className="bg-light p-3 rounded">{selectedRequest.leave_reason}</p>
+                                    </div>
+                                )}
+
+                                {selectedRequest.documents && selectedRequest.documents.length > 0 && (
+                                    <div className="mb-3">
+                                        <h6>Supporting Documents</h6>
+                                        <div className="border rounded p-3">
+                                            {selectedRequest.documents.map((doc, index) => (
+                                                <div key={doc.id} className="d-flex align-items-center justify-content-between mb-2 p-2 bg-light rounded">
+                                                    <div className="d-flex align-items-center flex-grow-1">
+                                                        <IconifyIcon icon="solar:document-text-bold" className="text-primary fs-20 me-2" />
+                                                        <div>
+                                                            <a
+                                                                href={doc.document}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="text-primary text-decoration-none"
+                                                            >
+                                                                Document {index + 1}
+                                                            </a>
+                                                            <div className="small text-muted">
+                                                                Uploaded: {new Date(doc.uploaded_at).toLocaleDateString()}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <Button
+                                                        variant="soft-primary"
+                                                        size="sm"
+                                                        as="a"
+                                                        href={doc.document}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                    >
+                                                        <IconifyIcon icon="solar:eye-broken" />
+                                                    </Button>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 )}
 
@@ -1989,7 +2207,7 @@ const HRLeaveRequestsPage = () => {
                     </Modal.Footer>
                 </Modal>
             </>
-        </PageAccessGuard>
+        </PageAccessGuard >
     );
 };
 

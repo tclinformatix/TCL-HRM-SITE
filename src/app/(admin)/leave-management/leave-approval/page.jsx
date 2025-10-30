@@ -1738,7 +1738,7 @@ const LeaveApprovalsPage = () => {
                 )}
 
                 {/* Approval Action Modal */}
-                <Modal show={showApprovalModal} onHide={handleCloseApprovalModal} centered>
+                <Modal show={showApprovalModal} onHide={handleCloseApprovalModal} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon
