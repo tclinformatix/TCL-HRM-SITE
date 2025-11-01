@@ -432,6 +432,25 @@ const ManualAttendancePage = () => {
         }
     };
 
+    // Helper to check if a record has changed
+    const hasRecordChanged = (current, original) => {
+        if (!original) {
+            // New record, always considered changed if it's in the current list
+            return true;
+        }
+
+        // Deep comparison of relevant fields
+        return (
+            current.status !== original.status ||
+            current.check_in_time !== original.check_in_time ||
+            current.check_out_time !== original.check_out_time ||
+            current.manually_attendance_notes !== original.manually_attendance_notes ||
+            current.check_in_location !== original.check_in_location ||
+            current.check_out_location !== original.check_out_location ||
+            current.original_leave_id !== original.original_leave_id // Check for changes in original leave ID
+        );
+    };
+
     const createManualAttendance = async () => {
         // PERMISSIONS: Check permissions based on operation mode
         const requiredPermission = operationMode === 'create' ? 'create' : 'update';
@@ -447,7 +466,31 @@ const ManualAttendancePage = () => {
             return;
         }
 
-        const recordsToUpdate = allFilteredRecords;
+        const originalDataMap = originalData.reduce((map, emp) => {
+            map[emp.employee_id] = emp;
+            return map;
+        }, {});
+
+        // Identify all changed records
+        const allChangedRecords = attendanceData.filter(emp => {
+            const originalEmp = originalDataMap[emp.employee_id];
+            const originalLeaveId = originalEmp?.original_leave_id || '';
+            const currentLeaveId = leaveTypeSelection[emp.employee_id] || '';
+
+            // 1. Check if core fields changed
+            const coreFieldsChanged = hasRecordChanged(emp, originalEmp);
+
+            // 2. Check if leave selection changed (only applies to 'on leave' status)
+            const leaveSelectionChanged = emp.status === 'on leave' && currentLeaveId.toString() !== originalLeaveId.toString();
+
+            return coreFieldsChanged || leaveSelectionChanged;
+        });
+
+        // Final list of records to send to API: must be in the current filter *and* have changes
+        const recordsToUpdate = allChangedRecords.filter(changedEmp =>
+            allFilteredRecords.some(filteredEmp => filteredEmp.employee_id === changedEmp.employee_id)
+        );
+
         if (recordsToUpdate.length === 0) {
             showAlert('No records to process', 'warning');
             return;

@@ -215,6 +215,7 @@ const PayrollRunManagementPage = () => {
     const [employeeDisbursementStatus, setEmployeeDisbursementStatus] = useState({});
     const [selectedEmployeesForDisbursement, setSelectedEmployeesForDisbursement] = useState([]);
     const [isDisbursing, setIsDisbursing] = useState(false);
+    const [showDisbursementModal, setShowDisbursementModal] = useState(false);
 
     // Add these new states after the existing calculationData state
     const [rebateEmployees, setRebateEmployees] = useState([]);
@@ -1646,7 +1647,7 @@ const PayrollRunManagementPage = () => {
         }
     };
 
-        // Fetch employee disbursement status
+    // Fetch employee disbursement status
     const fetchEmployeeDisbursementStatus = async (payrollRunId) => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-payroll-employees/?id=${payrollRunId}`, {
@@ -1690,7 +1691,7 @@ const PayrollRunManagementPage = () => {
 
                 setHasExcelChanges(false);
                 console.log(`Loaded ${data.length} records and set original data`);
-                
+
                 // Fetch disbursement status after loading records
                 await fetchEmployeeDisbursementStatus(payrollRunId);
             }
@@ -1854,19 +1855,19 @@ const PayrollRunManagementPage = () => {
         try {
             setSubmitting(true);
             setIsDisbursing(true);
-            
+
             // Build request body
             const requestBody = {
                 payment_date: new Date().toISOString().split('T')[0],
                 send_emails: sendIndividualNotifications
             };
-            
+
             // Add employee_ids only if provided (for individual/batch disbursement)
             if (employeeIds && employeeIds.length > 0) {
                 requestBody.employee_ids = employeeIds;
             }
 
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/mark_as_paid/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/mark-paid/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1878,24 +1879,24 @@ const PayrollRunManagementPage = () => {
             if (response.ok) {
                 const result = await response.json();
                 showAlert(result.message || 'Payroll marked as paid successfully', 'success');
-                
+
                 // Refresh disbursement status
                 await fetchEmployeeDisbursementStatus(payrollRunId);
-                
+
                 // Clear selection
                 setSelectedEmployeesForDisbursement([]);
-                
+
                 // Refresh payroll runs list
                 fetchPayrollRuns();
-                
+
                 // Update current payroll run if needed
                 if (currentView === 'excel' && currentPayrollRun?.id === payrollRunId) {
                     // Check if all employees are now paid
-                    const allPaid = excelData.every(record => 
-                        employeeDisbursementStatus[record.employee_id] || 
+                    const allPaid = excelData.every(record =>
+                        employeeDisbursementStatus[record.employee_id] ||
                         (employeeIds && employeeIds.includes(record.employee_id))
                     );
-                    
+
                     if (allPaid && !employeeIds) {
                         const updatedRun = { ...currentPayrollRun, status: 'PAID' };
                         setCurrentPayrollRun(updatedRun);
@@ -1915,31 +1916,112 @@ const PayrollRunManagementPage = () => {
         }
     };
 
-    // Handle individual employee disbursement checkbox
     const handleDisbursementCheckbox = (employeeId) => {
-        // If already disbursed, do nothing (cannot uncheck)
-        if (employeeDisbursementStatus[employeeId]) {
+        // Validate employee ID
+        if (!employeeId) {
+            console.warn('Invalid employee ID:', employeeId);
             return;
         }
-        
-        // Toggle selection
+
+        // Convert to string for consistent comparison
+        const employeeIdStr = employeeId.toString();
+
+        // If already paid (is_paid: true), do nothing (cannot uncheck)
+        if (employeeDisbursementStatus[employeeId] === true) {
+            showAlert('This employee has already been paid', 'info');
+            return;
+        }
+
+        // Toggle selection for employees with is_paid: false
         setSelectedEmployeesForDisbursement(prev => {
-            if (prev.includes(employeeId)) {
-                return prev.filter(id => id !== employeeId);
+            // Ensure all IDs in the array are strings for comparison
+            const prevStrings = prev.map(id => id?.toString()).filter(Boolean);
+
+            if (prevStrings.includes(employeeIdStr)) {
+                // Remove from selection
+                return prev.filter(id => id?.toString() !== employeeIdStr);
             } else {
+                // Add to selection
                 return [...prev, employeeId];
             }
         });
     };
 
-    // Handle disbursement of selected employees
     const handleDisbursementSave = async () => {
+        if (searchTerm && searchTerm.trim() !== '') {
+            showAlert('Please clear the search filter before disbursing', 'warning');
+            return;
+        }
+
         if (selectedEmployeesForDisbursement.length === 0) {
             showAlert('Please select at least one employee to disburse', 'warning');
             return;
         }
-        
-        await markAsPaid(currentPayrollRun.id, selectedEmployeesForDisbursement, false);
+
+        // Filter to only include employees with is_paid: false (not yet paid)
+        const eligibleEmployees = selectedEmployeesForDisbursement.filter(
+            employeeId => employeeDisbursementStatus[employeeId] !== true
+        );
+
+        if (eligibleEmployees.length === 0) {
+            showAlert('All selected employees have already been paid', 'warning');
+            return;
+        }
+
+        // Show the confirmation modal instead of window.confirm
+        setShowDisbursementModal(true);
+    };
+
+    const confirmDisbursement = async () => {
+        // Filter to only include employees with is_paid: false (not yet paid)
+        const eligibleEmployees = selectedEmployeesForDisbursement.filter(
+            employeeId => employeeDisbursementStatus[employeeId] !== true
+        );
+
+        // Close modal and process disbursement
+        setShowDisbursementModal(false);
+
+        // Call API with only eligible employees (is_paid: false)
+        await markAsPaid(currentPayrollRun.id, eligibleEmployees, false);
+    };
+
+    const getEmployeeDetailsById = (employeeId) => {
+        const record = sortedAndFilteredExcelData.find(r =>
+            (r.employee_id_display || r.employee_id) === employeeId
+        );
+
+        if (!record) return null;
+
+        return {
+            id: employeeId,
+            name: record.employee_name || 'Unknown',
+            designation: record.employee_designation || '-',
+            netSalary: record.net_salary || 0,
+            isPaid: employeeDisbursementStatus[employeeId] === true
+        };
+    };
+
+    const handleSelectAllUnpaidForDisbursement = () => {
+        // Get all employees who are not paid (is_paid: false)
+        const unpaidEmployees = sortedAndFilteredExcelData
+            .filter(record => {
+                const empId = record.employee_id_display || record.employee_id;
+                return empId && employeeDisbursementStatus[empId] !== true;
+            })
+            .map(record => record.employee_id_display || record.employee_id);
+
+        if (unpaidEmployees.length === 0) {
+            showAlert('All employees have been paid', 'info');
+            return;
+        }
+
+        setSelectedEmployeesForDisbursement(unpaidEmployees);
+        showAlert(`Selected ${unpaidEmployees.length} unpaid employee(s) for disbursement`, 'success');
+    };
+
+    const handleDeselectAllForDisbursement = () => {
+        setSelectedEmployeesForDisbursement([]);
+        showAlert('All selections cleared', 'info');
     };
 
     const fetchPayrollSummary = async (payrollRunId) => {
@@ -3043,24 +3125,53 @@ const PayrollRunManagementPage = () => {
 
                                             {/* Save Disbursement Changes Button - Only for APPROVED */}
                                             {isApproved && selectedEmployeesForDisbursement.length > 0 && (
-                                                <Button
-                                                    variant="success"
-                                                    onClick={handleDisbursementSave}
-                                                    disabled={isDisbursing}
-                                                    className="me-2"
-                                                >
-                                                    {isDisbursing ? (
-                                                        <>
-                                                            <Spinner animation="border" size="sm" className="me-1" />
-                                                            Disbursing...
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                            Disburse Selected ({selectedEmployeesForDisbursement.length})
-                                                        </>
-                                                    )}
-                                                </Button>
+                                                <>
+                                                    <Button
+                                                        variant="outline-primary"
+                                                        size="sm"
+                                                        onClick={handleSelectAllUnpaidForDisbursement}
+                                                        disabled={isDisbursing}
+                                                    >
+                                                        <IconifyIcon icon="solar:check-square-broken" className="me-1" />
+                                                        Select All Unpaid
+                                                    </Button>
+
+                                                    <Button
+                                                        variant="outline-secondary"
+                                                        size="sm"
+                                                        onClick={handleDeselectAllForDisbursement}
+                                                        disabled={isDisbursing || selectedEmployeesForDisbursement.length === 0}
+                                                    >
+                                                        <IconifyIcon icon="solar:close-square-broken" className="me-1" />
+                                                        Deselect All
+                                                    </Button>
+
+                                                    <Button
+                                                        variant="success"
+                                                        size="sm"
+                                                        onClick={handleDisbursementSave}
+                                                        disabled={isDisbursing}
+                                                        className="d-flex align-items-center"
+                                                    >
+                                                        {isDisbursing ? (
+                                                            <>
+                                                                <Spinner animation="border" size="sm" className="me-2" />
+                                                                Disbursing...
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <IconifyIcon icon="solar:wallet-money-broken" className="me-2" />
+                                                                Disburse Selected ({
+                                                                    selectedEmployeesForDisbursement.filter(
+                                                                        id => employeeDisbursementStatus[id] !== true
+                                                                    ).length
+                                                                }) {selectedEmployeesForDisbursement.some(id => employeeDisbursementStatus[id] === true) &&
+                                                                    `(${selectedEmployeesForDisbursement.filter(id => employeeDisbursementStatus[id] === true).length} already paid)`
+                                                                }
+                                                            </>
+                                                        )}
+                                                    </Button>
+                                                </>
                                             )}
                                         </div>
                                     </div>
@@ -3099,6 +3210,12 @@ const PayrollRunManagementPage = () => {
                                                     </Button>
                                                 )}
                                             </div>
+                                            {searchTerm && (selectedEmployeesForDisbursement.length > 0 || hasExcelChanges) && (
+                                                <Badge bg="warning" className="d-flex align-items-center gap-1 px-3 py-2">
+                                                    <IconifyIcon icon="solar:danger-triangle-broken" />
+                                                    Clear search before saving/disbursing
+                                                </Badge>
+                                            )}
 
                                             {searchTerm && (
                                                 <div className="text-muted small">
@@ -3114,7 +3231,22 @@ const PayrollRunManagementPage = () => {
                                             Total: {excelData.length} employees
                                         </div>
                                     </div>
+                                    {isApproved && (
+                                        <Alert variant="info" className="mb-0 mt-3">
+                                            <div className="d-flex align-items-start">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-20 flex-shrink-0" />
+                                                <div className="flex-grow-1">
+                                                    <strong>Important:</strong>
+                                                    <ul className="mb-0 mt-1" style={{ fontSize: '13px' }}>
+                                                        <li>To disburse individually, <strong>swipe right to the "Disbursed" column</strong> and select employees</li>
+                                                        <li className="mt-1">After selecting or making changes, <strong>clear the search before saving/disbursing</strong></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </Alert>
+                                    )}
                                 </CardHeader>
+
 
                                 {/* Scrollable Table Content */}
                                 <CardBody className="p-0" style={{
@@ -4633,7 +4765,6 @@ const PayrollRunManagementPage = () => {
                                                             </Button>
                                                         </td>
 
-                                                        {/* ADD THIS NEW COLUMN */}
                                                         {isApproved && (
                                                             <td style={{
                                                                 width: '80px',
@@ -4641,34 +4772,54 @@ const PayrollRunManagementPage = () => {
                                                                 padding: '8px',
                                                                 verticalAlign: 'middle',
                                                                 textAlign: 'center',
-                                                                backgroundColor: employeeDisbursementStatus[record.employee_id] ? '#f0fdf4' : 'transparent'
+                                                                backgroundColor: employeeDisbursementStatus[record.employee_id_display || record.employee_id] === true ? '#f0fdf4' : 'transparent'
                                                             }}>
-                                                                {employeeDisbursementStatus[record.employee_id] ? (
-                                                                    // Already disbursed - show permanent green checkmark
-                                                                    <div style={{ 
-                                                                        display: 'flex', 
-                                                                        alignItems: 'center', 
-                                                                        justifyContent: 'center',
-                                                                        color: '#16a34a'
-                                                                    }}>
-                                                                        <IconifyIcon 
-                                                                            icon="solar:check-circle-bold" 
-                                                                            style={{ fontSize: '24px' }}
-                                                                        />
-                                                                    </div>
-                                                                ) : (
-                                                                    // Not disbursed - show clickable checkbox
-                                                                    <Form.Check
-                                                                        type="checkbox"
-                                                                        checked={selectedEmployeesForDisbursement.includes(record.employee_id)}
-                                                                        onChange={() => handleDisbursementCheckbox(record.employee_id)}
-                                                                        disabled={isDisbursing}
-                                                                        style={{
-                                                                            transform: 'scale(1.3)',
-                                                                            cursor: 'pointer'
-                                                                        }}
-                                                                    />
-                                                                )}
+                                                                {(() => {
+                                                                    const empId = record.employee_id_display || record.employee_id;
+                                                                    const isPaid = employeeDisbursementStatus[empId] === true;
+
+                                                                    if (isPaid) {
+                                                                        // Already paid (is_paid: true) - show permanent green checkmark
+                                                                        return (
+                                                                            <div style={{
+                                                                                display: 'flex',
+                                                                                alignItems: 'center',
+                                                                                justifyContent: 'center',
+                                                                                color: '#16a34a',
+                                                                                flexDirection: 'column'
+                                                                            }}>
+                                                                                <IconifyIcon
+                                                                                    icon="solar:check-circle-bold"
+                                                                                    style={{ fontSize: '24px' }}
+                                                                                />
+                                                                                <small className="text-success mt-1" style={{ fontSize: '9px', fontWeight: '600' }}>
+                                                                                    PAID
+                                                                                </small>
+                                                                            </div>
+                                                                        );
+                                                                    } else if (empId) {
+                                                                        // Not paid (is_paid: false) - show clickable checkbox
+                                                                        return (
+                                                                            <Form.Check
+                                                                                type="checkbox"
+                                                                                checked={selectedEmployeesForDisbursement.some(id =>
+                                                                                    id?.toString() === empId.toString()
+                                                                                )}
+                                                                                onChange={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    handleDisbursementCheckbox(empId);
+                                                                                }}
+                                                                                disabled={isDisbursing}
+                                                                                style={{
+                                                                                    transform: 'scale(1.3)',
+                                                                                    cursor: isDisbursing ? 'not-allowed' : 'pointer'
+                                                                                }}
+                                                                            />
+                                                                        );
+                                                                    } else {
+                                                                        return <small className="text-muted">No ID</small>;
+                                                                    }
+                                                                })()}
                                                             </td>
                                                         )}
 
@@ -6028,6 +6179,199 @@ const PayrollRunManagementPage = () => {
                             </div>
                         </Modal.Footer>
                     </Modal>
+                    {/* Disbursement Confirmation Modal */}
+                    <Modal
+                        show={showDisbursementModal}
+                        onHide={() => setShowDisbursementModal(false)}
+                        size="lg"
+                        centered
+                    >
+                        <Modal.Header closeButton className="bg-light">
+                            <Modal.Title>
+                                <IconifyIcon icon="solar:wallet-money-broken" className="me-2 text-success" />
+                                Confirm Disbursement
+                            </Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body>
+                            {(() => {
+                                // Filter eligible employees
+                                const eligibleEmployees = selectedEmployeesForDisbursement.filter(
+                                    employeeId => employeeDisbursementStatus[employeeId] !== true
+                                );
+                                const alreadyPaidEmployees = selectedEmployeesForDisbursement.filter(
+                                    employeeId => employeeDisbursementStatus[employeeId] === true
+                                );
+
+                                // Calculate totals
+                                const totalDisbursement = eligibleEmployees.reduce((sum, empId) => {
+                                    const details = getEmployeeDetailsById(empId);
+                                    return sum + (details ? parseFloat(details.netSalary) : 0);
+                                }, 0);
+
+                                return (
+                                    <>
+                                        {/* Summary Cards */}
+                                        <Row className="mb-4">
+                                            <Col md={4}>
+                                                <Card className="border-0 bg-primary bg-opacity-10">
+                                                    <CardBody className="text-center py-3">
+                                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="text-primary fs-24 mb-2" />
+                                                        <h4 className="mb-1 text-primary">{eligibleEmployees.length}</h4>
+                                                        <p className="text-muted mb-0 small">Employees to Disburse</p>
+                                                    </CardBody>
+                                                </Card>
+                                            </Col>
+                                            <Col md={4}>
+                                                <Card className="border-0 bg-success bg-opacity-10">
+                                                    <CardBody className="text-center py-3">
+                                                        <IconifyIcon icon="solar:wallet-money-broken" className="text-success fs-24 mb-2" />
+                                                        <h4 className="mb-1 text-success">{formatCurrency(totalDisbursement)}</h4>
+                                                        <p className="text-muted mb-0 small">Total Amount</p>
+                                                    </CardBody>
+                                                </Card>
+                                            </Col>
+                                            {alreadyPaidEmployees.length > 0 && (
+                                                <Col md={4}>
+                                                    <Card className="border-0 bg-warning bg-opacity-10">
+                                                        <CardBody className="text-center py-3">
+                                                            <IconifyIcon icon="solar:shield-warning-broken" className="text-warning fs-24 mb-2" />
+                                                            <h4 className="mb-1 text-warning">{alreadyPaidEmployees.length}</h4>
+                                                            <p className="text-muted mb-0 small">Already Paid (Skipped)</p>
+                                                        </CardBody>
+                                                    </Card>
+                                                </Col>
+                                            )}
+                                        </Row>
+
+                                        {/* Employee List to be Disbursed */}
+                                        {eligibleEmployees.length > 0 && (
+                                            <>
+                                                <h6 className="mb-3">
+                                                    <IconifyIcon icon="solar:clipboard-list-broken" className="me-2" />
+                                                    Employees to be Disbursed ({eligibleEmployees.length})
+                                                </h6>
+                                                <div style={{ maxHeight: '300px', overflowY: 'auto' }} className="mb-3">
+                                                    <Table striped bordered hover size="sm">
+                                                        <thead className="sticky-top bg-light">
+                                                            <tr>
+                                                                <th style={{ width: '50px' }}>#</th>
+                                                                <th style={{ width: '120px' }}>Employee ID</th>
+                                                                <th>Name</th>
+                                                                <th style={{ width: '150px' }}>Designation</th>
+                                                                <th style={{ width: '120px' }} className="text-end">Net Salary</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {eligibleEmployees.map((empId, index) => {
+                                                                const details = getEmployeeDetailsById(empId);
+                                                                if (!details) return null;
+
+                                                                return (
+                                                                    <tr key={empId}>
+                                                                        <td className="text-center">{index + 1}</td>
+                                                                        <td className="fw-medium">{details.id}</td>
+                                                                        <td>{details.name}</td>
+                                                                        <td>{details.designation}</td>
+                                                                        <td className="text-end fw-medium text-success">
+                                                                            {formatCurrency(details.netSalary)}
+                                                                        </td>
+                                                                    </tr>
+                                                                );
+                                                            })}
+                                                        </tbody>
+                                                        <tfoot className="sticky-bottom bg-light">
+                                                            <tr>
+                                                                <td colSpan="4" className="text-end fw-bold">Total:</td>
+                                                                <td className="text-end fw-bold text-success">
+                                                                    {formatCurrency(totalDisbursement)}
+                                                                </td>
+                                                            </tr>
+                                                        </tfoot>
+                                                    </Table>
+                                                </div>
+                                            </>
+                                        )}
+
+                                        {/* Already Paid Employees (if any) */}
+                                        {alreadyPaidEmployees.length > 0 && (
+                                            <>
+                                                <Alert variant="warning" className="mb-3">
+                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                    <strong>Note:</strong> {alreadyPaidEmployees.length} employee(s) already paid will be skipped
+                                                </Alert>
+
+                                                <details className="mb-3">
+                                                    <summary className="text-muted small" style={{ cursor: 'pointer' }}>
+                                                        View already paid employees ({alreadyPaidEmployees.length})
+                                                    </summary>
+                                                    <div className="mt-2" style={{ maxHeight: '150px', overflowY: 'auto' }}>
+                                                        <Table striped size="sm">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th>Employee ID</th>
+                                                                    <th>Name</th>
+                                                                    <th>Status</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {alreadyPaidEmployees.map(empId => {
+                                                                    const details = getEmployeeDetailsById(empId);
+                                                                    if (!details) return null;
+
+                                                                    return (
+                                                                        <tr key={empId}>
+                                                                            <td className="fw-medium">{details.id}</td>
+                                                                            <td>{details.name}</td>
+                                                                            <td>
+                                                                                <Badge bg="success">Already Paid</Badge>
+                                                                            </td>
+                                                                        </tr>
+                                                                    );
+                                                                })}
+                                                            </tbody>
+                                                        </Table>
+                                                    </div>
+                                                </details>
+                                            </>
+                                        )}
+
+                                        {/* Confirmation Message */}
+                                        <Alert variant="info" className="mb-0">
+                                            <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
+                                            Are you sure you want to disburse <strong>{eligibleEmployees.length}</strong> employee(s)
+                                            for a total amount of <strong>{formatCurrency(totalDisbursement)}</strong>?
+                                        </Alert>
+                                    </>
+                                );
+                            })()}
+                        </Modal.Body>
+                        <Modal.Footer>
+                            <Button
+                                variant="secondary"
+                                onClick={() => setShowDisbursementModal(false)}
+                                disabled={isDisbursing}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="success"
+                                onClick={confirmDisbursement}
+                                disabled={isDisbursing}
+                            >
+                                {isDisbursing ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-2" />
+                                        Disbursing...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                        Confirm & Disburse
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    </Modal>
                 </>
             </PageAccessGuard>
         );
@@ -6380,14 +6724,14 @@ const PayrollRunManagementPage = () => {
                                                                                     unpaidEmployees = excelData
                                                                                         .filter(record => !employeeDisbursementStatus[record.employee_id])
                                                                                         .map(record => record.employee_id);
-                                                                                    
+
                                                                                     if (unpaidEmployees.length === 0) {
                                                                                         showAlert('All employees have been disbursed', 'info');
                                                                                         return;
                                                                                     }
                                                                                 }
-                                                                                
-                                                                                setConfirmAction({ 
+
+                                                                                setConfirmAction({
                                                                                     type: 'markPaid',
                                                                                     employeeIds: unpaidEmployees
                                                                                 });
