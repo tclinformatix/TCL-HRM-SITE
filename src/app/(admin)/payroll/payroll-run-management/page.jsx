@@ -1982,7 +1982,7 @@ const PayrollRunManagementPage = () => {
         setShowDisbursementModal(false);
 
         // Call API with only eligible employees (is_paid: false)
-        await markAsPaid(currentPayrollRun.id, eligibleEmployees, false);
+        await markAsPaid(currentPayrollRun.id, eligibleEmployees, true);
     };
 
     const getEmployeeDetailsById = (employeeId) => {
@@ -2526,7 +2526,7 @@ const PayrollRunManagementPage = () => {
             case 'markPaid':
                 // Check if employee IDs were provided for individual/batch disbursement
                 const employeeIds = confirmAction.employeeIds || null;
-                markAsPaid(selectedPayrollRun.id, employeeIds);
+                markAsPaid(selectedPayrollRun.id, employeeIds, true);
                 break;
             case 'delete':
                 deletePayrollRun(selectedPayrollRun.id);
