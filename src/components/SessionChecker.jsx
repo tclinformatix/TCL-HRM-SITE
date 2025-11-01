@@ -43,7 +43,7 @@ const SessionChecker = () => {
 
             if (!sessionValid) {
                 console.error('❌ Session validation failed - redirecting to login');
-                authManager.clearAll();
+                authManager.logout();
                 router.push(`/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
                 return;
             }
@@ -72,7 +72,7 @@ const SessionChecker = () => {
             setIsChecking(false);
 
             // On error, logout to be safe
-            authManager.clearAll();
+            authManager.logout();
             router.push(`/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
         }
     }, [isPublicRoute, pathname, router]);

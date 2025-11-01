@@ -211,6 +211,10 @@ const PayrollRunManagementPage = () => {
     const [cameFromCalculationModal, setCameFromCalculationModal] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [loadingExcelView, setLoadingExcelView] = useState(false);
+    // Add these state variables
+    const [employeeDisbursementStatus, setEmployeeDisbursementStatus] = useState({});
+    const [selectedEmployeesForDisbursement, setSelectedEmployeesForDisbursement] = useState([]);
+    const [isDisbursing, setIsDisbursing] = useState(false);
 
     // Add these new states after the existing calculationData state
     const [rebateEmployees, setRebateEmployees] = useState([]);
@@ -1642,6 +1646,31 @@ const PayrollRunManagementPage = () => {
         }
     };
 
+        // Fetch employee disbursement status
+    const fetchEmployeeDisbursementStatus = async (payrollRunId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-payroll-employees/?id=${payrollRunId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                // Convert to a map of employee_id -> is_paid status
+                const statusMap = {};
+                Object.keys(data).forEach(employeeId => {
+                    statusMap[employeeId] = data[employeeId].is_paid;
+                });
+                setEmployeeDisbursementStatus(statusMap);
+            }
+        } catch (error) {
+            console.error('Error fetching disbursement status:', error);
+        }
+    };
+
     const loadCalculationResults = async (payrollRunId) => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/fetch-all/?payroll_run_id=${payrollRunId}`, {
@@ -1661,6 +1690,9 @@ const PayrollRunManagementPage = () => {
 
                 setHasExcelChanges(false);
                 console.log(`Loaded ${data.length} records and set original data`);
+                
+                // Fetch disbursement status after loading records
+                await fetchEmployeeDisbursementStatus(payrollRunId);
             }
         } catch (error) {
             console.error('Error loading calculation results:', error);
@@ -1813,7 +1845,7 @@ const PayrollRunManagementPage = () => {
         }
     };
 
-    const markAsPaid = async (payrollRunId) => {
+    const markAsPaid = async (payrollRunId, employeeIds = null, sendIndividualNotifications = false) => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to mark payroll as paid', 'warning');
             return;
@@ -1821,36 +1853,93 @@ const PayrollRunManagementPage = () => {
 
         try {
             setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/mark-paid/`, {
+            setIsDisbursing(true);
+            
+            // Build request body
+            const requestBody = {
+                payment_date: new Date().toISOString().split('T')[0],
+                send_emails: sendIndividualNotifications
+            };
+            
+            // Add employee_ids only if provided (for individual/batch disbursement)
+            if (employeeIds && employeeIds.length > 0) {
+                requestBody.employee_ids = employeeIds;
+            }
+
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/mark_as_paid/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${API_TOKEN}`,
                 },
-                body: JSON.stringify({
-                    payment_date: new Date().toISOString().split('T')[0]
-                })
+                body: JSON.stringify(requestBody)
             });
 
             if (response.ok) {
-                showAlert('Payroll marked as paid successfully', 'success');
+                const result = await response.json();
+                showAlert(result.message || 'Payroll marked as paid successfully', 'success');
+                
+                // Refresh disbursement status
+                await fetchEmployeeDisbursementStatus(payrollRunId);
+                
+                // Clear selection
+                setSelectedEmployeesForDisbursement([]);
+                
+                // Refresh payroll runs list
                 fetchPayrollRuns();
-                // Update current payroll run if in excel view
+                
+                // Update current payroll run if needed
                 if (currentView === 'excel' && currentPayrollRun?.id === payrollRunId) {
-                    const updatedRun = { ...currentPayrollRun, status: 'PAID' };
-                    setCurrentPayrollRun(updatedRun);
+                    // Check if all employees are now paid
+                    const allPaid = excelData.every(record => 
+                        employeeDisbursementStatus[record.employee_id] || 
+                        (employeeIds && employeeIds.includes(record.employee_id))
+                    );
+                    
+                    if (allPaid && !employeeIds) {
+                        const updatedRun = { ...currentPayrollRun, status: 'PAID' };
+                        setCurrentPayrollRun(updatedRun);
+                    }
                 }
             } else {
                 const error = await response.json();
                 showAlert(error.error || 'Failed to mark payroll as paid', 'danger');
             }
         } catch (error) {
-            // console.error('Error marking payroll as paid:', error);
+            console.error('Error marking payroll as paid:', error);
             showAlert('Failed to mark payroll as paid', 'danger');
         } finally {
             setSubmitting(false);
+            setIsDisbursing(false);
             setShowConfirmModal(false);
         }
+    };
+
+    // Handle individual employee disbursement checkbox
+    const handleDisbursementCheckbox = (employeeId) => {
+        // If already disbursed, do nothing (cannot uncheck)
+        if (employeeDisbursementStatus[employeeId]) {
+            return;
+        }
+        
+        // Toggle selection
+        setSelectedEmployeesForDisbursement(prev => {
+            if (prev.includes(employeeId)) {
+                return prev.filter(id => id !== employeeId);
+            } else {
+                return [...prev, employeeId];
+            }
+        });
+    };
+
+    // Handle disbursement of selected employees
+    const handleDisbursementSave = async () => {
+        if (selectedEmployeesForDisbursement.length === 0) {
+            showAlert('Please select at least one employee to disburse', 'warning');
+            return;
+        }
+        
+        await markAsPaid(currentPayrollRun.id, selectedEmployeesForDisbursement, false);
     };
 
     const fetchPayrollSummary = async (payrollRunId) => {
@@ -2353,7 +2442,9 @@ const PayrollRunManagementPage = () => {
                 finalizePayroll(selectedPayrollRun.id);
                 break;
             case 'markPaid':
-                markAsPaid(selectedPayrollRun.id);
+                // Check if employee IDs were provided for individual/batch disbursement
+                const employeeIds = confirmAction.employeeIds || null;
+                markAsPaid(selectedPayrollRun.id, employeeIds);
                 break;
             case 'delete':
                 deletePayrollRun(selectedPayrollRun.id);
@@ -2759,51 +2850,37 @@ const PayrollRunManagementPage = () => {
         const isApproved = currentPayrollRun.status === 'APPROVED';
 
         const columnWidths = {
-            serialNo: '40px',           // Reduced from 60px
-            employee: '80px',           // Reduced from 120px  
-            employeeName: '150px',      // Reduced from 200px
-            designation: '80px',        // Reduced from 120px
-            joiningDate: '80px',        // Reduced from 120px
+            serialNo: '40px',
+            employee: '80px',
+            employeeName: '150px',
+            designation: '80px',
+            joiningDate: '80px',
             baseSalary: '120px',
-            // Attendance columns
+            totalDays: '100px',
             workDays: '100px',
             present: '80px',
             halfDay: '80px',
             late: '80px',
             absent: '80px',
-            holiday: '80px',
-            // Leave columns
-            leave: '90px',
-            // Allowance columns (existing)
-            allowances: '110px',
-            overtime: '110px',
-            bonuses: '110px',
-            remaining_tax: '120px',
-            totalAllowances: '140px',
-            grossSalary: '140px',
-            // Deduction columns
+            leave: '120px',
+            totalLeave: '100px',
+            weeklyHolidays: '100px',
+            specialHolidays: '100px',
+            allowances: '120px',
+            totalAllowances: '120px',
+            overtime: '120px',
+            bonuses: '120px',
+            grossSalary: '120px',
+            totalDeductions: '120px',
             regularDeductions: '120px',
-            taxDeductions: '110px',
-            absentDeduction: '120px',
-            lateDeduction: '120px',
-            totalDeductions: '140px',
-            totalIncome: '140px',
-            // Other deduction columns
+            taxDeductions: '120px',
+            loan_deductions: '120px',
+            advance_deductions: '120px',
             outstandingDeductions: '120px',
-            advance: '100px',
-            loan: '100px',
-            totalOtherDeductions: '120px',
-            total: '140px',
-            netSalary: '140px',
             totalOutstanding: '120px',
             details: '100px',
-            totalBenefits: '140px',
-            absentDeduction: '120px',
-            lateDeduction: '120px',
-            adjust: '120px',
-            outstandingThisMonth: '120px',
-            remarks: '200px',
-            totalOutstandingThisMonth: '120px',
+            disbursed: '80px',  // ADD THIS LINE
+            remarks: '200px'
         };
 
         return (
@@ -2962,6 +3039,28 @@ const PayrollRunManagementPage = () => {
                                                         )}
                                                     </Button>
                                                 </>
+                                            )}
+
+                                            {/* Save Disbursement Changes Button - Only for APPROVED */}
+                                            {isApproved && selectedEmployeesForDisbursement.length > 0 && (
+                                                <Button
+                                                    variant="success"
+                                                    onClick={handleDisbursementSave}
+                                                    disabled={isDisbursing}
+                                                    className="me-2"
+                                                >
+                                                    {isDisbursing ? (
+                                                        <>
+                                                            <Spinner animation="border" size="sm" className="me-1" />
+                                                            Disbursing...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                            Disburse Selected ({selectedEmployeesForDisbursement.length})
+                                                        </>
+                                                    )}
+                                                </Button>
                                             )}
                                         </div>
                                     </div>
@@ -3264,6 +3363,23 @@ const PayrollRunManagementPage = () => {
                                                         top: 0,
                                                         zIndex: 101
                                                     }}>Line Items</th>
+
+                                                    {/* ADD THIS NEW COLUMN */}
+                                                    {isApproved && (
+                                                        <th rowSpan="2" style={{
+                                                            width: '80px',
+                                                            padding: '8px 12px',
+                                                            fontSize: '12px',
+                                                            fontWeight: '600',
+                                                            textAlign: 'center',
+                                                            verticalAlign: 'middle',
+                                                            minWidth: '80px',
+                                                            position: 'sticky',
+                                                            top: 0,
+                                                            zIndex: 101,
+                                                            backgroundColor: '#f0fdf4'
+                                                        }}>Disbursed</th>
+                                                    )}
 
                                                     <th rowSpan="2" style={{
                                                         width: '200px',
@@ -4516,6 +4632,45 @@ const PayrollRunManagementPage = () => {
                                                                 Items
                                                             </Button>
                                                         </td>
+
+                                                        {/* ADD THIS NEW COLUMN */}
+                                                        {isApproved && (
+                                                            <td style={{
+                                                                width: '80px',
+                                                                border: '1px solid var(--bs-border-color)',
+                                                                padding: '8px',
+                                                                verticalAlign: 'middle',
+                                                                textAlign: 'center',
+                                                                backgroundColor: employeeDisbursementStatus[record.employee_id] ? '#f0fdf4' : 'transparent'
+                                                            }}>
+                                                                {employeeDisbursementStatus[record.employee_id] ? (
+                                                                    // Already disbursed - show permanent green checkmark
+                                                                    <div style={{ 
+                                                                        display: 'flex', 
+                                                                        alignItems: 'center', 
+                                                                        justifyContent: 'center',
+                                                                        color: '#16a34a'
+                                                                    }}>
+                                                                        <IconifyIcon 
+                                                                            icon="solar:check-circle-bold" 
+                                                                            style={{ fontSize: '24px' }}
+                                                                        />
+                                                                    </div>
+                                                                ) : (
+                                                                    // Not disbursed - show clickable checkbox
+                                                                    <Form.Check
+                                                                        type="checkbox"
+                                                                        checked={selectedEmployeesForDisbursement.includes(record.employee_id)}
+                                                                        onChange={() => handleDisbursementCheckbox(record.employee_id)}
+                                                                        disabled={isDisbursing}
+                                                                        style={{
+                                                                            transform: 'scale(1.3)',
+                                                                            cursor: 'pointer'
+                                                                        }}
+                                                                    />
+                                                                )}
+                                                            </td>
+                                                        )}
 
                                                         {/* Remarks Column */}
                                                         <td style={{
@@ -6213,15 +6368,37 @@ const PayrollRunManagementPage = () => {
                                                                         </Button>
                                                                     )}
 
-                                                                    {/* Mark as Paid Button - Only for FINALIZED */}
-                                                                    {run.status === 'APPROVED' && uiPermissions.canMarkAsPay && (
+                                                                    {/* Mark as Paid Button - Only for APPROVED (updated to handle individual disbursement) */}
+                                                                    {run.status === 'APPROVED' && (
                                                                         <Button
-                                                                            variant="soft-primary"
-                                                                            onClick={() => handleConfirmAction({ type: 'markPaid', title: 'Mark as Paid', message: 'Are you sure you want to mark this payroll as paid? This indicates that all payments have been processed.' }, run)}
-                                                                            disabled={submitting}
-                                                                            title="Mark as Paid"
+                                                                            variant="success"
+                                                                            size="sm"
+                                                                            onClick={() => {
+                                                                                // Get all unpaid employees if in excel view
+                                                                                let unpaidEmployees = null;
+                                                                                if (currentView === 'excel' && currentPayrollRun?.id === run.id) {
+                                                                                    unpaidEmployees = excelData
+                                                                                        .filter(record => !employeeDisbursementStatus[record.employee_id])
+                                                                                        .map(record => record.employee_id);
+                                                                                    
+                                                                                    if (unpaidEmployees.length === 0) {
+                                                                                        showAlert('All employees have been disbursed', 'info');
+                                                                                        return;
+                                                                                    }
+                                                                                }
+                                                                                
+                                                                                setConfirmAction({ 
+                                                                                    type: 'markPaid',
+                                                                                    employeeIds: unpaidEmployees
+                                                                                });
+                                                                                setSelectedPayrollRun(run);
+                                                                                setShowConfirmModal(true);
+                                                                            }}
+                                                                            title="Mark All as Paid"
+                                                                            className="me-1"
                                                                         >
-                                                                            <IconifyIcon icon="solar:dollar-minimalistic-broken" />
+                                                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                                            Mark as Paid
                                                                         </Button>
                                                                     )}
 

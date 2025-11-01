@@ -360,6 +360,52 @@ export const authManager = {
         if (isBrowser) {
             window.location.href = '/auth/sign-in';
         }
+    },
+
+    /**
+     * Check session status - returns detailed status object
+     */
+    checkSessionStatus: () => {
+        const accessToken = authManager.getAccessToken();
+        const refreshToken = authManager.getRefreshToken();
+        const userData = authManager.getUserData();
+
+        return {
+            isAuthenticated: !!accessToken && !isTokenExpired(accessToken),
+            hasAccessToken: !!accessToken,
+            hasRefreshToken: !!refreshToken,
+            accessTokenExpired: accessToken ? isTokenExpired(accessToken) : true,
+            refreshTokenExpired: refreshToken ? isTokenExpired(refreshToken) : true,
+            hasUserData: !!userData
+        };
+    },
+
+    /**
+     * Ensure valid session - auto-refreshes if needed
+     * Returns true if session is valid, false otherwise
+     */
+    ensureValidSession: async () => {
+        const accessToken = authManager.getAccessToken();
+        const refreshToken = authManager.getRefreshToken();
+
+        // No tokens at all - not authenticated
+        if (!accessToken && !refreshToken) {
+            return false;
+        }
+
+        // Access token is valid - all good
+        if (accessToken && !isTokenExpired(accessToken)) {
+            return true;
+        }
+
+        // Access token expired but we have refresh token - try to refresh
+        if (refreshToken && !isTokenExpired(refreshToken)) {
+            const refreshed = await refreshAccessToken();
+            return refreshed;
+        }
+
+        // Both tokens expired or refresh failed
+        return false;
     }
 };
 
