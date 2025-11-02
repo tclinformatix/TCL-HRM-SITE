@@ -500,7 +500,7 @@ const LoanCalculatorPage = () => {
 
     const getEmployeeNameForEligibility = (employeeId) => {
         const employee = employees.find(emp => emp.employee_id === employeeId);
-        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
+        return employee ? `${employee.employee_full_name} (${employee.employee_id})` : '';
     };
 
     const handleEmployeeSelectForEligibility = (employeeId) => {
@@ -524,7 +524,7 @@ const LoanCalculatorPage = () => {
         if (!searchTerm.trim()) return availableEmployees;
         const searchLower = searchTerm.toLowerCase();
         return availableEmployees.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            `${employee.employee_full_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
     };
@@ -1315,7 +1315,7 @@ const LoanCalculatorPage = () => {
                                                                     className="py-2 px-3 cursor-pointer hover-bg-light"
                                                                     onClick={() => handleEmployeeSelectForEligibility(employee.employee_id)}
                                                                 >
-                                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                    {employee.employee_full_name} ({employee.employee_id})
                                                                 </div>
                                                             ))}
                                                             {getFilteredEmployeesForEligibility(eligibilityEmployeeSearchTerm).length === 0 && (
@@ -1336,7 +1336,7 @@ const LoanCalculatorPage = () => {
                                             // Non-admin view - show read-only current user
                                             <Form.Control
                                                 type="text"
-                                                value={currentUser ? `${currentUser.employee_first_name} ${currentUser.employee_last_name} (${currentUser.employee_id})` : 'Loading...'}
+                                                value={currentUser ? `${currentUser.employee_full_name} (${currentUser.employee_id})` : 'Loading...'}
                                                 readOnly
                                                 className="bg-light"
                                             />

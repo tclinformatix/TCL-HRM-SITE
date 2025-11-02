@@ -37,7 +37,7 @@ const SearchableEmployeeDropdown = ({
     const filteredEmployees = useMemo(() => {
         if (!searchTerm) return employees;
         return employees.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            `${employee.employee_full_name}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
             employee.employee_id?.toString().includes(searchTerm)
         );
     }, [employees, searchTerm]);
@@ -85,7 +85,7 @@ const SearchableEmployeeDropdown = ({
                 onClick={() => setIsOpen(!isOpen)}
             >
                 <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
-                    {selectedEmployee ? `${selectedEmployee.employee_first_name} ${selectedEmployee.employee_last_name} (ID: ${selectedEmployee.employee_id})` : placeholder}
+                    {selectedEmployee ? `${selectedEmployee.employee_full_name} (ID: ${selectedEmployee.employee_id})` : placeholder}
                 </span>
                 <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
             </div>
@@ -140,7 +140,7 @@ const SearchableEmployeeDropdown = ({
                                                 </div>
                                             </div>
                                             <div className="flex-grow-1">
-                                                <div className="fw-medium">{employee.employee_first_name} {employee.employee_last_name}</div>
+                                                <div className="fw-medium">{employee.employee_full_name}</div>
                                                 <small className="text-muted">ID: {employee.employee_id}</small>
                                             </div>
                                             <Badge bg="success" className="fs-10">Available</Badge>
@@ -169,7 +169,7 @@ const SearchableEmployeeDropdown = ({
                                                 </div>
                                             </div>
                                             <div className="flex-grow-1">
-                                                <div className="fw-medium">{employee.employee_first_name} {employee.employee_last_name}</div>
+                                                <div className="fw-medium">{employee.employee_full_name}</div>
                                                 <small className="text-muted">ID: {employee.employee_id}</small>
                                             </div>
                                             <Badge bg="info" className="fs-10">Has Methods</Badge>
