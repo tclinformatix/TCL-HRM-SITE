@@ -3238,7 +3238,7 @@ const PayrollRunManagementPage = () => {
                                                 <div className="flex-grow-1">
                                                     <strong>Important:</strong>
                                                     <ul className="mb-0 mt-1" style={{ fontSize: '13px' }}>
-                                                        <li>To disburse individually, <strong>swipe right to the "Disbursed" column</strong> and select employees</li>
+                                                        <li>To disburse individually, <strong>swipe right to the &quot;Disbursed&quot; column</strong> and select employees</li>
                                                         <li className="mt-1">After selecting or making changes, <strong>clear the search before saving/disbursing</strong></li>
                                                     </ul>
                                                 </div>
