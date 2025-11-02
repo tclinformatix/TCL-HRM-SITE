@@ -2684,15 +2684,12 @@ const AttendanceRecordPage = () => {
                                                                         {record.employee_department}
                                                                     </div>
                                                                     <small className="text-muted">
+                                                                        {record.employee_designation}
+                                                                    </small>
+                                                                    <br />
+                                                                    <small className="text-muted">
                                                                         {record.employee_location}
                                                                     </small>
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                <div>
-                                                                    <div className="fw-medium text-primary">
-                                                                        {record.designation}
-                                                                    </div>
                                                                 </div>
                                                             </td>
                                                             <td>

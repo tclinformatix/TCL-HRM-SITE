@@ -167,21 +167,21 @@ const CompanySalaryAppraisalPage = () => {
     const fetchLookupData = useCallback(async () => {
         try {
             setLoadingLookup(true);
-            const [companies, locations, departments, designations, salaryStructures] = await Promise.all([
-                fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers: getAuthHeaders() }).then(r => r.json()),
-                fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers: getAuthHeaders() }).then(r => r.json()),
-                fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all`, { headers: getAuthHeaders() }).then(r => r.json()),
-                fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers: getAuthHeaders() }).then(r => r.json()),
-                fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/fetch-all/`, { headers: getAuthHeaders() }).then(r => r.json())
-            ]);
-
-            setLookupData({
-                companies: Array.isArray(companies) ? companies : [],
-                locations: Array.isArray(locations) ? locations : [],
-                departments: Array.isArray(departments) ? departments : [],
-                designations: Array.isArray(designations) ? designations : [],
-                salaryStructures: Array.isArray(salaryStructures) ? salaryStructures : []
+            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/company-salary-appraisal/fetch-utils/`, {
+                headers: getAuthHeaders(),
             });
+
+            if (response.ok) {
+                const data = await response.json();
+                setLookupData({
+                    companies: Array.isArray(data.companies) ? data.companies : [],
+                    locations: Array.isArray(data.locationies) ? data.locationies : [],
+                    departments: Array.isArray(data.departments) ? data.departments : [],
+                    designations: Array.isArray(data.designations) ? data.designations : [],
+                    salaryStructures: Array.isArray(data.salary_structures) ? data.salary_structures : []
+                });
+            }
+
         } catch (error) {
             console.error('Failed to fetch lookup data:', error);
             showAlert('Failed to load dropdown options', 'warning');
@@ -1295,7 +1295,7 @@ const CompanySalaryAppraisalPage = () => {
                                                     <option value="">Keep current structure</option>
                                                     {filteredLookupData.salaryStructures.map(structure => (
                                                         <option key={structure.id} value={structure.id}>
-                                                            {structure.structure_name}
+                                                            {structure.structure_name} (Base Salary: {structure.base_salary})
                                                         </option>
                                                     ))}
                                                 </Form.Select>

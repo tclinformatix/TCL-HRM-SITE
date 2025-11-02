@@ -148,7 +148,7 @@ const SalaryIncrementSignatoryPage = () => {
 
     const fetchCompanies = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-layer/fetch-utils/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -156,7 +156,7 @@ const SalaryIncrementSignatoryPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setCompanies(Array.isArray(data) ? data : []);
+                setCompanies(data.companies ? data.companies : []);
             }
         } catch (error) {
             showAlert('Failed to load companies', 'warning');
@@ -172,7 +172,7 @@ const SalaryIncrementSignatoryPage = () => {
         setLoadingEmployees(true);
         try {
             // Fetch all employees for the company
-            const allEmployeesResponse = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
+            const allEmployeesResponse = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-layer/fetch-utils/?company_id=${companyId}`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -180,7 +180,8 @@ const SalaryIncrementSignatoryPage = () => {
             });
 
             if (allEmployeesResponse.ok) {
-                const allEmployees = await allEmployeesResponse.json();
+                const data = await allEmployeesResponse.json();
+                const allEmployees = data.employees ? data.employees : [];
 
                 // Get already assigned employee IDs for this company from current signatory layers
                 let assignedEmployeeIds = [];

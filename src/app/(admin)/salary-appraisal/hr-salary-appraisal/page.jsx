@@ -186,6 +186,31 @@ const HRSalaryAppraisalPage = () => {
     };
 
     // API Functions
+    const fetchUtilsData = useCallback(async () => {
+        try {
+            const url = `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/fetch-utils/`;
+
+            const response = await fetch(url, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(data.companies || []);
+                setLocations(data.locations || []);
+                setDepartments(data.departments || []);
+                setDesignations(data.designations || []);
+                setEmployees(data.employees || []);
+                setSalaryStructures(data.salary_structure_data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching utils data:', error);
+            showAlert('Failed to load utility data', 'warning');
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
     const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
@@ -297,7 +322,7 @@ const HRSalaryAppraisalPage = () => {
         try {
             setLoadingEmployeeDetails(true);
             const response = await fetch(
-                `${API_BASE_URL}/api/employee/employees/${employeeId}/fetch-employee/`,
+                `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${employeeId}/fetch-employees/`,
                 {
                     headers: {
                         'Authorization': `Bearer ${API_TOKEN}`,
@@ -311,7 +336,7 @@ const HRSalaryAppraisalPage = () => {
 
                 // Fetch employee salary structure
                 const salaryResponse = await fetch(
-                    `${API_BASE_URL}/api/service_payroll/employee-salary-structures/fetch-current-assignment/?employee_id=${employeeId}`,
+                    `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/fetch-current-salary-structure/?employee_id=${employeeId}`,
                     {
                         headers: {
                             'Authorization': `Bearer ${API_TOKEN}`,
@@ -426,14 +451,8 @@ const HRSalaryAppraisalPage = () => {
         } else {
             fetchAllAppraisals();
         }
-        fetchCompanies();
-        fetchEmployees();
-        fetchDesignations();
-        fetchDepartments();
-        fetchLocations();
-        fetchSalaryStructures();
-    }, [activeTab, fetchAllRequests, fetchAllAppraisals, fetchCompanies,
-        fetchEmployees, fetchDesignations, fetchDepartments, fetchLocations, fetchSalaryStructures]);
+        fetchUtilsData();
+    }, [activeTab, fetchAllRequests, fetchAllAppraisals, fetchUtilsData]);
 
     // Check for single view mode
     useEffect(() => {

@@ -201,32 +201,6 @@ const EmployeeSalaryIncrementPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchUtils = useCallback(async () => {
-        try {
-            const response = await fetch(
-                `${API_BASE_URL}/api/salary_appraisal/salary-appraisal/fetch-utils/`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                // data will contain: companies, locations, departments, designations, salary_structures
-                // Store these in state variables as needed
-                return data;
-            } else {
-                throw new Error('Failed to fetch utilities');
-            }
-        } catch (error) {
-            console.error('Error fetching utils:', error);
-            showAlert('Failed to load form utilities', 'danger');
-        }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
-
     const fetchApprovalLayers = useCallback(async (requestId) => {
         setLoadingApprovalLayers(true);
         try {
@@ -504,19 +478,6 @@ const EmployeeSalaryIncrementPage = () => {
             loadData();
         }
     }, [permissionsLoading, uiPermissions.canView, fetchMyIncrementRequests, fetchCurrentSalaryInfo]);
-
-    // Refresh data when filters change
-    useEffect(() => {
-        if (uiPermissions.canView && !permissionsLoading) {
-            const loadData = async () => {
-                setLoading(true);
-                await fetchCurrentSalaryInfo();
-                await fetchMyIncrementRequests();
-                setLoading(false);
-            };
-            loadData();
-        }
-    }, [uiPermissions.canView, permissionsLoading, fetchCurrentSalaryInfo, fetchMyIncrementRequests]);
 
     // Filter requests
     useEffect(() => {

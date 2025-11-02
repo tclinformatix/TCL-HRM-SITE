@@ -145,7 +145,7 @@ const SalaryIncrementApprovalsPage = () => {
         }
 
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/fetch-current-assignment/?employee_id=${employeeId}`, {
+            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/fetch-current-salary-structure/?employee_id=${employeeId}`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -166,9 +166,9 @@ const SalaryIncrementApprovalsPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchDesignations = useCallback(async () => {
+    const fetchUtilsData = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/fetch-utils/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -176,63 +176,16 @@ const SalaryIncrementApprovalsPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setDesignations(data);
+                setLocations(data.locationies || []); // Note: backend has typo "locationies"
+                setDepartments(data.departments || []);
+                setDesignations(data.designations || []);
+                setSalaryStructures(data.salary_structures || []);
             }
         } catch (error) {
-            console.error('Error fetching designations:', error);
+            console.error('Error fetching utils data:', error);
+            showAlert('Failed to load utility data', 'warning');
         }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    const fetchDepartments = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setDepartments(data);
-            }
-        } catch (error) {
-            console.error('Error fetching departments:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    const fetchLocations = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setLocations(data);
-            }
-        } catch (error) {
-            console.error('Error fetching locations:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    const fetchSalaryStructures = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setSalaryStructures(data);
-            }
-        } catch (error) {
-            console.error('Error fetching salary structures:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     // Filter and Search
     useEffect(() => {
@@ -263,15 +216,12 @@ const SalaryIncrementApprovalsPage = () => {
             setLoading(true);
             await Promise.all([
                 fetchAllApprovals(),
-                fetchDesignations(),
-                fetchDepartments(),
-                fetchLocations(),
-                fetchSalaryStructures()
+                fetchUtilsData()
             ]);
             setLoading(false);
         };
         loadData();
-    }, [fetchAllApprovals, fetchDesignations, fetchDepartments, fetchLocations, fetchSalaryStructures]);
+    }, [fetchAllApprovals, fetchUtilsData]);
 
     // Handle Single View from URL
     useEffect(() => {
@@ -1055,22 +1005,51 @@ const SalaryIncrementApprovalsPage = () => {
                                     <InputGroup>
                                         <Form.Control
                                             type="number"
-                                            step="0.01"
                                             value={recommendedPercentage}
-                                            onChange={(e) => setRecommendedPercentage(e.target.value)}
+                                            onChange={(e) => {
+                                                const value = e.target.value;
+
+                                                // Prevent negative values
+                                                if (value < 0) return;
+
+                                                // Check decimal places
+                                                const decimalPlaces = value.includes('.') ? value.split('.')[1].length : 0;
+
+                                                if (decimalPlaces > 2) {
+                                                    setModalError('Percentage cannot have more than 2 decimal places');
+                                                } else {
+                                                    setModalError('');
+                                                    setRecommendedPercentage(value);
+                                                }
+                                            }}
+                                            onBlur={(e) => {
+                                                const value = parseFloat(e.target.value);
+                                                if (!isNaN(value) && value >= 0) {
+                                                    setRecommendedPercentage(value.toFixed(2));
+                                                }
+                                            }}
                                             placeholder="Enter percentage"
+                                            min="0"
+                                            step="0.01"
+                                            isInvalid={modalError !== ''}
+                                            required
                                         />
+                                        {modalError && (
+                                            <Form.Control.Feedback type="invalid">
+                                                {modalError}
+                                            </Form.Control.Feedback>
+                                        )}
                                         <InputGroup.Text>%</InputGroup.Text>
                                     </InputGroup>
-                                    {recommendedPercentage && currentEmployeeAssignment && (
-                                        <div className="mt-2 p-2 bg-light rounded">
+                                    {recommendedPercentage && selectedApproval && (
+                                        <Alert variant="info" className="mt-2 mb-0">
                                             <small>
                                                 <strong>Calculation:</strong><br />
-                                                Current Salary: ৳{formatCurrency(currentEmployeeAssignment.base_salary)}<br />
-                                                Increment Amount: ৳{formatCurrency(calculatedIncrementAmount)}<br />
-                                                New Salary: ৳{formatCurrency(calculatedNewSalary)}
+                                                Current Salary: {formatCurrency(selectedApproval.current_salary)}<br />
+                                                Increment: {formatCurrency((parseFloat(selectedApproval.current_salary) * parseFloat(recommendedPercentage)) / 100)}<br />
+                                                <strong>Final Salary: {formatCurrency(parseFloat(selectedApproval.current_salary) + ((parseFloat(selectedApproval.current_salary) * parseFloat(recommendedPercentage)) / 100))}</strong>
                                             </small>
-                                        </div>
+                                        </Alert>
                                     )}
                                 </Form.Group>
 

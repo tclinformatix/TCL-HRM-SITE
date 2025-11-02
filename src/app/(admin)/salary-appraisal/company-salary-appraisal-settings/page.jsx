@@ -141,9 +141,9 @@ const CompanySalaryAppraisalSettingsPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = useCallback(async () => {
+    const fetchUtilsData = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/company-salary-appraisal-settings/fetch-utils/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -151,7 +151,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setCompanies(Array.isArray(data) ? data : []);
+                setCompanies(data.companies || []);
             }
         } catch (error) {
             showAlert('Failed to load companies', 'warning');
@@ -375,14 +375,14 @@ const CompanySalaryAppraisalSettingsPage = () => {
         if (!permissionsLoading && uiPermissions.canView) {
             const loadData = async () => {
                 setLoading(true);
-                await Promise.all([fetchSettings(), fetchCompanies()]);
+                await Promise.all([fetchSettings(), fetchUtilsData()]);
                 setLoading(false);
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchSettings, fetchCompanies]);
+    }, [permissionsLoading, uiPermissions.canView, fetchSettings, fetchUtilsData]);
 
     if (permissionsLoading) {
         return (
