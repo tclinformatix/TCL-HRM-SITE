@@ -256,6 +256,11 @@ export const MENU_ITEMS = [
       label: 'Employee Encashment',
       url: '/leave-management/employee-encashment',
       parentKey: 'leave-management'
+    }, {
+      key: 'encashment-approval',
+      label: 'Encashment Approval',
+      url: '/leave-management/encashment-approval',
+      parentKey: 'leave-management'
     }]
   },
   {
