@@ -36,8 +36,8 @@ const StatusBadge = ({ status }) => {
     const config = statusConfig[status] || { bg: 'secondary', icon: 'solar:question-circle-broken' };
 
     return (
-        <Badge bg={config.bg} className="d-flex align-items-center gap-1 w-fit">
-            <IconifyIcon icon={config.icon} className="fs-12" />
+        <Badge bg={config.bg} className="align-items-center gap-1">
+            <IconifyIcon icon={config.icon} className="me-1" />
             {status}
         </Badge>
     );
@@ -498,11 +498,6 @@ const EmployeeEncashmentPage = () => {
                                             </h4>
                                         )}
                                     </div>
-                                    {encashmentPolicy && (
-                                        <Badge bg="info" className="mb-1">
-                                            Max: {encashmentPolicy.encashment_policy} days
-                                        </Badge>
-                                    )}
                                 </div>
                             </CardBody>
                         </Card>
@@ -676,7 +671,7 @@ const EmployeeEncashmentPage = () => {
                                                 <th>Status</th>
                                                 <th>Created On</th>
                                                 <th>Last Updated</th>
-                                                <th className="text-end">Actions</th>
+                                                <th>Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -709,10 +704,9 @@ const EmployeeEncashmentPage = () => {
                                                         </small>
                                                     </td>
                                                     <td>
-                                                        <div className="d-flex gap-1 justify-content-end">
+                                                        <div className="d-flex gap-1 ">
                                                             <Button
                                                                 variant="soft-info"
-                                                                size="sm"
                                                                 onClick={() => viewRequest(request)}
                                                                 title="View Details"
                                                             >
@@ -721,7 +715,6 @@ const EmployeeEncashmentPage = () => {
                                                             {uiPermissions.canUpdate && request.status === 'Pending' && (
                                                                 <Button
                                                                     variant="soft-primary"
-                                                                    size="sm"
                                                                     onClick={() => handleShowModal('edit', request)}
                                                                     title="Edit Request"
                                                                 >
@@ -731,7 +724,6 @@ const EmployeeEncashmentPage = () => {
                                                             {uiPermissions.canDelete && request.status === 'Pending' && (
                                                                 <Button
                                                                     variant="soft-warning"
-                                                                    size="sm"
                                                                     onClick={() => {
                                                                         setSelectedRequest(request);
                                                                         setShowCancelModal(true);

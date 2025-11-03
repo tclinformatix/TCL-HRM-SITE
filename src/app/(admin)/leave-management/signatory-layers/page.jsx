@@ -120,6 +120,166 @@ const SearchableEmployeeDropdown = ({
     );
 };
 
+// ✅ Multi-Select Employee Dropdown Component
+const MultiSelectEmployeeDropdown = ({
+    employees,
+    selectedEmployees = [],
+    onChange,
+    placeholder = "Select Employees",
+    isInvalid = false,
+    name = "signatories"
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const filteredEmployees = useMemo(() => {
+        if (!searchTerm) return employees;
+        return employees.filter(employee =>
+            `${employee.employee_full_name}`?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            employee.employee_id?.toString().includes(searchTerm)
+        );
+    }, [employees, searchTerm]);
+
+    const handleToggleEmployee = (employeeId) => {
+        const currentIds = selectedEmployees.map(emp => emp.employee_id || emp);
+        const isSelected = currentIds.includes(employeeId);
+
+        let newSelection;
+        if (isSelected) {
+            newSelection = selectedEmployees.filter(emp =>
+                (emp.employee_id || emp) !== employeeId
+            );
+        } else {
+            const employee = employees.find(emp => emp.employee_id === employeeId);
+            newSelection = [...selectedEmployees, employee];
+        }
+
+        onChange({
+            target: {
+                name: name,
+                value: newSelection
+            }
+        });
+    };
+
+    const handleRemoveEmployee = (employeeId, e) => {
+        e.stopPropagation();
+        const newSelection = selectedEmployees.filter(emp =>
+            (emp.employee_id || emp) !== employeeId
+        );
+        onChange({
+            target: {
+                name: name,
+                value: newSelection
+            }
+        });
+    };
+
+    const selectedIds = selectedEmployees.map(emp => emp.employee_id || emp);
+
+    return (
+        <div className="position-relative">
+            <div
+                className={`form-control ${isInvalid ? 'is-invalid' : ''}`}
+                style={{ cursor: 'pointer', minHeight: '38px', maxHeight: '120px', overflowY: 'auto' }}
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                {selectedEmployees.length === 0 ? (
+                    <span className="text-muted">{placeholder}</span>
+                ) : (
+                    <div className="d-flex flex-wrap gap-1">
+                        {selectedEmployees.map(emp => {
+                            const empId = emp.employee_id || emp;
+                            const empData = employees.find(e => e.employee_id === empId);
+                            return (
+                                <Badge
+                                    key={empId}
+                                    bg="primary"
+                                    className="d-flex align-items-center gap-1"
+                                    style={{ fontSize: '0.85rem' }}
+                                >
+                                    {empData ? `${empData.employee_full_name} (${empData.employee_id})` : `ID: ${empId}`}
+                                    <button
+                                        type="button"
+                                        className="btn-close btn-close-white"
+                                        style={{ fontSize: '0.6rem' }}
+                                        onClick={(e) => handleRemoveEmployee(empId, e)}
+                                        aria-label="Remove"
+                                    />
+                                </Badge>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+
+            {isOpen && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '350px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2">
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Search employees by name or ID..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onClick={(e) => e.stopPropagation()}
+                            autoFocus
+                        />
+                    </div>
+
+                    {filteredEmployees.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            No employees found
+                        </div>
+                    ) : (
+                        filteredEmployees.map(employee => {
+                            const isSelected = selectedIds.includes(employee.employee_id);
+                            return (
+                                <button
+                                    key={employee.employee_id}
+                                    type="button"
+                                    className={`dropdown-item d-flex align-items-center ${isSelected ? 'active' : ''}`}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleToggleEmployee(employee.employee_id);
+                                    }}
+                                >
+                                    <div className="me-2">
+                                        <div className={`avatar-xs ${isSelected ? 'bg-secondary bg-opacity-25' : 'bg-primary bg-opacity-10'} rounded-circle d-flex align-items-center justify-content-center`}>
+                                            <IconifyIcon
+                                                icon={isSelected ? "solar:check-circle-bold" : "solar:user-broken"}
+                                                className={isSelected ? "text-secondary fs-12" : "text-primary fs-12"}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="flex-grow-1">
+                                        <div className="fw-medium">{employee.employee_full_name}</div>
+                                        <small className={isSelected ? "text-secondary-50" : "text-muted"}>
+                                            ID: {employee.employee_id}
+                                        </small>
+                                    </div>
+                                </button>
+                            );
+                        })
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
+
 const SignatoryLayersPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
@@ -181,7 +341,7 @@ const SignatoryLayersPage = () => {
         company_leave_policy: '',
         signatory_layer: '',
         signatory_department: '',
-        signatory: '',
+        signatories: [],
         signatory_location: ''  // ADD THIS LINE
     });
 
@@ -329,13 +489,20 @@ const SignatoryLayersPage = () => {
 
         try {
             setSubmitting(true);
+
+            // Transform signatories to only include IDs
+            const payload = {
+                ...formData,
+                signatories: formData.signatories.map(emp => emp.employee_id || emp)
+            };
+
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/create/`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify(formData)
+                body: JSON.stringify(payload)
             });
 
             if (response.ok) {
@@ -347,7 +514,6 @@ const SignatoryLayersPage = () => {
                 showAlert(`Failed to create layer: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            // console.error('Error creating layer:', error);
             showAlert('Failed to create signatory layer', 'danger');
         } finally {
             setSubmitting(false);
@@ -362,13 +528,20 @@ const SignatoryLayersPage = () => {
 
         try {
             setSubmitting(true);
+
+            // Transform signatories to only include IDs
+            const payload = {
+                ...formData,
+                signatories: formData.signatories.map(emp => emp.employee_id || emp)
+            };
+
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/${selectedLayer.id}/update/`, {
                 method: 'PUT',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify(formData)
+                body: JSON.stringify(payload)
             });
 
             if (response.ok) {
@@ -380,7 +553,6 @@ const SignatoryLayersPage = () => {
                 showAlert(`Failed to update layer: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            // console.error('Error updating layer:', error);
             showAlert('Failed to update signatory layer', 'danger');
         } finally {
             setSubmitting(false);
@@ -440,7 +612,7 @@ const SignatoryLayersPage = () => {
                 company_leave_policy: selectedPolicy || '',
                 signatory_layer: '',
                 signatory_department: '',
-                signatory: '',
+                signatories: [],
                 signatory_location: selectedLocation || ''
             });
         } else if (layer) {
@@ -451,6 +623,11 @@ const SignatoryLayersPage = () => {
             // Use signatory_location from the layer data directly
             const layerLocation = layer.signatory_location || '';
 
+            // Convert signatory IDs back to employee objects
+            const signatoryObjects = layer.signatories.map(empId => {
+                return employees.find(emp => emp.employee_id === empId) || { employee_id: empId };
+            });
+
             // Set the state variables that control the dropdowns
             setSelectedCompany(layerCompany?.toString() || '');
             setSelectedLocation(layerLocation?.toString() || '');
@@ -459,12 +636,21 @@ const SignatoryLayersPage = () => {
                 company_leave_policy: layer.company_leave_policy,
                 signatory_layer: layer.signatory_layer,
                 signatory_department: layer.signatory_department || '',
-                signatory: layer.signatory || '',
+                signatories: signatoryObjects,
                 signatory_location: layerLocation?.toString() || ''
             });
         }
 
         setShowModal(true);
+    };
+
+    // ✅ Handle Form Change
+    const handleFormChange = (e) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
     };
 
     // ✅ NEW: View modal handler
@@ -493,7 +679,7 @@ const SignatoryLayersPage = () => {
             company_leave_policy: '',
             signatory_layer: '',
             signatory_department: '',
-            signatory: '',
+            signatories: [],
             signatory_location: ''  // ADD THIS LINE
         });
     };
@@ -936,13 +1122,17 @@ const SignatoryLayersPage = () => {
                                                                         <IconifyIcon icon="solar:user-broken" className="text-muted" />
                                                                     </div>
                                                                     <div>
-                                                                        <div className="fw-medium">
-                                                                            {layer.signatory_name || 'Not Assigned'}
-                                                                        </div>
-                                                                        {layer.signatory && (
-                                                                            <small className="text-muted">
-                                                                                ID: {layer.signatory}
-                                                                            </small>
+                                                                        {layer.signatories_names && layer.signatories_names.length > 0 ? (
+                                                                            <>
+                                                                                <div className="fw-medium">
+                                                                                    {layer.signatories_names.join(', ')}
+                                                                                </div>
+                                                                                <small className="text-muted">
+                                                                                    {layer.signatories.length} Signator{layer.signatories.length !== 1 ? 'ies' : 'y'}
+                                                                                </small>
+                                                                            </>
+                                                                        ) : (
+                                                                            <div className="text-muted">Not Assigned</div>
                                                                         )}
                                                                     </div>
                                                                 </div>
@@ -1092,7 +1282,7 @@ const SignatoryLayersPage = () => {
                                                             ...formData,
                                                             company_leave_policy: modalMode === 'edit' ? formData.company_leave_policy : '',
                                                             signatory_department: '',
-                                                            signatory: '',
+                                                            signatories: [],
                                                             signatory_location: ''  // ADD THIS LINE
                                                         });
                                                     }}
@@ -1125,7 +1315,7 @@ const SignatoryLayersPage = () => {
                                                             ...formData,
                                                             signatory_location: newLocation,  // ADD THIS
                                                             signatory_department: '',
-                                                            signatory: ''
+                                                            signatories: [],
                                                         });
                                                     }}
                                                     disabled={submitting || !selectedCompany}
@@ -1211,7 +1401,7 @@ const SignatoryLayersPage = () => {
                                                 setFormData({
                                                     ...formData,
                                                     signatory_department: e.target.value,
-                                                    signatory: '' // Clear employee when department changes
+                                                    signatories: [] // Clear employee when department changes
                                                 });
                                             }}
                                             disabled={submitting || (!selectedCompany || !selectedLocation || !formData.signatory_location)}
@@ -1245,12 +1435,19 @@ const SignatoryLayersPage = () => {
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Specific Signatory</Form.Label>
-                                        <SearchableEmployeeDropdown
+                                        <Form.Label>Specific Signatories</Form.Label>
+                                        {/* <SearchableEmployeeDropdown
                                             employees={employees}
                                             value={formData.signatory}
                                             onChange={(e) => setFormData({ ...formData, signatory: e.target.value })}
                                             placeholder="Select Employee"
+                                        /> */}
+                                        <MultiSelectEmployeeDropdown
+                                            employees={employees}
+                                            selectedEmployees={formData.signatories}
+                                            onChange={handleFormChange}
+                                            placeholder="Select signatory employees"
+                                            name="signatories"
                                         />
                                     </Form.Group>
                                 </Col>
@@ -1336,14 +1533,20 @@ const SignatoryLayersPage = () => {
                                 <Row>
                                     <Col md={6}>
                                         <div className="mb-3">
-                                            <label className="form-label fw-semibold">Signatory Employee</label>
-                                            <p className="text-muted mb-0">
-                                                {selectedLayer.signatory_name || 'Not Assigned'}
-                                                <br />
-                                                {selectedLayer.signatory && (
-                                                    <small>ID: {selectedLayer.signatory}</small>
-                                                )}
-                                            </p>
+                                            <label className="form-label fw-semibold">Signatory Employees</label>
+                                            {selectedLayer.signatories_names && selectedLayer.signatories_names.length > 0 ? (
+                                                <div>
+                                                    {selectedLayer.signatories_names.map((name, idx) => (
+                                                        <p key={idx} className="text-muted mb-1">
+                                                            • {name}
+                                                            <br />
+                                                            <small>ID: {selectedLayer.signatories[idx]}</small>
+                                                        </p>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <p className="text-muted mb-0">Not Assigned</p>
+                                            )}
                                         </div>
                                     </Col>
                                     <Col md={6}>
@@ -1369,7 +1572,9 @@ const SignatoryLayersPage = () => {
                                             <label className="form-label fw-semibold">Role</label>
                                             <p className="mb-0">
                                                 <Badge bg="info">
-                                                    {selectedLayer.signatory ? 'Individual Signatory' : 'Department Signatory'}
+                                                    {selectedLayer.signatories && selectedLayer.signatories.length > 0
+                                                        ? 'Individual Signatory'
+                                                        : 'Department Signatory'}
                                                 </Badge>
                                             </p>
                                         </div>
@@ -1419,7 +1624,9 @@ const SignatoryLayersPage = () => {
                                                 Layer {selectedLayer.signatory_layer} - {getPolicyName(selectedLayer.company_leave_policy)}
                                             </h6>
                                             <p className="text-muted mb-0">
-                                                Signatory: {selectedLayer.signatory_name || selectedLayer.signatory_department_name || 'Not Assigned'}
+                                                Signatories: {selectedLayer.signatories_names && selectedLayer.signatories_names.length > 0
+                                                    ? selectedLayer.signatories_names.join(', ')
+                                                    : selectedLayer.signatory_department_name || 'Not Assigned'}
                                             </p>
                                         </div>
                                     </div>

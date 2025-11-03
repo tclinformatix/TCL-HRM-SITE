@@ -57,7 +57,7 @@ const LeavePoliciesPage = () => {
     const [modalMode, setModalMode] = useState('create'); // 'create', 'edit'
     const [selectedPolicy, setSelectedPolicy] = useState(null);
 
-    // Form States
+    // Form States - UPDATED with new fields
     const [formData, setFormData] = useState({
         company: '',
         is_department_lead_first_signatory: true,
@@ -67,9 +67,20 @@ const LeavePoliciesPage = () => {
         is_paid: true,
         requires_approval: true,
         include_holidays: false,
-        allow_document_upload: false,    // ✅ NEW
-        allow_previous_date: false,      // ✅ NEW
-        terms_and_conditions: ''
+        allow_document_upload: false,
+        allow_previous_date: false,
+        terms_and_conditions: '',
+        // ✅ NEW: Earned Leave fields
+        include_earned_leave: false,
+        earned_leave_start_date: '',
+        earned_leave_end_date: '',
+        employee_eligibilty: '',  // Note: typo in backend model
+        number_of_days: '',
+        leave_earned_for_number_of_days: '',
+        encashment_policy: 10,
+        max_earned_leave_balance: 40,
+        // ✅ NEW: Special Leave field
+        is_special_leave: false
     });
 
     // Alert State
@@ -95,12 +106,10 @@ const LeavePoliciesPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    // ✅ FIXED: Fetch all policies without filtering - filter client-side instead
     const fetchPolicies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
@@ -114,7 +123,6 @@ const LeavePoliciesPage = () => {
                 setPolicies(data);
             }
         } catch (error) {
-            // console.error('Error fetching policies:', error);
             showAlert('Failed to load leave policies', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
@@ -142,10 +150,9 @@ const LeavePoliciesPage = () => {
                 handleCloseModal();
             } else {
                 const error = await response.json();
-                showAlert(`Failed to create policy: ${error.detail || 'Unknown error'}`, 'danger');
+                showAlert(`Failed to create policy: ${JSON.stringify(error)}`, 'danger');
             }
         } catch (error) {
-            // console.error('Error creating policy:', error);
             showAlert('Failed to create leave policy', 'danger');
         } finally {
             setSubmitting(false);
@@ -175,17 +182,15 @@ const LeavePoliciesPage = () => {
                 handleCloseModal();
             } else {
                 const error = await response.json();
-                showAlert(`Failed to update policy: ${error.detail || 'Unknown error'}`, 'danger');
+                showAlert(`Failed to update policy: ${JSON.stringify(error)}`, 'danger');
             }
         } catch (error) {
-            // console.error('Error updating policy:', error);
             showAlert('Failed to update leave policy', 'danger');
         } finally {
             setSubmitting(false);
         }
     };
 
-    // ✅ FIXED: Improved delete function
     const deletePolicy = async () => {
         if (!uiPermissions.canDelete) {
             showAlert('You do not have permission to delete leave policies', 'warning');
@@ -212,30 +217,45 @@ const LeavePoliciesPage = () => {
                 showAlert(`Failed to delete policy: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            // console.error('Error deleting policy:', error);
             showAlert('Failed to delete leave policy', 'danger');
         } finally {
             setSubmitting(false);
         }
     };
 
-    // ✅ FIXED: Modal Handlers
+    // Modal Functions
     const handleShowModal = (mode, policy = null) => {
-        if (mode === 'create' && !uiPermissions.canCreate) {
-            showAlert('You do not have permission to create leave policies', 'warning');
-            return;
-        }
-        if (mode === 'edit' && !uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update leave policies', 'warning');
-            return;
-        }
-
         setModalMode(mode);
-        setSelectedPolicy(policy);
-
-        if (mode === 'create') {
+        if (mode === 'edit' && policy) {
+            setSelectedPolicy(policy);
             setFormData({
-                company: selectedCompany || '',
+                company: policy.company || '',
+                is_department_lead_first_signatory: policy.is_department_lead_first_signatory ?? true,
+                leave_type: policy.leave_type || '',
+                leave_days_per_year: policy.leave_days_per_year || '',
+                max_carry_forward_days: policy.max_carry_forward_days || '',
+                is_paid: policy.is_paid ?? true,
+                requires_approval: policy.requires_approval ?? true,
+                include_holidays: policy.include_holidays ?? false,
+                allow_document_upload: policy.allow_document_upload ?? false,
+                allow_previous_date: policy.allow_previous_date ?? false,
+                terms_and_conditions: policy.terms_and_conditions || '',
+                // ✅ NEW: Earned Leave fields
+                include_earned_leave: policy.include_earned_leave ?? false,
+                earned_leave_start_date: policy.earned_leave_start_date || '',
+                earned_leave_end_date: policy.earned_leave_end_date || '',
+                employee_eligibilty: policy.employee_eligibilty || '',
+                number_of_days: policy.number_of_days || '',
+                leave_earned_for_number_of_days: policy.leave_earned_for_number_of_days || '',
+                encashment_policy: policy.encashment_policy || 10,
+                max_earned_leave_balance: policy.max_earned_leave_balance || 40,
+                // ✅ NEW: Special Leave field
+                is_special_leave: policy.is_special_leave ?? false
+            });
+        } else {
+            setSelectedPolicy(null);
+            setFormData({
+                company: '',
                 is_department_lead_first_signatory: true,
                 leave_type: '',
                 leave_days_per_year: '',
@@ -245,41 +265,19 @@ const LeavePoliciesPage = () => {
                 include_holidays: false,
                 allow_document_upload: false,
                 allow_previous_date: false,
-                terms_and_conditions: ''
-            });
-        } else if (policy) {
-            setFormData({
-                company: policy.company,
-                is_department_lead_first_signatory: policy.is_department_lead_first_signatory,
-                leave_type: policy.leave_type,
-                leave_days_per_year: policy.leave_days_per_year,
-                max_carry_forward_days: policy.max_carry_forward_days,
-                is_paid: policy.is_paid,
-                requires_approval: policy.requires_approval,
-                include_holidays: policy.include_holidays,
-                allow_document_upload: policy.allow_document_upload || false,
-                allow_previous_date: policy.allow_previous_date || false,
-                terms_and_conditions: policy.terms_and_conditions || ''
+                terms_and_conditions: '',
+                include_earned_leave: false,
+                earned_leave_start_date: '',
+                earned_leave_end_date: '',
+                employee_eligibilty: '',
+                number_of_days: '',
+                leave_earned_for_number_of_days: '',
+                encashment_policy: 10,
+                max_earned_leave_balance: 40,
+                is_special_leave: false
             });
         }
-
         setShowModal(true);
-    };
-
-    // ✅ NEW: View modal handler
-    const handleViewClick = (policy) => {
-        setSelectedPolicy(policy);
-        setShowViewModal(true);
-    };
-
-    // ✅ NEW: Delete modal handler
-    const handleDeleteClick = (policy) => {
-        if (!uiPermissions.canDelete) {
-            showAlert('You do not have permission to delete leave policies', 'warning');
-            return;
-        }
-        setSelectedPolicy(policy);
-        setShowDeleteModal(true);
     };
 
     const handleCloseModal = () => {
@@ -294,396 +292,338 @@ const LeavePoliciesPage = () => {
             is_paid: true,
             requires_approval: true,
             include_holidays: false,
-            terms_and_conditions: ''
+            allow_document_upload: false,
+            allow_previous_date: false,
+            terms_and_conditions: '',
+            include_earned_leave: false,
+            earned_leave_start_date: '',
+            earned_leave_end_date: '',
+            employee_eligibilty: '',
+            number_of_days: '',
+            leave_earned_for_number_of_days: '',
+            encashment_policy: 10,
+            max_earned_leave_balance: 40,
+            is_special_leave: false
         });
     };
 
-    const handleSubmit = () => {
+    const handleInputChange = (e) => {
+        const { name, value, type, checked } = e.target;
+
+        // If include_earned_leave is toggled
+        if (name === 'include_earned_leave') {
+            setFormData(prev => ({
+                ...prev,
+                include_earned_leave: checked,
+                // Set to 0 when earned leave is enabled
+                leave_days_per_year: checked ? 0 : prev.leave_days_per_year,
+                max_carry_forward_days: checked ? 0 : prev.max_carry_forward_days
+            }));
+        } else {
+            setFormData(prev => ({
+                ...prev,
+                [name]: type === 'checkbox' ? checked : value
+            }));
+        }
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
         if (modalMode === 'create') {
             createPolicy();
-        } else if (modalMode === 'edit') {
+        } else {
             updatePolicy();
         }
     };
 
-    // ✅ NEW: Clear filters function
-    const clearFilters = () => {
-        setSearchTerm('');
-        setSelectedCompany('');
-        setCurrentPage(1);
+    const handleViewPolicy = (policy) => {
+        setSelectedPolicy(policy);
+        setShowViewModal(true);
     };
 
-    // ✅ PERMISSIONS: Modified initial data loading
+    const handleDeleteClick = (policy) => {
+        setSelectedPolicy(policy);
+        setShowDeleteModal(true);
+    };
+
+    // Filtering Logic
+    const filteredPolicies = useMemo(() => {
+        let filtered = policies;
+
+        if (selectedCompany) {
+            filtered = filtered.filter(policy => policy.company === parseInt(selectedCompany));
+        }
+
+        if (searchTerm) {
+            filtered = filtered.filter(policy =>
+                policy.leave_type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                companies.find(c => c.id === policy.company)?.name.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+        }
+
+        return filtered;
+    }, [policies, selectedCompany, searchTerm, companies]);
+
+    // Pagination Logic
+    const paginatedPolicies = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return filteredPolicies.slice(startIndex, startIndex + itemsPerPage);
+    }, [filteredPolicies, currentPage, itemsPerPage]);
+
+    const totalPages = Math.ceil(filteredPolicies.length / itemsPerPage);
+
+    // Effects
     useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading data...');
+        if (uiPermissions.canView) {
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([fetchCompanies(), fetchPolicies()]);
                 setLoading(false);
             };
             loadData();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission');
-            setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchPolicies]);
+    }, [uiPermissions.canView, fetchCompanies, fetchPolicies]);
 
-    // ✅ FIXED: Client-side filtering using useMemo
-    const filteredPolicies = useMemo(() => {
-        return policies.filter(policy => {
-            const matchesSearch = searchTerm === '' ||
-                policy.leave_type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                policy.terms_and_conditions?.toLowerCase().includes(searchTerm.toLowerCase());
-
-            const matchesCompany = selectedCompany === '' ||
-                policy.company?.toString() === selectedCompany;
-
-            return matchesSearch && matchesCompany;
-        });
-    }, [policies, searchTerm, selectedCompany]);
-
-    // ✅ NEW: Pagination logic
-    const totalPages = Math.ceil(filteredPolicies.length / itemsPerPage);
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    const currentPolicies = filteredPolicies.slice(startIndex, endIndex);
-
-    // Reset to first page when filters change
+    // Reset pagination when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, selectedCompany]);
-
-    // ✅ PERMISSIONS: Permission loading check
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle subName="Leave Management" title="Leave Policies" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Checking permissions...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle subName="Leave Management" title="Leave Policies" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading leave policies...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
+    }, [selectedCompany, searchTerm]);
 
     return (
         <PageAccessGuard featureName="leave-policy" requiredAction="view">
             <>
-                <PageTitle subName="Leave Management" title="Leave Policies" />
+                <PageTitle title="Leave Policies" subName="Leave Management" />
 
                 {/* Alert */}
                 {alert.show && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                                {alert.message}
-                            </Alert>
-                        </Col>
-                    </Row>
+                    <Alert variant={alert.type} onClose={() => setAlert({ show: false, message: '', type: '' })} dismissible>
+                        {alert.message}
+                    </Alert>
                 )}
 
-                {/* Main Content */}
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardHeader className="border-bottom">
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <CardTitle as={'h4'} className="mb-0">
-                                        Leave Policies Management
-                                    </CardTitle>
-                                    {uiPermissions.canCreate && (
-                                        <Button
-                                            variant="primary"
-                                            onClick={() => handleShowModal('create')}
-                                            disabled={submitting}
-                                        >
-                                            <IconifyIcon icon="solar:plus-broken" className="me-1" />
-                                            Add Policy
-                                        </Button>
-                                    )}
+                {/* Filter Card */}
+                <Card className="mb-4">
+                    <CardBody>
+                        <Row className="g-3 align-items-end">
+                            <Col md={4}>
+                                <Form.Label>Filter by Company</Form.Label>
+                                <Form.Select
+                                    value={selectedCompany}
+                                    onChange={(e) => setSelectedCompany(e.target.value)}
+                                >
+                                    <option value="">All Companies</option>
+                                    {companies.map(company => (
+                                        <option key={company.id} value={company.id}>{company.name}</option>
+                                    ))}
+                                </Form.Select>
+                            </Col>
+                            <Col md={4}>
+                                <Form.Label>Search</Form.Label>
+                                <InputGroup>
+                                    <InputGroup.Text>
+                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                    </InputGroup.Text>
+                                    <Form.Control
+                                        type="text"
+                                        placeholder="Search by leave type or company..."
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                    />
+                                </InputGroup>
+                            </Col>
+                            <Col md={4} className="text-end">
+                                {uiPermissions.canCreate && (
+                                    <Button
+                                        variant="primary"
+                                        onClick={() => handleShowModal('create')}
+                                    >
+                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                        Add New Policy
+                                    </Button>
+                                )}
+                            </Col>
+                        </Row>
+                    </CardBody>
+                </Card>
+
+                {/* Policies Card */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle as="h4">Leave Policies</CardTitle>
+                    </CardHeader>
+                    <CardBody>
+                        {loading ? (
+                            <div className="text-center py-5">
+                                <Spinner animation="border" />
+                                <p className="mt-2">Loading policies...</p>
+                            </div>
+                        ) : filteredPolicies.length === 0 ? (
+                            <div className="text-center py-5">
+                                <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                <p className="text-muted">No leave policies found</p>
+                                {uiPermissions.canCreate && (
+                                    <Button
+                                        variant="primary"
+                                        onClick={() => handleShowModal('create')}
+                                    >
+                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                        Create First Policy
+                                    </Button>
+                                )}
+                            </div>
+                        ) : (
+                            <>
+                                <div className="table-responsive">
+                                    <Table hover className="align-middle">
+                                        <thead>
+                                            <tr>
+                                                <th>Company</th>
+                                                <th>Leave Type</th>
+                                                <th>Days/Year</th>
+                                                <th>Type</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {paginatedPolicies.map((policy) => (
+                                                <tr key={policy.id}>
+                                                    <td>
+                                                        <div className="d-flex align-items-center gap-2">
+                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                <IconifyIcon icon="solar:buildings-2-broken" className="text-primary" />
+                                                            </div>
+                                                            <div>
+                                                                <h6 className="mb-0">
+                                                                    {companies.find(c => c.id === policy.company)?.name || 'Unknown'}
+                                                                </h6>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <div className="d-flex flex-column">
+                                                            <span className="fw-semibold">{policy.leave_type}</span>
+                                                            {policy.include_earned_leave && (
+                                                                <Badge bg="info" className="mt-1 w-fit">Earned Leave</Badge>
+                                                            )}
+                                                            {policy.is_special_leave && (
+                                                                <Badge bg="warning" className="mt-1 w-fit">Special Leave</Badge>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <Badge bg="secondary">{policy.leave_days_per_year} days</Badge>
+                                                    </td>
+                                                    <td>
+                                                        <Badge bg={policy.is_paid ? 'success' : 'warning'}>
+                                                            {policy.is_paid ? 'Paid' : 'Unpaid'}
+                                                        </Badge>
+                                                    </td>
+                                                    <td>
+                                                        <Badge bg={policy.requires_approval ? 'primary' : 'secondary'}>
+                                                            {policy.requires_approval ? 'Requires Approval' : 'No Approval'}
+                                                        </Badge>
+                                                    </td>
+                                                    <td>
+                                                        <div className="d-flex gap-2">
+                                                            <Button
+                                                                variant="soft-info"
+                                                                onClick={() => handleViewPolicy(policy)}
+                                                            >
+                                                                <IconifyIcon icon="solar:eye-broken" />
+                                                            </Button>
+                                                            {uiPermissions.canUpdate && (
+                                                                <Button
+                                                                    variant="soft-primary"
+                                                                    onClick={() => handleShowModal('edit', policy)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:pen-2-broken" />
+                                                                </Button>
+                                                            )}
+                                                            {uiPermissions.canDelete && (
+                                                                <Button
+                                                                    variant="soft-danger"
+                                                                    onClick={() => handleDeleteClick(policy)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:trash-bin-trash-broken" />
+                                                                </Button>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </Table>
                                 </div>
 
-                                {/* Filters */}
-                                <Row className="g-3">
-                                    <Col md={4}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Company</Form.Label>
-                                            <Form.Select
-                                                value={selectedCompany}
-                                                onChange={(e) => setSelectedCompany(e.target.value)}
-                                            >
-                                                <option value="">All Companies</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Search</Form.Label>
-                                            <InputGroup>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search by leave type..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                                />
-                                            </InputGroup>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">&nbsp;</Form.Label>
-                                            <Button
-                                                variant="outline-secondary"
-                                                className="w-100"
-                                                onClick={clearFilters}
-                                                disabled={!searchTerm && !selectedCompany}
-                                            >
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear
-                                            </Button>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                {/* Filter Summary */}
-                                {(searchTerm || selectedCompany) && (
-                                    <div className="mt-3">
-                                        <small className="text-muted">
-                                            Showing {filteredPolicies.length} of {policies.length} policies
-                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                            {selectedCompany && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === selectedCompany)?.name}</span>}
-                                        </small>
-                                    </div>
-                                )}
-                            </CardHeader>
-
-                            <CardBody className="p-0">
-                                {currentPolicies.length === 0 ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Leave Policies Found</h5>
-                                        <p className="text-muted mb-3">
-                                            {filteredPolicies.length === 0 && policies.length > 0
-                                                ? 'Try adjusting your search or filter criteria'
-                                                : 'No leave policies have been created yet.'
-                                            }
-                                        </p>
-                                        {filteredPolicies.length === 0 && policies.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear Filters
-                                            </Button>
-                                        ) : uiPermissions.canCreate && (
-                                            <Button variant="primary" onClick={() => handleShowModal('create')}>
-                                                <IconifyIcon icon="solar:plus-broken" className="me-1" />
-                                                Add Policy
-                                            </Button>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <div className="table-responsive">
-                                        <Table className="align-middle text-nowrap table-hover mb-0">
-                                            <thead className="bg-light-subtle">
-                                                <tr>
-                                                    <th>#</th>
-                                                    <th>Leave Type</th>
-                                                    <th>Company</th>
-                                                    <th>Days per Year</th>
-                                                    <th>Carry Forward</th>
-                                                    <th>Type</th>
-                                                    <th>Approval Required</th>
-                                                    <th style={{ width: '150px' }}>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {currentPolicies.map((policy, idx) => (
-                                                    <tr key={policy.id}>
-                                                        <td>{startIndex + idx + 1}</td>
-                                                        <td>
-                                                            <div className="fw-medium">{policy.leave_type}</div>
-                                                        </td>
-                                                        <td>
-                                                            <div className="text-muted">
-                                                                {companies.find(c => c.id === policy.company)?.name || 'Unknown'}
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="info">{policy.leave_days_per_year} days</Badge>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="secondary">{policy.max_carry_forward_days} days</Badge>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg={policy.is_paid ? 'success' : 'warning'}>
-                                                                {policy.is_paid ? 'Paid' : 'Unpaid'}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg={policy.requires_approval ? 'primary' : 'secondary'}>
-                                                                {policy.requires_approval ? 'Yes' : 'No'}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex gap-1">
-                                                                <Button
-                                                                    variant="soft-info"
-                                                                    onClick={() => handleViewClick(policy)}
-                                                                    title="View Details"
-                                                                >
-                                                                    <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
-                                                                {uiPermissions.canUpdate && (
-                                                                    <Button
-                                                                        variant="soft-primary"
-                                                                        onClick={() => handleShowModal('edit', policy)}
-                                                                        disabled={submitting}
-                                                                        title="Edit Policy"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:pen-2-broken" />
-                                                                    </Button>
-                                                                )}
-                                                                {uiPermissions.canDelete && (
-                                                                    <Button
-                                                                        variant="soft-danger"
-                                                                        onClick={() => handleDeleteClick(policy)}
-                                                                        disabled={submitting}
-                                                                        title="Delete Policy"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                    </Button>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </Table>
-                                    </div>
-                                )}
-                            </CardBody>
-
-                            {/* Pagination */}
-                            {totalPages > 1 && (
-                                <CardFooter>
-                                    <div className="d-flex justify-content-between align-items-center">
+                                {/* Pagination */}
+                                {totalPages > 1 && (
+                                    <div className="d-flex justify-content-between align-items-center mt-3">
                                         <div className="text-muted">
-                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredPolicies.length)} of {filteredPolicies.length} policies
+                                            Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, filteredPolicies.length)} of {filteredPolicies.length} policies
                                         </div>
-                                        <nav aria-label="Page navigation">
-                                            <ul className="pagination justify-content-end mb-0">
-                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage - 1)}
-                                                        disabled={currentPage === 1}
-                                                    >
-                                                        Previous
-                                                    </Button>
-                                                </li>
-
-                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                    let pageNum;
-                                                    if (totalPages <= 5) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage <= 3) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage >= totalPages - 2) {
-                                                        pageNum = totalPages - 4 + i;
-                                                    } else {
-                                                        pageNum = currentPage - 2 + i;
-                                                    }
-
-                                                    return (
-                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
-                                                                className="page-link"
-                                                                variant="link"
-                                                                onClick={() => setCurrentPage(pageNum)}
-                                                            >
-                                                                {pageNum}
-                                                            </Button>
-                                                        </li>
-                                                    );
-                                                })}
-
-                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage + 1)}
-                                                        disabled={currentPage === totalPages}
-                                                    >
-                                                        Next
-                                                    </Button>
-                                                </li>
-                                            </ul>
-                                        </nav>
+                                        <div className="d-flex gap-2">
+                                            <Button
+                                                variant="outline-primary"
+                                                size="sm"
+                                                disabled={currentPage === 1}
+                                                onClick={() => setCurrentPage(prev => prev - 1)}
+                                            >
+                                                <IconifyIcon icon="solar:alt-arrow-left-broken" />
+                                            </Button>
+                                            {[...Array(totalPages)].map((_, index) => (
+                                                <Button
+                                                    key={index}
+                                                    variant={currentPage === index + 1 ? 'primary' : 'outline-primary'}
+                                                    size="sm"
+                                                    onClick={() => setCurrentPage(index + 1)}
+                                                >
+                                                    {index + 1}
+                                                </Button>
+                                            ))}
+                                            <Button
+                                                variant="outline-primary"
+                                                size="sm"
+                                                disabled={currentPage === totalPages}
+                                                onClick={() => setCurrentPage(prev => prev + 1)}
+                                            >
+                                                <IconifyIcon icon="solar:alt-arrow-right-broken" />
+                                            </Button>
+                                        </div>
                                     </div>
-                                </CardFooter>
-                            )}
-                        </Card>
-                    </Col>
-                </Row>
+                                )}
+                            </>
+                        )}
+                    </CardBody>
+                </Card>
 
-                {/* Create/Edit Policy Modal */}
+                {/* Create/Edit Modal */}
                 <Modal show={showModal} onHide={handleCloseModal} size="lg" centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:document-add-broken" className="me-2" />
-                            {modalMode === 'create' ? 'Create Leave Policy' : 'Edit Leave Policy'}
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        <Form>
+                    <Form onSubmit={handleSubmit}>
+                        <Modal.Header closeButton>
+                            <Modal.Title>
+                                <IconifyIcon
+                                    icon={modalMode === 'create' ? 'solar:add-circle-broken' : 'solar:pen-2-broken'}
+                                    className="me-2"
+                                />
+                                {modalMode === 'create' ? 'Create New Policy' : 'Edit Policy'}
+                            </Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body>
                             <Row>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
+                                            name="company"
                                             value={formData.company}
-                                            onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                                            disabled={submitting}
+                                            onChange={handleInputChange}
                                             required
+                                            disabled={modalMode === 'edit'}
                                         >
                                             <option value="">Select Company</option>
                                             {companies.map(company => (
-                                                <option key={company.id} value={company.id}>
-                                                    {company.name}
-                                                </option>
+                                                <option key={company.id} value={company.id}>{company.name}</option>
                                             ))}
                                         </Form.Select>
                                     </Form.Group>
@@ -693,9 +633,9 @@ const LeavePoliciesPage = () => {
                                         <Form.Label>Leave Type <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
+                                            name="leave_type"
                                             value={formData.leave_type}
-                                            onChange={(e) => setFormData({ ...formData, leave_type: e.target.value })}
-                                            disabled={submitting}
+                                            onChange={handleInputChange}
                                             placeholder="e.g., Annual Leave, Sick Leave"
                                             required
                                         />
@@ -706,15 +646,20 @@ const LeavePoliciesPage = () => {
                             <Row>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Days per Year <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label>Leave Days Per Year</Form.Label>
                                         <Form.Control
                                             type="number"
+                                            name="leave_days_per_year"
                                             value={formData.leave_days_per_year}
-                                            onChange={(e) => setFormData({ ...formData, leave_days_per_year: e.target.value })}
-                                            disabled={submitting}
+                                            onChange={handleInputChange}
                                             min="0"
-                                            required
+                                            disabled={formData.include_earned_leave}
                                         />
+                                        {formData.include_earned_leave && (
+                                            <Form.Text className="text-muted">
+                                                Disabled for Earned Leave policies
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
@@ -722,25 +667,31 @@ const LeavePoliciesPage = () => {
                                         <Form.Label>Max Carry Forward Days</Form.Label>
                                         <Form.Control
                                             type="number"
+                                            name="max_carry_forward_days"
                                             value={formData.max_carry_forward_days}
-                                            onChange={(e) => setFormData({ ...formData, max_carry_forward_days: e.target.value })}
-                                            disabled={submitting}
+                                            onChange={handleInputChange}
                                             min="0"
+                                            disabled={formData.include_earned_leave}
                                         />
+                                        {formData.include_earned_leave && (
+                                            <Form.Text className="text-muted">
+                                                Disabled for Earned Leave policies
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
                                 </Col>
                             </Row>
 
+                            {/* Boolean Options */}
                             <Row>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Check
                                             type="checkbox"
-                                            id="is_paid"
+                                            name="is_paid"
                                             label="Is Paid Leave"
                                             checked={formData.is_paid}
-                                            onChange={(e) => setFormData({ ...formData, is_paid: e.target.checked })}
-                                            disabled={submitting}
+                                            onChange={handleInputChange}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -748,11 +699,10 @@ const LeavePoliciesPage = () => {
                                     <Form.Group className="mb-3">
                                         <Form.Check
                                             type="checkbox"
-                                            id="requires_approval"
+                                            name="requires_approval"
                                             label="Requires Approval"
                                             checked={formData.requires_approval}
-                                            onChange={(e) => setFormData({ ...formData, requires_approval: e.target.checked })}
-                                            disabled={submitting}
+                                            onChange={handleInputChange}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -763,11 +713,10 @@ const LeavePoliciesPage = () => {
                                     <Form.Group className="mb-3">
                                         <Form.Check
                                             type="checkbox"
-                                            id="is_department_lead_first_signatory"
-                                            label="Department Lead is First Signatory"
+                                            name="is_department_lead_first_signatory"
+                                            label="Department Lead First Signatory"
                                             checked={formData.is_department_lead_first_signatory}
-                                            onChange={(e) => setFormData({ ...formData, is_department_lead_first_signatory: e.target.checked })}
-                                            disabled={submitting}
+                                            onChange={handleInputChange}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -775,119 +724,269 @@ const LeavePoliciesPage = () => {
                                     <Form.Group className="mb-3">
                                         <Form.Check
                                             type="checkbox"
-                                            id="include_holidays"
-                                            label="Include Holidays"
+                                            name="include_holidays"
+                                            label="Include Holidays in Leave Count"
                                             checked={formData.include_holidays}
-                                            onChange={(e) => setFormData({ ...formData, include_holidays: e.target.checked })}
-                                            disabled={submitting} />
+                                            onChange={handleInputChange}
+                                        />
                                     </Form.Group>
                                 </Col>
+                            </Row>
 
-                                {/* Allow Previous Date */}
+                            <Row>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Check
-                                            type="switch"
-                                            id="allow_previous_date"
+                                            type="checkbox"
+                                            name="allow_document_upload"
+                                            label="Allow Document Upload"
+                                            checked={formData.allow_document_upload}
+                                            onChange={handleInputChange}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="allow_previous_date"
                                             label="Allow Previous Date Selection"
                                             checked={formData.allow_previous_date}
-                                            onChange={(e) => setFormData({ ...formData, allow_previous_date: e.target.checked })}
-                                            disabled={modalMode === 'view'}
+                                            onChange={handleInputChange}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            {/* ✅ NEW: Special Leave & Earned Leave Toggles */}
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_special_leave"
+                                            label="Is Special Leave"
+                                            checked={formData.is_special_leave}
+                                            onChange={handleInputChange}
+                                            disabled={formData.include_earned_leave}
                                         />
                                         <Form.Text className="text-muted">
-                                            If enabled, employees can select past dates when applying for leave
+                                            Cannot be enabled with Earned Leave
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
-
-                                {/* Allow Document Upload */}
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Check
-                                            type="switch"
-                                            id="allow_document_upload"
-                                            label="Allow Document Upload"
-                                            checked={formData.allow_document_upload}
-                                            onChange={(e) => setFormData({ ...formData, allow_document_upload: e.target.checked })}
-                                            disabled={modalMode === 'view'}
+                                            type="checkbox"
+                                            name="include_earned_leave"
+                                            label="Include Earned Leave"
+                                            checked={formData.include_earned_leave}
+                                            onChange={handleInputChange}
+                                            disabled={formData.is_special_leave}
                                         />
                                         <Form.Text className="text-muted">
-                                            If enabled, employees can upload supporting documents with their leave request
+                                            Cannot be enabled with Special Leave
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
                             </Row>
+
+                            {/* ✅ NEW: Earned Leave Fields - Conditional Display */}
+                            {formData.include_earned_leave && (
+                                <Card className="mb-3 border-info">
+                                    <CardHeader className="bg-info bg-opacity-10">
+                                        <h6 className="mb-0 text-info">
+                                            <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                            Earned Leave Configuration
+                                        </h6>
+                                    </CardHeader>
+                                    <CardBody>
+                                        <Row>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Earned Leave Start Date <span className="text-danger">*</span></Form.Label>
+                                                    <Form.Control
+                                                        type="date"
+                                                        name="earned_leave_start_date"
+                                                        value={formData.earned_leave_start_date}
+                                                        onChange={handleInputChange}
+                                                        required={formData.include_earned_leave}
+                                                    />
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Earned Leave End Date <span className="text-danger">*</span></Form.Label>
+                                                    <Form.Control
+                                                        type="date"
+                                                        name="earned_leave_end_date"
+                                                        value={formData.earned_leave_end_date}
+                                                        onChange={handleInputChange}
+                                                        required={formData.include_earned_leave}
+                                                    />
+                                                </Form.Group>
+                                            </Col>
+                                        </Row>
+
+                                        <Row>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Employee Eligibility (Years)</Form.Label>
+                                                    <Form.Control
+                                                        type="number"
+                                                        name="employee_eligibilty"
+                                                        value={formData.employee_eligibilty}
+                                                        onChange={handleInputChange}
+                                                        placeholder="Years after joining"
+                                                        min="0"
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Years after joining date for leave to be effective
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Work Days Required</Form.Label>
+                                                    <Form.Control
+                                                        type="number"
+                                                        name="number_of_days"
+                                                        value={formData.number_of_days}
+                                                        onChange={handleInputChange}
+                                                        min="0"
+                                                        placeholder="e.g., 18"
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Number of days employee must work (present + late)
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                        </Row>
+
+                                        <Row>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Earned Leave Days Granted</Form.Label>
+                                                    <Form.Control
+                                                        type="number"
+                                                        name="leave_earned_for_number_of_days"
+                                                        value={formData.leave_earned_for_number_of_days}
+                                                        onChange={handleInputChange}
+                                                        min="0"
+                                                        placeholder="e.g., 1"
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Leave days earned after working required days
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Encashment Policy (Max Days)</Form.Label>
+                                                    <Form.Control
+                                                        type="number"
+                                                        name="encashment_policy"
+                                                        value={formData.encashment_policy}
+                                                        onChange={handleInputChange}
+                                                        min="0"
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Maximum encashment days allowed
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                        </Row>
+
+                                        <Row>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Max Earned Leave Balance</Form.Label>
+                                                    <Form.Control
+                                                        type="number"
+                                                        name="max_earned_leave_balance"
+                                                        value={formData.max_earned_leave_balance}
+                                                        onChange={handleInputChange}
+                                                        min="0"
+                                                    />
+                                                </Form.Group>
+                                            </Col>
+                                        </Row>
+                                    </CardBody>
+                                </Card>
+                            )}
 
                             <Form.Group className="mb-3">
                                 <Form.Label>Terms and Conditions</Form.Label>
                                 <Form.Control
                                     as="textarea"
-                                    rows={4}
+                                    rows={3}
+                                    name="terms_and_conditions"
                                     value={formData.terms_and_conditions}
-                                    onChange={(e) => setFormData({ ...formData, terms_and_conditions: e.target.value })}
-                                    disabled={submitting}
-                                    placeholder="Enter terms and conditions for this leave policy..."
+                                    onChange={handleInputChange}
+                                    placeholder="Enter terms and conditions for this leave policy"
                                 />
                             </Form.Group>
-                        </Form>
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseModal} disabled={submitting}>
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="primary"
-                            onClick={handleSubmit}
-                            disabled={submitting || !formData.company || !formData.leave_type}
-                        >
-                            {submitting ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
-                                    {modalMode === 'create' ? 'Creating...' : 'Updating...'}
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    {modalMode === 'create' ? 'Create Policy' : 'Update Policy'}
-                                </>
-                            )}
-                        </Button>
-                    </Modal.Footer>
+                        </Modal.Body>
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={handleCloseModal}>
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="primary"
+                                disabled={submitting}
+                            >
+                                {submitting ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-2" />
+                                        {modalMode === 'create' ? 'Creating...' : 'Updating...'}
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon
+                                            icon={modalMode === 'create' ? 'solar:add-circle-broken' : 'solar:floppy-disk-broken'}
+                                            className="me-1"
+                                        />
+                                        {modalMode === 'create' ? 'Create Policy' : 'Update Policy'}
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    </Form>
                 </Modal>
 
-                {/* ✅ NEW: View Policy Modal */}
+                {/* View Modal */}
                 <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
-                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
                             Policy Details
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         {selectedPolicy && (
                             <div>
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Leave Type</label>
-                                            <p className="text-muted mb-0">{selectedPolicy.leave_type}</p>
+                                <div className="mb-4 p-3 bg-light rounded">
+                                    <div className="d-flex align-items-center gap-3">
+                                        <div className="avatar-lg bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:document-broken" className="text-primary fs-24" />
                                         </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Company</label>
+                                        <div>
+                                            <h5 className="mb-1">{selectedPolicy.leave_type}</h5>
                                             <p className="text-muted mb-0">
-                                                {companies.find(c => c.id === selectedPolicy.company)?.name || 'Unknown'}
+                                                {companies.find(c => c.id === selectedPolicy.company)?.name || 'Unknown Company'}
                                             </p>
                                         </div>
-                                    </Col>
-                                </Row>
+                                    </div>
+                                </div>
+
                                 <Row>
                                     <Col md={6}>
                                         <div className="mb-3">
-                                            <label className="form-label fw-semibold">Days per Year</label>
+                                            <label className="form-label fw-semibold">Leave Days Per Year</label>
                                             <p className="mb-0">
-                                                <Badge bg="info">{selectedPolicy.leave_days_per_year} days</Badge>
+                                                <Badge bg="secondary">{selectedPolicy.leave_days_per_year} days</Badge>
                                             </p>
                                         </div>
                                     </Col>
@@ -966,6 +1065,117 @@ const LeavePoliciesPage = () => {
                                         </div>
                                     </Col>
                                 </Row>
+
+                                {/* ✅ NEW: Special Leave & Earned Leave Display */}
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Special Leave</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.is_special_leave ? 'warning' : 'secondary'}>
+                                                    {selectedPolicy.is_special_leave ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Earned Leave</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.include_earned_leave ? 'info' : 'secondary'}>
+                                                    {selectedPolicy.include_earned_leave ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {/* ✅ NEW: Earned Leave Details - Conditional Display */}
+                                {selectedPolicy.include_earned_leave && (
+                                    <Card className="mb-3 border-info">
+                                        <CardHeader className="bg-info bg-opacity-10">
+                                            <h6 className="mb-0 text-info">
+                                                <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                                Earned Leave Details
+                                            </h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <Row>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <label className="form-label fw-semibold">Start Date</label>
+                                                        <p className="mb-0">{selectedPolicy.earned_leave_start_date || 'Not set'}</p>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <label className="form-label fw-semibold">End Date</label>
+                                                        <p className="mb-0">{selectedPolicy.earned_leave_end_date || 'Not set'}</p>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                            <Row>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <label className="form-label fw-semibold">Employee Eligibility</label>
+                                                        <p className="mb-0">
+                                                            <Badge bg="secondary">
+                                                                {selectedPolicy.employee_eligibilty || 0} years
+                                                            </Badge>
+                                                        </p>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <label className="form-label fw-semibold">Work Days Required</label>
+                                                        <p className="mb-0">
+                                                            <Badge bg="secondary">
+                                                                {selectedPolicy.number_of_days || 0} days
+                                                            </Badge>
+                                                        </p>
+                                                        <small className="text-muted">Days to work before earning leave</small>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                            <Row>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <label className="form-label fw-semibold">Leave Earned For</label>
+                                                        <p className="mb-0">
+                                                            <Badge bg="secondary">
+                                                                {selectedPolicy.leave_earned_for_number_of_days || 0} days
+                                                            </Badge>
+                                                        </p>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <label className="form-label fw-semibold">Earned Leave Days Granted</label>
+                                                        <p className="mb-0">
+                                                            <Badge bg="secondary">
+                                                                {selectedPolicy.leave_earned_for_number_of_days || 0} days
+                                                            </Badge>
+                                                        </p>
+                                                        <small className="text-muted">Leave days earned after working</small>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                            <Row>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <label className="form-label fw-semibold">Max Earned Leave Balance</label>
+                                                        <p className="mb-0">
+                                                            <Badge bg="secondary">
+                                                                {selectedPolicy.max_earned_leave_balance || 40} days
+                                                            </Badge>
+                                                        </p>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                        </CardBody>
+                                    </Card>
+                                )}
+
                                 <div className="mb-3">
                                     <label className="form-label fw-semibold">Terms and Conditions</label>
                                     <p className="text-muted mb-0" style={{ whiteSpace: 'pre-wrap' }}>
@@ -994,7 +1204,7 @@ const LeavePoliciesPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* ✅ NEW: Delete Confirmation Modal */}
+                {/* Delete Confirmation Modal */}
                 <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
                     <Modal.Header closeButton>
                         <Modal.Title className="text-danger">
