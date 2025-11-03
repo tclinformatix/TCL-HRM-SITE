@@ -246,6 +246,11 @@ export const MENU_ITEMS = [
       label: 'Employee Leave Request',
       url: '/leave-management/employee-leave',
       parentKey: 'leave-management'
+    }, {
+      key: 'encashment-signatory-layers',
+      label: 'Encashment Signatory Layers',
+      url: '/leave-management/encashment-signatory-layers',
+      parentKey: 'leave-management'
     }]
   },
   {
