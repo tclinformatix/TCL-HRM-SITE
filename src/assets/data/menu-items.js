@@ -251,6 +251,11 @@ export const MENU_ITEMS = [
       label: 'Encashment Signatory Layers',
       url: '/leave-management/encashment-signatory-layers',
       parentKey: 'leave-management'
+    }, {
+      key: 'employee-encashment',
+      label: 'Employee Encashment',
+      url: '/leave-management/employee-encashment',
+      parentKey: 'leave-management'
     }]
   },
   {
