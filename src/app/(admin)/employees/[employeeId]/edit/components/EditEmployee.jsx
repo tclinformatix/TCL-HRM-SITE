@@ -1942,34 +1942,6 @@ const EditEmployee = ({
                 </Alert>
             </Col>
 
-            {/* SSC Certificate */}
-            <Col lg={6}>
-                <div className="mb-3">
-                    <label className="form-label">SSC Certificate</label>
-                    <Form.Control
-                        type="file"
-                        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                        onChange={(e) => handleFileChange('employee_ssc_certificate', e.target.files[0])}
-                    />
-                    <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
-                    {originalEmployee?.educational_information?.employee_ssc_certificate && (
-                        <div className="mt-2 d-flex align-items-center gap-2">
-                            <Form.Text className="text-success d-block">
-                                Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_ssc_certificate)}
-                            </Form.Text>
-                            <Button
-                                variant="outline-primary"
-                                size="sm"
-                                onClick={() => handleViewFile(originalEmployee.educational_information.employee_ssc_certificate, 'SSC Certificate')}
-                            >
-                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                View
-                            </Button>
-                        </div>
-                    )}
-                </div>
-            </Col>
-
             {/* PSC Certificate */}
             <Col lg={6}>
                 <div className="mb-3">
@@ -2017,6 +1989,34 @@ const EditEmployee = ({
                                 variant="outline-primary"
                                 size="sm"
                                 onClick={() => handleViewFile(originalEmployee.educational_information.employee_jsc_certificate, 'JSC Certificate')}
+                            >
+                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                View
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            </Col>
+
+            {/* SSC Certificate */}
+            <Col lg={6}>
+                <div className="mb-3">
+                    <label className="form-label">SSC Certificate</label>
+                    <Form.Control
+                        type="file"
+                        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                        onChange={(e) => handleFileChange('employee_ssc_certificate', e.target.files[0])}
+                    />
+                    <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
+                    {originalEmployee?.educational_information?.employee_ssc_certificate && (
+                        <div className="mt-2 d-flex align-items-center gap-2">
+                            <Form.Text className="text-success d-block">
+                                Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_ssc_certificate)}
+                            </Form.Text>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => handleViewFile(originalEmployee.educational_information.employee_ssc_certificate, 'SSC Certificate')}
                             >
                                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                                 View
