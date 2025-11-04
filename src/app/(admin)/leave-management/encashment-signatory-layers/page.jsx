@@ -309,10 +309,10 @@ const EncashmentSignatoryLayerPage = () => {
     };
 
     // ✅ Get Company Name
-    const getCompanyName = (companyId) => {
+    const getCompanyName = useCallback((companyId) => {
         const company = companies.find(c => c.id === companyId);
         return company ? company.name : 'Unknown';
-    };
+    }, [companies]);
 
     // ✅ Handle Form Change
     const handleFormChange = (e) => {
@@ -567,7 +567,7 @@ const EncashmentSignatoryLayerPage = () => {
         });
 
         return filtered;
-    }, [allSignatoryLayers, selectedCompany, searchTerm]);
+    }, [allSignatoryLayers, selectedCompany, searchTerm, getCompanyName]);
 
     // Pagination
     const totalPages = Math.ceil(filteredLayers.length / itemsPerPage);
