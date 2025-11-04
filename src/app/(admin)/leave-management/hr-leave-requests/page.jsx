@@ -51,7 +51,7 @@ const HRLeaveRequestsPage = () => {
     const [modalDataLoading, setModalDataLoading] = useState(false);
     const [holidays, setHolidays] = useState([]);
     const [loadingHolidays, setLoadingHolidays] = useState(false);
-
+    const [isEarnedLeaveEligible, setIsEarnedLeaveEligible] = useState(false);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null); // { type: 'approve'|'reject'|'delete', request: leaveRequest }
     const [rejectReason, setRejectReason] = useState(''); // For reject confirmation
@@ -449,6 +449,30 @@ const HRLeaveRequestsPage = () => {
             console.error('Error fetching policy:', error);
         }
     };
+
+    const fetchEarnedLeaveEligibility = useCallback(async (employeeId) => {
+        if (!employeeId) return;
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/fetch-employee-earned-leave-eligibility/?employee_id=${employeeId}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setIsEarnedLeaveEligible(data.is_eligible === true);
+            } else {
+                setIsEarnedLeaveEligible(false);
+            }
+        } catch (error) {
+            console.error('Error fetching earned leave eligibility:', error);
+            setIsEarnedLeaveEligible(false);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
 
     const fetchLeaveRequests = useCallback(async () => {
         try {
@@ -1091,6 +1115,15 @@ const HRLeaveRequestsPage = () => {
         }
     }, [formData.company, employees, leavePolicies, fetchCompanyHolidays]);
 
+    useEffect(() => {
+        if (formData.employee) {
+            fetchEarnedLeaveEligibility(formData.employee);
+        } else {
+            setIsEarnedLeaveEligible(false);
+        }
+    }, [formData.employee, fetchEarnedLeaveEligibility]);
+
+
     // Load requests when filters change
     useEffect(() => {
         if (selectedCompany && uiPermissions.canView) {
@@ -1523,20 +1556,26 @@ const HRLeaveRequestsPage = () => {
                                         <Form.Group className="mb-3">
                                             <Form.Label>Leave Policy <span className="text-danger">*</span></Form.Label>
                                             <Form.Select
+                                                name="leave_policy"
                                                 value={formData.leave_policy}
                                                 onChange={(e) => handleLeavePolicyChange(e.target.value)}
-                                                disabled={modalMode === 'edit' || !formData.company || submitting}
-                                                required
+                                                isInvalid={!!validationErrors.leave_policy}
+                                                disabled={!formData.employee}
                                             >
-                                                <option value="">
-                                                    {formData.company ? "Select Leave Policy" : "Select Company First"}
-                                                </option>
-                                                {filteredLeavePolicies.map(policy => (
-                                                    <option key={policy.id} value={policy.id}>
-                                                        {policy.leave_type}
-                                                    </option>
-                                                ))}
+                                                <option value="">Select Leave Type</option>
+                                                {filteredLeavePolicies
+                                                    .filter(policy => isEarnedLeaveEligible ? true : !policy.include_earned_leave)
+                                                    .map(policy => (
+                                                        <option key={policy.id} value={policy.id}>
+                                                            {policy.leave_type}
+                                                        </option>
+                                                    ))}
                                             </Form.Select>
+                                            {validationErrors.leave_policy && (
+                                                <Form.Control.Feedback type="invalid">
+                                                    {validationErrors.leave_policy}
+                                                </Form.Control.Feedback>
+                                            )}
                                             {modalMode === 'edit' && (
                                                 <Form.Text className="text-muted">
                                                     Leave policy cannot be changed in edit mode
@@ -1887,7 +1926,12 @@ const HRLeaveRequestsPage = () => {
                                             <strong>Name:</strong> {selectedRequest.employee_name}<br />
                                             <strong>ID:</strong> {selectedRequest.employee}<br />
                                             <strong>Company:</strong> {selectedRequest.company_name}<br />
-                                            <strong>Department:</strong> {selectedRequest.department_name}
+                                            <strong>Department:</strong> {selectedRequest.department_name} <br />
+                                            {selectedRequest.created_by && (
+                                                <>
+                                                    <strong>Created By:</strong> {selectedRequest.created_by}
+                                                </>
+                                            )}
                                         </div>
                                     </Col>
                                     <Col md={6}>

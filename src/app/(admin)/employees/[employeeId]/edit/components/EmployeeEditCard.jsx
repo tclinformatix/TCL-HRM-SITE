@@ -201,6 +201,8 @@ const EmployeeEditCard = ({
         if (originalEmployee?.educational_information) {
             const eduInfo = originalEmployee.educational_information;
             [
+                'employee_psc_certificate',
+                'employee_jsc_certificate',
                 'employee_ssc_certificate',
                 'employee_hsc_certificate',
                 'employee_diploma_certificate',

@@ -59,7 +59,7 @@ const EmployeeLeavePage = () => {
     const [singleRequestId, setSingleRequestId] = useState(null);
     const [singleRequestData, setSingleRequestData] = useState(null);
     const [notFound, setNotFound] = useState(false);
-
+    const [isEarnedLeaveEligible, setIsEarnedLeaveEligible] = useState(false);
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [cancelRequestId, setCancelRequestId] = useState(null);
     const [cancelRequestDetails, setCancelRequestDetails] = useState(null);
@@ -206,6 +206,27 @@ const EmployeeLeavePage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    const fetchEarnedLeaveEligibility = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/fetch-earned-leave-eligiblity/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setIsEarnedLeaveEligible(data?.is_eligible === true);
+            } else {
+                setIsEarnedLeaveEligible(false);
+            }
+        } catch (error) {
+            console.error('Error fetching earned leave eligibility:', error);
+            setIsEarnedLeaveEligible(false);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+
     const fetchMyLeaveRequests = useCallback(async () => {
         try {
             const params = new URLSearchParams();
@@ -333,7 +354,20 @@ const EmployeeLeavePage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setLeavePolicies(data);
+
+                // ✅ MODIFICATION START
+                // Filter policies based on earned leave eligibility
+                const filteredPolicies = data.filter(policy => {
+                    // Only show policies with include_earned_leave: true if the employee is eligible
+                    if (policy.include_earned_leave) {
+                        return isEarnedLeaveEligible;
+                    }
+                    // Always show other policies (include_earned_leave: false or not present)
+                    return true;
+                });
+
+                setLeavePolicies(filteredPolicies);
+                // ✅ MODIFICATION END
 
                 // Fetch holidays for the first company found in policies
                 if (data.length > 0 && data[0].company) {
@@ -344,7 +378,7 @@ const EmployeeLeavePage = () => {
             // console.error('Error fetching leave types:', error);
             showAlert('Failed to load available leave types', 'danger');
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert, fetchCompanyHolidays]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, fetchCompanyHolidays, isEarnedLeaveEligible]);
 
 
 
@@ -758,10 +792,15 @@ const EmployeeLeavePage = () => {
         if (!permissionsLoading && uiPermissions.canView && !singleViewMode) {
             const loadData = async () => {
                 setLoading(true);
+                // Fetch eligibility first
+                await fetchEarnedLeaveEligibility();
+
+                // Then fetch the rest of the data
                 await Promise.all([
                     fetchMyLeaveRequests(),
                     fetchMyLeaveBalance(),
-                    fetchAvailableLeaveTypes()
+                    // fetchAvailableLeaveTypes is now called because eligibility status changed
+                    // or will be called due to the dependency array. 
                 ]);
                 setLoading(false);
             };
@@ -769,7 +808,14 @@ const EmployeeLeavePage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchMyLeaveRequests, fetchMyLeaveBalance, fetchAvailableLeaveTypes, singleViewMode]);
+    }, [permissionsLoading, uiPermissions.canView, fetchMyLeaveRequests, fetchMyLeaveBalance, fetchAvailableLeaveTypes, singleViewMode, fetchEarnedLeaveEligibility]); // Added fetchEarnedLeaveEligibility
+
+    // ✅ NEW useEffect to refresh policies when eligibility is known (if needed, but already handled in the fetchAvailableLeaveTypes dep array)
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView && !singleViewMode) {
+            fetchAvailableLeaveTypes();
+        }
+    }, [isEarnedLeaveEligible, permissionsLoading, uiPermissions.canView, singleViewMode, fetchAvailableLeaveTypes]);
 
     // Check for single ID parameter
     useEffect(() => {
@@ -1308,7 +1354,10 @@ const EmployeeLeavePage = () => {
                                         <option value="">Select Leave Type</option>
                                         {leavePolicies.map(policy => (
                                             <option key={policy.id} value={policy.id}>
-                                                {policy.leave_type} ({policy.leave_days_per_year} days allocated)
+                                                {policy.leave_type}
+                                                {!policy.include_earned_leave &&
+                                                    ` (${policy.leave_days_per_year} days allocated)`
+                                                }
                                             </option>
                                         ))}
                                     </Form.Select>
@@ -1551,17 +1600,30 @@ const EmployeeLeavePage = () => {
                                             const balance = leaveBalances.find(b => b.leave_policy.toString() === formData.leave_policy.toString());
 
                                             if (policy && balance) {
-                                                const allocatedDays = policy.leave_days_per_year;
+                                                // ✅ MODIFICATION START: Use 0 for allocatedDays if it's an earned leave policy, as it's typically dynamic/unfixed
+                                                const allocatedDays = policy.include_earned_leave ? 0 : policy.leave_days_per_year;
+                                                // ✅ MODIFICATION END
                                                 const usedDays = balance.total_used_days || 0;
                                                 const carryForward = balance.carry_forward_balance || 0;
-                                                const availableDays = allocatedDays + carryForward - usedDays;
+                                                // ✅ MODIFICATION START: Base availableDays calculation on whether it's an earned leave policy
+                                                const totalAvailable = policy.include_earned_leave
+                                                    ? 999999 // Effectively unlimited, as balance is managed elsewhere for earned leave
+                                                    : allocatedDays + carryForward;
+                                                const availableDays = policy.include_earned_leave
+                                                    ? 'All' // Display 'All' for simplicity on the UI
+                                                    : Math.max(0, totalAvailable - usedDays);
+                                                // ✅ MODIFICATION END
                                                 const requestedDays = calculateLeaveDays();
 
+                                                // ✅ MODIFICATION START: Adjust balance message
                                                 return (
                                                     <div className="small">
-                                                        <div><strong>Available Balance:</strong> {Math.max(0, availableDays)} days</div>
+                                                        <div>
+                                                            <strong>Available Balance:</strong>
+                                                            {policy.include_earned_leave ? 'No fixed allocation (check HR for accrual)' : `${availableDays} days`}
+                                                        </div>
                                                         <div><strong>Requesting:</strong> {requestedDays} days</div>
-                                                        {requestedDays > availableDays && (
+                                                        {(!policy.include_earned_leave && requestedDays > availableDays) && ( // Only show insufficient if not earned leave
                                                             <div className="text-danger mt-2">
                                                                 <IconifyIcon icon="solar:danger-broken" className="me-1" />
                                                                 Insufficient balance! You need {requestedDays - availableDays} more days.
@@ -1573,6 +1635,7 @@ const EmployeeLeavePage = () => {
                                                         </div>
                                                     </div>
                                                 );
+                                                // ✅ MODIFICATION END
                                             }
                                             return null;
                                         })()}
@@ -1644,7 +1707,12 @@ const EmployeeLeavePage = () => {
                                         <h6>Timeline</h6>
                                         <div className="mb-3">
                                             <strong>Submitted:</strong> {new Date(selectedRequest.created_at).toLocaleString()}<br />
-                                            <strong>Last Updated:</strong> {new Date(selectedRequest.updated_at).toLocaleString()}
+                                            <strong>Last Updated:</strong> {new Date(selectedRequest.updated_at).toLocaleString()} <br />
+                                            {selectedRequest.created_by && (
+                                                <>
+                                                    <strong>Created By:</strong> {selectedRequest.created_by}
+                                                </>
+                                            )}
                                         </div>
                                     </Col>
                                 </Row>

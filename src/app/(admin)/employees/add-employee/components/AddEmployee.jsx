@@ -57,6 +57,8 @@ const AddEmployee = ({
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [selectedFiles, setSelectedFiles] = useState({
     // Educational certificates
+    employee_psc_certificate: null,
+    employee_jsc_certificate: null,
     employee_ssc_certificate: null,
     employee_hsc_certificate: null,
     employee_diploma_certificate: null,
@@ -806,6 +808,8 @@ const AddEmployee = ({
       };
 
       const educationalFiles = {
+        employee_psc_certificate: selectedFiles.employee_psc_certificate,
+        employee_jsc_certificate: selectedFiles.employee_jsc_certificate,
         employee_ssc_certificate: selectedFiles.employee_ssc_certificate,
         employee_hsc_certificate: selectedFiles.employee_hsc_certificate,
         employee_diploma_certificate: selectedFiles.employee_diploma_certificate,
@@ -1698,6 +1702,8 @@ const AddEmployee = ({
                 id="employee_highest_achieved_degree"
                 disabled={uiPermissions.isReadOnly}
               >
+                <option value="PSC">PSC</option>
+                <option value="JSC">JSC</option>
                 <option value="SSC">SSC</option>
                 <option value="HSC">HSC</option>
                 <option value="Diploma">Diploma</option>
@@ -1725,6 +1731,30 @@ const AddEmployee = ({
       {/* Educational Certificates Upload */}
       <Col lg={12}>
         <h5 className="mb-3 mt-4">Educational Certificates</h5>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <label className="form-label">PSC Certificate</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_psc_certificate', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
+          />
+          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <label className="form-label">JSC Certificate</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_jsc_certificate', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
+          />
+          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
+        </div>
       </Col>
       <Col lg={6}>
         <div className="mb-3">

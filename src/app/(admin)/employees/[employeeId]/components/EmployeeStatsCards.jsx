@@ -46,6 +46,8 @@ const EmployeeStatsCards = ({ employee, completionStats }) => {
         if (employee.educational_information) {
             const eduInfo = employee.educational_information;
             [
+                'employee_psc_certificate',
+                'employee_jsc_certificate',
                 'employee_ssc_certificate',
                 'employee_hsc_certificate',
                 'employee_diploma_certificate',

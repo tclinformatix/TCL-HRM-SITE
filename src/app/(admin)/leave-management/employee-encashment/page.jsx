@@ -11,6 +11,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { useSearchParams, useRouter } from 'next/navigation';
 
 // ✅ Date Formatter Utility - dd/mm/yyyy
 const formatDate = (dateString) => {
@@ -43,6 +44,85 @@ const StatusBadge = ({ status }) => {
     );
 };
 
+// ✅ Approval History Component
+const ApprovalHistoryList = ({ approvals }) => {
+    if (!approvals || approvals.length === 0) {
+        return <p className="text-muted">No approval history available.</p>;
+    }
+
+    return (
+        <div className="mt-3">
+            <h6 className="mb-3">Approval History:</h6>
+            {approvals.map((approval, index) => (
+                <div key={index} className="border rounded p-3 mb-2">
+                    <div className="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <strong>{approval.layer_name || `Layer ${approval.layer_number}`}</strong>
+                            <span className="ms-2">
+                                <StatusBadge status={approval.layer_status} />
+                            </span>
+                        </div>
+                        <small className="text-muted">
+                            {formatDateTime(approval.action_date)}
+                        </small>
+                    </div>
+
+                    {approval.action_by && (
+                        <div className="mb-2">
+                            <small className="text-muted">Action by:</small>
+                            <div className="ms-2">
+                                <strong>{approval.action_by.employee_name}</strong>
+                                <span className="text-muted"> ({approval.action_by.employee_id})</span>
+                                {approval.action_by.designation && (
+                                    <span className="text-muted"> - {approval.action_by.designation}</span>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {approval.comments && typeof approval.comments === 'string' && approval.comments.trim() !== '' && (
+                        <div className="bg-light p-2 rounded">
+                            <small className="text-muted">Comments:</small>
+                            <div className="mt-1">
+                                <small>{approval.comments}</small>
+                            </div>
+                        </div>
+                    )}
+
+                    {approval.comments && typeof approval.comments === 'object' && Object.keys(approval.comments).length > 0 && (
+                        <div className="bg-light p-2 rounded">
+                            <small className="text-muted">Comments:</small>
+                            <div className="mt-1">
+                                {Object.entries(approval.comments).map(([key, value]) => (
+                                    <div key={key}>
+                                        <small><strong>{key}:</strong> {value}</small>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {approval.all_signatories && approval.all_signatories.length > 0 && (
+                        <div className="mt-2">
+                            <small className="text-muted">Signatories ({approval.total_signatories}):</small>
+                            <ul className="mb-0 mt-1">
+                                {approval.all_signatories.map((sig, idx) => (
+                                    <li key={idx}>
+                                        <small>
+                                            {sig.employee_name} ({sig.employee_id})
+                                            {sig.designation && ` - ${sig.designation}`}
+                                        </small>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                </div>
+            ))}
+        </div>
+    );
+};
+
 const EmployeeEncashmentPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
@@ -66,6 +146,10 @@ const EmployeeEncashmentPage = () => {
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
+
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const requestId = searchParams.get('id');
 
     // State Management
     const [earnedLeaveBalance, setEarnedLeaveBalance] = useState(0);
@@ -139,7 +223,14 @@ const EmployeeEncashmentPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setMyEncashments(Array.isArray(data) ? data : []);
+                let requests = Array.isArray(data) ? data : [];
+
+                // Filter by ID if present in URL
+                if (requestId) {
+                    requests = requests.filter(req => req.id === parseInt(requestId));
+                }
+
+                setMyEncashments(requests);
             } else {
                 showAlert('Failed to fetch encashment requests', 'danger');
             }
@@ -149,7 +240,7 @@ const EmployeeEncashmentPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, API_TOKEN, requestId]);
 
     // ✅ FETCH: Encashment Policy
     const fetchEncashmentPolicy = useCallback(async () => {
@@ -624,6 +715,17 @@ const EmployeeEncashmentPage = () => {
                                     </Button>
                                 )}
                             </Col>
+                            {requestId && (
+                                <Col lg={2}>
+                                    <Button
+                                        variant="outline-primary"
+                                        onClick={() => router.push('/leave-management/employee-encashment')}
+                                    >
+                                        <IconifyIcon icon="solar:list-bold" className="me-2" />
+                                        See All Requests
+                                    </Button>
+                                </Col>
+                            )}
                         </Row>
                     </CardBody>
                 </Card>
@@ -682,7 +784,7 @@ const EmployeeEncashmentPage = () => {
                                                             <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle me-2 d-flex align-items-center justify-content-center">
                                                                 <IconifyIcon icon="solar:document-text-broken" className="text-primary" />
                                                             </div>
-                                                            <span className="fw-medium">ENC-{request.id}</span>
+                                                            <span className="fw-medium">#{request.id}</span>
                                                         </div>
                                                     </td>
                                                     <td>
@@ -874,7 +976,7 @@ const EmployeeEncashmentPage = () => {
                 </Modal>
 
                 {/* ✅ View Modal */}
-                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} centered>
+                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:eye-broken" className="me-2" />
@@ -889,7 +991,7 @@ const EmployeeEncashmentPage = () => {
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Request ID</label>
                                             <p className="mb-0">
-                                                <Badge bg="primary">ENC-{selectedRequest.id}</Badge>
+                                                <Badge bg="primary">#{selectedRequest.id}</Badge>
                                             </p>
                                         </div>
                                     </Col>
@@ -933,24 +1035,11 @@ const EmployeeEncashmentPage = () => {
                                     </Col>
                                 </Row>
 
-                                {/* Approval Layers */}
-                                {selectedRequest.approval_layers && selectedRequest.approval_layers.length > 0 && (
+                                {/* Approval History */}
+                                {selectedRequest.approvals && selectedRequest.approvals.length > 0 && (
                                     <Row>
                                         <Col md={12}>
-                                            <div className="mb-3">
-                                                <label className="form-label fw-semibold">Approval Status</label>
-                                                <div className="d-flex flex-column gap-2">
-                                                    {selectedRequest.approval_layers.map((layer, index) => (
-                                                        <div key={index} className="d-flex align-items-center justify-content-between p-2 border rounded">
-                                                            <div className="d-flex align-items-center gap-2">
-                                                                <Badge bg="secondary">Layer {layer.signatory_layer_number}</Badge>
-                                                                <span>{layer.signatory_details?.map(s => s.name).join(', ')}</span>
-                                                            </div>
-                                                            <StatusBadge status={layer.status} />
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
+                                            <ApprovalHistoryList approvals={selectedRequest.approvals} />
                                         </Col>
                                     </Row>
                                 )}
@@ -996,7 +1085,7 @@ const EmployeeEncashmentPage = () => {
                                             <IconifyIcon icon="solar:document-text-broken" className="text-danger fs-24" />
                                         </div>
                                         <div>
-                                            <h6 className="mb-1">Request ENC-{selectedRequest.id}</h6>
+                                            <h6 className="mb-1">Request #{selectedRequest.id}</h6>
                                             <p className="text-muted mb-0">
                                                 {selectedRequest.number_of_days_requested} day{selectedRequest.number_of_days_requested !== 1 ? 's' : ''} requested
                                             </p>

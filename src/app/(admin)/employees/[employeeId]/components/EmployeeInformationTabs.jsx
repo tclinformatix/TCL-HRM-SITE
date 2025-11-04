@@ -264,6 +264,8 @@ const EmployeeInformationTabs = ({ employee }) => {
                             <label className="form-label fw-semibold">Available Certificates</label>
                             <div className="d-flex flex-wrap gap-2">
                                 {[
+                                    { key: 'employee_psc_certificate', label: 'PSC Certificate' },
+                                    { key: 'employee_jsc_certificate', label: 'JSC Certificate' },
                                     { key: 'employee_ssc_certificate', label: 'SSC Certificate' },
                                     { key: 'employee_hsc_certificate', label: 'HSC Certificate' },
                                     { key: 'employee_diploma_certificate', label: 'Diploma Certificate' },
@@ -282,7 +284,7 @@ const EmployeeInformationTabs = ({ employee }) => {
                                     return null;
                                 })}
                                 {![
-                                    'employee_ssc_certificate', 'employee_hsc_certificate', 'employee_diploma_certificate',
+                                    'employee_psc_certificate', 'employee_jsc_certificate', 'employee_ssc_certificate', 'employee_hsc_certificate', 'employee_diploma_certificate',
                                     'employee_bachelor_certificate', 'employee_master_certificate', 'employee_phd_certificate'
                                 ].some(key => employee.educational_information[key]) && (
                                         <span className="text-muted">No certificates uploaded</span>

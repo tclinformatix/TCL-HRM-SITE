@@ -2075,6 +2075,11 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>End Date:</strong> {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
                                         <div><strong>Status:</strong> <Badge bg={getStatusBadge(selectedApproval.leave_request_details?.status)}>{selectedApproval.leave_request_details?.status}</Badge></div>
                                         <div><strong>Reason:</strong> {selectedApproval.leave_request_details?.reason} </div>
+                                        {selectedApproval.leave_request_details?.created_by && (
+                                            <>
+                                                <div><strong>Created By:</strong> {selectedApproval.leave_request_details?.created_by} </div>
+                                            </>
+                                        )}
                                     </div>
                                 </div>
 

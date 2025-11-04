@@ -11,6 +11,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { useSearchParams, useRouter } from 'next/navigation';
 
 // ✅ Date Formatter Utility - dd/mm/yyyy
 const formatDate = (dateString) => {
@@ -35,8 +36,8 @@ const StatusBadge = ({ status }) => {
     const config = statusConfig[status] || { bg: 'secondary', icon: 'solar:question-circle-broken' };
 
     return (
-        <Badge bg={config.bg} className="d-flex align-items-center gap-1 w-fit">
-            <IconifyIcon icon={config.icon} className="fs-12" />
+        <Badge bg={config.bg} className="align-items-center">
+            <IconifyIcon icon={config.icon} className="me-1" />
             {status}
         </Badge>
     );
@@ -54,10 +55,76 @@ const RequestStatusBadge = ({ status }) => {
     const config = statusConfig[status] || { bg: 'secondary', icon: 'solar:question-circle-broken' };
 
     return (
-        <Badge bg={config.bg} className="d-flex align-items-center gap-1 w-fit">
-            <IconifyIcon icon={config.icon} className="fs-12" />
+        <Badge bg={config.bg} className="align-items-center">
+            <IconifyIcon icon={config.icon} className="me-1" />
             {status}
         </Badge>
+    );
+};
+
+// ✅ Approval History Component
+const ApprovalHistoryList = ({ approvals }) => {
+    if (!approvals || approvals.length === 0) {
+        return <p className="text-muted">No approval history available.</p>;
+    }
+
+    return (
+        <div className="mt-3">
+            <h6 className="mb-3">Approval History:</h6>
+            {approvals.map((approval, index) => (
+                <div key={index} className="border rounded p-3 mb-2">
+                    <div className="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <strong>{approval.layer_name || `Layer ${approval.layer_number}`}</strong>
+                            <span className="ms-2">
+                                <StatusBadge status={approval.layer_status} />
+                            </span>
+                        </div>
+                        <small className="text-muted">
+                            {formatDateTime(approval.action_date)}
+                        </small>
+                    </div>
+
+                    {approval.action_by && (
+                        <div className="mb-2">
+                            <small className="text-muted">Action by:</small>
+                            <div className="ms-2">
+                                <strong>{approval.action_by.employee_name}</strong>
+                                <span className="text-muted"> ({approval.action_by.employee_id})</span>
+                                {approval.action_by.designation && (
+                                    <span className="text-muted"> - {approval.action_by.designation}</span>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {approval.comments && Object.keys(approval.comments).length > 0 && (
+                        <div className="bg-light p-2 rounded">
+                            <small className="text-muted">Comments:</small>
+                            <div className="mt-1">
+                                {approval.comments}
+                            </div>
+                        </div>
+                    )}
+
+                    {approval.all_signatories && approval.all_signatories.length > 0 && (
+                        <div className="mt-2">
+                            <small className="text-muted">Signatories ({approval.total_signatories}):</small>
+                            <ul className="mb-0 mt-1">
+                                {approval.all_signatories.map((sig, idx) => (
+                                    <li key={idx}>
+                                        <small>
+                                            {sig.employee_name} ({sig.employee_id})
+                                            {sig.designation && ` - ${sig.designation}`}
+                                        </small>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                </div>
+            ))}
+        </div>
     );
 };
 
@@ -85,6 +152,10 @@ const EncashmentApprovalPage = () => {
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const requestId = searchParams.get('id');
+
     // State Management
     const [signatoryRequests, setSignatoryRequests] = useState([]);
     const [canOverride, setCanOverride] = useState(false);
@@ -95,7 +166,7 @@ const EncashmentApprovalPage = () => {
     const [checkingPermission, setCheckingPermission] = useState(false);
 
     // Filter States
-    const [statusFilter, setStatusFilter] = useState('Pending'); // Default to Pending
+    const [statusFilter, setStatusFilter] = useState(''); // Default to Pending
     const [searchTerm, setSearchTerm] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
@@ -126,7 +197,14 @@ const EncashmentApprovalPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setSignatoryRequests(Array.isArray(data) ? data : []);
+                let requests = Array.isArray(data) ? data : [];
+
+                // Filter by ID if present in URL
+                if (requestId) {
+                    requests = requests.filter(req => req.id === parseInt(requestId));
+                }
+
+                setSignatoryRequests(requests);
             } else {
                 showAlert('Failed to fetch approval requests', 'danger');
                 setSignatoryRequests([]);
@@ -138,7 +216,7 @@ const EncashmentApprovalPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, API_TOKEN, requestId]);
 
     // ✅ FETCH: Can Override
     const fetchCanOverride = useCallback(async () => {
@@ -377,7 +455,7 @@ const EncashmentApprovalPage = () => {
 
         // Filter by status
         if (statusFilter) {
-            filtered = filtered.filter(req => req.current_layer_status === statusFilter);
+            filtered = filtered.filter(req => req.status === statusFilter);
         }
 
         // Filter by search term
@@ -386,7 +464,7 @@ const EncashmentApprovalPage = () => {
                 const employeeName = req.employee_name?.toLowerCase() || '';
                 const employeeId = req.employee_id?.toLowerCase() || '';
                 const requestId = req.id?.toString() || '';
-                const days = req.number_of_days_requested?.toString() || '';
+                const days = req.encashment_request_details?.number_of_days_requested?.toString() || '';
 
                 return employeeName.includes(searchTerm.toLowerCase()) ||
                     employeeId.includes(searchTerm.toLowerCase()) ||
@@ -420,9 +498,9 @@ const EncashmentApprovalPage = () => {
         }
         return {
             total: signatoryRequests.length,
-            pending: signatoryRequests.filter(req => req.current_layer_status === 'Pending').length,
-            approved: signatoryRequests.filter(req => req.current_layer_status === 'Approved').length,
-            rejected: signatoryRequests.filter(req => req.current_layer_status === 'Rejected').length
+            pending: signatoryRequests.filter(req => req.status === 'Pending').length,
+            approved: signatoryRequests.filter(req => req.status === 'Approved').length,
+            rejected: signatoryRequests.filter(req => req.status === 'Rejected').length
         };
     }, [signatoryRequests]);
 
@@ -628,13 +706,18 @@ const EncashmentApprovalPage = () => {
                                 </div>
                             </Col>
 
-                            {/* Info */}
-                            <Col lg={2} className="text-end">
-                                <Badge bg="info" className="px-3 py-2">
-                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                    Your Queue
-                                </Badge>
-                            </Col>
+                            {/* See All Requests Button - Show only when ID is in URL */}
+                            {requestId && (
+                                <Col lg={3}>
+                                    <Button
+                                        variant="outline-primary"
+                                        onClick={() => router.push('/leave-management/encashment-approval')}
+                                    >
+                                        <IconifyIcon icon="solar:list-bold" className="me-2" />
+                                        See All Requests
+                                    </Button>
+                                </Col>
+                            )}
                         </Row>
                     </CardBody>
                 </Card>
@@ -678,7 +761,7 @@ const EncashmentApprovalPage = () => {
                                                 <th>Status</th>
                                                 <th>Request Status</th>
                                                 <th>Created On</th>
-                                                <th className="text-end">Actions</th>
+                                                <th>Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -689,7 +772,7 @@ const EncashmentApprovalPage = () => {
                                                             <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle me-2 d-flex align-items-center justify-content-center">
                                                                 <IconifyIcon icon="solar:document-text-broken" className="text-primary" />
                                                             </div>
-                                                            <span className="fw-medium">ENC-{request.id}</span>
+                                                            <span className="fw-medium">#{request.id}</span>
                                                         </div>
                                                     </td>
                                                     <td>
@@ -698,26 +781,26 @@ const EncashmentApprovalPage = () => {
                                                                 <IconifyIcon icon="solar:user-broken" className="text-info" />
                                                             </div>
                                                             <div>
-                                                                <div className="fw-medium">{request.employee_name}</div>
-                                                                <small className="text-muted">ID: {request.employee_id}</small>
+                                                                <div className="fw-medium">{request.encashment_request_details?.employee_full_name}</div>
+                                                                <small className="text-muted">ID: {request.encashment_request_details?.employee_id}</small>
                                                             </div>
                                                         </div>
                                                     </td>
                                                     <td>
                                                         <Badge bg="info" className="fs-14">
-                                                            {request.number_of_days_requested} Day{request.number_of_days_requested !== 1 ? 's' : ''}
+                                                            {request.encashment_request_details?.number_of_days_requested} Day{request.encashment_request_details?.number_of_days_requested !== 1 ? 's' : ''}
                                                         </Badge>
                                                     </td>
                                                     <td>
                                                         <Badge bg="secondary">
-                                                            Layer {request.current_layer_number}
+                                                            Layer {request.signatory_layer_number}
                                                         </Badge>
                                                     </td>
                                                     <td>
-                                                        <StatusBadge status={request.current_layer_status} />
+                                                        <StatusBadge status={request.status} />
                                                     </td>
                                                     <td>
-                                                        <RequestStatusBadge status={request.overall_status} />
+                                                        <RequestStatusBadge status={request.status_display} />
                                                     </td>
                                                     <td>
                                                         <small className="text-muted">
@@ -725,41 +808,40 @@ const EncashmentApprovalPage = () => {
                                                         </small>
                                                     </td>
                                                     <td>
-                                                        <div className="d-flex gap-1 justify-content-end">
+                                                        <div className="d-flex gap-1">
                                                             <Button
-                                                                variant="light"
-                                                                size="sm"
+                                                                variant="soft-info"
                                                                 onClick={() => viewRequest(request)}
                                                                 title="View Details"
                                                             >
                                                                 <IconifyIcon icon="solar:eye-broken" />
                                                             </Button>
-                                                            {uiPermissions.canApprove && request.current_layer_status === 'Pending' && (
+                                                            {uiPermissions.canApprove && request.status === 'Pending' && (
                                                                 <Button
-                                                                    variant="success"
-                                                                    size="sm"
+                                                                    variant="soft-success"
                                                                     onClick={() => handleShowApproveModal(request)}
                                                                     title="Approve Request"
+                                                                    disabled={selectedRequest?.status_display === 'Cancelled'}
                                                                 >
                                                                     <IconifyIcon icon="solar:check-circle-broken" />
                                                                 </Button>
                                                             )}
-                                                            {uiPermissions.canReject && request.current_layer_status === 'Pending' && (
+                                                            {uiPermissions.canReject && request.status === 'Pending' && (
                                                                 <Button
-                                                                    variant="danger"
-                                                                    size="sm"
+                                                                    variant="soft-danger"
                                                                     onClick={() => handleShowRejectModal(request)}
                                                                     title="Reject Request"
+                                                                    disabled={selectedRequest?.status_display === 'Cancelled'}
                                                                 >
                                                                     <IconifyIcon icon="solar:close-circle-broken" />
                                                                 </Button>
                                                             )}
-                                                            {uiPermissions.canOverride && canOverride && request.current_layer_status === 'Pending' && (
+                                                            {uiPermissions.canOverride && canOverride && request.status === 'Pending' && (
                                                                 <Button
-                                                                    variant="warning"
-                                                                    size="sm"
+                                                                    variant="soft-warning"
                                                                     onClick={() => handleShowOverrideModal(request)}
                                                                     title="Override & Approve"
+                                                                    disabled={selectedRequest?.status_display === 'Cancelled'}
                                                                 >
                                                                     <IconifyIcon icon="solar:shield-warning-broken" />
                                                                 </Button>
@@ -833,7 +915,7 @@ const EncashmentApprovalPage = () => {
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Request ID</label>
                                             <p className="mb-0">
-                                                <Badge bg="primary">ENC-{selectedRequest.id}</Badge>
+                                                <Badge bg="primary">#{selectedRequest.id}</Badge>
                                             </p>
                                         </div>
                                     </Col>
@@ -841,7 +923,7 @@ const EncashmentApprovalPage = () => {
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Overall Status</label>
                                             <p className="mb-0">
-                                                <RequestStatusBadge status={selectedRequest.overall_status} />
+                                                <RequestStatusBadge status={selectedRequest.status_display} />
                                             </p>
                                         </div>
                                     </Col>
@@ -851,9 +933,9 @@ const EncashmentApprovalPage = () => {
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Employee</label>
                                             <p className="text-muted mb-0">
-                                                {selectedRequest.employee_name}
+                                                {selectedRequest.encashment_request_details?.employee_full_name}
                                                 <br />
-                                                <small>ID: {selectedRequest.employee_id}</small>
+                                                <small>ID: {selectedRequest.encashment_request_details?.employee_id}</small>
                                             </p>
                                         </div>
                                     </Col>
@@ -862,7 +944,7 @@ const EncashmentApprovalPage = () => {
                                             <label className="form-label fw-semibold">Days Requested</label>
                                             <p className="mb-0">
                                                 <Badge bg="info" className="fs-16">
-                                                    {selectedRequest.number_of_days_requested} Day{selectedRequest.number_of_days_requested !== 1 ? 's' : ''}
+                                                    {selectedRequest.encashment_request_details?.number_of_days_requested} Day{selectedRequest.encashment_request_details?.number_of_days_requested !== 1 ? 's' : ''}
                                                 </Badge>
                                             </p>
                                         </div>
@@ -873,7 +955,7 @@ const EncashmentApprovalPage = () => {
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Current Layer</label>
                                             <p className="mb-0">
-                                                <Badge bg="secondary">Layer {selectedRequest.current_layer_number}</Badge>
+                                                <Badge bg="secondary">Layer {selectedRequest.signatory_layer_number}</Badge>
                                             </p>
                                         </div>
                                     </Col>
@@ -881,7 +963,7 @@ const EncashmentApprovalPage = () => {
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Layer Status</label>
                                             <p className="mb-0">
-                                                <StatusBadge status={selectedRequest.current_layer_status} />
+                                                <StatusBadge status={selectedRequest.status} />
                                             </p>
                                         </div>
                                     </Col>
@@ -905,8 +987,10 @@ const EncashmentApprovalPage = () => {
                                     </Col>
                                 </Row>
 
+                                <ApprovalHistoryList approvals={selectedRequest?.approvals} />
+
                                 {/* Approval History */}
-                                {selectedRequest.approval_layers && selectedRequest.approval_layers.length > 0 && (
+                                {/* {selectedRequest.approval_layers && selectedRequest.approval_layers.length > 0 && (
                                     <Row>
                                         <Col md={12}>
                                             <div className="mb-3">
@@ -941,7 +1025,7 @@ const EncashmentApprovalPage = () => {
                                             </div>
                                         </Col>
                                     </Row>
-                                )}
+                                )} */}
                             </div>
                         )}
                     </Modal.Body>
@@ -949,25 +1033,27 @@ const EncashmentApprovalPage = () => {
                         <Button variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
                         </Button>
-                        {uiPermissions.canApprove && selectedRequest?.current_layer_status === 'Pending' && (
+                        {uiPermissions.canApprove && selectedRequest?.status === 'Pending' && (
                             <Button
                                 variant="success"
                                 onClick={() => {
                                     setShowViewModal(false);
                                     handleShowApproveModal(selectedRequest);
                                 }}
+                                disabled={selectedRequest?.status_display === 'Cancelled'}
                             >
                                 <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                 Approve
                             </Button>
                         )}
-                        {uiPermissions.canReject && selectedRequest?.current_layer_status === 'Pending' && (
+                        {uiPermissions.canReject && selectedRequest?.status === 'Pending' && (
                             <Button
                                 variant="danger"
                                 onClick={() => {
                                     setShowViewModal(false);
                                     handleShowRejectModal(selectedRequest);
                                 }}
+                                disabled={selectedRequest?.status_display === 'Cancelled'}
                             >
                                 <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                                 Reject
@@ -996,16 +1082,18 @@ const EncashmentApprovalPage = () => {
                                             <IconifyIcon icon="solar:document-text-broken" className="text-success fs-24" />
                                         </div>
                                         <div>
-                                            <h6 className="mb-1">Request ENC-{selectedRequest.id}</h6>
+                                            <h6 className="mb-1">Request #{selectedRequest.id}</h6>
                                             <p className="text-muted mb-0">
-                                                Employee: {selectedRequest.employee_name} ({selectedRequest.employee_id})
+                                                Employee: {selectedRequest.encashment_request_details?.employee_full_name} ({selectedRequest.encashment_request_details?.employee_id})
                                             </p>
                                             <p className="text-muted mb-0">
-                                                Days: {selectedRequest.number_of_days_requested}
+                                                Days: {selectedRequest.encashment_request_details?.number_of_days_requested}
                                             </p>
                                         </div>
                                     </div>
                                 </div>
+
+                                <ApprovalHistoryList approvals={selectedRequest?.approvals} />
 
                                 <Form.Group>
                                     <Form.Label>Comments (Optional)</Form.Label>
@@ -1027,7 +1115,7 @@ const EncashmentApprovalPage = () => {
                         <Button
                             variant="success"
                             onClick={approveRequest}
-                            disabled={submitting || checkingPermission}
+                            disabled={submitting || checkingPermission || selectedRequest?.status_display === 'Cancelled'}
                         >
                             {submitting || checkingPermission ? (
                                 <>
@@ -1064,16 +1152,18 @@ const EncashmentApprovalPage = () => {
                                             <IconifyIcon icon="solar:document-text-broken" className="text-danger fs-24" />
                                         </div>
                                         <div>
-                                            <h6 className="mb-1">Request ENC-{selectedRequest.id}</h6>
+                                            <h6 className="mb-1">Request #{selectedRequest.id}</h6>
                                             <p className="text-muted mb-0">
-                                                Employee: {selectedRequest.employee_name} ({selectedRequest.employee_id})
+                                                Employee: {selectedRequest.encashment_request_details?.employee_full_name} ({selectedRequest.encashment_request_details?.employee_id})
                                             </p>
                                             <p className="text-muted mb-0">
-                                                Days: {selectedRequest.number_of_days_requested}
+                                                Days: {selectedRequest.encashment_request_details?.number_of_days_requested}
                                             </p>
                                         </div>
                                     </div>
                                 </div>
+
+                                <ApprovalHistoryList approvals={selectedRequest?.approvals} />
 
                                 <Form.Group>
                                     <Form.Label>
@@ -1101,7 +1191,7 @@ const EncashmentApprovalPage = () => {
                         <Button
                             variant="danger"
                             onClick={rejectRequest}
-                            disabled={submitting || checkingPermission || !comments.trim()}
+                            disabled={submitting || checkingPermission || !comments.trim() || selectedRequest?.status_display === 'Cancelled'}
                         >
                             {submitting || checkingPermission ? (
                                 <>
@@ -1148,16 +1238,18 @@ const EncashmentApprovalPage = () => {
                                             <IconifyIcon icon="solar:document-text-broken" className="text-warning fs-24" />
                                         </div>
                                         <div>
-                                            <h6 className="mb-1">Request ENC-{selectedRequest.id}</h6>
+                                            <h6 className="mb-1">Request #{selectedRequest.id}</h6>
                                             <p className="text-muted mb-0">
-                                                Employee: {selectedRequest.employee_name} ({selectedRequest.employee_id})
+                                                Employee: {selectedRequest.encashment_request_details?.employee_full_name} ({selectedRequest.encashment_request_details?.employee_id})
                                             </p>
                                             <p className="text-muted mb-0">
-                                                Days: {selectedRequest.number_of_days_requested}
+                                                Days: {selectedRequest.encashment_request_details?.number_of_days_requested}
                                             </p>
                                         </div>
                                     </div>
                                 </div>
+
+                                <ApprovalHistoryList approvals={selectedRequest?.approvals} />
 
                                 <Form.Group>
                                     <Form.Label>Override Reason (Optional)</Form.Label>
@@ -1179,7 +1271,7 @@ const EncashmentApprovalPage = () => {
                         <Button
                             variant="warning"
                             onClick={overrideRequest}
-                            disabled={submitting}
+                            disabled={submitting || selectedRequest?.status_display === 'Cancelled'}
                         >
                             {submitting ? (
                                 <>

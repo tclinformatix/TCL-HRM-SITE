@@ -13,6 +13,8 @@ const EmployeeDocuments = ({ employee }) => {
     if (employee.educational_information) {
         const eduInfo = employee.educational_information;
         const certificates = [
+            { key: 'employee_psc_certificate', name: 'PSC Certificate' },
+            { key: 'employee_jsc_certificate', name: 'JSC Certificate' },
             { key: 'employee_ssc_certificate', name: 'SSC Certificate' },
             { key: 'employee_hsc_certificate', name: 'HSC Certificate' },
             { key: 'employee_diploma_certificate', name: 'Diploma Certificate' },
