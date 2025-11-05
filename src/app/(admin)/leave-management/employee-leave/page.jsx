@@ -1355,9 +1355,6 @@ const EmployeeLeavePage = () => {
                                         {leavePolicies.map(policy => (
                                             <option key={policy.id} value={policy.id}>
                                                 {policy.leave_type}
-                                                {!policy.include_earned_leave &&
-                                                    ` (${policy.leave_days_per_year} days allocated)`
-                                                }
                                             </option>
                                         ))}
                                     </Form.Select>
@@ -1619,8 +1616,13 @@ const EmployeeLeavePage = () => {
                                                 return (
                                                     <div className="small">
                                                         <div>
-                                                            <strong>Available Balance:</strong>
-                                                            {policy.include_earned_leave ? 'No fixed allocation (check HR for accrual)' : `${availableDays} days`}
+                                                            <strong>Available Balance: </strong>
+                                                            {policy.is_special_leave
+                                                                ? 'No fixed allocation'
+                                                                : policy.include_earned_leave
+                                                                    ? 'No fixed allocation (check HR for accrual)'
+                                                                    : `${availableDays} days`
+                                                            }
                                                         </div>
                                                         <div><strong>Requesting:</strong> {requestedDays} days</div>
                                                         {(!policy.include_earned_leave && requestedDays > availableDays) && ( // Only show insufficient if not earned leave

@@ -63,7 +63,7 @@ const LeavePoliciesPage = () => {
         is_department_lead_first_signatory: true,
         leave_type: '',
         leave_days_per_year: '',
-        max_carry_forward_days: '',
+        max_carry_forward_days: 0,
         is_paid: true,
         requires_approval: true,
         include_holidays: false,
@@ -72,11 +72,11 @@ const LeavePoliciesPage = () => {
         terms_and_conditions: '',
         // ✅ NEW: Earned Leave fields
         include_earned_leave: false,
-        earned_leave_start_date: '',
-        earned_leave_end_date: '',
-        employee_eligibilty: '',  // Note: typo in backend model
-        number_of_days: '',
-        leave_earned_for_number_of_days: '',
+        earned_leave_start_date: null,
+        earned_leave_end_date: null,
+        employee_eligibilty: null,  // Note: typo in backend model
+        number_of_days: null,
+        leave_earned_for_number_of_days: null,
         encashment_policy: 10,
         max_earned_leave_balance: 40,
         // ✅ NEW: Special Leave field
@@ -233,7 +233,7 @@ const LeavePoliciesPage = () => {
                 is_department_lead_first_signatory: policy.is_department_lead_first_signatory ?? true,
                 leave_type: policy.leave_type || '',
                 leave_days_per_year: policy.leave_days_per_year || '',
-                max_carry_forward_days: policy.max_carry_forward_days || '',
+                max_carry_forward_days: policy.max_carry_forward_days || 0,
                 is_paid: policy.is_paid ?? true,
                 requires_approval: policy.requires_approval ?? true,
                 include_holidays: policy.include_holidays ?? false,
@@ -242,11 +242,11 @@ const LeavePoliciesPage = () => {
                 terms_and_conditions: policy.terms_and_conditions || '',
                 // ✅ NEW: Earned Leave fields
                 include_earned_leave: policy.include_earned_leave ?? false,
-                earned_leave_start_date: policy.earned_leave_start_date || '',
-                earned_leave_end_date: policy.earned_leave_end_date || '',
-                employee_eligibilty: policy.employee_eligibilty || '',
-                number_of_days: policy.number_of_days || '',
-                leave_earned_for_number_of_days: policy.leave_earned_for_number_of_days || '',
+                earned_leave_start_date: policy.earned_leave_start_date || null,
+                earned_leave_end_date: policy.earned_leave_end_date || null,
+                employee_eligibilty: policy.employee_eligibilty || null,
+                number_of_days: policy.number_of_days || null,
+                leave_earned_for_number_of_days: policy.leave_earned_for_number_of_days || null,
                 encashment_policy: policy.encashment_policy || 10,
                 max_earned_leave_balance: policy.max_earned_leave_balance || 40,
                 // ✅ NEW: Special Leave field
@@ -259,7 +259,7 @@ const LeavePoliciesPage = () => {
                 is_department_lead_first_signatory: true,
                 leave_type: '',
                 leave_days_per_year: '',
-                max_carry_forward_days: '',
+                max_carry_forward_days: 0,
                 is_paid: true,
                 requires_approval: true,
                 include_holidays: false,
@@ -267,11 +267,11 @@ const LeavePoliciesPage = () => {
                 allow_previous_date: false,
                 terms_and_conditions: '',
                 include_earned_leave: false,
-                earned_leave_start_date: '',
-                earned_leave_end_date: '',
-                employee_eligibilty: '',
-                number_of_days: '',
-                leave_earned_for_number_of_days: '',
+                earned_leave_start_date: null,
+                earned_leave_end_date: null,
+                employee_eligibilty: null,
+                number_of_days: null,
+                leave_earned_for_number_of_days: null,
                 encashment_policy: 10,
                 max_earned_leave_balance: 40,
                 is_special_leave: false
@@ -288,7 +288,7 @@ const LeavePoliciesPage = () => {
             is_department_lead_first_signatory: true,
             leave_type: '',
             leave_days_per_year: '',
-            max_carry_forward_days: '',
+            max_carry_forward_days: 0,
             is_paid: true,
             requires_approval: true,
             include_holidays: false,
@@ -296,11 +296,11 @@ const LeavePoliciesPage = () => {
             allow_previous_date: false,
             terms_and_conditions: '',
             include_earned_leave: false,
-            earned_leave_start_date: '',
-            earned_leave_end_date: '',
-            employee_eligibilty: '',
-            number_of_days: '',
-            leave_earned_for_number_of_days: '',
+            earned_leave_start_date: null,
+            earned_leave_end_date: null,
+            employee_eligibilty: null,
+            number_of_days: null,
+            leave_earned_for_number_of_days: null,
             encashment_policy: 10,
             max_earned_leave_balance: 40,
             is_special_leave: false
@@ -319,6 +319,13 @@ const LeavePoliciesPage = () => {
                 leave_days_per_year: checked ? 0 : prev.leave_days_per_year,
                 max_carry_forward_days: checked ? 0 : prev.max_carry_forward_days
             }));
+        } else if (name === 'is_special_leave') {
+            setFormData(prev => ({
+                ...prev,
+                is_special_leave: checked,
+                max_carry_forward_days: checked ? 0 : prev.max_carry_forward_days
+            }))
+
         } else {
             setFormData(prev => ({
                 ...prev,
@@ -671,11 +678,16 @@ const LeavePoliciesPage = () => {
                                             value={formData.max_carry_forward_days}
                                             onChange={handleInputChange}
                                             min="0"
-                                            disabled={formData.include_earned_leave}
+                                            disabled={formData.include_earned_leave || formData.is_special_leave}
                                         />
                                         {formData.include_earned_leave && (
                                             <Form.Text className="text-muted">
                                                 Disabled for Earned Leave policies
+                                            </Form.Text>
+                                        )}
+                                        {formData.is_special_leave && (
+                                            <Form.Text className="text-muted">
+                                                Disabled for Special Leave policies
                                             </Form.Text>
                                         )}
                                     </Form.Group>
