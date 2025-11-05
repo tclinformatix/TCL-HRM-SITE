@@ -858,7 +858,7 @@ const LeavePoliciesPage = () => {
                                                         placeholder="e.g., 18"
                                                     />
                                                     <Form.Text className="text-muted">
-                                                        Number of days employee must work (present + late)
+                                                        Number of days employee must work (present + late) to earn leave days
                                                     </Form.Text>
                                                 </Form.Group>
                                             </Col>
@@ -867,7 +867,7 @@ const LeavePoliciesPage = () => {
                                         <Row>
                                             <Col md={6}>
                                                 <Form.Group className="mb-3">
-                                                    <Form.Label>Earned Leave Days Granted</Form.Label>
+                                                    <Form.Label>Number of Earned Leave Days</Form.Label>
                                                     <Form.Control
                                                         type="number"
                                                         name="leave_earned_for_number_of_days"
@@ -877,7 +877,7 @@ const LeavePoliciesPage = () => {
                                                         placeholder="e.g., 1"
                                                     />
                                                     <Form.Text className="text-muted">
-                                                        Leave days earned after working required days
+                                                        Number of Leave days earned after working required days
                                                     </Form.Text>
                                                 </Form.Group>
                                             </Col>
