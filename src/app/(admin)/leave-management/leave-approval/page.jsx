@@ -127,7 +127,7 @@ const LeaveApprovalsPage = () => {
     // const [showPendingOnly, setShowPendingOnly] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
-
+    const [downloadingPDF, setDownloadingPDF] = useState(false);
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
 
@@ -529,6 +529,46 @@ const LeaveApprovalsPage = () => {
             'cancelled': 'secondary',
         };
         return statusMap[status?.toLowerCase()] || 'secondary';
+    };
+
+    // Individual PDF download
+    const handleDownloadIndividualPDF = async (request) => {
+        try {
+            setDownloadingPDF(true);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-request-pdf/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    leave_request_id: request.id
+                })
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Leave_Request_${request.id}_${request.employee_name}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showAlert('PDF downloaded successfully', 'success');
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error downloading PDF:', error);
+            showAlert('Failed to download PDF', 'danger');
+        } finally {
+            setDownloadingPDF(false);
+        }
     };
 
     const canUserActOnApproval = (approval) => {
@@ -1660,6 +1700,15 @@ const LeaveApprovalsPage = () => {
                                                                                         <IconifyIcon icon="solar:forbidden-circle-broken" />
                                                                                     </Button>
                                                                                 )}
+
+                                                                            <Button
+                                                                                variant="soft-primary"
+                                                                                onClick={() => handleDownloadIndividualPDF(approval.leave_request_details)}
+                                                                                disabled={downloadingPDF}
+                                                                                title="Download PDF"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:download-minimalistic-broken" />
+                                                                            </Button>
                                                                         </>
                                                                     )}
                                                                 </div>

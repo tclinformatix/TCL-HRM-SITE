@@ -24,7 +24,7 @@ const HRLeaveRequestsPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('hr-leave-requests', ['view', 'create', 'update', 'delete', 'approve', 'reject', 'export']);
+    } = usePagePermissions('hr-leave-requests', ['view', 'create', 'update', 'delete', 'approve', 'reject']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -32,7 +32,6 @@ const HRLeaveRequestsPage = () => {
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
-        canExport: hasPermission('export'),
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
         canManage: hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
@@ -1268,7 +1267,7 @@ const HRLeaveRequestsPage = () => {
                                         Leave Requests Management
                                     </CardTitle>
                                     <div className="d-flex gap-2">
-                                        {uiPermissions.canExport && selectedCompany && (
+                                        {selectedCompany && (
                                             <Button
                                                 variant="outline-primary"
                                                 onClick={handleShowBulkDownloadModal}
@@ -1618,16 +1617,14 @@ const HRLeaveRequestsPage = () => {
                                                                         <IconifyIcon icon="solar:trash-bin-trash-broken" />
                                                                     </Button>
                                                                 )}
-                                                                {uiPermissions.canExport && (
-                                                                    <Button
-                                                                        variant="soft-primary"
-                                                                        onClick={() => handleDownloadIndividualPDF(request)}
-                                                                        disabled={downloadingPDF}
-                                                                        title="Download PDF"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:download-minimalistic-broken" />
-                                                                    </Button>
-                                                                )}
+                                                                <Button
+                                                                    variant="soft-primary"
+                                                                    onClick={() => handleDownloadIndividualPDF(request)}
+                                                                    disabled={downloadingPDF}
+                                                                    title="Download PDF"
+                                                                >
+                                                                    <IconifyIcon icon="solar:download-minimalistic-broken" />
+                                                                </Button>
                                                             </div>
                                                         </td>
                                                     </tr>

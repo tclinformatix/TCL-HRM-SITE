@@ -80,7 +80,8 @@ const LeavePoliciesPage = () => {
         encashment_policy: 10,
         max_earned_leave_balance: 40,
         // ✅ NEW: Special Leave field
-        is_special_leave: false
+        is_special_leave: false,
+        is_active: true  // ✅ ADD THIS LINE
     });
 
     // Alert State
@@ -112,7 +113,7 @@ const LeavePoliciesPage = () => {
 
     const fetchPolicies = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all-active-inactive/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -250,7 +251,8 @@ const LeavePoliciesPage = () => {
                 encashment_policy: policy.encashment_policy || 10,
                 max_earned_leave_balance: policy.max_earned_leave_balance || 40,
                 // ✅ NEW: Special Leave field
-                is_special_leave: policy.is_special_leave ?? false
+                is_special_leave: policy.is_special_leave ?? false,
+                is_active: policy.is_active ?? true
             });
         } else {
             setSelectedPolicy(null);
@@ -274,7 +276,8 @@ const LeavePoliciesPage = () => {
                 leave_earned_for_number_of_days: null,
                 encashment_policy: 10,
                 max_earned_leave_balance: 40,
-                is_special_leave: false
+                is_special_leave: false,
+                is_active: true
             });
         }
         setShowModal(true);
@@ -303,7 +306,8 @@ const LeavePoliciesPage = () => {
             leave_earned_for_number_of_days: null,
             encashment_policy: 10,
             max_earned_leave_balance: 40,
-            is_special_leave: false
+            is_special_leave: false,
+            is_active: true
         });
     };
 
@@ -527,8 +531,8 @@ const LeavePoliciesPage = () => {
                                                         </Badge>
                                                     </td>
                                                     <td>
-                                                        <Badge bg={policy.requires_approval ? 'primary' : 'secondary'}>
-                                                            {policy.requires_approval ? 'Requires Approval' : 'No Approval'}
+                                                        <Badge bg={policy.is_active ? 'success' : 'danger'}>
+                                                            {policy.is_active ? 'Active' : 'Inactive'}
                                                         </Badge>
                                                     </td>
                                                     <td>
@@ -766,6 +770,23 @@ const LeavePoliciesPage = () => {
                                             checked={formData.allow_previous_date}
                                             onChange={handleInputChange}
                                         />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_active"
+                                            label="Is Active"
+                                            checked={formData.is_active}
+                                            onChange={handleInputChange}
+                                        />
+                                        <Form.Text className="text-muted">
+                                            Inactive policies will not be available for selection
+                                        </Form.Text>
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -1072,6 +1093,19 @@ const LeavePoliciesPage = () => {
                                             <p className="mb-0">
                                                 <Badge bg={selectedPolicy.allow_document_upload ? 'primary' : 'secondary'}>
                                                     {selectedPolicy.allow_document_upload ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Status</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.is_active ? 'success' : 'danger'}>
+                                                    {selectedPolicy.is_active ? 'Active' : 'Inactive'}
                                                 </Badge>
                                             </p>
                                         </div>

@@ -71,6 +71,7 @@ const EmployeeLeavePage = () => {
     // Add this state near other state declarations
     const [holidays, setHolidays] = useState([]);
     const [loadingHolidays, setLoadingHolidays] = useState(false);
+    const [downloadingPDF, setDownloadingPDF] = useState(false);
 
     // Filter States
     const [selectedStatus, setSelectedStatus] = useState('');
@@ -574,6 +575,46 @@ const EmployeeLeavePage = () => {
         setCancelRequestId(null);
         setCancelRequestDetails(null);
         clearCancelModalError(); // Clear cancel modal errors when closing
+    };
+
+    // Individual PDF download
+    const handleDownloadIndividualPDF = async (request) => {
+        try {
+            setDownloadingPDF(true);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-request-pdf/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    leave_request_id: request.id
+                })
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Leave_Request_${request.id}_${request.employee_name}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showAlert('PDF downloaded successfully', 'success');
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error downloading PDF:', error);
+            showAlert('Failed to download PDF', 'danger');
+        } finally {
+            setDownloadingPDF(false);
+        }
     };
 
     // Modal Handlers
@@ -1183,6 +1224,14 @@ const EmployeeLeavePage = () => {
                                                                                 <IconifyIcon icon="solar:close-circle-broken" />
                                                                             </Button>
                                                                         )}
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            onClick={() => handleDownloadIndividualPDF(request)}
+                                                                            disabled={downloadingPDF}
+                                                                            title="Download PDF"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:download-minimalistic-broken" />
+                                                                        </Button>
                                                                     </div>
                                                                 </td>
                                                             </tr>
@@ -1242,7 +1291,10 @@ const EmployeeLeavePage = () => {
                                                                     <CardHeader className="bg-light">
                                                                         <div className="d-flex justify-content-between align-items-center">
                                                                             <h6 className="mb-0">{balance.leave_type}</h6>
-                                                                            <Badge bg="primary">{selectedYear}</Badge>
+                                                                            <div className='d-flex gap-1'>
+                                                                                <Badge bg="secondary">{balance.leave_policy_is_active === "False" ? "Inactive" : "Active"}</Badge>
+                                                                                <Badge bg="primary">{selectedYear}</Badge>
+                                                                            </div>
                                                                         </div>
                                                                     </CardHeader>
                                                                     <CardBody>
