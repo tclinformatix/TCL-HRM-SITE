@@ -543,12 +543,12 @@ const LeaveApprovalsPage = () => {
 
     const calculateCanOverride = useCallback((approval) => {
         // Check if this approval is from the highest layer
-        if (!approval.signatory_layer || !approval.highest_layer_number) {
+        if (!approval.signatory_layer_number || !approval.highest_layer_number) {
             return false;
         }
 
         // If the signatory layer equals the highest layer number, they can override
-        return approval.signatory_layer === approval.highest_layer_number;
+        return approval.signatory_layer_number === approval.highest_layer_number;
     }, []);
 
     const filteredApprovals = useMemo(() => {
@@ -980,7 +980,7 @@ const LeaveApprovalsPage = () => {
                                                             <td>
                                                                 <div>
                                                                     <Badge bg="primary">
-                                                                        Layer {approval.signatory_layer}
+                                                                        Layer {approval.signatory_layer_number}
                                                                     </Badge>
                                                                     {approval.can_override && (
                                                                         <div className="mt-1">
@@ -1201,7 +1201,7 @@ const LeaveApprovalsPage = () => {
                     //                             <div className="mb-4">
                     //                                 <div className="mb-2">
                     //                                     <strong>Layer:</strong> 
-                    //                                     <Badge bg="primary" className="ms-2">Layer {singleApprovalData.signatory_layer}</Badge>
+                    //                                     <Badge bg="primary" className="ms-2">Layer {singleApprovalData.signatory_layer_number}</Badge>
                     //                                 </div>
                     //                                 <div className="mb-2">
                     //                                     <strong>Status:</strong> 
@@ -1288,9 +1288,9 @@ const LeaveApprovalsPage = () => {
                     //                                         {detailedApprovalData.approvals.map((approvalItem, idx) => (
                     //                                             <tr key={idx}>
                     //                                                 <td>
-                    //                                                     {approvalItem.signatory_layer === "Department Head" ?
+                    //                                                     {approvalItem.signatory_layer_number === "Department Head" ?
                     //                                                         "Dept Head" :
-                    //                                                         `Layer ${approvalItem.signatory_layer}`
+                    //                                                         `Layer ${approvalItem.signatory_layer_number}`
                     //                                                     }
                     //                                                 </td>
                     //                                                 <td>{approvalItem.signatory_name || 'Not Assigned'}</td>
@@ -1553,7 +1553,7 @@ const LeaveApprovalsPage = () => {
                                                             <td>
                                                                 <div>
                                                                     <Badge bg="primary">
-                                                                        Layer {approval.signatory_layer}
+                                                                        Layer {approval.signatory_layer_number}
                                                                     </Badge>
                                                                     {approval.can_override && (
                                                                         <div className="mt-1">
@@ -2055,7 +2055,7 @@ const LeaveApprovalsPage = () => {
                                     <Col md={6}>
                                         <h6>Approval Information</h6>
                                         <div className="mb-3">
-                                            <strong>Layer:</strong> {selectedApproval.signatory_layer}<br />
+                                            <strong>Layer:</strong> {selectedApproval.signatory_layer_number}<br />
                                             <strong>Status:</strong> <Badge bg={getStatusBadge(selectedApproval.status)}>{selectedApproval.status}</Badge><br />
                                             {selectedApproval.can_override && (
                                                 <div className="mt-2">
