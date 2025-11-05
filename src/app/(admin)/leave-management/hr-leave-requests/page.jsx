@@ -6,7 +6,7 @@ import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
     InputGroup, Alert, Badge, Table, Spinner, Modal
 } from 'react-bootstrap';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
@@ -64,7 +64,10 @@ const HRLeaveRequestsPage = () => {
     const [selectedCompany, setSelectedCompany] = useState('');
     const [selectedStatus, setSelectedStatus] = useState('');
     const [selectedEmployee, setSelectedEmployee] = useState('');
+    const [selectedLeaveType, setSelectedLeaveType] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
+    const [employeeSearchTerm, setEmployeeSearchTerm] = useState(''); // ADD THIS LINE
+    const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false); // ADD THIS LINE
     const [dateRange, setDateRange] = useState({ start: '', end: '' });
 
     // Modal States
@@ -114,6 +117,19 @@ const HRLeaveRequestsPage = () => {
     const showAlert = useCallback((message, type) => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
+    const employeeDropdownRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (employeeDropdownRef.current && !employeeDropdownRef.current.contains(event.target)) {
+                setShowEmployeeDropdown(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
 
@@ -1140,17 +1156,54 @@ const HRLeaveRequestsPage = () => {
     useEffect(() => {
         let filtered = leaveRequests;
 
+        // Filter by status
+        if (selectedStatus) {
+            filtered = filtered.filter(request => request.status === selectedStatus);
+        }
+
+        // Filter by employee
+        if (selectedEmployee) {
+            filtered = filtered.filter(request =>
+                request.employee?.toString() === selectedEmployee.toString()
+            );
+        }
+
+        // Filter by leave type
+        if (selectedLeaveType) {
+            filtered = filtered.filter(request =>
+                request.leave_type?.toLowerCase() === selectedLeaveType.toLowerCase()
+            );
+        }
+
+        // Filter by date range
+        if (dateRange.start) {
+            filtered = filtered.filter(request =>
+                new Date(request.leave_start_date) >= new Date(dateRange.start)
+            );
+        }
+        if (dateRange.end) {
+            filtered = filtered.filter(request =>
+                new Date(request.leave_end_date) <= new Date(dateRange.end)
+            );
+        }
+
+        // Search filter
         if (searchTerm.trim()) {
             const searchLower = searchTerm.toLowerCase();
             filtered = filtered.filter(request =>
                 request.employee_name?.toLowerCase().includes(searchLower) ||
-                request.leave_type?.toLowerCase().includes(searchLower) ||
                 request.employee?.toString().includes(searchTerm)
             );
         }
 
         setFilteredRequests(filtered);
-    }, [leaveRequests, searchTerm]);
+    }, [leaveRequests, selectedStatus, selectedEmployee, selectedLeaveType, dateRange, searchTerm]);
+
+    // Add this useEffect to reset employee and leave type filters when company changes
+    useEffect(() => {
+        setSelectedEmployee('');
+        setSelectedLeaveType(''); // ADD THIS LINE
+    }, [selectedCompany]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -1250,7 +1303,7 @@ const HRLeaveRequestsPage = () => {
 
                                 {/* Filters */}
                                 <Row className="g-3">
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label className="small">Company</Form.Label>
                                             <Form.Select
@@ -1281,30 +1334,136 @@ const HRLeaveRequestsPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label className="small">Employee</Form.Label>
+                                            <Form.Label className="small">Leave Type</Form.Label>
                                             <Form.Select
-                                                value={selectedEmployee}
-                                                onChange={(e) => setSelectedEmployee(e.target.value)}
+                                                value={selectedLeaveType}
+                                                onChange={(e) => setSelectedLeaveType(e.target.value)}
                                                 disabled={!selectedCompany}
                                             >
-                                                <option value="">All Employees</option>
-                                                {employees
-                                                    .filter(emp =>
-                                                        !selectedCompany ||
-                                                        emp.employee_company.toString() === selectedCompany.toString()
-                                                    )
-                                                    .map(emp => (
-                                                        <option key={emp.employee_id} value={emp.employee_id}>
-                                                            {emp.employee_full_name} ({emp.employee_id})
-                                                        </option>
-                                                    ))}
+                                                <option value="">All Leave Types</option>
+                                                {[...new Set(leaveRequests.map(req => req.leave_type))].map(type => (
+                                                    <option key={type} value={type}>
+                                                        {type}
+                                                    </option>
+                                                ))}
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
 
-                                    <Col md={4}>
+                                    {/* Searchable Employee Filter */}
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Employee</Form.Label>
+                                            <div style={{ position: 'relative' }} ref={employeeDropdownRef}>
+                                                <div
+                                                    className={`form-control d-flex align-items-center justify-content-between ${!selectedCompany ? 'bg-light' : ''}`}
+                                                    style={{ cursor: selectedCompany ? 'pointer' : 'not-allowed' }}
+                                                    onClick={() => selectedCompany && setShowEmployeeDropdown(!showEmployeeDropdown)}
+                                                >
+                                                    <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                                                        {selectedEmployee
+                                                            ? (() => {
+                                                                const emp = employees.find(e => e.employee_id === selectedEmployee);
+                                                                return emp ? `${emp.employee_full_name} (${emp.employee_id})` : 'All Employees';
+                                                            })()
+                                                            : 'All Employees'
+                                                        }
+                                                    </span>
+                                                    <IconifyIcon icon={showEmployeeDropdown ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                                                </div>
+
+                                                {showEmployeeDropdown && selectedCompany && (
+                                                    <div
+                                                        className="dropdown-menu show w-100 shadow-lg"
+                                                        style={{
+                                                            position: 'absolute',
+                                                            top: '100%',
+                                                            left: 0,
+                                                            right: 0,
+                                                            zIndex: 1050,
+                                                            maxHeight: '300px',
+                                                            overflow: 'auto'
+                                                        }}
+                                                    >
+                                                        <div className="p-2 sticky-top bg-white" style={{ top: 0, zIndex: 1 }}>
+                                                            <input
+                                                                type="text"
+                                                                className="form-control form-control-sm"
+                                                                placeholder="Search by name or ID..."
+                                                                value={employeeSearchTerm}
+                                                                onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                                                                onClick={(e) => e.stopPropagation()}
+                                                                autoFocus
+                                                            />
+                                                        </div>
+
+                                                        <button
+                                                            type="button"
+                                                            className="dropdown-item fw-semibold text-primary"
+                                                            onClick={() => {
+                                                                setSelectedEmployee('');
+                                                                setEmployeeSearchTerm('');
+                                                                setShowEmployeeDropdown(false);
+                                                            }}
+                                                        >
+                                                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                                                            All Employees
+                                                        </button>
+
+                                                        <div className="dropdown-divider my-0"></div>
+
+                                                        {(() => {
+                                                            const filteredEmps = employees
+                                                                .filter(emp =>
+                                                                    emp.employee_company.toString() === selectedCompany.toString() &&
+                                                                    (employeeSearchTerm.trim() === '' ||
+                                                                        emp.employee_full_name.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
+                                                                        emp.employee_id.toLowerCase().includes(employeeSearchTerm.toLowerCase()))
+                                                                );
+
+                                                            if (filteredEmps.length === 0) {
+                                                                return (
+                                                                    <div className="dropdown-item-text text-muted text-center py-3">
+                                                                        <IconifyIcon icon="solar:user-broken" className="fs-24 mb-2" />
+                                                                        <div>No employees found</div>
+                                                                    </div>
+                                                                );
+                                                            }
+
+                                                            return filteredEmps.map(emp => (
+                                                                <button
+                                                                    key={emp.employee_id}
+                                                                    type="button"
+                                                                    className="dropdown-item d-flex align-items-center"
+                                                                    onClick={() => {
+                                                                        setSelectedEmployee(emp.employee_id);
+                                                                        setEmployeeSearchTerm('');
+                                                                        setShowEmployeeDropdown(false);
+                                                                    }}
+                                                                >
+                                                                    <div className="me-2">
+                                                                        <div className="avatar-xs bg-light rounded-circle d-flex align-items-center justify-content-center">
+                                                                            <IconifyIcon icon="solar:user-broken" className="text-muted fs-12" />
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="flex-grow-1">
+                                                                        <div className="fw-medium">
+                                                                            {emp.employee_full_name}
+                                                                        </div>
+                                                                        <small className="text-muted">ID: {emp.employee_id}</small>
+                                                                    </div>
+                                                                </button>
+                                                            ));
+                                                        })()}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </Form.Group>
+                                    </Col>
+
+                                    <Col md={3}>
                                         <Form.Group>
                                             <Form.Label className="small">Search</Form.Label>
                                             <InputGroup>
@@ -1313,7 +1472,7 @@ const HRLeaveRequestsPage = () => {
                                                 </InputGroup.Text>
                                                 <Form.Control
                                                     type="text"
-                                                    placeholder="Search by employee name or id..."
+                                                    placeholder="Search..."
                                                     value={searchTerm}
                                                     onChange={(e) => setSearchTerm(e.target.value)}
                                                 />
