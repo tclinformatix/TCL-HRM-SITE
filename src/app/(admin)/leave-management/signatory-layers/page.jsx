@@ -1197,17 +1197,7 @@ const SignatoryLayersPage = () => {
                                     <Form.Group className="mb-3">
                                         <Form.Label>Signatory Employees</Form.Label>
                                         <MultiSelectEmployeeDropdown
-                                            employees={employees.filter(emp => {
-                                                // Show all employees that match location
-                                                const matchesLocation = emp.employee_working_location?.toString() === selectedLocation?.id.toString();
-
-                                                // If department is selected, also match department
-                                                const matchesDepartment = !formData.signatory_department ||
-                                                    emp.employee_department?.toString() === formData.signatory_department?.toString();
-
-                                                // Return all employees that match both location and department filters
-                                                return matchesLocation && matchesDepartment;
-                                            })}
+                                            employees={employees}
                                             selectedEmployees={formData.signatories}
                                             onChange={(e) => {
                                                 setFormData(prev => ({
