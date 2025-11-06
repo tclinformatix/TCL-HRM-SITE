@@ -81,10 +81,10 @@ export const options = {
     },
     session: {
         strategy: 'jwt', // Explicitly set JWT strategy
-        maxAge: 2 * 24 * 60 * 60, // 2 days in seconds (48 hours)
-        updateAge: 60 * 60, // Update session every 1 hour
+        maxAge: 2 * 24 * 60 * 60 * 1000, // 2 days in seconds (48 hours)
+        updateAge: 60 * 60 * 1000, // Update session every 1 hour
     },
     jwt: {
-        maxAge: 2 * 24 * 60 * 60, // 2 days in seconds - must match session maxAge
+        maxAge: 2 * 24 * 60 * 60 * 1000, // 2 days in seconds - must match session maxAge
     }
 };

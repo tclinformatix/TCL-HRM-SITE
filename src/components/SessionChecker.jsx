@@ -4,6 +4,10 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { authManager } from '@/utils/secureTokenManager';
 
+// Inactivity timeout: 20 minutes (in milliseconds)
+// Defined outside component to avoid dependency issues
+const INACTIVITY_TIMEOUT = 20 * 60 * 1000; // 20 minutes
+
 /**
  * SessionChecker Component
  * Monitors authentication state, automatically refreshes tokens,
@@ -18,9 +22,6 @@ const SessionChecker = () => {
     const lastCheckRef = useRef(Date.now());
     const lastActivityRef = useRef(Date.now());
     const inactivityTimeoutRef = useRef(null);
-
-    // Inactivity timeout: 20 minutes (in milliseconds)
-    const INACTIVITY_TIMEOUT = 20 * 60 * 1000; // 20 minutes
 
     // Public routes that don't require authentication
     const publicRoutes = [
@@ -48,11 +49,11 @@ const SessionChecker = () => {
 
         // Set new timeout for inactivity logout
         inactivityTimeoutRef.current = setTimeout(() => {
-            console.warn('⏰ User inactive for 20 minutes - logging out');
+            console.warn('User inactive for 20 minutes - logging out');
             // Clear all session data and redirect to sign-in
             authManager.logout(); // This already redirects to /auth/sign-in
         }, INACTIVITY_TIMEOUT);
-    }, [isPublicRoute, router]);
+    }, [isPublicRoute]); // INACTIVITY_TIMEOUT is now a constant, router not needed here
 
     /**
      * Check session status and refresh if needed
@@ -69,7 +70,7 @@ const SessionChecker = () => {
             const sessionValid = await authManager.ensureValidSession();
 
             if (!sessionValid) {
-                console.error('❌ Session validation failed - redirecting to login');
+                // console.error('❌ Session validation failed - redirecting to login');
                 // Clear all session data and redirect to sign-in
                 authManager.logout(); // This already redirects to /auth/sign-in
                 return;
@@ -78,30 +79,30 @@ const SessionChecker = () => {
             // Now check the status for logging purposes
             const status = authManager.checkSessionStatus();
 
-            console.log('✅ Session validated:', {
-                isAuthenticated: status.isAuthenticated,
-                hasAccessToken: status.hasAccessToken,
-                hasRefreshToken: status.hasRefreshToken,
-                accessTokenExpired: status.accessTokenExpired,
-                refreshTokenExpired: status.refreshTokenExpired,
-                hasUserData: status.hasUserData
-            });
+            // console.log('✅ Session validated:', {
+            //     isAuthenticated: status.isAuthenticated,
+            //     hasAccessToken: status.hasAccessToken,
+            //     hasRefreshToken: status.hasRefreshToken,
+            //     accessTokenExpired: status.accessTokenExpired,
+            //     refreshTokenExpired: status.refreshTokenExpired,
+            //     hasUserData: status.hasUserData
+            // });
 
             // Check if user data exists in localStorage
             if (!status.hasUserData && status.isAuthenticated) {
-                console.warn('⚠️ User data missing from localStorage');
+                // console.warn('⚠️ User data missing from localStorage');
             }
 
             setIsChecking(false);
 
         } catch (error) {
-            console.error('❌ Session check error:', error);
+            // console.error('❌ Session check error:', error);
             setIsChecking(false);
 
             // On error, logout to be safe (clears all data and redirects)
             authManager.logout(); // This already redirects to /auth/sign-in
         }
-    }, [isPublicRoute, pathname, router]);
+    }, [isPublicRoute]); // pathname and router not needed - logout handles redirect
 
     /**
      * Periodic session check
@@ -119,7 +120,7 @@ const SessionChecker = () => {
 
             // Only check if it's been at least 1 minute since last check
             if (timeSinceLastCheck >= 60000) {
-                console.log('🔄 Performing periodic session check...');
+                // console.log('🔄 Performing periodic session check...');
                 lastCheckRef.current = now;
                 await checkAndRefreshSession();
             }
@@ -136,7 +137,7 @@ const SessionChecker = () => {
 
             // If page was hidden for more than 5 minutes, check session
             if (timeSinceLastCheck >= 300000) {
-                console.log('👁️ Page visible after long period, checking session...');
+                // console.log('👁️ Page visible after long period, checking session...');
                 lastCheckRef.current = now;
                 await checkAndRefreshSession();
             }
@@ -156,7 +157,7 @@ const SessionChecker = () => {
 
             // If more than 2 minutes since last check, check session
             if (timeSinceLastCheck >= 120000) {
-                console.log('🎯 Window focused, checking session...');
+                // console.log('🎯 Window focused, checking session...');
                 lastCheckRef.current = now;
                 await checkAndRefreshSession();
             }
