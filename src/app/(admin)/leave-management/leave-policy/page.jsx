@@ -70,18 +70,17 @@ const LeavePoliciesPage = () => {
         allow_document_upload: false,
         allow_previous_date: false,
         terms_and_conditions: '',
-        // ✅ NEW: Earned Leave fields
+        // Earned Leave fields
         include_earned_leave: false,
-        earned_leave_start_date: null,
-        earned_leave_end_date: null,
-        employee_eligibilty: null,  // Note: typo in backend model
+        employee_eligibilty: null,
+        encashment_requests_per_year: 2,
         number_of_days: null,
         leave_earned_for_number_of_days: null,
         encashment_policy: 10,
-        max_earned_leave_balance: 40,
-        // ✅ NEW: Special Leave field
+        max_earned_leave_balance: null,  // Changed from 40 to null
+        // Special Leave field
         is_special_leave: false,
-        is_active: true  // ✅ ADD THIS LINE
+        is_active: true
     });
 
     // Alert State
@@ -128,9 +127,30 @@ const LeavePoliciesPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
+    const validateForm = () => {
+        // Check if max_earned_leave_balance is zero
+        if (formData.include_earned_leave && formData.max_earned_leave_balance === 0) {
+            showAlert('Max earned leave balance cannot be zero. Leave it empty for no limit or enter a positive number.', 'danger');
+            return false;
+        }
+
+        // Add other validations as needed
+        if (formData.include_earned_leave && formData.is_special_leave) {
+            showAlert('Cannot set both earned leave and special leave together', 'danger');
+            return false;
+        }
+
+        return true;
+    };
+
     const createPolicy = async () => {
         if (!uiPermissions.canCreate) {
             showAlert('You do not have permission to create leave policies', 'warning');
+            return;
+        }
+
+        // Validate form
+        if (!validateForm()) {
             return;
         }
 
@@ -163,6 +183,11 @@ const LeavePoliciesPage = () => {
     const updatePolicy = async () => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update leave policies', 'warning');
+            return;
+        }
+
+        // Validate form
+        if (!validateForm()) {
             return;
         }
 
@@ -249,7 +274,7 @@ const LeavePoliciesPage = () => {
                 number_of_days: policy.number_of_days || null,
                 leave_earned_for_number_of_days: policy.leave_earned_for_number_of_days || null,
                 encashment_policy: policy.encashment_policy || 10,
-                max_earned_leave_balance: policy.max_earned_leave_balance || 40,
+                max_earned_leave_balance: policy.max_earned_leave_balance || null,
                 // ✅ NEW: Special Leave field
                 is_special_leave: policy.is_special_leave ?? false,
                 is_active: policy.is_active ?? true
@@ -275,7 +300,7 @@ const LeavePoliciesPage = () => {
                 number_of_days: null,
                 leave_earned_for_number_of_days: null,
                 encashment_policy: 10,
-                max_earned_leave_balance: 40,
+                max_earned_leave_balance: null,
                 is_special_leave: false,
                 is_active: true
             });
@@ -305,7 +330,7 @@ const LeavePoliciesPage = () => {
             number_of_days: null,
             leave_earned_for_number_of_days: null,
             encashment_policy: 10,
-            max_earned_leave_balance: 40,
+            max_earned_leave_balance: null,
             is_special_leave: false,
             is_active: true
         });
@@ -825,123 +850,157 @@ const LeavePoliciesPage = () => {
                                 </Col>
                             </Row>
 
-                            {/* ✅ NEW: Earned Leave Fields - Conditional Display */}
+                            {/* Earned Leave Configuration */}
                             {formData.include_earned_leave && (
-                                <Card className="mb-3 border-info">
+                                <Card className="border border-info mb-3">
                                     <CardHeader className="bg-info bg-opacity-10">
-                                        <h6 className="mb-0 text-info">
-                                            <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                        <CardTitle className="mb-0 text-info">
+                                            <IconifyIcon icon="solar:star-bold" className="me-2" />
                                             Earned Leave Configuration
-                                        </h6>
+                                        </CardTitle>
                                     </CardHeader>
                                     <CardBody>
                                         <Row>
                                             <Col md={6}>
                                                 <Form.Group className="mb-3">
-                                                    <Form.Label>Earned Leave Start Date <span className="text-danger">*</span></Form.Label>
-                                                    <Form.Control
-                                                        type="date"
-                                                        name="earned_leave_start_date"
-                                                        value={formData.earned_leave_start_date}
-                                                        onChange={handleInputChange}
-                                                        required={formData.include_earned_leave}
-                                                    />
-                                                </Form.Group>
-                                            </Col>
-                                            <Col md={6}>
-                                                <Form.Group className="mb-3">
-                                                    <Form.Label>Earned Leave End Date <span className="text-danger">*</span></Form.Label>
-                                                    <Form.Control
-                                                        type="date"
-                                                        name="earned_leave_end_date"
-                                                        value={formData.earned_leave_end_date}
-                                                        onChange={handleInputChange}
-                                                        required={formData.include_earned_leave}
-                                                    />
-                                                </Form.Group>
-                                            </Col>
-                                        </Row>
-
-                                        <Row>
-                                            <Col md={6}>
-                                                <Form.Group className="mb-3">
-                                                    <Form.Label>Employee Eligibility (Years)</Form.Label>
+                                                    <Form.Label>
+                                                        Employee Eligibility (Years) <span className="text-danger">*</span>
+                                                    </Form.Label>
                                                     <Form.Control
                                                         type="number"
-                                                        name="employee_eligibilty"
-                                                        value={formData.employee_eligibilty}
-                                                        onChange={handleInputChange}
+                                                        min="0"
+                                                        value={formData.employee_eligibilty || ''}
+                                                        onChange={(e) => setFormData({ ...formData, employee_eligibilty: parseInt(e.target.value) || null })}
                                                         placeholder="Years after joining"
-                                                        min="0"
                                                     />
                                                     <Form.Text className="text-muted">
-                                                        Years after joining date for leave to be effective
+                                                        Number of years after joining date for leave to be effective
                                                     </Form.Text>
                                                 </Form.Group>
                                             </Col>
                                             <Col md={6}>
                                                 <Form.Group className="mb-3">
-                                                    <Form.Label>Work Days Required</Form.Label>
+                                                    <Form.Label>
+                                                        Encashment Requests Per Year <span className="text-danger">*</span>
+                                                    </Form.Label>
                                                     <Form.Control
                                                         type="number"
-                                                        name="number_of_days"
-                                                        value={formData.number_of_days}
-                                                        onChange={handleInputChange}
-                                                        min="0"
-                                                        placeholder="e.g., 18"
+                                                        min="1"
+                                                        value={formData.encashment_requests_per_year || 2}
+                                                        onChange={(e) => setFormData({ ...formData, encashment_requests_per_year: parseInt(e.target.value) || 2 })}
+                                                        placeholder="Number of requests"
                                                     />
                                                     <Form.Text className="text-muted">
-                                                        Number of days employee must work (present + late) to earn leave days
-                                                    </Form.Text>
-                                                </Form.Group>
-                                            </Col>
-                                        </Row>
-
-                                        <Row>
-                                            <Col md={6}>
-                                                <Form.Group className="mb-3">
-                                                    <Form.Label>Number of Earned Leave Days</Form.Label>
-                                                    <Form.Control
-                                                        type="number"
-                                                        name="leave_earned_for_number_of_days"
-                                                        value={formData.leave_earned_for_number_of_days}
-                                                        onChange={handleInputChange}
-                                                        min="0"
-                                                        placeholder="e.g., 1"
-                                                    />
-                                                    <Form.Text className="text-muted">
-                                                        Number of Leave days earned after working required days
-                                                    </Form.Text>
-                                                </Form.Group>
-                                            </Col>
-                                            <Col md={6}>
-                                                <Form.Group className="mb-3">
-                                                    <Form.Label>Encashment Policy (Max Days)</Form.Label>
-                                                    <Form.Control
-                                                        type="number"
-                                                        name="encashment_policy"
-                                                        value={formData.encashment_policy}
-                                                        onChange={handleInputChange}
-                                                        min="0"
-                                                    />
-                                                    <Form.Text className="text-muted">
-                                                        Maximum encashment days allowed
+                                                        Number of encashment requests employee can take in a year
                                                     </Form.Text>
                                                 </Form.Group>
                                             </Col>
                                         </Row>
-
                                         <Row>
                                             <Col md={6}>
                                                 <Form.Group className="mb-3">
-                                                    <Form.Label>Max Earned Leave Balance</Form.Label>
+                                                    <Form.Label>
+                                                        Number of Days to Work <span className="text-danger">*</span>
+                                                    </Form.Label>
                                                     <Form.Control
                                                         type="number"
-                                                        name="max_earned_leave_balance"
-                                                        value={formData.max_earned_leave_balance}
-                                                        onChange={handleInputChange}
                                                         min="0"
+                                                        value={formData.number_of_days || ''}
+                                                        onChange={(e) => setFormData({ ...formData, number_of_days: parseInt(e.target.value) || null })}
+                                                        placeholder="Days to work"
                                                     />
+                                                    <Form.Text className="text-muted">
+                                                        Number of days to work before earning leave
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>
+                                                        Leave Earned For (Days) <span className="text-danger">*</span>
+                                                    </Form.Label>
+                                                    <Form.Control
+                                                        type="number"
+                                                        min="0"
+                                                        value={formData.leave_earned_for_number_of_days || ''}
+                                                        onChange={(e) => setFormData({ ...formData, leave_earned_for_number_of_days: parseInt(e.target.value) || null })}
+                                                        placeholder="Days earned"
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Leave days earned after working the specified days
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                        </Row>
+                                        <Row>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>
+                                                        Encashment Policy (%) <span className="text-danger">*</span>
+                                                    </Form.Label>
+                                                    <Form.Control
+                                                        type="number"
+                                                        step="0.01"
+                                                        min="0"
+                                                        max="100"
+                                                        value={formData.encashment_policy || ''}
+                                                        onChange={(e) => {
+                                                            const value = e.target.value;
+                                                            if (value === '' || value === null) {
+                                                                setFormData({ ...formData, encashment_policy: 10 });
+                                                            } else {
+                                                                const numValue = parseFloat(value);
+                                                                // Round to 2 decimal places
+                                                                const roundedValue = Math.round(numValue * 100) / 100;
+                                                                setFormData({ ...formData, encashment_policy: roundedValue });
+                                                            }
+                                                        }}
+                                                        onBlur={(e) => {
+                                                            // Format to 2 decimal places on blur
+                                                            const value = parseFloat(e.target.value);
+                                                            if (!isNaN(value)) {
+                                                                setFormData({
+                                                                    ...formData,
+                                                                    encashment_policy: parseFloat(value.toFixed(2))
+                                                                });
+                                                            }
+                                                        }}
+                                                        placeholder="e.g., 10.50"
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Percentage for leave encashment (up to 2 decimal places)
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>
+                                                        Max Earned Leave Balance (Days)
+                                                    </Form.Label>
+                                                    <Form.Control
+                                                        type="number"
+                                                        min="1"
+                                                        value={formData.max_earned_leave_balance || ''}
+                                                        onChange={(e) => {
+                                                            const value = e.target.value;
+                                                            if (value === '' || value === null) {
+                                                                setFormData({ ...formData, max_earned_leave_balance: null });
+                                                            } else {
+                                                                const numValue = parseInt(value);
+                                                                if (numValue > 0) {
+                                                                    setFormData({ ...formData, max_earned_leave_balance: numValue });
+                                                                }
+                                                            }
+                                                        }}
+                                                        placeholder="Leave empty for no limit"
+                                                        isInvalid={formData.max_earned_leave_balance === 0}
+                                                    />
+                                                    <Form.Control.Feedback type="invalid">
+                                                        Maximum balance cannot be zero. Leave empty for no limit or enter a positive number.
+                                                    </Form.Control.Feedback>
+                                                    <Form.Text className="text-muted">
+                                                        Maximum earned leave days that can be accumulated (optional, leave empty for no limit)
+                                                    </Form.Text>
                                                 </Form.Group>
                                             </Col>
                                         </Row>
@@ -1136,30 +1195,15 @@ const LeavePoliciesPage = () => {
                                     </Col>
                                 </Row>
 
-                                {/* ✅ NEW: Earned Leave Details - Conditional Display */}
                                 {selectedPolicy.include_earned_leave && (
-                                    <Card className="mb-3 border-info">
+                                    <Card className="border border-info mb-3">
                                         <CardHeader className="bg-info bg-opacity-10">
-                                            <h6 className="mb-0 text-info">
-                                                <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                            <CardTitle className="mb-0 text-info">
+                                                <IconifyIcon icon="solar:star-bold" className="me-2" />
                                                 Earned Leave Details
-                                            </h6>
+                                            </CardTitle>
                                         </CardHeader>
                                         <CardBody>
-                                            <Row>
-                                                <Col md={6}>
-                                                    <div className="mb-3">
-                                                        <label className="form-label fw-semibold">Start Date</label>
-                                                        <p className="mb-0">{selectedPolicy.earned_leave_start_date || 'Not set'}</p>
-                                                    </div>
-                                                </Col>
-                                                <Col md={6}>
-                                                    <div className="mb-3">
-                                                        <label className="form-label fw-semibold">End Date</label>
-                                                        <p className="mb-0">{selectedPolicy.earned_leave_end_date || 'Not set'}</p>
-                                                    </div>
-                                                </Col>
-                                            </Row>
                                             <Row>
                                                 <Col md={6}>
                                                     <div className="mb-3">
@@ -1169,8 +1213,21 @@ const LeavePoliciesPage = () => {
                                                                 {selectedPolicy.employee_eligibilty || 0} years
                                                             </Badge>
                                                         </p>
+                                                        <small className="text-muted">Years after joining date</small>
                                                     </div>
                                                 </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <label className="form-label fw-semibold">Encashment Requests Per Year</label>
+                                                        <p className="mb-0">
+                                                            <Badge bg="info">
+                                                                {selectedPolicy.encashment_requests_per_year || 2} requests
+                                                            </Badge>
+                                                        </p>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                            <Row>
                                                 <Col md={6}>
                                                     <div className="mb-3">
                                                         <label className="form-label fw-semibold">Work Days Required</label>
@@ -1182,21 +1239,9 @@ const LeavePoliciesPage = () => {
                                                         <small className="text-muted">Days to work before earning leave</small>
                                                     </div>
                                                 </Col>
-                                            </Row>
-                                            <Row>
                                                 <Col md={6}>
                                                     <div className="mb-3">
-                                                        <label className="form-label fw-semibold">Leave Earned For</label>
-                                                        <p className="mb-0">
-                                                            <Badge bg="secondary">
-                                                                {selectedPolicy.leave_earned_for_number_of_days || 0} days
-                                                            </Badge>
-                                                        </p>
-                                                    </div>
-                                                </Col>
-                                                <Col md={6}>
-                                                    <div className="mb-3">
-                                                        <label className="form-label fw-semibold">Earned Leave Days Granted</label>
+                                                        <label className="form-label fw-semibold">Leave Days Earned</label>
                                                         <p className="mb-0">
                                                             <Badge bg="secondary">
                                                                 {selectedPolicy.leave_earned_for_number_of_days || 0} days
@@ -1209,12 +1254,35 @@ const LeavePoliciesPage = () => {
                                             <Row>
                                                 <Col md={6}>
                                                     <div className="mb-3">
-                                                        <label className="form-label fw-semibold">Max Earned Leave Balance</label>
+                                                        <label className="form-label fw-semibold">Encashment Policy</label>
                                                         <p className="mb-0">
-                                                            <Badge bg="secondary">
-                                                                {selectedPolicy.max_earned_leave_balance || 40} days
+                                                            <Badge bg="success">
+                                                                {selectedPolicy.encashment_policy
+                                                                    ? parseFloat(selectedPolicy.encashment_policy).toFixed(2)
+                                                                    : '10.00'}%
                                                             </Badge>
                                                         </p>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <label className="form-label fw-semibold">Max Earned Leave Balance</label>
+                                                        <p className="mb-0">
+                                                            {selectedPolicy.max_earned_leave_balance ? (
+                                                                <Badge bg="secondary">
+                                                                    {selectedPolicy.max_earned_leave_balance} days
+                                                                </Badge>
+                                                            ) : (
+                                                                <Badge bg="success">
+                                                                    No Limit
+                                                                </Badge>
+                                                            )}
+                                                        </p>
+                                                        <small className="text-muted">
+                                                            {selectedPolicy.max_earned_leave_balance
+                                                                ? 'Maximum accumulation limit'
+                                                                : 'Unlimited accumulation allowed'}
+                                                        </small>
                                                     </div>
                                                 </Col>
                                             </Row>
