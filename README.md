@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# NEXORA Documentation
 
-## Getting Started
+**Project:** Human Resource Management System  
+**Version:** 0.1.0  
+**Last Updated:** 11 November 2025  
 
-First, run the development server:
+---
 
+## 📚 Quick Links
+
+- [Getting Started](GETTING_STARTED.md)
+- [Architecture Overview](ARCHITECTURE.md)
+- [Pages Documentation](pages/)
+- [API Documentation](api/)
+- [Components](components/)
+- [Workflows](workflows/)
+
+---
+
+## 🎯 Project Overview
+
+NEXORA HRM is a comprehensive human resource management system built with Next.js 14.
+It provides tools for:
+
+- Employee Management
+- Attendance Tracking
+- Leave Management
+- Payroll Processing
+
+---
+
+## 🚀 Quick Start
 ```bash
+# Install dependencies
+npm install
+
+# Run development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+
+# Build for production
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 📂 Project Structure
+```
+src/
+├── app/              # Next.js pages and API routes
+├── assets/           # JSON data, images, and stylesheets
+├── components/       # Reusable React components
+├── context/          # React Context providers
+├── helpers/          # Helper functions
+├── hooks/            # Custom React hooks
+└── utils/            # Utility functions
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+## 🔗 Technology Stack
 
-## Learn More
+- **Framework:** Next.js 14
+- **Language:** JavaScript
+- **UI:** React Bootstrap
+- **Charts:** ApexCharts, Chart.js
+- **Authentication:** NextAuth.js
+- **Styling:** SCSS
 
-To learn more about Next.js, take a look at the following resources:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 📖 Documentation Sections
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+### [Pages Documentation](pages/)
+Documentation for all application pages and routes.
 
-## Deploy on Vercel
+### [API Documentation](api/)
+Complete API endpoint documentation with examples.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### [Components](components/)
+Reusable component library with usage examples.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+### [Workflows](workflows/)
+Business process documentation and flows.
+
+### [Guides](guides/)
+Developer guides and tutorials.
+
+---
+
+## 📋 Standards & Conventions
+
+- [Coding Standards](guides/coding-standards.md)
+- [Git Workflow](guides/git-workflow.md)
+- [Testing Guidelines](guides/testing.md)
+
+---
+
+Last updated: [Date]
