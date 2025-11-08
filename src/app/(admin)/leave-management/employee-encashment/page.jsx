@@ -412,7 +412,7 @@ const EmployeeEncashmentPage = () => {
                 fetchMyEncashments();
                 fetchEarnedLeaveBalance();
             } else {
-                const errorMessage = data.error || data.detail || Object.values(data).flat().join(', ') || 'Failed to update encashment request';
+                const errorMessage = Object.values(data.error).flat().join(', ') || 'Failed to update encashment request';
                 setModalError(errorMessage); // Set error in modal instead
             }
         } catch (error) {
