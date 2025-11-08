@@ -150,6 +150,7 @@ const EmployeeEncashmentPage = () => {
     const searchParams = useSearchParams();
     const router = useRouter();
     const requestId = searchParams.get('id');
+    const [modalError, setModalError] = useState('');
 
     // State Management
     const [earnedLeaveBalance, setEarnedLeaveBalance] = useState(0);
@@ -302,14 +303,6 @@ const EmployeeEncashmentPage = () => {
             errors.number_of_days_requested = 'Number of days must be at least 1';
         }
 
-        if (formData.number_of_days_requested > earnedLeaveBalance) {
-            errors.number_of_days_requested = `You only have ${earnedLeaveBalance} days available`;
-        }
-
-        if (encashmentPolicy && formData.number_of_days_requested > encashmentPolicy.encashment_policy) {
-            errors.number_of_days_requested = `Maximum ${encashmentPolicy.encashment_policy} days allowed per policy`;
-        }
-
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -343,6 +336,7 @@ const EmployeeEncashmentPage = () => {
         setShowModal(false);
         resetForm();
         setSelectedRequest(null);
+        setModalError(''); // Clear modal error
     };
 
     // ✅ CREATE: Encashment Request
@@ -350,6 +344,7 @@ const EmployeeEncashmentPage = () => {
         if (!validateForm()) return;
 
         setSubmitting(true);
+        setModalError(''); // Clear previous errors
         try {
             const payload = {
                 number_of_days_requested: parseInt(formData.number_of_days_requested)
@@ -376,11 +371,11 @@ const EmployeeEncashmentPage = () => {
                 fetchEarnedLeaveBalance();
             } else {
                 const errorMessage = data.error || data.detail || Object.values(data).flat().join(', ') || 'Failed to create encashment request';
-                showAlert(errorMessage, 'danger');
+                setModalError(errorMessage); // Set error in modal instead
             }
         } catch (error) {
             console.error('Error creating encashment request:', error);
-            showAlert('Error creating encashment request', 'danger');
+            setModalError('Error creating encashment request'); // Set error in modal
         } finally {
             setSubmitting(false);
         }
@@ -391,6 +386,7 @@ const EmployeeEncashmentPage = () => {
         if (!validateForm() || !selectedRequest) return;
 
         setSubmitting(true);
+        setModalError(''); // Clear previous errors
         try {
             const payload = {
                 number_of_days_requested: parseInt(formData.number_of_days_requested)
@@ -417,11 +413,11 @@ const EmployeeEncashmentPage = () => {
                 fetchEarnedLeaveBalance();
             } else {
                 const errorMessage = data.error || data.detail || Object.values(data).flat().join(', ') || 'Failed to update encashment request';
-                showAlert(errorMessage, 'danger');
+                setModalError(errorMessage); // Set error in modal instead
             }
         } catch (error) {
             console.error('Error updating encashment request:', error);
-            showAlert('Error updating encashment request', 'danger');
+            setModalError('Error updating encashment request'); // Set error in modal
         } finally {
             setSubmitting(false);
         }
@@ -432,6 +428,7 @@ const EmployeeEncashmentPage = () => {
         if (!selectedRequest) return;
 
         setSubmitting(true);
+        setModalError(''); // Clear previous errors
         try {
             const response = await fetch(
                 `${API_BASE_URL}/api/service_leave_management/encashment/${selectedRequest.id}/cancel-request/`,
@@ -454,11 +451,11 @@ const EmployeeEncashmentPage = () => {
                 fetchEarnedLeaveBalance();
             } else {
                 const errorMessage = data.error || 'Failed to cancel encashment request';
-                showAlert(errorMessage, 'danger');
+                setModalError(errorMessage); // Set error in modal instead
             }
         } catch (error) {
             console.error('Error cancelling encashment request:', error);
-            showAlert('Error cancelling encashment request', 'danger');
+            setModalError('Error cancelling encashment request'); // Set error in modal
         } finally {
             setSubmitting(false);
         }
@@ -900,6 +897,14 @@ const EmployeeEncashmentPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" onClose={() => setModalError('')} dismissible className="mb-3">
+                                <div className="d-flex align-items-center">
+                                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2 fs-20" />
+                                    <span>{modalError}</span>
+                                </div>
+                            </Alert>
+                        )}
                         <Form>
                             {/* Balance Information */}
                             <Alert variant="info" className="mb-3">
@@ -907,11 +912,6 @@ const EmployeeEncashmentPage = () => {
                                     <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-20" />
                                     <div>
                                         <strong>Your Earned Leave Balance: {earnedLeaveBalance} days</strong>
-                                        {encashmentPolicy && (
-                                            <div className="small mt-1">
-                                                Maximum encashment per request: {encashmentPolicy.encashment_policy} days
-                                            </div>
-                                        )}
                                     </div>
                                 </div>
                             </Alert>
@@ -929,14 +929,10 @@ const EmployeeEncashmentPage = () => {
                                     isInvalid={!!formErrors.number_of_days_requested}
                                     placeholder="Enter number of days"
                                     min="1"
-                                    max={Math.min(earnedLeaveBalance, encashmentPolicy?.encashment_policy || earnedLeaveBalance)}
                                 />
                                 <Form.Control.Feedback type="invalid">
                                     {formErrors.number_of_days_requested}
                                 </Form.Control.Feedback>
-                                <Form.Text className="text-muted">
-                                    You can encash between 1 and {Math.min(earnedLeaveBalance, encashmentPolicy?.encashment_policy || earnedLeaveBalance)} days
-                                </Form.Text>
                             </Form.Group>
 
                             {/* Note */}
@@ -1066,7 +1062,10 @@ const EmployeeEncashmentPage = () => {
                 </Modal>
 
                 {/* ✅ Cancel Confirmation Modal */}
-                <Modal show={showCancelModal} onHide={() => setShowCancelModal(false)} centered>
+                <Modal show={showCancelModal} onHide={() => {
+                    setShowCancelModal(false);
+                    setModalError(''); // Clear error
+                }} centered>
                     <Modal.Header closeButton>
                         <Modal.Title className="text-danger">
                             <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
@@ -1074,6 +1073,14 @@ const EmployeeEncashmentPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" onClose={() => setModalError('')} dismissible className="mb-3">
+                                <div className="d-flex align-items-center">
+                                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2 fs-20" />
+                                    <span>{modalError}</span>
+                                </div>
+                            </Alert>
+                        )}
                         {selectedRequest && (
                             <div>
                                 <p className="mb-3">

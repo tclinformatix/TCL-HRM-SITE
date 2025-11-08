@@ -864,17 +864,17 @@ const LeavePoliciesPage = () => {
                                             <Col md={6}>
                                                 <Form.Group className="mb-3">
                                                     <Form.Label>
-                                                        Employee Eligibility (Years) <span className="text-danger">*</span>
+                                                        Employee Eligibility (Months) <span className="text-danger">*</span>
                                                     </Form.Label>
                                                     <Form.Control
                                                         type="number"
                                                         min="0"
                                                         value={formData.employee_eligibilty || ''}
                                                         onChange={(e) => setFormData({ ...formData, employee_eligibilty: parseInt(e.target.value) || null })}
-                                                        placeholder="Years after joining"
+                                                        placeholder="Months after joining"
                                                     />
                                                     <Form.Text className="text-muted">
-                                                        Number of years after joining date for leave to be effective
+                                                        Number of months after joining date for leave to be effective
                                                     </Form.Text>
                                                 </Form.Group>
                                             </Col>
@@ -1210,7 +1210,7 @@ const LeavePoliciesPage = () => {
                                                         <label className="form-label fw-semibold">Employee Eligibility</label>
                                                         <p className="mb-0">
                                                             <Badge bg="secondary">
-                                                                {selectedPolicy.employee_eligibilty || 0} years
+                                                                {selectedPolicy.employee_eligibilty || 0} months
                                                             </Badge>
                                                         </p>
                                                         <small className="text-muted">Years after joining date</small>

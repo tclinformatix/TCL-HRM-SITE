@@ -1278,12 +1278,25 @@ const EmployeeLeavePage = () => {
                                                 <Row>
                                                     {leaveBalances.map((balance, idx) => {
                                                         const policy = leavePolicies.find(p => p.id === balance.leave_policy);
-                                                        const allocatedDays = policy ? policy.leave_days_per_year : 0;
+
+                                                        // ✅ UPDATED: Handle earned leave differently
+                                                        const isEarnedLeave = policy?.include_earned_leave || false;
+                                                        const allocatedDays = isEarnedLeave ? 0 : (policy?.leave_days_per_year || 0);
                                                         const usedDays = balance.total_used_days || 0;
                                                         const carryForward = balance.carry_forward_balance || 0;
-                                                        const totalAvailable = allocatedDays + carryForward;
-                                                        const remainingDays = Math.max(0, totalAvailable - usedDays);
-                                                        const usagePercentage = getUsagePercentage(usedDays, totalAvailable);
+
+                                                        // ✅ UPDATED: For earned leave, use available_balance directly from API
+                                                        const totalAvailable = isEarnedLeave
+                                                            ? balance.available_balance
+                                                            : allocatedDays + carryForward;
+
+                                                        const remainingDays = isEarnedLeave
+                                                            ? balance.available_balance
+                                                            : Math.max(0, totalAvailable - usedDays);
+
+                                                        const usagePercentage = isEarnedLeave
+                                                            ? 0 // Don't show usage percentage for earned leave
+                                                            : getUsagePercentage(usedDays, totalAvailable);
 
                                                         return (
                                                             <Col md={6} lg={4} key={balance.id} className="mb-4">
@@ -1292,36 +1305,43 @@ const EmployeeLeavePage = () => {
                                                                         <div className="d-flex justify-content-between align-items-center">
                                                                             <h6 className="mb-0">{balance.leave_type}</h6>
                                                                             <div className='d-flex gap-1'>
+                                                                                {isEarnedLeave && (
+                                                                                    <Badge bg="info">Earned</Badge>
+                                                                                )}
                                                                                 <Badge bg="secondary">{balance.leave_policy_is_active === "False" ? "Inactive" : "Active"}</Badge>
                                                                                 <Badge bg="primary">{selectedYear}</Badge>
                                                                             </div>
                                                                         </div>
                                                                     </CardHeader>
                                                                     <CardBody>
-                                                                        <div className="mb-3">
-                                                                            <div className="d-flex justify-content-between mb-1">
-                                                                                <small className="text-muted">Usage</small>
+                                                                        {!isEarnedLeave && (
+                                                                            <div className="mb-3">
+                                                                                <div className="d-flex justify-content-between mb-1">
+                                                                                    <small className="text-muted">Usage</small>
+                                                                                    <small className="text-muted">
+                                                                                        {usedDays} / {totalAvailable} days
+                                                                                    </small>
+                                                                                </div>
+                                                                                <ProgressBar
+                                                                                    variant={getUsageColor(usagePercentage)}
+                                                                                    now={usagePercentage}
+                                                                                    style={{ height: '10px' }}
+                                                                                />
                                                                                 <small className="text-muted">
-                                                                                    {usedDays} / {totalAvailable} days
+                                                                                    {usagePercentage.toFixed(1)}% used
                                                                                 </small>
                                                                             </div>
-                                                                            <ProgressBar
-                                                                                variant={getUsageColor(usagePercentage)}
-                                                                                now={usagePercentage}
-                                                                                style={{ height: '10px' }}
-                                                                            />
-                                                                            <small className="text-muted">
-                                                                                {usagePercentage.toFixed(1)}% used
-                                                                            </small>
-                                                                        </div>
+                                                                        )}
 
                                                                         <Row className="text-center">
-                                                                            <Col>
-                                                                                <div className="border rounded p-2">
-                                                                                    <div className="fw-bold text-primary fs-5">{allocatedDays}</div>
-                                                                                    <small className="text-muted">Allocated</small>
-                                                                                </div>
-                                                                            </Col>
+                                                                            {!isEarnedLeave && (
+                                                                                <Col>
+                                                                                    <div className="border rounded p-2">
+                                                                                        <div className="fw-bold text-primary fs-5">{allocatedDays}</div>
+                                                                                        <small className="text-muted">Allocated</small>
+                                                                                    </div>
+                                                                                </Col>
+                                                                            )}
                                                                             <Col>
                                                                                 <div className="border rounded p-2">
                                                                                     <div className="fw-bold text-danger fs-5">{usedDays}</div>
@@ -1331,20 +1351,31 @@ const EmployeeLeavePage = () => {
                                                                             <Col>
                                                                                 <div className="border rounded p-2">
                                                                                     <div className="fw-bold text-success fs-5">{remainingDays}</div>
-                                                                                    <small className="text-muted">Remaining</small>
+                                                                                    <small className="text-muted">{isEarnedLeave ? 'Available' : 'Remaining'}</small>
                                                                                 </div>
                                                                             </Col>
                                                                         </Row>
 
-                                                                        {carryForward > 0 && (
+                                                                        {isEarnedLeave ? (
                                                                             <div className="mt-3">
                                                                                 <Alert variant="info" className="py-2 mb-0">
                                                                                     <small>
-                                                                                        <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
-                                                                                        {carryForward} days carried forward from previous year
+                                                                                        <IconifyIcon icon="solar:star-bold" className="me-1" />
+                                                                                        Earned leave accrues based on your work days
                                                                                     </small>
                                                                                 </Alert>
                                                                             </div>
+                                                                        ) : (
+                                                                            carryForward > 0 && (
+                                                                                <div className="mt-3">
+                                                                                    <Alert variant="info" className="py-2 mb-0">
+                                                                                        <small>
+                                                                                            <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
+                                                                                            {carryForward} days carried forward from previous year
+                                                                                        </small>
+                                                                                    </Alert>
+                                                                                </div>
+                                                                            )
                                                                         )}
                                                                     </CardBody>
                                                                 </Card>
@@ -1649,47 +1680,49 @@ const EmployeeLeavePage = () => {
                                             const balance = leaveBalances.find(b => b.leave_policy.toString() === formData.leave_policy.toString());
 
                                             if (policy && balance) {
-                                                // ✅ MODIFICATION START: Use 0 for allocatedDays if it's an earned leave policy, as it's typically dynamic/unfixed
-                                                const allocatedDays = policy.include_earned_leave ? 0 : policy.leave_days_per_year;
-                                                // ✅ MODIFICATION END
+                                                const isEarnedLeave = policy.include_earned_leave || false;
+                                                const allocatedDays = isEarnedLeave ? 0 : policy.leave_days_per_year;
                                                 const usedDays = balance.total_used_days || 0;
                                                 const carryForward = balance.carry_forward_balance || 0;
-                                                // ✅ MODIFICATION START: Base availableDays calculation on whether it's an earned leave policy
-                                                const totalAvailable = policy.include_earned_leave
-                                                    ? 999999 // Effectively unlimited, as balance is managed elsewhere for earned leave
-                                                    : allocatedDays + carryForward;
-                                                const availableDays = policy.include_earned_leave
-                                                    ? 'All' // Display 'All' for simplicity on the UI
-                                                    : Math.max(0, totalAvailable - usedDays);
-                                                // ✅ MODIFICATION END
+
+                                                // ✅ UPDATED: For earned leave, use available_balance from API
+                                                const availableDays = isEarnedLeave
+                                                    ? balance.available_balance
+                                                    : Math.max(0, allocatedDays + carryForward - usedDays);
+
                                                 const requestedDays = calculateLeaveDays();
 
-                                                // ✅ MODIFICATION START: Adjust balance message
                                                 return (
                                                     <div className="small">
                                                         <div>
                                                             <strong>Available Balance: </strong>
                                                             {policy.is_special_leave
                                                                 ? 'No fixed allocation'
-                                                                : policy.include_earned_leave
-                                                                    ? 'No fixed allocation (check HR for accrual)'
+                                                                : isEarnedLeave
+                                                                    ? `${availableDays} days (earned)`
                                                                     : `${availableDays} days`
                                                             }
                                                         </div>
                                                         <div><strong>Requesting:</strong> {requestedDays} days</div>
-                                                        {(!policy.include_earned_leave && requestedDays > availableDays) && ( // Only show insufficient if not earned leave
+                                                        {!policy.is_special_leave && !isEarnedLeave && requestedDays > availableDays && (
                                                             <div className="text-danger mt-2">
                                                                 <IconifyIcon icon="solar:danger-broken" className="me-1" />
                                                                 Insufficient balance! You need {requestedDays - availableDays} more days.
                                                             </div>
                                                         )}
+                                                        {isEarnedLeave && requestedDays > availableDays && (
+                                                            <div className="text-warning mt-2">
+                                                                <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                                                You are requesting more days than your current earned balance. Please check with HR.
+                                                            </div>
+                                                        )}
                                                         <div className="text-muted mt-2">
                                                             {policy.is_paid ? 'This is a paid leave' : 'This is an unpaid leave'} •
                                                             {policy.requires_approval ? ' Requires approval' : ' Auto-approved'}
+                                                            {isEarnedLeave && ' • Earned leave policy'}
                                                         </div>
                                                     </div>
                                                 );
-                                                // ✅ MODIFICATION END
                                             }
                                             return null;
                                         })()}

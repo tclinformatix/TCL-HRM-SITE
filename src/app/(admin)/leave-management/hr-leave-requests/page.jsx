@@ -1792,7 +1792,7 @@ const HRLeaveRequestsPage = () => {
                                     </Col>
                                 </Row>
 
-                                {formData.leave_start_date && formData.leave_end_date && (
+                                {/* {formData.leave_start_date && formData.leave_end_date && (
                                     <Alert variant="info" className="mb-3">
                                         <small>
                                             <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
@@ -1818,6 +1818,50 @@ const HRLeaveRequestsPage = () => {
                                             })()}
                                         </small>
                                     </Alert>
+                                )} */}
+
+                                {formData.leave_policy && formData.employee && (
+                                    <div className="bg-light p-3 rounded mb-2">
+                                        <h6>Leave Policy Information</h6>
+                                        {(() => {
+                                            const policy = filteredLeavePolicies.find(p => p.id.toString() === formData.leave_policy.toString());
+
+                                            if (policy) {
+                                                const isEarnedLeave = policy.include_earned_leave || false;
+                                                const requestedDays = calculateLeaveDays();
+
+                                                return (
+                                                    <div className="small">
+                                                        <div>
+                                                            <strong>Leave Type: </strong>
+                                                            {policy.leave_type}
+                                                            {isEarnedLeave && <Badge bg="info" className="ms-2">Earned Leave</Badge>}
+                                                            {policy.is_special_leave && <Badge bg="warning" className="ms-2">Special Leave</Badge>}
+                                                        </div>
+                                                        {!isEarnedLeave && !policy.is_special_leave && (
+                                                            <div>
+                                                                <strong>Annual Allocation: </strong>
+                                                                {policy.leave_days_per_year} days
+                                                            </div>
+                                                        )}
+                                                        {isEarnedLeave && (
+                                                            <div className="text-info mt-2">
+                                                                <IconifyIcon icon="solar:star-bold" className="me-1" />
+                                                                This is an earned leave policy. Leave balance is calculated based on work days.
+                                                            </div>
+                                                        )}
+                                                        <div><strong>Requesting:</strong> {requestedDays} days</div>
+                                                        <div className="text-muted mt-2">
+                                                            {policy.is_paid ? 'Paid leave' : 'Unpaid leave'} •
+                                                            {policy.requires_approval ? ' Requires approval' : ' Auto-approved'} •
+                                                            {policy.include_holidays ? ' Includes holidays' : ' Excludes holidays'}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            }
+                                            return null;
+                                        })()}
+                                    </div>
                                 )}
 
                                 <Form.Group className="mb-3">
