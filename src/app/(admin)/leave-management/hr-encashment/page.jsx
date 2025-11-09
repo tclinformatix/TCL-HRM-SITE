@@ -131,7 +131,7 @@ const HREncashmentPage = () => {
     // API Calls
     const fetchEmployees = async () => {
         try {
-            const url = `${API_BASE_URL}/api/employee/employees/fetch-all/`;
+            const url = `${API_BASE_URL}/api/service_leave_management/encashment/hr/fetch-employees/`;
 
             const response = await fetch(url, {
                 method: 'GET',
