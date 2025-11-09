@@ -461,8 +461,8 @@ const EncashmentApprovalPage = () => {
         // Filter by search term
         if (searchTerm) {
             filtered = filtered.filter(req => {
-                const employeeName = req.employee_name?.toLowerCase() || '';
-                const employeeId = req.employee_id?.toLowerCase() || '';
+                const employeeName = req.encashment_request_details.employee_full_name?.toLowerCase() || '';
+                const employeeId = req.encashment_request_details.employee_id?.toLowerCase() || '';
                 const requestId = req.id?.toString() || '';
                 const days = req.encashment_request_details?.number_of_days_requested?.toString() || '';
 

@@ -261,6 +261,11 @@ export const MENU_ITEMS = [
       label: 'Encashment Approval',
       url: '/leave-management/encashment-approval',
       parentKey: 'leave-management'
+    }, {
+      key: 'hr-encashment',
+      label: 'Encashment by HR',
+      url: '/leave-management/hr-encashment',
+      parentKey: 'leave-management'
     }]
   },
   {
