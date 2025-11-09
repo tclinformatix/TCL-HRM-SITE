@@ -382,12 +382,25 @@ const EncashmentApprovalPage = () => {
     };
 
     // ✅ OVERRIDE: Request
-    const overrideRequest = async () => {
+    const overrideRequest = async (overrideStatus) => {
         if (!selectedRequest) return;
+
+        // Validate comments for rejection
+        if (overrideStatus === 'Rejected' && !comments.trim()) {
+            showAlert('Please provide a reason for rejection', 'warning');
+            return;
+        }
 
         setSubmitting(true);
         try {
-            const payload = comments ? { comments } : {};
+            const payload = {
+                status: overrideStatus
+            };
+
+            // Add comments if provided
+            if (comments.trim()) {
+                payload.comments = comments;
+            }
 
             const response = await fetch(
                 `${API_BASE_URL}/api/service_leave_management/encashment-approve/${selectedRequest.id}/override/`,
@@ -404,7 +417,8 @@ const EncashmentApprovalPage = () => {
             const data = await response.json();
 
             if (response.ok) {
-                showAlert('Request overridden and approved successfully!', 'success');
+                const action = overrideStatus === 'Approved' ? 'approved' : 'rejected';
+                showAlert(`Request overridden and ${action} successfully!`, 'success');
                 setShowOverrideModal(false);
                 setSelectedRequest(null);
                 setComments('');
@@ -1225,7 +1239,7 @@ const EncashmentApprovalPage = () => {
                                         <div>
                                             <strong>Override Action</strong>
                                             <p className="mb-0 small">
-                                                This will approve the request immediately, bypassing any remaining approval layers.
+                                                This will either approve or reject the request immediately, bypassing any remaining approval layers.
                                                 Use this feature responsibly.
                                             </p>
                                         </div>
@@ -1252,14 +1266,19 @@ const EncashmentApprovalPage = () => {
                                 <ApprovalHistoryList approvals={selectedRequest?.approvals} />
 
                                 <Form.Group>
-                                    <Form.Label>Override Reason (Optional)</Form.Label>
+                                    <Form.Label>
+                                        Override Reason <span className="text-danger">*</span> (Required for rejection)
+                                    </Form.Label>
                                     <Form.Control
                                         as="textarea"
                                         rows={3}
                                         value={comments}
                                         onChange={(e) => setComments(e.target.value)}
-                                        placeholder="Provide reason for override..."
+                                        placeholder="Provide reason for override action..."
                                     />
+                                    <Form.Text className="text-muted">
+                                        Comments are optional for approval but required for rejection
+                                    </Form.Text>
                                 </Form.Group>
                             </div>
                         )}
@@ -1269,18 +1288,35 @@ const EncashmentApprovalPage = () => {
                             Cancel
                         </Button>
                         <Button
-                            variant="warning"
-                            onClick={overrideRequest}
+                            variant="danger"
+                            onClick={() => overrideRequest('Rejected')}
+                            disabled={submitting || !comments.trim() || selectedRequest?.status_display === 'Cancelled'}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                    Override & Reject
+                                </>
+                            )}
+                        </Button>
+                        <Button
+                            variant="success"
+                            onClick={() => overrideRequest('Approved')}
                             disabled={submitting || selectedRequest?.status_display === 'Cancelled'}
                         >
                             {submitting ? (
                                 <>
                                     <Spinner animation="border" size="sm" className="me-2" />
-                                    Overriding...
+                                    Processing...
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:shield-warning-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                     Override & Approve
                                 </>
                             )}

@@ -61,7 +61,7 @@ const HREncashmentPage = () => {
     const [showDetailsModal, setShowDetailsModal] = useState(false);
     const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
     const [selectedRequest, setSelectedRequest] = useState(null);
-
+    const [modalError, setModalError] = useState('');
     const [filteredEmployees, setFilteredEmployees] = useState([]);
     const [validationErrors, setValidationErrors] = useState({});
 
@@ -383,6 +383,7 @@ const HREncashmentPage = () => {
             status: 'Pending'
         });
         setValidationErrors({});
+        setModalError('');
         setSelectedRequest(null);
     };
 
@@ -403,17 +404,20 @@ const HREncashmentPage = () => {
 
     const handleCloseModal = () => {
         setShowModal(false);
+        setModalError('');
         resetForm();
     };
 
     const handleCreateRequest = async () => {
         if (!validateForm()) {
-            showAlert('Please fill all required fields correctly', 'danger');
+            setModalError('Please fill all required fields correctly');
             return;
         }
 
         try {
             setSubmitting(true);
+            setModalError(''); // Clear previous errors
+
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/hr/create/`, {
                 method: 'POST',
                 headers: {
@@ -433,11 +437,31 @@ const HREncashmentPage = () => {
                 handleCloseModal();
                 fetchEncashmentRequests();
             } else {
-                showAlert(data.error || 'Failed to create encashment request', 'danger');
+                // Handle different error formats
+                let errorMessage = 'Failed to create encashment request';
+
+                if (data.error) {
+                    // Handle {error: "message"} format
+                    if (typeof data.error === 'string') {
+                        errorMessage = data.error;
+                    } else if (data.error.non_field_errors) {
+                        // Handle {error: {non_field_errors: ["message"]}} format
+                        errorMessage = Array.isArray(data.error.non_field_errors)
+                            ? data.error.non_field_errors.join(', ')
+                            : data.error.non_field_errors;
+                    }
+                } else if (data.non_field_errors) {
+                    // Handle {non_field_errors: ["message"]} format
+                    errorMessage = Array.isArray(data.non_field_errors)
+                        ? data.non_field_errors.join(', ')
+                        : data.non_field_errors;
+                }
+
+                setModalError(errorMessage);
             }
         } catch (error) {
             console.error('Error creating encashment request:', error);
-            showAlert('Error creating encashment request', 'danger');
+            setModalError('Error creating encashment request. Please try again.');
         } finally {
             setSubmitting(false);
         }
@@ -445,12 +469,14 @@ const HREncashmentPage = () => {
 
     const handleUpdateRequest = async () => {
         if (!validateForm()) {
-            showAlert('Please fill all required fields correctly', 'danger');
+            setModalError('Please fill all required fields correctly');
             return;
         }
 
         try {
             setSubmitting(true);
+            setModalError(''); // Clear previous errors
+
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/hr/${selectedRequest.id}/update/`, {
                 method: 'PUT',
                 headers: {
@@ -470,11 +496,31 @@ const HREncashmentPage = () => {
                 handleCloseModal();
                 fetchEncashmentRequests();
             } else {
-                showAlert(data.error || 'Failed to update encashment request', 'danger');
+                // Handle different error formats
+                let errorMessage = 'Failed to update encashment request';
+
+                if (data.error) {
+                    // Handle {error: "message"} format
+                    if (typeof data.error === 'string') {
+                        errorMessage = data.error;
+                    } else if (data.error.non_field_errors) {
+                        // Handle {error: {non_field_errors: ["message"]}} format
+                        errorMessage = Array.isArray(data.error.non_field_errors)
+                            ? data.error.non_field_errors.join(', ')
+                            : data.error.non_field_errors;
+                    }
+                } else if (data.non_field_errors) {
+                    // Handle {non_field_errors: ["message"]} format
+                    errorMessage = Array.isArray(data.non_field_errors)
+                        ? data.non_field_errors.join(', ')
+                        : data.non_field_errors;
+                }
+
+                setModalError(errorMessage);
             }
         } catch (error) {
             console.error('Error updating encashment request:', error);
-            showAlert('Error updating encashment request', 'danger');
+            setModalError('Error updating encashment request. Please try again.');
         } finally {
             setSubmitting(false);
         }
@@ -806,6 +852,16 @@ const HREncashmentPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {/* Error Alert */}
+                        {modalError && (
+                            <Alert variant="danger" dismissible onClose={() => setModalError('')} className="mb-3">
+                                <div className="d-flex align-items-start">
+                                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2 mt-1" />
+                                    <div>{modalError}</div>
+                                </div>
+                            </Alert>
+                        )}
+
                         <Form>
                             <Row>
                                 {/* Employee Selection with SearchableDropdown */}
@@ -973,85 +1029,6 @@ const HREncashmentPage = () => {
                                         </div>
                                     </Col>
                                 </Row>
-
-                                {/* Approval Layers Section */}
-                                {selectedRequest.approvals && selectedRequest.approvals.length > 0 && (
-                                    <Row className="mt-4">
-                                        <Col md={12}>
-                                            <div className="border-top pt-3">
-                                                <small className="text-muted d-flex align-items-center mb-3">
-                                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="me-2" />
-                                                    Approval Workflow
-                                                </small>
-
-                                                {selectedRequest.approvals.map((approval, index) => (
-                                                    <Card key={index} className="mb-3 border">
-                                                        <CardBody className="p-3">
-                                                            <div className="d-flex justify-content-between align-items-center mb-2">
-                                                                <div>
-                                                                    <h6 className="mb-0">{approval.layer_name}</h6>
-                                                                    <small className="text-muted">Layer {approval.layer_number}</small>
-                                                                </div>
-                                                                <Badge
-                                                                    bg={approval.layer_status === 'Approved' ? 'success' :
-                                                                        approval.layer_status === 'Rejected' ? 'danger' : 'warning'}
-                                                                >
-                                                                    {approval.layer_status}
-                                                                </Badge>
-                                                            </div>
-
-                                                            <div className="mt-2">
-                                                                <small className="text-muted d-block mb-2">
-                                                                    Signatories ({approval.total_signatories}):
-                                                                </small>
-                                                                <div className="d-flex flex-wrap gap-2">
-                                                                    {approval.all_signatories.map((signatory, idx) => (
-                                                                        <div
-                                                                            key={idx}
-                                                                            className="border rounded p-2 small"
-                                                                            style={{ flex: '0 0 calc(50% - 8px)' }}
-                                                                        >
-                                                                            <div className="fw-medium">{signatory.employee_name}</div>
-                                                                            <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-                                                                                {signatory.employee_id} | {signatory.designation}
-                                                                            </div>
-                                                                        </div>
-                                                                    ))}
-                                                                </div>
-                                                            </div>
-
-                                                            {approval.action_by && (
-                                                                <div className="mt-2 pt-2 border-top">
-                                                                    <small className="text-muted">
-                                                                        Action by: <span className="fw-medium">{approval.action_by}</span>
-                                                                    </small>
-                                                                    {approval.action_date && (
-                                                                        <small className="text-muted ms-3">
-                                                                            Date: {new Date(approval.action_date).toLocaleDateString('en-US', {
-                                                                                year: 'numeric',
-                                                                                month: 'short',
-                                                                                day: 'numeric',
-                                                                                hour: '2-digit',
-                                                                                minute: '2-digit'
-                                                                            })}
-                                                                        </small>
-                                                                    )}
-                                                                </div>
-                                                            )}
-
-                                                            {approval.comments && Object.keys(approval.comments).length > 0 && (
-                                                                <div className="mt-2 pt-2 border-top">
-                                                                    <small className="text-muted d-block mb-1">Comments:</small>
-                                                                    <small className="text-dark">{JSON.stringify(approval.comments)}</small>
-                                                                </div>
-                                                            )}
-                                                        </CardBody>
-                                                    </Card>
-                                                ))}
-                                            </div>
-                                        </Col>
-                                    </Row>
-                                )}
                             </div>
                         )}
                     </Modal.Body>
