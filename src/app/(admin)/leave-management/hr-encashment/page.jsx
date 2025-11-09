@@ -54,8 +54,6 @@ const HREncashmentPage = () => {
     const [selectedStatus, setSelectedStatus] = useState('');
     const [selectedEmployee, setSelectedEmployee] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
-    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
-    const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
 
     // Modal States
@@ -69,7 +67,6 @@ const HREncashmentPage = () => {
 
     // Form States
     const [formData, setFormData] = useState({
-        company: '',
         employee: '',
         number_of_days_requested: '',
         status: 'Pending'
@@ -91,19 +88,6 @@ const HREncashmentPage = () => {
     const showAlert = useCallback((message, type) => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
-
-    const employeeDropdownRef = useRef(null);
-
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (employeeDropdownRef.current && !employeeDropdownRef.current.contains(event.target)) {
-                setShowEmployeeDropdown(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
     // Confirmation Modal Handlers
@@ -145,29 +129,9 @@ const HREncashmentPage = () => {
     }, []);
 
     // API Calls
-    const fetchCompanies = async () => {
+    const fetchEmployees = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                }
-            });
-            const data = await response.json();
-            if (response.ok) {
-                setCompanies(data || []);
-            }
-        } catch (error) {
-            console.error('Error fetching companies:', error);
-        }
-    };
-
-    const fetchEmployees = async (companyId = null) => {
-        try {
-            const url = companyId
-                ? `${API_BASE_URL}/api/employee/employees/fetch-all-employees-by-company/${companyId}/`
-                : `${API_BASE_URL}/api/employee/employees/fetch-all/`;
+            const url = `${API_BASE_URL}/api/employee/employees/fetch-all/`;
 
             const response = await fetch(url, {
                 method: 'GET',
@@ -213,7 +177,6 @@ const HREncashmentPage = () => {
     // Initial data fetch
     useEffect(() => {
         if (uiPermissions.canView) {
-            fetchCompanies();
             fetchEmployees();
             fetchEncashmentRequests();
         }
@@ -223,14 +186,9 @@ const HREncashmentPage = () => {
     useEffect(() => {
         let filtered = [...encashmentRequests];
 
-        // Filter by company
-        if (selectedCompany) {
-            filtered = filtered.filter(req => req.employee?.employee_company?.id === parseInt(selectedCompany));
-        }
-
         // Filter by employee
         if (selectedEmployee) {
-            filtered = filtered.filter(req => req.employee?.id === parseInt(selectedEmployee));
+            filtered = filtered.filter(req => req.employee === selectedEmployee);
         }
 
         // Filter by status
@@ -241,8 +199,8 @@ const HREncashmentPage = () => {
         // Filter by search term
         if (searchTerm) {
             filtered = filtered.filter(req =>
-                req.employee?.employee_full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                req.employee?.employee_id?.toLowerCase().includes(searchTerm.toLowerCase())
+                req.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                req.employee?.toLowerCase().includes(searchTerm.toLowerCase())
             );
         }
 
@@ -251,24 +209,8 @@ const HREncashmentPage = () => {
 
     // Employee filtering for modal
     useEffect(() => {
-        if (formData.company) {
-            const companyEmployees = employees.filter(emp =>
-                emp.employee_company?.id === parseInt(formData.company)
-            );
-            setFilteredEmployees(companyEmployees);
-        } else {
-            setFilteredEmployees(employees);
-        }
-    }, [formData.company, employees]);
-
-    // Filter employees based on search term
-    const searchFilteredEmployees = useMemo(() => {
-        if (!employeeSearchTerm) return filteredEmployees;
-        return filteredEmployees.filter(emp =>
-            emp.employee_full_name?.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
-            emp.employee_id?.toLowerCase().includes(employeeSearchTerm.toLowerCase())
-        );
-    }, [employeeSearchTerm, filteredEmployees]);
+        setFilteredEmployees(employees);
+    }, [employees]);
 
     const SearchableEmployeeDropdown = ({
         employees,
@@ -285,7 +227,11 @@ const HREncashmentPage = () => {
 
         useEffect(() => {
             if (value) {
-                const employee = employees.find(emp => emp.id?.toString() === value.toString());
+                // Match by employee_id string for API compatibility
+                const employee = employees.find(emp =>
+                    emp.employee_id?.toString() === value.toString() ||
+                    emp.id?.toString() === value.toString()
+                );
                 setSelectedEmployee(employee);
             } else {
                 setSelectedEmployee(null);
@@ -306,7 +252,7 @@ const HREncashmentPage = () => {
             onChange({
                 target: {
                     name: name,
-                    value: employee.id
+                    value: employee.employee_id
                 }
             });
             setIsOpen(false);
@@ -360,7 +306,7 @@ const HREncashmentPage = () => {
                         ) : (
                             filteredEmployees.map(employee => (
                                 <button
-                                    key={employee.id}
+                                    key={employee.employee_id}
                                     type="button"
                                     className="dropdown-item d-flex align-items-center"
                                     onClick={() => handleSelect(employee)}
@@ -401,17 +347,17 @@ const HREncashmentPage = () => {
         }
     };
 
-    const handleEmployeeSelect = (employee) => {
+    const handleEmployeeSelect = (e) => {
+        const { name, value } = e.target;
         setFormData(prev => ({
             ...prev,
-            employee: employee.id
+            [name]: value
         }));
-        setEmployeeSearchTerm(employee.employee_full_name);
-        setShowEmployeeDropdown(false);
-        if (validationErrors.employee) {
+        // Clear validation error for this field
+        if (validationErrors[name]) {
             setValidationErrors(prev => ({
                 ...prev,
-                employee: ''
+                [name]: ''
             }));
         }
     };
@@ -419,9 +365,6 @@ const HREncashmentPage = () => {
     const validateForm = () => {
         const errors = {};
 
-        if (!formData.company) {
-            errors.company = 'Company is required';
-        }
         if (!formData.employee) {
             errors.employee = 'Employee is required';
         }
@@ -435,12 +378,10 @@ const HREncashmentPage = () => {
 
     const resetForm = () => {
         setFormData({
-            company: '',
             employee: '',
             number_of_days_requested: '',
             status: 'Pending'
         });
-        setEmployeeSearchTerm('');
         setValidationErrors({});
         setSelectedRequest(null);
     };
@@ -450,12 +391,10 @@ const HREncashmentPage = () => {
         if (request) {
             setSelectedRequest(request);
             setFormData({
-                company: request.employee?.employee_company?.id || '',
-                employee: request.employee?.id || '',
+                employee: request.employee || '', // This is employee_id string
                 number_of_days_requested: request.number_of_days_requested || '',
                 status: request.status || 'Pending'
             });
-            setEmployeeSearchTerm(request.employee?.employee_full_name || '');
         } else {
             resetForm();
         }
@@ -691,94 +630,14 @@ const HREncashmentPage = () => {
                 <Card className="border-0 shadow-sm mb-4">
                     <CardBody>
                         <Row className="g-3">
-                            {/* Year Filter */}
-                            <Col lg={2} md={4} sm={6}>
-                                <Form.Group>
-                                    <Form.Label className="small mb-1">
-                                        <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                                        Year
-                                    </Form.Label>
-                                    <Form.Select
-                                        size="sm"
-                                        value={selectedYear}
-                                        onChange={(e) => setSelectedYear(e.target.value)}
-                                    >
-                                        {yearOptions.map(year => (
-                                            <option key={year.value} value={year.value}>{year.label}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
-                            </Col>
-
-                            {/* Company Filter */}
-                            <Col lg={2} md={4} sm={6}>
-                                <Form.Group>
-                                    <Form.Label className="small mb-1">
-                                        <IconifyIcon icon="solar:buildings-2-broken" className="me-1" />
-                                        Company
-                                    </Form.Label>
-                                    <Form.Select
-                                        size="sm"
-                                        value={selectedCompany}
-                                        onChange={(e) => setSelectedCompany(e.target.value)}
-                                    >
-                                        <option value="">All Companies</option>
-                                        {companies.map(company => (
-                                            <option key={company.id} value={company.id}>{company.name}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
-                            </Col>
-
-                            {/* Employee Filter */}
-                            <Col lg={2} md={4} sm={6}>
-                                <Form.Group>
-                                    <Form.Label className="small mb-1">
-                                        <IconifyIcon icon="solar:user-broken" className="me-1" />
-                                        Employee
-                                    </Form.Label>
-                                    <Form.Select
-                                        size="sm"
-                                        value={selectedEmployee}
-                                        onChange={(e) => setSelectedEmployee(e.target.value)}
-                                    >
-                                        <option value="">All Employees</option>
-                                        {employees.map(emp => (
-                                            <option key={emp.id} value={emp.id}>
-                                                {emp.employee_full_name} ({emp.employee_id})
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
-                            </Col>
-
-                            {/* Status Filter */}
-                            <Col lg={2} md={4} sm={6}>
-                                <Form.Group>
-                                    <Form.Label className="small mb-1">
-                                        <IconifyIcon icon="solar:filter-broken" className="me-1" />
-                                        Status
-                                    </Form.Label>
-                                    <Form.Select
-                                        size="sm"
-                                        value={selectedStatus}
-                                        onChange={(e) => setSelectedStatus(e.target.value)}
-                                    >
-                                        {statusOptions.map(status => (
-                                            <option key={status.value} value={status.value}>{status.label}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
-                            </Col>
-
                             {/* Search */}
                             <Col lg={3} md={6}>
                                 <Form.Group>
-                                    <Form.Label className="small mb-1">
+                                    <Form.Label className="mb-1">
                                         <IconifyIcon icon="solar:magnifer-broken" className="me-1" />
                                         Search
                                     </Form.Label>
-                                    <InputGroup size="sm">
+                                    <InputGroup>
                                         <InputGroup.Text className="bg-white">
                                             <IconifyIcon icon="solar:magnifer-broken" />
                                         </InputGroup.Text>
@@ -791,12 +650,47 @@ const HREncashmentPage = () => {
                                 </Form.Group>
                             </Col>
 
+                            {/* Year Filter */}
+                            <Col lg={2} md={4} sm={6}>
+                                <Form.Group>
+                                    <Form.Label className="mb-1">
+                                        <IconifyIcon icon="solar:calendar-broken" className="me-1" />
+                                        Year
+                                    </Form.Label>
+                                    <Form.Select
+                                        value={selectedYear}
+                                        onChange={(e) => setSelectedYear(e.target.value)}
+                                    >
+                                        {yearOptions.map(year => (
+                                            <option key={year.value} value={year.value}>{year.label}</option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+
+                            {/* Status Filter */}
+                            <Col lg={2} md={4} sm={6}>
+                                <Form.Group>
+                                    <Form.Label className="mb-1">
+                                        <IconifyIcon icon="solar:filter-broken" className="me-1" />
+                                        Status
+                                    </Form.Label>
+                                    <Form.Select
+                                        value={selectedStatus}
+                                        onChange={(e) => setSelectedStatus(e.target.value)}
+                                    >
+                                        {statusOptions.map(status => (
+                                            <option key={status.value} value={status.value}>{status.label}</option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+
                             {/* Create Button */}
                             {uiPermissions.canCreate && (
-                                <Col lg={1} md={2} className="d-flex align-items-end">
+                                <Col md={2} className="d-flex align-items-end">
                                     <Button
                                         variant="primary"
-                                        size="sm"
                                         className="w-100"
                                         onClick={() => handleOpenModal('create')}
                                     >
@@ -829,7 +723,6 @@ const HREncashmentPage = () => {
                                         <tr>
                                             <th className="border-0 small">#</th>
                                             <th className="border-0 small">Employee</th>
-                                            <th className="border-0 small">Company</th>
                                             <th className="border-0 small">Days Requested</th>
                                             <th className="border-0 small">Amount</th>
                                             <th className="border-0 small">Status</th>
@@ -843,11 +736,10 @@ const HREncashmentPage = () => {
                                                 <td className="small">{index + 1}</td>
                                                 <td className="small">
                                                     <div>
-                                                        <div className="fw-semibold">{request.employee?.employee_full_name}</div>
-                                                        <small className="text-muted">{request.employee?.employee_id}</small>
+                                                        <div className="fw-semibold">{request.employee_name}</div>
+                                                        <small className="text-muted">{request.employee}</small>
                                                     </div>
                                                 </td>
-                                                <td className="small">{request.employee?.employee_company?.name}</td>
                                                 <td className="small">{request.number_of_days_requested}</td>
                                                 <td className="small">৳{parseFloat(request.total_amount_encashed || 0).toFixed(2)}</td>
                                                 <td className="small">{getStatusBadge(request.status)}</td>
@@ -916,68 +808,27 @@ const HREncashmentPage = () => {
                     <Modal.Body>
                         <Form>
                             <Row>
-                                {/* Company Selection */}
+                                {/* Employee Selection with SearchableDropdown */}
                                 <Col md={6} className="mb-3">
                                     <Form.Group>
-                                        <Form.Label className="d-flex align-items-center">
-                                            <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                                            Company <span className="text-danger ms-1">*</span>
-                                        </Form.Label>
-                                        <Form.Select
-                                            name="company"
-                                            value={formData.company}
-                                            onChange={handleInputChange}
-                                            isInvalid={!!validationErrors.company}
-                                            disabled={modalMode === 'edit'}
-                                        >
-                                            <option value="">Select Company</option>
-                                            {companies.map(company => (
-                                                <option key={company.id} value={company.id}>{company.name}</option>
-                                            ))}
-                                        </Form.Select>
-                                        <Form.Control.Feedback type="invalid">
-                                            {validationErrors.company}
-                                        </Form.Control.Feedback>
-                                    </Form.Group>
-                                </Col>
-
-                                {/* Employee Selection with Search */}
-                                <Col md={6} className="mb-3">
-                                    <Form.Group ref={employeeDropdownRef}>
                                         <Form.Label className="d-flex align-items-center">
                                             <IconifyIcon icon="solar:user-broken" className="me-2" />
                                             Employee <span className="text-danger ms-1">*</span>
                                         </Form.Label>
-                                        <Form.Control
-                                            type="text"
-                                            placeholder="Search employee..."
-                                            value={employeeSearchTerm}
-                                            onChange={(e) => {
-                                                setEmployeeSearchTerm(e.target.value);
-                                                setShowEmployeeDropdown(true);
-                                            }}
-                                            onFocus={() => setShowEmployeeDropdown(true)}
+                                        <SearchableEmployeeDropdown
+                                            employees={filteredEmployees}
+                                            value={formData.employee}
+                                            onChange={handleEmployeeSelect}
+                                            placeholder="Select Employee"
                                             isInvalid={!!validationErrors.employee}
+                                            name="employee"
                                             disabled={modalMode === 'edit'}
                                         />
-                                        {showEmployeeDropdown && searchFilteredEmployees.length > 0 && (
-                                            <div className="position-absolute w-100 mt-1 bg-white border rounded shadow-sm" style={{ maxHeight: '200px', overflowY: 'auto', zIndex: 1000 }}>
-                                                {searchFilteredEmployees.map(emp => (
-                                                    <div
-                                                        key={emp.id}
-                                                        className="p-2 cursor-pointer hover-bg-light"
-                                                        style={{ cursor: 'pointer' }}
-                                                        onClick={() => handleEmployeeSelect(emp)}
-                                                    >
-                                                        <div className="small fw-semibold">{emp.employee_full_name}</div>
-                                                        <div className="text-muted" style={{ fontSize: '0.75rem' }}>{emp.employee_id}</div>
-                                                    </div>
-                                                ))}
+                                        {validationErrors.employee && (
+                                            <div className="invalid-feedback d-block">
+                                                {validationErrors.employee}
                                             </div>
                                         )}
-                                        <Form.Control.Feedback type="invalid">
-                                            {validationErrors.employee}
-                                        </Form.Control.Feedback>
                                     </Form.Group>
                                 </Col>
 
@@ -1067,17 +918,8 @@ const HREncashmentPage = () => {
                                                 <IconifyIcon icon="solar:user-broken" className="me-2" />
                                                 Employee
                                             </small>
-                                            <div className="fw-semibold">{selectedRequest.employee?.employee_full_name}</div>
-                                            <small className="text-muted">{selectedRequest.employee?.employee_id}</small>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <small className="text-muted d-flex align-items-center mb-1">
-                                                <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                                                Company
-                                            </small>
-                                            <div className="fw-semibold">{selectedRequest.employee?.employee_company?.name}</div>
+                                            <div className="fw-semibold">{selectedRequest.employee_name}</div>
+                                            <small className="text-muted">{selectedRequest.employee}</small>
                                         </div>
                                     </Col>
                                 </Row>
@@ -1132,23 +974,80 @@ const HREncashmentPage = () => {
                                     </Col>
                                 </Row>
 
-                                {selectedRequest.updated_at && (
-                                    <Row>
+                                {/* Approval Layers Section */}
+                                {selectedRequest.approvals && selectedRequest.approvals.length > 0 && (
+                                    <Row className="mt-4">
                                         <Col md={12}>
-                                            <div className="mb-3">
-                                                <small className="text-muted d-flex align-items-center mb-1">
-                                                    <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
-                                                    Last Updated
+                                            <div className="border-top pt-3">
+                                                <small className="text-muted d-flex align-items-center mb-3">
+                                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="me-2" />
+                                                    Approval Workflow
                                                 </small>
-                                                <div className="fw-semibold">
-                                                    {new Date(selectedRequest.updated_at).toLocaleDateString('en-US', {
-                                                        year: 'numeric',
-                                                        month: 'long',
-                                                        day: 'numeric',
-                                                        hour: '2-digit',
-                                                        minute: '2-digit'
-                                                    })}
-                                                </div>
+
+                                                {selectedRequest.approvals.map((approval, index) => (
+                                                    <Card key={index} className="mb-3 border">
+                                                        <CardBody className="p-3">
+                                                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                                                <div>
+                                                                    <h6 className="mb-0">{approval.layer_name}</h6>
+                                                                    <small className="text-muted">Layer {approval.layer_number}</small>
+                                                                </div>
+                                                                <Badge
+                                                                    bg={approval.layer_status === 'Approved' ? 'success' :
+                                                                        approval.layer_status === 'Rejected' ? 'danger' : 'warning'}
+                                                                >
+                                                                    {approval.layer_status}
+                                                                </Badge>
+                                                            </div>
+
+                                                            <div className="mt-2">
+                                                                <small className="text-muted d-block mb-2">
+                                                                    Signatories ({approval.total_signatories}):
+                                                                </small>
+                                                                <div className="d-flex flex-wrap gap-2">
+                                                                    {approval.all_signatories.map((signatory, idx) => (
+                                                                        <div
+                                                                            key={idx}
+                                                                            className="border rounded p-2 small"
+                                                                            style={{ flex: '0 0 calc(50% - 8px)' }}
+                                                                        >
+                                                                            <div className="fw-medium">{signatory.employee_name}</div>
+                                                                            <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                                                                                {signatory.employee_id} | {signatory.designation}
+                                                                            </div>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+
+                                                            {approval.action_by && (
+                                                                <div className="mt-2 pt-2 border-top">
+                                                                    <small className="text-muted">
+                                                                        Action by: <span className="fw-medium">{approval.action_by}</span>
+                                                                    </small>
+                                                                    {approval.action_date && (
+                                                                        <small className="text-muted ms-3">
+                                                                            Date: {new Date(approval.action_date).toLocaleDateString('en-US', {
+                                                                                year: 'numeric',
+                                                                                month: 'short',
+                                                                                day: 'numeric',
+                                                                                hour: '2-digit',
+                                                                                minute: '2-digit'
+                                                                            })}
+                                                                        </small>
+                                                                    )}
+                                                                </div>
+                                                            )}
+
+                                                            {approval.comments && Object.keys(approval.comments).length > 0 && (
+                                                                <div className="mt-2 pt-2 border-top">
+                                                                    <small className="text-muted d-block mb-1">Comments:</small>
+                                                                    <small className="text-dark">{JSON.stringify(approval.comments)}</small>
+                                                                </div>
+                                                            )}
+                                                        </CardBody>
+                                                    </Card>
+                                                ))}
                                             </div>
                                         </Col>
                                     </Row>
@@ -1178,7 +1077,7 @@ const HREncashmentPage = () => {
                         {confirmAction && (
                             <p>
                                 Are you sure you want to {confirmAction.type} this encashment request for{' '}
-                                <strong>{confirmAction.request?.employee?.employee_full_name}</strong>?
+                                <strong>{confirmAction.request?.employee_name}</strong> ({confirmAction.request?.employee})?
                             </p>
                         )}
                     </Modal.Body>
@@ -1203,7 +1102,7 @@ const HREncashmentPage = () => {
                     </Modal.Footer>
                 </Modal>
             </>
-        </PageAccessGuard>
+        </PageAccessGuard >
     );
 };
 
