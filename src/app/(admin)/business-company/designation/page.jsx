@@ -532,7 +532,7 @@ const DesignationManagementPage = () => {
     const fetchDesignationEmployees = async (designationId) => {
         try {
             setLoadingDesignationEmployees(true);
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/${designationId}/get-employees-desgignation/`, {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/${designationId}/get-employees-designation/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',

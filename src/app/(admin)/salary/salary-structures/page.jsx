@@ -92,6 +92,33 @@ const SalaryStructureManagementPage = () => {
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
+    // Employee Assignment States
+    const [showAssignModal, setShowAssignModal] = useState(false);
+    const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
+    const [selectedSalaryStructureForAssign, setSelectedSalaryStructureForAssign] = useState(null);
+    const [employees, setEmployees] = useState([]);
+    const [selectedEmployees, setSelectedEmployees] = useState([]);
+    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
+    const [employeeStatusFilter, setEmployeeStatusFilter] = useState('Active');
+    const [assignmentLoading, setAssignmentLoading] = useState(false);
+    const [employeesLoading, setEmployeesLoading] = useState(false);
+    const [alreadyAssignedEmployees, setAlreadyAssignedEmployees] = useState([]);
+    const [loadingSalaryStructureEmployees, setLoadingSalaryStructureEmployees] = useState(false);
+    const [salaryStructureEmployees, setSalaryStructureEmployees] = useState([]);
+
+    // Assignment form data
+    const [assignmentFormData, setAssignmentFormData] = useState({
+        effective_from: '',
+        custom_base_salary: '',
+        custom_hourly_rate: ''
+    });
+
+    // Remove employee modal
+    const [showRemoveEmployeeModal, setShowRemoveEmployeeModal] = useState(false);
+    const [employeeToRemove, setEmployeeToRemove] = useState(null);
+    const [previousModal, setPreviousModal] = useState(null);
+    const [removeEffectiveTo, setRemoveEffectiveTo] = useState('');
+
     // ✅ PERMISSIONS: Enhanced permission handling with all available actions
     const {
         permissions,
@@ -101,7 +128,7 @@ const SalaryStructureManagementPage = () => {
         isSuperUser
     } = usePagePermissions('salary-structures', [
         'view', 'create', 'update', 'delete', 'export', 'import',
-        'approve', 'reject', 'analysis', 'generate', 'preview'
+        'approve', 'reject', 'analysis', 'generate', 'preview', 'assign'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -111,6 +138,7 @@ const SalaryStructureManagementPage = () => {
         canDelete: hasPermission('delete'),
         canExport: hasPermission('export'),
         canImport: hasPermission('import'),
+        canAssign: hasPermission('assign'), // Add this
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
         canAnalysis: hasPermission('analysis'),
@@ -154,6 +182,34 @@ const SalaryStructureManagementPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
+    const fetchEmployees = useCallback(async () => {
+        try {
+            setEmployeesLoading(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employees/fetch-all/`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setEmployees(data);
+            } else {
+                throw new Error('Failed to fetch employees');
+            }
+        } catch (error) {
+            console.error('Error fetching employees:', error);
+            showAlert('Failed to fetch employees', 'danger');
+        } finally {
+            setEmployeesLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
     const fetchRelatedData = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/get-related-data/`, {
@@ -173,6 +229,38 @@ const SalaryStructureManagementPage = () => {
             // console.error('Error fetching related data:', error);
         }
     }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchSalaryStructureEmployees = useCallback(async (salaryStructureId) => {
+        try {
+            setLoadingSalaryStructureEmployees(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/salary-structures/${salaryStructureId}/get-employees/`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setSalaryStructureEmployees(data.employees || []);
+                setAlreadyAssignedEmployees(data.employees.map(emp => emp.employee_id));
+            } else {
+                throw new Error('Failed to fetch salary structure employees');
+            }
+        } catch (error) {
+            console.error('Error fetching salary structure employees:', error);
+            showAlert('Failed to fetch assigned employees', 'danger');
+            // Reset states on error
+            setSalaryStructureEmployees([]);
+            setAlreadyAssignedEmployees([]);
+        } finally {
+            setLoadingSalaryStructureEmployees(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -329,6 +417,138 @@ const SalaryStructureManagementPage = () => {
         } finally {
             setSubmitLoading(false);
         }
+    };
+
+    const handleBulkAssignEmployees = async () => {
+        if (selectedEmployees.length === 0) {
+            showAlert('Please select at least one employee', 'warning');
+            return;
+        }
+
+        if (!assignmentFormData.effective_from) {
+            showAlert('Please select an effective date', 'warning');
+            return;
+        }
+
+        try {
+            setAssignmentLoading(true);
+
+            const requestData = {
+                employee_ids: selectedEmployees,
+                salary_structure_id: selectedSalaryStructureForAssign.id,
+                effective_from: assignmentFormData.effective_from,
+                custom_base_salary: assignmentFormData.custom_base_salary || null,
+                custom_hourly_rate: assignmentFormData.custom_hourly_rate || null
+            };
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/salary-structures/bulk-assign-employees/`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                    body: JSON.stringify(requestData),
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                showAlert(data.message || 'Employees assigned successfully', 'success');
+
+                // Refresh the employees list
+                await fetchSalaryStructureEmployees(selectedSalaryStructureForAssign.id);
+
+                // Close modal and reset
+                setShowAssignModal(false);
+                setSelectedEmployees([]);
+                setAssignmentFormData({
+                    effective_from: '',
+                    custom_base_salary: '',
+                    custom_hourly_rate: ''
+                });
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to assign employees');
+            }
+        } catch (error) {
+            console.error('Error assigning employees:', error);
+            showAlert(error.message || 'Failed to assign employees', 'danger');
+        } finally {
+            setAssignmentLoading(false);
+        }
+    };
+
+    const handleRemoveEmployee = async () => {
+        if (!employeeToRemove) return;
+
+        try {
+            setAssignmentLoading(true);
+
+            const requestData = {
+                assignment_ids: [employeeToRemove.assignment_id],
+                effective_to: removeEffectiveTo || null
+            };
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/salary-structures/bulk-remove-employees/`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                    body: JSON.stringify(requestData),
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                showAlert(data.message || 'Employee removed successfully', 'success');
+
+                // Determine which structure ID to use for refresh
+                const structureIdToRefresh = selectedSalaryStructureForAssign?.id || selectedStructure?.id;
+
+                if (structureIdToRefresh) {
+                    // Refresh the employees list
+                    await fetchSalaryStructureEmployees(structureIdToRefresh);
+                }
+
+                // Close modal and reset
+                setShowRemoveEmployeeModal(false);
+                setEmployeeToRemove(null);
+                setRemoveEffectiveTo('');
+
+                // Return to previous modal if it exists
+                if (previousModal === 'view') {
+                    setShowViewModal(true);
+                } else if (previousModal === 'assign') {
+                    setShowAssignModal(true);
+                }
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to remove employee');
+            }
+        } catch (error) {
+            console.error('Error removing employee:', error);
+            showAlert(error.message || 'Failed to remove employee', 'danger');
+        } finally {
+            setAssignmentLoading(false);
+        }
+    };
+
+    const handleOpenAssignModal = async (salaryStructure) => {
+        setSelectedSalaryStructureForAssign(salaryStructure);
+        setShowAssignModal(true);
+
+        // Fetch employees if not already loaded
+        if (employees.length === 0) {
+            await fetchEmployees();
+        }
+
+        // Fetch already assigned employees
+        await fetchSalaryStructureEmployees(salaryStructure.id);
     };
 
     const fetchCompanySummary = async (companyId) => {
@@ -605,6 +825,8 @@ const SalaryStructureManagementPage = () => {
         if (details) {
             setSelectedStructure(details);
             setShowViewModal(true);
+            // Fetch assigned employees when viewing
+            await fetchSalaryStructureEmployees(details.id);
         }
     };
 
@@ -942,12 +1164,6 @@ const SalaryStructureManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Salary Structures
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                Read Only
-                                            </Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {selectedStructures.length > 0 && uiPermissions.canAnalysis && (
@@ -1160,6 +1376,16 @@ const SalaryStructureManagementPage = () => {
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="fs-16" />
                                                                 </Button>
+                                                                {uiPermissions.canAssign && (
+                                                                    <Button
+                                                                        variant="soft-success"
+                                                                        size="sm"
+                                                                        onClick={() => handleOpenAssignModal(structure)}
+                                                                        title="Assign Employees"
+                                                                    >
+                                                                        <IconifyIcon icon="mdi:account-multiple-plus" />
+                                                                    </Button>
+                                                                )}
                                                                 {uiPermissions.canAnalysis && (
                                                                     <Button
                                                                         variant="soft-info"
@@ -1375,6 +1601,87 @@ const SalaryStructureManagementPage = () => {
                                 )}
                             </Row>
                         )}
+
+                        {/* Inside your View Modal */}
+                        <Card className="mb-3">
+                            <Card.Header className="bg-light">
+                                <div className="d-flex justify-content-between align-items-center">
+                                    <h6 className="mb-0">
+                                        <IconifyIcon icon="mdi:account-group" className="me-2" />
+                                        Assigned Employees ({salaryStructureEmployees.length})
+                                    </h6>
+                                    {uiPermissions.canAssign && (
+                                        <Button
+                                            variant="primary"
+                                            size="sm"
+                                            onClick={async () => {
+                                                setShowViewModal(false);
+                                                await handleOpenAssignModal(selectedStructure);
+                                            }}
+                                        >
+                                            <IconifyIcon icon="mdi:plus" className="me-1" />
+                                            Assign More
+                                        </Button>
+                                    )}
+                                </div>
+                            </Card.Header>
+                            <Card.Body>
+                                {loadingSalaryStructureEmployees ? (
+                                    <div className="text-center py-3">
+                                        <div className="spinner-border spinner-border-sm text-primary" />
+                                    </div>
+                                ) : salaryStructureEmployees.length > 0 ? (
+                                    <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                        <table className="table table-sm table-hover">
+                                            <thead className="table-light">
+                                                <tr>
+                                                    <th>Employee ID</th>
+                                                    <th>Name</th>
+                                                    <th>Department</th>
+                                                    <th>Effective From</th>
+                                                    <th>Salary Amount</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {salaryStructureEmployees.map(employee => (
+                                                    <tr key={employee.assignment_id}>
+                                                        <td>{employee.employee_id}</td>
+                                                        <td>{employee.full_name}</td>
+                                                        <td>{employee.department || 'N/A'}</td>
+                                                        <td>{employee.effective_from}</td>
+                                                        <td>৳{employee.salary_amount?.toLocaleString() || 'N/A'}</td>
+                                                        <td>
+                                                            {uiPermissions.canAssign && (
+                                                                <Button
+                                                                    variant="outline-danger"
+                                                                    size="sm"
+                                                                    onClick={() => {
+                                                                        setEmployeeToRemove(employee);
+                                                                        setSelectedSalaryStructureForAssign(selectedStructure); // Add this line
+                                                                        setShowViewModal(false);
+                                                                        setPreviousModal('view');
+                                                                        setShowRemoveEmployeeModal(true);
+                                                                    }}
+                                                                    title="Remove"
+                                                                >
+                                                                    <IconifyIcon icon="mdi:delete" />
+                                                                </Button>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                ) : (
+                                    <Alert variant="info" className="mb-0">
+                                        <IconifyIcon icon="mdi:information" className="me-2" />
+                                        No employees assigned to this salary structure yet.
+                                    </Alert>
+                                )}
+                            </Card.Body>
+                        </Card>
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowViewModal(false)}>
@@ -2809,6 +3116,411 @@ const SalaryStructureManagementPage = () => {
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowPayslipPreviewModal(false)}>
                             Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Assign Employees Modal */}
+                <Modal
+                    show={showAssignModal}
+                    onHide={() => {
+                        setShowAssignModal(false);
+                        setSelectedEmployees([]);
+                        setEmployeeSearchTerm('');
+                        setAssignmentFormData({
+                            effective_from: '',
+                            custom_base_salary: '',
+                            custom_hourly_rate: ''
+                        });
+                    }}
+                    size="xl"
+                    backdrop="static"
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="mdi:account-multiple-plus" className="me-2" />
+                            Assign Employees to {selectedSalaryStructureForAssign?.structure_name}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        {/* Already Assigned Employees Section */}
+                        {salaryStructureEmployees.length > 0 && (
+                            <Card className="mb-3 border-info">
+                                <Card.Header className="bg-info bg-opacity-10">
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <h6 className="mb-0 text-info">
+                                            <IconifyIcon icon="mdi:account-check" className="me-2" />
+                                            Already Assigned Employees ({salaryStructureEmployees.length})
+                                        </h6>
+                                    </div>
+                                </Card.Header>
+                                <Card.Body className="p-0">
+                                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                        <table className="table table-sm table-hover mb-0">
+                                            <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+                                                <tr>
+                                                    <th>Employee ID</th>
+                                                    <th>Name</th>
+                                                    <th>Department</th>
+                                                    <th>Effective From</th>
+                                                    <th>Salary Amount</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {salaryStructureEmployees.map(employee => (
+                                                    <tr key={employee.assignment_id}>
+                                                        <td>{employee.employee_id}</td>
+                                                        <td>{employee.full_name}</td>
+                                                        <td>{employee.department || 'N/A'}</td>
+                                                        <td>{employee.effective_from}</td>
+                                                        <td>৳{employee.salary_amount?.toLocaleString() || 'N/A'}</td>
+                                                        <td>
+                                                            {uiPermissions.canAssign && (
+                                                                <Button
+                                                                    variant="outline-danger"
+                                                                    size="sm"
+                                                                    onClick={() => {
+                                                                        setEmployeeToRemove(employee);
+                                                                        setSelectedSalaryStructureForAssign(selectedStructure); // Add this line
+                                                                        setShowAssignModal(false);
+                                                                        setPreviousModal('assign');
+                                                                        setShowRemoveEmployeeModal(true);
+                                                                    }}
+                                                                    title="Remove"
+                                                                >
+                                                                    <IconifyIcon icon="mdi:delete" />
+                                                                </Button>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </Card.Body>
+                            </Card>
+                        )}
+
+                        {/* Assignment Form */}
+                        <Card className="mb-3">
+                            <Card.Header className="bg-light">
+                                <h6 className="mb-0">
+                                    <IconifyIcon icon="mdi:form-select" className="me-2" />
+                                    Assignment Details
+                                </h6>
+                            </Card.Header>
+                            <Card.Body>
+                                <Row>
+                                    <Col md={4}>
+                                        <Form.Group>
+                                            <Form.Label>
+                                                Effective From <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={assignmentFormData.effective_from}
+                                                onChange={(e) => setAssignmentFormData({
+                                                    ...assignmentFormData,
+                                                    effective_from: e.target.value
+                                                })}
+                                                required
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={4}>
+                                        <Form.Group>
+                                            <Form.Label>Custom Base Salary (Optional)</Form.Label>
+                                            <Form.Control
+                                                type="number"
+                                                step="0.01"
+                                                placeholder="Leave empty for default"
+                                                value={assignmentFormData.custom_base_salary}
+                                                onChange={(e) => setAssignmentFormData({
+                                                    ...assignmentFormData,
+                                                    custom_base_salary: e.target.value
+                                                })}
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={4}>
+                                        <Form.Group>
+                                            <Form.Label>Custom Hourly Rate (Optional)</Form.Label>
+                                            <Form.Control
+                                                type="number"
+                                                step="0.01"
+                                                placeholder="Leave empty for default"
+                                                value={assignmentFormData.custom_hourly_rate}
+                                                onChange={(e) => setAssignmentFormData({
+                                                    ...assignmentFormData,
+                                                    custom_hourly_rate: e.target.value
+                                                })}
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+                            </Card.Body>
+                        </Card>
+
+                        {/* Available Employees Section */}
+                        <Card>
+                            <Card.Header className="bg-light">
+                                <h6 className="mb-0">
+                                    <IconifyIcon icon="mdi:account-plus" className="me-2" />
+                                    Available Employees to Assign
+                                </h6>
+                            </Card.Header>
+                            <Card.Body>
+                                {/* Search and Filter */}
+                                <Row className="mb-3">
+                                    <Col md={8}>
+                                        <InputGroup>
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="mdi:magnify" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search employees by name or ID..."
+                                                value={employeeSearchTerm}
+                                                onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                                            />
+                                        </InputGroup>
+                                    </Col>
+                                    <Col md={4}>
+                                        <Form.Select
+                                            value={employeeStatusFilter}
+                                            onChange={(e) => setEmployeeStatusFilter(e.target.value)}
+                                        >
+                                            <option value="">All Status</option>
+                                            <option value="Active">Active</option>
+                                            <option value="Inactive">Inactive</option>
+                                        </Form.Select>
+                                    </Col>
+                                </Row>
+
+                                {/* Employee Selection */}
+                                {employeesLoading ? (
+                                    <div className="text-center py-4">
+                                        <div className="spinner-border text-primary" role="status">
+                                            <span className="visually-hidden">Loading...</span>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="d-flex justify-content-between align-items-center mb-2">
+                                            <span className="text-muted">
+                                                {selectedEmployees.length} employee(s) selected
+                                            </span>
+                                            <div>
+                                                <Button
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    onClick={() => {
+                                                        const availableEmployees = employees
+                                                            .filter(emp =>
+                                                                !alreadyAssignedEmployees.includes(emp.employee_id) &&
+                                                                (employeeStatusFilter === '' || emp.employee_status === employeeStatusFilter) &&
+                                                                (employeeSearchTerm === '' ||
+                                                                    emp.employee_full_name.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
+                                                                    emp.employee_id.toLowerCase().includes(employeeSearchTerm.toLowerCase()))
+                                                            )
+                                                            .map(emp => emp.employee_id);
+                                                        setSelectedEmployees(availableEmployees);
+                                                    }}
+                                                    className="me-2"
+                                                >
+                                                    Select All
+                                                </Button>
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    size="sm"
+                                                    onClick={() => setSelectedEmployees([])}
+                                                >
+                                                    Clear All
+                                                </Button>
+                                            </div>
+                                        </div>
+
+                                        <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                                            <table className="table table-hover table-sm">
+                                                <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+                                                    <tr>
+                                                        <th style={{ width: '50px' }}>
+
+                                                        </th>
+                                                        <th>Employee ID</th>
+                                                        <th>Name</th>
+                                                        <th>Department</th>
+                                                        <th>Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {employees
+                                                        .filter(emp =>
+                                                            !alreadyAssignedEmployees.includes(emp.employee_id) &&
+                                                            (employeeStatusFilter === '' || emp.employee_status === employeeStatusFilter) &&
+                                                            (employeeSearchTerm === '' ||
+                                                                emp.employee_full_name.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
+                                                                emp.employee_id.toLowerCase().includes(employeeSearchTerm.toLowerCase()))
+                                                        )
+                                                        .map(employee => (
+                                                            <tr key={employee.employee_id}>
+                                                                <td>
+                                                                    <Form.Check
+                                                                        type="checkbox"
+                                                                        checked={selectedEmployees.includes(employee.employee_id)}
+                                                                        onChange={(e) => {
+                                                                            if (e.target.checked) {
+                                                                                setSelectedEmployees([...selectedEmployees, employee.employee_id]);
+                                                                            } else {
+                                                                                setSelectedEmployees(
+                                                                                    selectedEmployees.filter(id => id !== employee.employee_id)
+                                                                                );
+                                                                            }
+                                                                        }}
+                                                                    />
+                                                                </td>
+                                                                <td>{employee.employee_id}</td>
+                                                                <td>{employee.employee_full_name}</td>
+                                                                <td>{employee.employee_department_name || 'N/A'}</td>
+                                                                <td>
+                                                                    <Badge bg={employee.employee_status === 'Active' ? 'success' : 'secondary'}>
+                                                                        {employee.employee_status}
+                                                                    </Badge>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        {employees.filter(emp =>
+                                            !alreadyAssignedEmployees.includes(emp.employee_id) &&
+                                            (employeeStatusFilter === '' || emp.employee_status === employeeStatusFilter) &&
+                                            (employeeSearchTerm === '' ||
+                                                emp.employee_full_name.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
+                                                emp.employee_id.toLowerCase().includes(employeeSearchTerm.toLowerCase()))
+                                        ).length === 0 && (
+                                                <Alert variant="info" className="text-center">
+                                                    <IconifyIcon icon="mdi:information" className="me-2" />
+                                                    No available employees found
+                                                </Alert>
+                                            )}
+                                    </>
+                                )}
+                            </Card.Body>
+                        </Card>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setShowAssignModal(false);
+                                setSelectedEmployees([]);
+                                setEmployeeSearchTerm('');
+                            }}
+                            disabled={assignmentLoading}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleBulkAssignEmployees}
+                            disabled={assignmentLoading || selectedEmployees.length === 0}
+                        >
+                            {assignmentLoading ? (
+                                <>
+                                    <span className="spinner-border spinner-border-sm me-2" />
+                                    Assigning...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="mdi:check" className="me-2" />
+                                    Assign Selected ({selectedEmployees.length})
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Remove Employee Modal */}
+                <Modal
+                    show={showRemoveEmployeeModal}
+                    onHide={() => {
+                        setShowRemoveEmployeeModal(false);
+                        setEmployeeToRemove(null);
+                        setRemoveEffectiveTo('');
+                        if (previousModal === 'view') {
+                            setShowViewModal(true);
+                        }
+                    }}
+                    backdrop="static"
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="mdi:account-remove" className="me-2" />
+                            Remove Employee from Salary Structure
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Alert variant="warning">
+                            <IconifyIcon icon="mdi:alert" className="me-2" />
+                            Are you sure you want to remove this employee from the salary structure?
+                        </Alert>
+
+                        {employeeToRemove && (
+                            <div className="mb-3">
+                                <strong>Employee:</strong> {employeeToRemove.full_name} ({employeeToRemove.employee_id})
+                                <br />
+                                <strong>Current Effective From:</strong> {employeeToRemove.effective_from}
+                            </div>
+                        )}
+
+                        <Form.Group>
+                            <Form.Label>Effective To Date (Optional)</Form.Label>
+                            <Form.Control
+                                type="date"
+                                value={removeEffectiveTo}
+                                onChange={(e) => setRemoveEffectiveTo(e.target.value)}
+                            />
+                            <Form.Text className="text-muted">
+                                Leave empty to delete the assignment immediately, or set a date to deactivate it.
+                            </Form.Text>
+                        </Form.Group>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setShowRemoveEmployeeModal(false);
+                                setEmployeeToRemove(null);
+                                setRemoveEffectiveTo('');
+                                if (previousModal === 'view') {
+                                    setShowViewModal(true);
+                                } else if (previousModal === 'assign') {
+                                    setShowAssignModal(true);
+                                }
+                            }}
+                            disabled={assignmentLoading}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleRemoveEmployee}
+                            disabled={assignmentLoading}
+                        >
+                            {assignmentLoading ? (
+                                <>
+                                    <span className="spinner-border spinner-border-sm me-2" />
+                                    Removing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="mdi:delete" className="me-2" />
+                                    Remove Employee
+                                </>
+                            )}
                         </Button>
                     </Modal.Footer>
                 </Modal>
