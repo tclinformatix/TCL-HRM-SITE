@@ -206,6 +206,11 @@ export const MENU_ITEMS = [
       label: 'Holiday',
       url: '/attendance/holiday',
       parentKey: 'attendance'
+    }, {
+      key: 'employee-specific-holidays',
+      label: 'Employee Specific Holidays',
+      url: '/attendance/employee-specific-holidays',
+      parentKey: 'attendance'
     }]
   }, {
     key: 'leave-management',
