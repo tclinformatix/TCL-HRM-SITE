@@ -6,7 +6,7 @@ import { authManager } from '@/utils/secureTokenManager';
 
 // Inactivity timeout: 20 minutes (in milliseconds)
 // Defined outside component to avoid dependency issues
-const INACTIVITY_TIMEOUT = 20 * 60 * 1000; // 20 minutes
+const INACTIVITY_TIMEOUT = 24 * 60 * 60 * 1000; // 1 day (24 hours)
 
 /**
  * SessionChecker Component
@@ -49,7 +49,7 @@ const SessionChecker = () => {
 
         // Set new timeout for inactivity logout
         inactivityTimeoutRef.current = setTimeout(() => {
-            console.warn('User inactive for 20 minutes - logging out');
+            console.warn('User inactive for 1 day - logging out');
             // Clear all session data and redirect to sign-in
             authManager.logout(); // This already redirects to /auth/sign-in
         }, INACTIVITY_TIMEOUT);
