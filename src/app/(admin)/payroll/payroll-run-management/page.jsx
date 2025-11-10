@@ -6713,7 +6713,7 @@ const PayrollRunManagementPage = () => {
                                                                     )}
 
                                                                     {/* Mark as Paid Button - Only for APPROVED (updated to handle individual disbursement) */}
-                                                                    {run.status === 'APPROVED' && (
+                                                                    {run.status === 'APPROVED' && uiPermissions.canMarkAsPay && (
                                                                         <Button
                                                                             variant="success"
                                                                             size="sm"
