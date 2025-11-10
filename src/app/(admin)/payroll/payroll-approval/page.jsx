@@ -160,6 +160,9 @@ const PayrollApprovalPage = () => {
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to approve request: ${error.error || 'Unknown error'}`, 'danger');
@@ -199,6 +202,9 @@ const PayrollApprovalPage = () => {
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to reject request: ${error.error || 'Unknown error'}`, 'danger');
