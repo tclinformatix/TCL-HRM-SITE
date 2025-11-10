@@ -11,6 +11,7 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { useSearchParams, useRouter } from 'next/navigation';
 
 // Searchable Payroll Run Dropdown Component
 const SearchablePayrollRunDropdown = ({
@@ -216,6 +217,10 @@ const PayrollRunManagementPage = () => {
     const [selectedEmployeesForDisbursement, setSelectedEmployeesForDisbursement] = useState([]);
     const [isDisbursing, setIsDisbursing] = useState(false);
     const [showDisbursementModal, setShowDisbursementModal] = useState(false);
+
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const [urlFilteredRunId, setUrlFilteredRunId] = useState(null);
 
     // Add these new states after the existing calculationData state
     const [rebateEmployees, setRebateEmployees] = useState([]);
@@ -2735,13 +2740,15 @@ const PayrollRunManagementPage = () => {
 
     // Filter data
     const filteredPayrollRuns = useMemo(() => {
-        // console.log('Filtering payroll runs client-side...', {
-        //     totalRuns: payrollRuns.length,
-        //     filters: filters
-        // });
-
         let filtered = payrollRuns;
 
+        // First, check if there's a URL parameter filter
+        if (urlFilteredRunId) {
+            filtered = filtered.filter(run => run.id.toString() === urlFilteredRunId.toString());
+            return filtered; // Return early if URL filter is active
+        }
+
+        // Regular filters only apply if no URL filter
         // Filter by company
         if (filters.companyId) {
             const selectedCompany = companies.find(company => company.id.toString() === filters.companyId);
@@ -2753,10 +2760,8 @@ const PayrollRunManagementPage = () => {
         // Filter by multiple locations (client-side)
         if (filters.locationIds && filters.locationIds.length > 0) {
             filtered = filtered.filter(run => {
-                // Check if run has location data
                 if (!run.location) return false;
 
-                // Handle both array and single value cases from API
                 let runLocationIds = [];
                 if (Array.isArray(run.location)) {
                     runLocationIds = run.location.map(loc => loc.toString());
@@ -2764,7 +2769,6 @@ const PayrollRunManagementPage = () => {
                     runLocationIds = [run.location.toString()];
                 }
 
-                // Check if any of the selected filter locations match the run locations
                 return filters.locationIds.some(filterId =>
                     runLocationIds.includes(filterId.toString())
                 );
@@ -2776,14 +2780,8 @@ const PayrollRunManagementPage = () => {
             filtered = filtered.filter(run => run.status === filters.status);
         }
 
-        // console.log('Filtered results:', {
-        //     originalCount: payrollRuns.length,
-        //         filteredCount: filtered.length,
-        //             filters: filters
-        // });
-
         return filtered;
-    }, [payrollRuns, filters, companies]); // Removed locations from dependencies as we only need it for display
+    }, [payrollRuns, filters, companies, urlFilteredRunId]);
 
 
     // Pagination
@@ -2802,6 +2800,16 @@ const PayrollRunManagementPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
+
+    // Handle URL parameter for filtering by ID
+    useEffect(() => {
+        const runId = searchParams.get('id');
+        if (runId) {
+            setUrlFilteredRunId(runId);
+        } else {
+            setUrlFilteredRunId(null);
+        }
+    }, [searchParams]);
 
     // Separate useEffect to handle clearing locations when company changes
     useEffect(() => {
@@ -6400,10 +6408,25 @@ const PayrollRunManagementPage = () => {
                         <Card>
                             <CardHeader>
                                 <div className="d-flex justify-content-between align-items-center">
-                                    <CardTitle as={'h4'} className="mb-0">
-                                        Payroll Runs
-                                    </CardTitle>
-                                    {uiPermissions.canCreate && (
+                                    <div className="d-flex align-items-center gap-3">
+                                        <CardTitle as={'h4'} className="mb-0">
+                                            Payroll Runs
+                                        </CardTitle>
+                                        {/* Show "See All" button when URL filter is active */}
+                                        {urlFilteredRunId && (
+                                            <Button
+                                                variant="outline-primary"
+                                                size="sm"
+                                                onClick={() => {
+                                                    router.push('/payroll/payroll-run-management');
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:list-broken" className="me-1" />
+                                                See All Payroll Runs
+                                            </Button>
+                                        )}
+                                    </div>
+                                    {!urlFilteredRunId && uiPermissions.canCreate && (
                                         <Button
                                             variant="primary"
                                             onClick={() => {
@@ -6417,155 +6440,179 @@ const PayrollRunManagementPage = () => {
                                     )}
                                 </div>
 
-                                {/* Filters */}
-                                <Row className="g-3 mt-3">
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Company</Form.Label>
-                                            <Form.Select
-                                                name="companyId"
-                                                value={filters.companyId}
-                                                onChange={handleFilterChange}
-                                            >
-                                                <option value="">All Companies</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Locations</Form.Label>
-
-                                            {/* Location Dropdown for Filter */}
-                                            <Form.Select
-                                                value=""
-                                                onChange={(e) => {
-                                                    const selectedId = e.target.value;
-                                                    if (selectedId && !filters.locationIds.includes(selectedId)) {
-                                                        setFilters(prev => ({
-                                                            ...prev,
-                                                            locationIds: [...prev.locationIds, selectedId]
-                                                        }));
-                                                    }
-                                                }}
-                                            >
-                                                <option value="">Select Location to Filter</option>
-                                                {locations
-                                                    .filter(location =>
-                                                        !filters.companyId || location.company.toString() === filters.companyId
-                                                    )
-                                                    .filter(location =>
-                                                        !filters.locationIds.includes(location.id.toString())
-                                                    )
-                                                    .map(location => (
-                                                        <option key={location.id} value={location.id}>
-                                                            {/* FIXED: Use correct field names */}
-                                                            {location.name || location.location_name} - {location.location_type}
+                                {/* Only show filters when no URL filter is active */}
+                                {!urlFilteredRunId && (
+                                    <Row className="g-3 mt-3">
+                                        <Col md={3}>
+                                            <Form.Group>
+                                                <Form.Label>Company</Form.Label>
+                                                <Form.Select
+                                                    name="companyId"
+                                                    value={filters.companyId}
+                                                    onChange={handleFilterChange}
+                                                >
+                                                    <option value="">All Companies</option>
+                                                    {companies.map(company => (
+                                                        <option key={company.id} value={company.id}>
+                                                            {company.name}
                                                         </option>
                                                     ))}
-                                            </Form.Select>
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
 
-                                            {/* Selected Location Filters as Badges */}
-                                            {filters.locationIds.length > 0 && (
-                                                <div className="mt-2">
-                                                    <div className="d-flex flex-wrap gap-1">
-                                                        {filters.locationIds.map(locationId => {
-                                                            const location = locations.find(loc => loc.id.toString() === locationId.toString());
-                                                            return location ? (
-                                                                <Badge
-                                                                    key={locationId}
-                                                                    bg="info"
-                                                                    className="d-flex align-items-center gap-1 px-2 py-1"
-                                                                    style={{ fontSize: '0.75rem' }}
-                                                                >
-                                                                    <span>{location.name || location.location_name}</span>
-                                                                    <button
-                                                                        type="button"
-                                                                        className="btn-close btn-close-white"
-                                                                        style={{ fontSize: '0.6rem' }}
-                                                                        onClick={() => {
-                                                                            setFilters(prev => ({
-                                                                                ...prev,
-                                                                                locationIds: prev.locationIds.filter(id => id !== locationId)
-                                                                            }));
-                                                                        }}
-                                                                        aria-label="Remove location filter"
-                                                                    />
-                                                                </Badge>
-                                                            ) : null;
-                                                        })}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </Form.Group>
-                                    </Col>
+                                        <Col md={3}>
+                                            <Form.Group>
+                                                <Form.Label>Locations</Form.Label>
 
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Status</Form.Label>
-                                            <Form.Select
-                                                name="status"
-                                                value={filters.status}
-                                                onChange={handleFilterChange}
-                                            >
-                                                <option value="">All Status</option>
-                                                <option value="DRAFT">Draft</option>
-                                                <option value="PROCESSING">Processing</option>
-                                                <option value="CALCULATED">Calculated</option>
-                                                <option value="APPROVED">Approved</option>
-                                                <option value="FINALIZED">Finalized</option>
-                                                <option value="PAID">Paid</option>
-                                                <option value="CANCELLED">Cancelled</option>
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>&nbsp;</Form.Label>
-                                            <div className="d-grid">
-                                                <Button
-                                                    variant="outline-secondary"
-                                                    onClick={() => setFilters({
-                                                        companyId: '',
-                                                        locationIds: [],
-                                                        status: '',
-                                                        startDate: '',
-                                                        endDate: ''
-                                                    })}
-                                                    disabled={!filters.companyId && !filters.locationIds.length && !filters.status}
+                                                {/* Location Dropdown for Filter */}
+                                                <Form.Select
+                                                    value=""
+                                                    onChange={(e) => {
+                                                        const selectedId = e.target.value;
+                                                        if (selectedId && !filters.locationIds.includes(selectedId)) {
+                                                            setFilters(prev => ({
+                                                                ...prev,
+                                                                locationIds: [...prev.locationIds, selectedId]
+                                                            }));
+                                                        }
+                                                    }}
                                                 >
-                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                    Clear Filters
-                                                </Button>
-                                            </div>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
+                                                    <option value="">Select Location to Filter</option>
+                                                    {locations
+                                                        .filter(location =>
+                                                            !filters.companyId || location.company.toString() === filters.companyId
+                                                        )
+                                                        .filter(location =>
+                                                            !filters.locationIds.includes(location.id.toString())
+                                                        )
+                                                        .map(location => (
+                                                            <option key={location.id} value={location.id}>
+                                                                {/* FIXED: Use correct field names */}
+                                                                {location.name || location.location_name} - {location.location_type}
+                                                            </option>
+                                                        ))}
+                                                </Form.Select>
+
+                                                {/* Selected Location Filters as Badges */}
+                                                {filters.locationIds.length > 0 && (
+                                                    <div className="mt-2">
+                                                        <div className="d-flex flex-wrap gap-1">
+                                                            {filters.locationIds.map(locationId => {
+                                                                const location = locations.find(loc => loc.id.toString() === locationId.toString());
+                                                                return location ? (
+                                                                    <Badge
+                                                                        key={locationId}
+                                                                        bg="info"
+                                                                        className="d-flex align-items-center gap-1 px-2 py-1"
+                                                                        style={{ fontSize: '0.75rem' }}
+                                                                    >
+                                                                        <span>{location.name || location.location_name}</span>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="btn-close btn-close-white"
+                                                                            style={{ fontSize: '0.6rem' }}
+                                                                            onClick={() => {
+                                                                                setFilters(prev => ({
+                                                                                    ...prev,
+                                                                                    locationIds: prev.locationIds.filter(id => id !== locationId)
+                                                                                }));
+                                                                            }}
+                                                                            aria-label="Remove location filter"
+                                                                        />
+                                                                    </Badge>
+                                                                ) : null;
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </Form.Group>
+                                        </Col>
+
+                                        <Col md={3}>
+                                            <Form.Group>
+                                                <Form.Label>Status</Form.Label>
+                                                <Form.Select
+                                                    name="status"
+                                                    value={filters.status}
+                                                    onChange={handleFilterChange}
+                                                >
+                                                    <option value="">All Status</option>
+                                                    <option value="DRAFT">Draft</option>
+                                                    <option value="PROCESSING">Processing</option>
+                                                    <option value="CALCULATED">Calculated</option>
+                                                    <option value="APPROVED">Approved</option>
+                                                    <option value="FINALIZED">Finalized</option>
+                                                    <option value="PAID">Paid</option>
+                                                    <option value="CANCELLED">Cancelled</option>
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+
+                                        <Col md={3}>
+                                            <Form.Group>
+                                                <Form.Label>&nbsp;</Form.Label>
+                                                <div className="d-grid">
+                                                    <Button
+                                                        variant="outline-secondary"
+                                                        onClick={() => setFilters({
+                                                            companyId: '',
+                                                            locationIds: [],
+                                                            status: '',
+                                                            startDate: '',
+                                                            endDate: ''
+                                                        })}
+                                                        disabled={!filters.companyId && !filters.locationIds.length && !filters.status}
+                                                    >
+                                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                        Clear Filters
+                                                    </Button>
+                                                </div>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+                                )}
                             </CardHeader>
 
                             <CardBody>
                                 {currentData.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:calculator-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Payroll Runs Found</h5>
-                                        <p className="text-muted">Create your first payroll run to get started.</p>
-                                        {uiPermissions.canCreate && (
+                                        <h5 className="text-muted">
+                                            {urlFilteredRunId
+                                                ? 'Payroll Run Not Found'
+                                                : 'No Payroll Runs Found'
+                                            }
+                                        </h5>
+                                        <p className="text-muted">
+                                            {urlFilteredRunId
+                                                ? `No payroll run found with ID: ${urlFilteredRunId}`
+                                                : 'Create your first payroll run to get started.'
+                                            }
+                                        </p>
+                                        {urlFilteredRunId ? (
                                             <Button
-                                                variant="primary"
+                                                variant="outline-primary"
                                                 onClick={() => {
-                                                    resetForm();
-                                                    setShowCreateModal(true);
+                                                    router.push('/payroll/payroll-run-management');
                                                 }}
                                             >
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Create Payroll Run
+                                                <IconifyIcon icon="solar:list-broken" className="me-1" />
+                                                See All Payroll Runs
                                             </Button>
+                                        ) : (
+                                            uiPermissions.canCreate && (
+                                                <Button
+                                                    variant="primary"
+                                                    onClick={() => {
+                                                        resetForm();
+                                                        setShowCreateModal(true);
+                                                    }}
+                                                >
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Create Payroll Run
+                                                </Button>
+                                            )
                                         )}
                                     </div>
                                 ) : (
@@ -8177,7 +8224,7 @@ const PayrollRunManagementPage = () => {
                 }
             `}</style>
             </>
-        </PageAccessGuard>
+        </PageAccessGuard >
     );
 };
 
