@@ -351,13 +351,20 @@ const EmployeeSpecificHolidayPage = () => {
 
         try {
             setSubmitLoading(true);
+
+            // Format the data to send each day as a separate holiday_days entry
+            const requestData = {
+                employee: formData.employee,
+                holiday_days: formData.holiday_days // Keep as array, backend might need it
+            };
+
             const response = await fetch(`${API_BASE_URL}/api/business_company/employee-specific/create-employee-specific-holidays/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${API_TOKEN}`,
                 },
-                body: JSON.stringify(formData),
+                body: JSON.stringify(requestData),
             });
 
             const data = await response.json();
@@ -368,7 +375,19 @@ const EmployeeSpecificHolidayPage = () => {
                 resetForm();
                 fetchHolidays();
             } else {
-                showAlert(data.error || 'Failed to create employee specific holiday', 'danger');
+                // Display error in modal
+                if (data.error) {
+                    if (typeof data.error === 'object') {
+                        const errorMessages = Object.entries(data.error)
+                            .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
+                            .join('\n');
+                        setFormErrors(data.error);
+                    } else {
+                        showAlert(data.error, 'danger');
+                    }
+                } else {
+                    showAlert('Failed to create employee specific holiday', 'danger');
+                }
             }
         } catch (error) {
             showAlert('Error creating employee specific holiday', 'danger');
@@ -382,13 +401,19 @@ const EmployeeSpecificHolidayPage = () => {
 
         try {
             setSubmitLoading(true);
+
+            const requestData = {
+                employee: formData.employee,
+                holiday_days: formData.holiday_days
+            };
+
             const response = await fetch(`${API_BASE_URL}/api/business_company/employee-specific/${selectedHoliday.id}/update-employee-specific-holidays/`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${API_TOKEN}`,
                 },
-                body: JSON.stringify(formData),
+                body: JSON.stringify(requestData),
             });
 
             const data = await response.json();
@@ -399,7 +424,19 @@ const EmployeeSpecificHolidayPage = () => {
                 resetForm();
                 fetchHolidays();
             } else {
-                showAlert(data.error || 'Failed to update employee specific holiday', 'danger');
+                // Display error in modal
+                if (data.error) {
+                    if (typeof data.error === 'object') {
+                        const errorMessages = Object.entries(data.error)
+                            .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
+                            .join('\n');
+                        setFormErrors(data.error);
+                    } else {
+                        showAlert(data.error, 'danger');
+                    }
+                } else {
+                    showAlert('Failed to update employee specific holiday', 'danger');
+                }
             }
         } catch (error) {
             showAlert('Error updating employee specific holiday', 'danger');
