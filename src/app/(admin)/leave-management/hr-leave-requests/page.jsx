@@ -54,6 +54,9 @@ const HRLeaveRequestsPage = () => {
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null); // { type: 'approve'|'reject'|'delete', request: leaveRequest }
     const [rejectReason, setRejectReason] = useState(''); // For reject confirmation
+    const [selectedStatuses, setSelectedStatuses] = useState(['Pending']); // Default to Approved
+    const [modalError, setModalError] = useState({ show: false, message: '' });
+    const [bulkDownloadError, setBulkDownloadError] = useState({ show: false, message: '' });
 
     // Loading states
     const [loading, setLoading] = useState(true);
@@ -528,6 +531,7 @@ const HRLeaveRequestsPage = () => {
 
         try {
             setSubmitting(true);
+            setModalError({ show: false, message: '' }); // ADD THIS
 
             // Create FormData for multipart/form-data
             const formDataToSend = new FormData();
@@ -563,11 +567,10 @@ const HRLeaveRequestsPage = () => {
                 setValidationErrors({});
             } else {
                 const error = await response.json();
-                showAlert(`Failed to create request: ${error.detail || 'Unknown error'}`, 'danger');
+                setModalError({ show: true, message: `${error.error || 'Unknown error'}` }); // CHANGE THIS
             }
         } catch (error) {
-            // console.error('Error creating request:', error);
-            showAlert('Failed to create leave request', 'danger');
+            setModalError({ show: true, message: 'Failed to create leave request' }); // CHANGE THIS
         } finally {
             setSubmitting(false);
         }
@@ -626,6 +629,7 @@ const HRLeaveRequestsPage = () => {
 
         try {
             setSubmitting(true);
+            setModalError({ show: false, message: '' }); // ADD THIS
 
             // Create FormData for multipart/form-data
             const formDataToSend = new FormData();
@@ -668,11 +672,10 @@ const HRLeaveRequestsPage = () => {
                 setValidationErrors({});
             } else {
                 const error = await response.json();
-                showAlert(`Failed to update request: ${error.detail || 'Unknown error'}`, 'danger');
+                setModalError({ show: true, message: `${error.error || 'Unknown error'}` }); // CHANGE THIS
             }
         } catch (error) {
-            // console.error('Error updating request:', error);
-            showAlert('Failed to update leave request', 'danger');
+            setModalError({ show: true, message: 'Failed to update leave request' }); // CHANGE THIS
         } finally {
             setSubmitting(false);
         }
@@ -779,6 +782,8 @@ const HRLeaveRequestsPage = () => {
         setStartDate('');
         setEndDate('');
         setBulkDownloadType('selected');
+        setSelectedStatuses(['Pending']);
+        setBulkDownloadError({ show: false, message: '' });
         setShowBulkDownloadModal(true);
     };
 
@@ -788,20 +793,29 @@ const HRLeaveRequestsPage = () => {
         setStartDate('');
         setEndDate('');
         setBulkDownloadType('selected');
+        setSelectedStatuses(['Pending']);
+        setBulkDownloadError({ show: false, message: '' });
     };
 
     // Bulk download PDF
     const handleBulkDownloadPDF = async () => {
+        // Clear previous errors
+        setBulkDownloadError({ show: false, message: '' }); // ADD THIS
+
         if (bulkDownloadType === 'selected' && !selectedDate) {
-            showAlert('Please select a date', 'warning');
+            setBulkDownloadError({ show: true, message: 'Please select a date' }); // CHANGE THIS
             return;
         }
         if (bulkDownloadType === 'range' && (!startDate || !endDate)) {
-            showAlert('Please select both start and end dates', 'warning');
+            setBulkDownloadError({ show: true, message: 'Please select both start and end dates' }); // CHANGE THIS
             return;
         }
         if (bulkDownloadType === 'range' && new Date(startDate) > new Date(endDate)) {
-            showAlert('Start date cannot be after end date', 'warning');
+            setBulkDownloadError({ show: true, message: 'Start date cannot be after end date' }); // CHANGE THIS
+            return;
+        }
+        if (selectedStatuses.length === 0) {
+            setBulkDownloadError({ show: true, message: 'Please select at least one status' }); // CHANGE THIS
             return;
         }
 
@@ -810,6 +824,7 @@ const HRLeaveRequestsPage = () => {
 
             const requestBody = {
                 company_id: selectedCompany,
+                statuses: selectedStatuses,
             };
 
             if (bulkDownloadType === 'selected') {
@@ -846,11 +861,11 @@ const HRLeaveRequestsPage = () => {
                 handleCloseBulkDownloadModal();
             } else {
                 const error = await response.json();
-                showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger');
+                setBulkDownloadError({ show: true, message: `Failed to download PDF: ${error.error || 'Unknown error'}` }); // CHANGE THIS
             }
         } catch (error) {
             console.error('Error downloading bulk PDF:', error);
-            showAlert('Failed to download PDF', 'danger');
+            setBulkDownloadError({ show: true, message: 'Failed to download PDF. Please try again.' }); // CHANGE THIS
         } finally {
             setDownloadingBulkPDF(false);
         }
@@ -1031,6 +1046,7 @@ const HRLeaveRequestsPage = () => {
         setValidationErrors({});
         setSelectedLeavePolicy(null);
         setModalDataLoading(false);
+        setModalError({ show: false, message: '' });
     };
 
     const handleRemoveExistingDocument = (docId) => {
@@ -1655,6 +1671,16 @@ const HRLeaveRequestsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError.show && (
+                            <Alert
+                                variant="danger"
+                                dismissible
+                                onClose={() => setModalError({ show: false, message: '' })}
+                                className="mb-3"
+                            >
+                                {modalError.message}
+                            </Alert>
+                        )}
                         {modalDataLoading ? (
                             <div className="text-center py-5">
                                 <Spinner animation="border" variant="primary" />
@@ -2334,6 +2360,20 @@ const HRLeaveRequestsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body className="pt-2">
+                        {/* Error Alert */}
+                        {bulkDownloadError.show && (
+                            <Alert
+                                variant="danger"
+                                dismissible
+                                onClose={() => setBulkDownloadError({ show: false, message: '' })}
+                                className="mb-3"
+                            >
+                                <div className="d-flex align-items-center">
+                                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2 fs-20" />
+                                    <div>{bulkDownloadError.message}</div>
+                                </div>
+                            </Alert>
+                        )}
                         <Alert variant="info" className="mb-4 border-0" style={{ backgroundColor: '#e3f2fd' }}>
                             <div className="d-flex align-items-start">
                                 <IconifyIcon
@@ -2456,6 +2496,72 @@ const HRLeaveRequestsPage = () => {
                                         </Col>
                                     </Row>
                                 )}
+                            </CardBody>
+                        </Card>
+
+                        {/* Status Selection */}
+                        <Card className="mb-4 border-0 shadow-sm">
+                            <CardBody>
+                                <Form.Group>
+                                    <Form.Label className="fw-semibold mb-3 d-flex align-items-center">
+                                        <IconifyIcon icon="solar:filter-broken" className="me-2 text-primary" />
+                                        Select Status(es) <span className="text-danger ms-1">*</span>
+                                    </Form.Label>
+
+                                    <div className="d-flex flex-wrap gap-2 mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            id="status-all"
+                                            label="Select All"
+                                            checked={selectedStatuses.length === 4}
+                                            onChange={(e) => {
+                                                if (e.target.checked) {
+                                                    setSelectedStatuses(['Pending', 'Approved', 'Rejected', 'Cancelled']);
+                                                } else {
+                                                    setSelectedStatuses([]);
+                                                }
+                                            }}
+                                            className="border rounded px-4 py-2 bg-light"
+                                        />
+                                    </div>
+
+                                    <div className="d-flex flex-wrap gap-2">
+                                        {['Approved', 'Pending', 'Rejected', 'Cancelled'].map(status => (
+                                            <div
+                                                key={status}
+                                                className={`p-2 border rounded cursor-pointer ${selectedStatuses.includes(status)
+                                                    ? 'border-primary bg-primary bg-opacity-10'
+                                                    : 'border-secondary'
+                                                    }`}
+                                                style={{ cursor: 'pointer', transition: 'all 0.2s', minWidth: '120px' }}
+                                                onClick={() => {
+                                                    if (selectedStatuses.includes(status)) {
+                                                        setSelectedStatuses(selectedStatuses.filter(s => s !== status));
+                                                    } else {
+                                                        setSelectedStatuses([...selectedStatuses, status]);
+                                                    }
+                                                }}
+                                            >
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    id={`status-${status}`}
+                                                    checked={selectedStatuses.includes(status)}
+                                                    onChange={() => { }}
+                                                    label={
+                                                        <div className="d-flex align-items-center">
+                                                            <Badge bg={getStatusBadge(status)} className="me-2">
+                                                                {status}
+                                                            </Badge>
+                                                        </div>
+                                                    }
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <Form.Text className="text-muted mt-2 d-block">
+                                        Select one or more status types to include in the report
+                                    </Form.Text>
+                                </Form.Group>
                             </CardBody>
                         </Card>
 

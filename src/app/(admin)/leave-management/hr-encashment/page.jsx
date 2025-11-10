@@ -129,7 +129,7 @@ const HREncashmentPage = () => {
     }, []);
 
     // API Calls
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             const url = `${API_BASE_URL}/api/service_leave_management/encashment/hr/fetch-employees/`;
 
@@ -147,9 +147,9 @@ const HREncashmentPage = () => {
         } catch (error) {
             console.error('Error fetching employees:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchEncashmentRequests = async () => {
+    const fetchEncashmentRequests = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/hr/fetch/?encashment_year=${selectedYear}`, {
@@ -172,7 +172,7 @@ const HREncashmentPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
     // Initial data fetch
     useEffect(() => {
@@ -180,7 +180,7 @@ const HREncashmentPage = () => {
             fetchEmployees();
             fetchEncashmentRequests();
         }
-    }, [uiPermissions.canView, selectedYear]);
+    }, [uiPermissions.canView, fetchEmployees, fetchEncashmentRequests]);
 
     // Filtering Logic
     useEffect(() => {
