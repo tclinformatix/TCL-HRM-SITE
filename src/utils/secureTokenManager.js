@@ -8,6 +8,27 @@
 const isBrowser = typeof window !== 'undefined';
 
 /**
+ * Sync sessionStorage across tabs using localStorage bridge
+ * Only syncs when sessionStorage is empty (new tab scenario)
+ */
+if (isBrowser) {
+    // On page load, if sessionStorage is empty, try to restore from localStorage backup
+    if (!sessionStorage.length) {
+        try {
+            const keys = ['sec_access_token', 'sec_access_token_time', 'sec_refresh_token', 'sec_refresh_token_time'];
+            keys.forEach(key => {
+                const value = localStorage.getItem(`_backup_${key}`);
+                if (value) {
+                    sessionStorage.setItem(key, value);
+                }
+            });
+        } catch (e) {
+            // Silently fail
+        }
+    }
+}
+
+/**
  * Generate a unique browser fingerprint for additional security
  */
 const getBrowserFingerprint = () => {
@@ -212,6 +233,11 @@ export const secureTokenManager = {
             if (encrypted) {
                 sessionStorage.setItem(`sec_${key}`, encrypted);
                 sessionStorage.setItem(`sec_${key}_time`, Date.now().toString());
+
+                // Keep a backup in localStorage for new tabs
+                localStorage.setItem(`_backup_sec_${key}`, encrypted);
+                localStorage.setItem(`_backup_sec_${key}_time`, Date.now().toString());
+
                 return true;
             }
             return false;
@@ -227,7 +253,21 @@ export const secureTokenManager = {
         if (!isBrowser) return null;
 
         try {
-            const encrypted = sessionStorage.getItem(`sec_${key}`);
+            let encrypted = sessionStorage.getItem(`sec_${key}`);
+
+            // If not in sessionStorage, try to restore from localStorage backup
+            if (!encrypted) {
+                encrypted = localStorage.getItem(`_backup_sec_${key}`);
+                if (encrypted) {
+                    // Restore to sessionStorage for future use
+                    const timestamp = localStorage.getItem(`_backup_sec_${key}_time`);
+                    sessionStorage.setItem(`sec_${key}`, encrypted);
+                    if (timestamp) {
+                        sessionStorage.setItem(`sec_${key}_time`, timestamp);
+                    }
+                }
+            }
+
             if (!encrypted) return null;
 
             const decrypted = decryptData(encrypted);
@@ -253,6 +293,10 @@ export const secureTokenManager = {
         try {
             sessionStorage.removeItem(`sec_${key}`);
             sessionStorage.removeItem(`sec_${key}_time`);
+
+            // Also remove from backup
+            localStorage.removeItem(`_backup_sec_${key}`);
+            localStorage.removeItem(`_backup_sec_${key}_time`);
         } catch (e) {
             console.error('Token removal error:', e);
         }
@@ -277,6 +321,12 @@ export const secureTokenManager = {
             sessionStorage.removeItem('sec_access_token_time');
             sessionStorage.removeItem('sec_refresh_token');
             sessionStorage.removeItem('sec_refresh_token_time');
+
+            // Clear backups
+            localStorage.removeItem('_backup_sec_access_token');
+            localStorage.removeItem('_backup_sec_access_token_time');
+            localStorage.removeItem('_backup_sec_refresh_token');
+            localStorage.removeItem('_backup_sec_refresh_token_time');
 
             localStorage.removeItem('employee_id');
             localStorage.removeItem('company_id');
