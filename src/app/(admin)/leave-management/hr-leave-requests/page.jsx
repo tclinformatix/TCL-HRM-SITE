@@ -824,7 +824,7 @@ const HRLeaveRequestsPage = () => {
 
             const requestBody = {
                 company_id: selectedCompany,
-                statuses: selectedStatuses,
+                leave_status: selectedStatuses,
             };
 
             if (bulkDownloadType === 'selected') {
@@ -2529,8 +2529,8 @@ const HRLeaveRequestsPage = () => {
                                         {['Approved', 'Pending', 'Rejected', 'Cancelled'].map(status => (
                                             <div
                                                 key={status}
-                                                className={`p-2 border rounded cursor-pointer ${selectedStatuses.includes(status)
-                                                    ? 'border-primary bg-primary bg-opacity-10'
+                                                className={`p-2 rounded cursor-pointer ${selectedStatuses.includes(status)
+                                                    ? 'bg-primary bg-opacity-10'
                                                     : 'border-secondary'
                                                     }`}
                                                 style={{ cursor: 'pointer', transition: 'all 0.2s', minWidth: '120px' }}

@@ -172,7 +172,7 @@ const HREncashmentPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, selectedYear]);
 
     // Initial data fetch
     useEffect(() => {
