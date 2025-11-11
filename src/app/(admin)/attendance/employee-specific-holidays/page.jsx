@@ -649,7 +649,7 @@ const EmployeeSpecificHolidayPage = () => {
             return matchesSearch && matchesCompany && matchesDepartment &&
                 matchesDesignation && matchesLocation;
         });
-    }, [employees, employeeSearchTerm, bulkCompanyFilter, bulkDepartmentFilter,
+    }, [utils.employees, employeeSearchTerm, bulkCompanyFilter, bulkDepartmentFilter,
         bulkDesignationFilter, bulkLocationFilter]);
 
     // Reset dependent filters when company changes
