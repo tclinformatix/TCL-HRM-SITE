@@ -175,6 +175,20 @@ const EmployeeSpecificHolidayPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
+    // Bulk update filter states
+    const [bulkCompanyFilter, setBulkCompanyFilter] = useState('');
+    const [bulkDepartmentFilter, setBulkDepartmentFilter] = useState('');
+    const [bulkDesignationFilter, setBulkDesignationFilter] = useState('');
+    const [bulkLocationFilter, setBulkLocationFilter] = useState('');
+
+    const [utils, setUtils] = useState({
+        companies: [],
+        departments: [],
+        designations: [],
+        locations: [],
+        employees: []
+    });
+
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
@@ -294,11 +308,38 @@ const EmployeeSpecificHolidayPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    const fetchUtils = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/employee-specific/fetch-utils/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            })
+            if (response.ok) {
+                const data = await response.json();
+                setUtils({
+                    companies: Array.isArray(data.companies) ? data.companies : [],
+                    departments: Array.isArray(data.departments) ? data.departments : [],
+                    designations: Array.isArray(data.designations) ? data.designations : [],
+                    locations: Array.isArray(data.locations) ? data.locations : [],
+                    employees: Array.isArray(data.employees) ? data.employees : []
+                });
+                setCompanies(Array.isArray(data.companies) ? data.companies : []);
+
+            }
+        } catch (error) {
+            console.error('Error fetching utils:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
     useEffect(() => {
         fetchHolidays();
         fetchEmployees();
         fetchCompanies();
-    }, [fetchHolidays, fetchEmployees, fetchCompanies]);
+        fetchUtils();
+    }, [fetchHolidays, fetchEmployees, fetchCompanies, fetchUtils]);
 
     // ==================== FORM HANDLERS ====================
 
@@ -490,7 +531,7 @@ const EmployeeSpecificHolidayPage = () => {
                 holiday_days: selectedDays
             }));
 
-            const response = await fetch(`${API_BASE_URL}/api/employee/employee-specific/bulk-update/`, {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/employee-specific/bulk-update/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -533,7 +574,7 @@ const EmployeeSpecificHolidayPage = () => {
     const handleOpenEditModal = (holiday) => {
         setSelectedHoliday(holiday);
         setFormData({
-            employee: holiday.employee?.employee_id || '',
+            employee: holiday.employee || '',
             holiday_days: Array.isArray(holiday.holiday_days) ? holiday.holiday_days : []
         });
         setShowEditModal(true);
@@ -553,6 +594,10 @@ const EmployeeSpecificHolidayPage = () => {
         setSelectedEmployees([]);
         setSelectedDays([]);
         setEmployeeSearchTerm('');
+        setBulkCompanyFilter('');
+        setBulkDepartmentFilter('');
+        setBulkDesignationFilter('');
+        setBulkLocationFilter('');
         setShowBulkUpdateModal(true);
     };
 
@@ -578,13 +623,13 @@ const EmployeeSpecificHolidayPage = () => {
 
     const filteredHolidays = useMemo(() => {
         return holidays.filter(holiday => {
-            const employeeName = holiday.employee?.employee_full_name?.toLowerCase() || '';
-            const employeeId = holiday.employee?.employee_id?.toLowerCase() || '';
+            const employeeName = holiday.employee_details?.employee_name?.toLowerCase() || '';
+            const employeeId = holiday.employee?.toLowerCase() || '';
             const matchesSearch = employeeName.includes(searchTerm.toLowerCase()) ||
                 employeeId.includes(searchTerm.toLowerCase());
 
             const matchesCompany = !companyFilter ||
-                holiday.employee?.employee_company?.id?.toString() === companyFilter;
+                holiday.employee_details?.company_id?.toString() === companyFilter;
 
             const matchesDay = !dayFilter ||
                 (holiday.holiday_days && holiday.holiday_days.includes(dayFilter));
@@ -600,14 +645,61 @@ const EmployeeSpecificHolidayPage = () => {
 
     const totalPages = Math.ceil(filteredHolidays.length / itemsPerPage);
 
+    // Filter utils based on company selection
+    const filteredDepartments = useMemo(() => {
+        if (!bulkLocationFilter) return utils.departments;
+        return utils.departments.filter(dept =>
+            dept.location?.toString() === bulkLocationFilter
+        );
+    }, [utils.departments, bulkLocationFilter]);
+
+    const filteredDesignations = useMemo(() => {
+        if (!bulkDepartmentFilter) return utils.designations;
+        return utils.designations.filter(desig =>
+            desig.department?.toString() === bulkDepartmentFilter
+        );
+    }, [utils.designations, bulkDepartmentFilter]);
+
+    const filteredLocations = useMemo(() => {
+        if (!bulkCompanyFilter) return utils.locations;
+        return utils.locations.filter(loc =>
+            loc.company?.toString() === bulkCompanyFilter
+        );
+    }, [utils.locations, bulkCompanyFilter]);
+
     const filteredEmployeesForBulk = useMemo(() => {
-        return employees.filter(employee => {
+        return utils.employees.filter(employee => {
             const fullName = employee.employee_full_name?.toLowerCase() || '';
             const empId = employee.employee_id?.toLowerCase() || '';
-            return fullName.includes(employeeSearchTerm.toLowerCase()) ||
+            const matchesSearch = fullName.includes(employeeSearchTerm.toLowerCase()) ||
                 empId.includes(employeeSearchTerm.toLowerCase());
+
+            const matchesCompany = !bulkCompanyFilter ||
+                employee.employee_company?.toString() === bulkCompanyFilter;
+
+            const matchesDepartment = !bulkDepartmentFilter ||
+                employee.employee_department?.toString() === bulkDepartmentFilter;
+
+            const matchesDesignation = !bulkDesignationFilter ||
+                employee.employee_designation?.toString() === bulkDesignationFilter;
+
+            const matchesLocation = !bulkLocationFilter ||
+                employee.employee_working_location?.toString() === bulkLocationFilter;
+
+            return matchesSearch && matchesCompany && matchesDepartment &&
+                matchesDesignation && matchesLocation;
         });
-    }, [employees, employeeSearchTerm]);
+    }, [employees, employeeSearchTerm, bulkCompanyFilter, bulkDepartmentFilter,
+        bulkDesignationFilter, bulkLocationFilter]);
+
+    // Reset dependent filters when company changes
+    useEffect(() => {
+        if (bulkCompanyFilter) {
+            setBulkDepartmentFilter('');
+            setBulkDesignationFilter('');
+            setBulkLocationFilter('');
+        }
+    }, [bulkCompanyFilter]);
 
     // ==================== UTILITY FUNCTIONS ====================
 
@@ -686,7 +778,7 @@ const EmployeeSpecificHolidayPage = () => {
                                     <option value="">All Companies</option>
                                     {companies.map(company => (
                                         <option key={company.id} value={company.id}>
-                                            {company.company_name}
+                                            {company.name}
                                         </option>
                                     ))}
                                 </Form.Select>
@@ -729,94 +821,6 @@ const EmployeeSpecificHolidayPage = () => {
                     </CardBody>
                 </Card>
 
-                {/* Statistics Cards */}
-                <Row className="mb-3">
-                    <Col md={3}>
-                        <Card className="bg-primary text-white">
-                            <CardBody>
-                                <div className="d-flex align-items-center">
-                                    <div className="flex-grow-1">
-                                        <h6 className="mb-0 text-white">Total Employees</h6>
-                                        <h3 className="mb-0 text-white">{holidays.length}</h3>
-                                    </div>
-                                    <div className="avatar-sm">
-                                        <div className="avatar-title bg-white bg-opacity-25 rounded">
-                                            <IconifyIcon icon="mdi:account-group" className="fs-24 text-white" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="bg-success text-white">
-                            <CardBody>
-                                <div className="d-flex align-items-center">
-                                    <div className="flex-grow-1">
-                                        <h6 className="mb-0 text-white">Weekend Holidays</h6>
-                                        <h3 className="mb-0 text-white">
-                                            {holidays.filter(h =>
-                                                h.holiday_days?.includes('saturday') ||
-                                                h.holiday_days?.includes('sunday')
-                                            ).length}
-                                        </h3>
-                                    </div>
-                                    <div className="avatar-sm">
-                                        <div className="avatar-title bg-white bg-opacity-25 rounded">
-                                            <IconifyIcon icon="mdi:calendar-weekend" className="fs-24 text-white" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="bg-info text-white">
-                            <CardBody>
-                                <div className="d-flex align-items-center">
-                                    <div className="flex-grow-1">
-                                        <h6 className="mb-0 text-white">Custom Schedules</h6>
-                                        <h3 className="mb-0 text-white">
-                                            {holidays.filter(h =>
-                                                h.holiday_days?.length > 0 &&
-                                                !h.holiday_days?.includes('saturday') &&
-                                                !h.holiday_days?.includes('sunday')
-                                            ).length}
-                                        </h3>
-                                    </div>
-                                    <div className="avatar-sm">
-                                        <div className="avatar-title bg-white bg-opacity-25 rounded">
-                                            <IconifyIcon icon="mdi:calendar-clock" className="fs-24 text-white" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="bg-warning text-white">
-                            <CardBody>
-                                <div className="d-flex align-items-center">
-                                    <div className="flex-grow-1">
-                                        <h6 className="mb-0 text-white">Average Days</h6>
-                                        <h3 className="mb-0 text-white">
-                                            {holidays.length > 0
-                                                ? (holidays.reduce((sum, h) => sum + (h.holiday_days?.length || 0), 0) / holidays.length).toFixed(1)
-                                                : 0
-                                            }
-                                        </h3>
-                                    </div>
-                                    <div className="avatar-sm">
-                                        <div className="avatar-title bg-white bg-opacity-25 rounded">
-                                            <IconifyIcon icon="mdi:chart-line" className="fs-24 text-white" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-
                 {/* Data Table */}
                 <Card>
                     <CardHeader>
@@ -832,7 +836,7 @@ const EmployeeSpecificHolidayPage = () => {
                                         <th>Company</th>
                                         <th>Holiday Days</th>
                                         <th>Total Days</th>
-                                        <th className="text-end">Actions</th>
+                                        <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -848,29 +852,29 @@ const EmployeeSpecificHolidayPage = () => {
                                             <tr key={holiday.id}>
                                                 <td>
                                                     <span className="fw-medium">
-                                                        {holiday.employee?.employee_id || 'N/A'}
+                                                        {holiday.employee || 'N/A'}
                                                     </span>
                                                 </td>
                                                 <td>
                                                     <div className="d-flex align-items-center">
                                                         <div className="avatar-sm bg-primary bg-opacity-10 rounded me-2">
                                                             <div className="avatar-title text-primary">
-                                                                {holiday.employee?.employee_full_name?.charAt(0) || 'E'}
+                                                                {holiday.employee_details?.employee_name?.charAt(0) || 'E'}
                                                             </div>
                                                         </div>
                                                         <div>
                                                             <div className="fw-medium">
-                                                                {holiday.employee?.employee_full_name || 'N/A'}
+                                                                {holiday.employee_details?.employee_name || 'N/A'}
                                                             </div>
                                                             <small className="text-muted">
-                                                                {holiday.employee?.employee_designation || 'No designation'}
+                                                                {holiday.employee_details?.designation || 'No designation'}
                                                             </small>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 <td>
                                                     <span className="text-muted">
-                                                        {holiday.employee?.employee_company?.company_name || 'N/A'}
+                                                        {holiday.employee_details?.company || 'N/A'}
                                                     </span>
                                                 </td>
                                                 <td>
@@ -896,30 +900,27 @@ const EmployeeSpecificHolidayPage = () => {
                                                     </Badge>
                                                 </td>
                                                 <td>
-                                                    <div className="d-flex gap-2 justify-content-end">
+                                                    <div className="d-flex gap-2">
                                                         <Button
-                                                            size="sm"
-                                                            variant="info"
+                                                            variant="soft-info"
                                                             onClick={() => handleOpenViewModal(holiday)}
                                                         >
-                                                            <IconifyIcon icon="mdi:eye" />
+                                                            <IconifyIcon icon="solar:eye-broken" />
                                                         </Button>
                                                         {uiPermissions.canUpdate && (
                                                             <Button
-                                                                size="sm"
-                                                                variant="warning"
+                                                                variant="soft-warning"
                                                                 onClick={() => handleOpenEditModal(holiday)}
                                                             >
-                                                                <IconifyIcon icon="mdi:pencil" />
+                                                                <IconifyIcon icon="solar:pen-2-broken" />
                                                             </Button>
                                                         )}
                                                         {uiPermissions.canDelete && (
                                                             <Button
-                                                                size="sm"
-                                                                variant="danger"
+                                                                variant="soft-danger"
                                                                 onClick={() => handleOpenDeleteModal(holiday)}
                                                             >
-                                                                <IconifyIcon icon="mdi:delete" />
+                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
                                                             </Button>
                                                         )}
                                                     </div>
@@ -1152,18 +1153,18 @@ const EmployeeSpecificHolidayPage = () => {
                                                 <div className="d-flex align-items-center">
                                                     <div className="avatar-lg bg-primary bg-opacity-10 rounded me-3">
                                                         <div className="avatar-title text-primary fs-24">
-                                                            {selectedHoliday.employee?.employee_full_name?.charAt(0) || 'E'}
+                                                            {selectedHoliday.employee_details?.employee_name?.charAt(0) || 'E'}
                                                         </div>
                                                     </div>
                                                     <div>
                                                         <h5 className="mb-1">
-                                                            {selectedHoliday.employee?.employee_full_name || 'N/A'}
+                                                            {selectedHoliday.employee_details?.employee_name || 'N/A'}
                                                         </h5>
                                                         <div className="text-muted">
-                                                            ID: {selectedHoliday.employee?.employee_id || 'N/A'}
+                                                            ID: {selectedHoliday.employee || 'N/A'}
                                                         </div>
                                                         <div className="text-muted">
-                                                            {selectedHoliday.employee?.employee_designation || 'No designation'}
+                                                            {selectedHoliday.employee_details?.designation || 'No designation'}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1177,7 +1178,7 @@ const EmployeeSpecificHolidayPage = () => {
                                         <div className="mb-3">
                                             <label className="text-muted small">Company</label>
                                             <div className="fw-medium">
-                                                {selectedHoliday.employee?.employee_company?.company_name || 'N/A'}
+                                                {selectedHoliday.employee_details?.company || 'N/A'}
                                             </div>
                                         </div>
                                     </Col>
@@ -1305,6 +1306,70 @@ const EmployeeSpecificHolidayPage = () => {
                                     onChange={(e) => setEmployeeSearchTerm(e.target.value)}
                                 />
                             </InputGroup>
+
+                            {/* Filter Row */}
+                            <Row className="g-2 mt-2 mb-3">
+                                <Col md={3}>
+                                    <Form.Select
+                                        size="sm"
+                                        value={bulkCompanyFilter}
+                                        onChange={(e) => setBulkCompanyFilter(e.target.value)}
+                                    >
+                                        <option value="">All Companies</option>
+                                        {utils.companies.map(company => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Col>
+                                <Col md={3}>
+                                    <Form.Select
+                                        size="sm"
+                                        value={bulkLocationFilter}
+                                        onChange={(e) => setBulkLocationFilter(e.target.value)}
+                                        disabled={!bulkCompanyFilter}
+                                    >
+                                        <option value="">All Locations</option>
+                                        {filteredLocations.map(location => (
+                                            <option key={location.id} value={location.id}>
+                                                {location.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Col>
+                                <Col md={3}>
+                                    <Form.Select
+                                        size="sm"
+                                        value={bulkDepartmentFilter}
+                                        onChange={(e) => setBulkDepartmentFilter(e.target.value)}
+                                        disabled={!bulkLocationFilter}
+                                    >
+                                        <option value="">All Departments</option>
+                                        {filteredDepartments.map(dept => (
+                                            <option key={dept.id} value={dept.id}>
+                                                {dept.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Col>
+                                <Col md={3}>
+                                    <Form.Select
+                                        size="sm"
+                                        value={bulkDesignationFilter}
+                                        onChange={(e) => setBulkDesignationFilter(e.target.value)}
+                                        disabled={!bulkDepartmentFilter}
+                                    >
+                                        <option value="">All Designations</option>
+                                        {filteredDesignations.map(desig => (
+                                            <option key={desig.id} value={desig.id}>
+                                                {desig.title}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Col>
+
+                            </Row>
                         </Form.Group>
 
                         <Form.Group className="mb-3">
