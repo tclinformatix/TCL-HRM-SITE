@@ -2650,8 +2650,7 @@ const AttendanceRecordPage = () => {
                                                     <tr>
                                                         <th style={{ width: '60px', minWidth: '60px' }}>#</th>
                                                         <th style={{ width: '220px', minWidth: '220px' }}>Employee</th>
-                                                        <th style={{ width: '180px', minWidth: '180px' }}>Department & Location</th>
-                                                        <th style={{ width: '180px', minWidth: '180px' }}>Designation</th>
+                                                        <th style={{ width: '180px', minWidth: '180px' }}>Department, Designation & Location</th>
                                                         <th style={{ width: '140px', minWidth: '140px' }}>Check In</th>
                                                         <th style={{ width: '140px', minWidth: '140px' }}>Check Out</th>
                                                         <th style={{ width: '100px', minWidth: '100px' }}>Work Hours</th>
