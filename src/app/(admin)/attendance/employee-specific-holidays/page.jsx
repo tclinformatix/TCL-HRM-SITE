@@ -270,44 +270,6 @@ const EmployeeSpecificHolidayPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, companyFilter, showAlert]);
 
-    const fetchEmployees = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setEmployees(Array.isArray(data) ? data : []);
-            }
-        } catch (error) {
-            console.error('Error fetching employees:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    const fetchCompanies = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setCompanies(Array.isArray(data) ? data : []);
-            }
-        } catch (error) {
-            console.error('Error fetching companies:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
     const fetchUtils = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/employee-specific/fetch-utils/`, {
@@ -327,7 +289,7 @@ const EmployeeSpecificHolidayPage = () => {
                     employees: Array.isArray(data.employees) ? data.employees : []
                 });
                 setCompanies(Array.isArray(data.companies) ? data.companies : []);
-
+                setEmployees(Array.isArray(data.employees) ? data.employees : []);
             }
         } catch (error) {
             console.error('Error fetching utils:', error);
@@ -336,10 +298,8 @@ const EmployeeSpecificHolidayPage = () => {
 
     useEffect(() => {
         fetchHolidays();
-        fetchEmployees();
-        fetchCompanies();
         fetchUtils();
-    }, [fetchHolidays, fetchEmployees, fetchCompanies, fetchUtils]);
+    }, [fetchHolidays, fetchUtils]);
 
     // ==================== FORM HANDLERS ====================
 
