@@ -2541,7 +2541,7 @@ const SalaryAdvanceManagementPage = () => {
                                 <Alert variant="info" className="mt-3 mb-0">
                                     <small>
                                         <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                        This action will update the status to "PAID" and the amount will be scheduled for recovery in the employee's salary.
+                                        This action will update the status to &quot;PAID&quot; and the amount will be scheduled for recovery in the employee&apos;s salary.
                                     </small>
                                 </Alert>
                             </div>
