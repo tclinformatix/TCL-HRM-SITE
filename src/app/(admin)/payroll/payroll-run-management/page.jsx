@@ -209,6 +209,7 @@ const PayrollRunManagementPage = () => {
     const [companies, setCompanies] = useState([]);
     const [payPeriods, setPayPeriods] = useState([]);
     const [employees, setEmployees] = useState([]);
+    const [employeesWithLoan, setEmployeesWithLoan] = useState([]);
     const [cameFromCalculationModal, setCameFromCalculationModal] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [loadingExcelView, setLoadingExcelView] = useState(false);
@@ -436,17 +437,29 @@ const PayrollRunManagementPage = () => {
     const filteredLoanSkipEmployees = useMemo(() => {
         if (!calculationData.skip_loan_for_employee || !selectedPayrollRun) return [];
 
-        // Get employees from the selected payroll run
-        const payrollRunLocations = Array.isArray(selectedPayrollRun.location)
+        // Ensure employeesWithLoan is an array
+        if (!Array.isArray(employeesWithLoan)) return [];
+
+        // Get payroll run location names for matching
+        const payrollRunLocationIds = Array.isArray(selectedPayrollRun.location)
             ? selectedPayrollRun.location.map(loc => loc.toString())
             : selectedPayrollRun.location
                 ? [selectedPayrollRun.location.toString()]
                 : [];
 
-        const matchingEmployees = employees.filter(emp => {
-            const matchesCompany = emp.employee_company?.toString() === selectedPayrollRun.company?.toString();
-            const matchesLocation = payrollRunLocations.length === 0 ||
-                payrollRunLocations.includes(emp.employee_working_location?.toString());
+        // Get location names from IDs
+        const payrollRunLocationNames = payrollRunLocationIds
+            .map(locId => {
+                const location = locations.find(loc => loc.id.toString() === locId);
+                return location ? (location.name || location.location_name) : null;
+            })
+            .filter(Boolean);
+
+        // Match by company name and location name (since API returns names, not IDs)
+        const matchingEmployees = employeesWithLoan.filter(emp => {
+            const matchesCompany = emp.employee_company_name === selectedPayrollRun.company_name;
+            const matchesLocation = payrollRunLocationNames.length === 0 ||
+                payrollRunLocationNames.includes(emp.employee_working_location_name);
             return matchesCompany && matchesLocation;
         });
 
@@ -456,11 +469,11 @@ const PayrollRunManagementPage = () => {
         const searchLower = loanSkipSearchTerm.toLowerCase();
         return matchingEmployees.filter(emp =>
             emp.employee_full_name?.toLowerCase().includes(searchLower) ||
-            emp.employee_id?.toLowerCase().includes(searchLower) ||
+            (emp.emloyee_id || emp.employee_id)?.toLowerCase().includes(searchLower) || // Handle typo in API
             emp.employee_department_name?.toLowerCase().includes(searchLower) ||
             emp.employee_designation_name?.toLowerCase().includes(searchLower)
         );
-    }, [employees, loanSkipSearchTerm, selectedPayrollRun, calculationData.skip_loan_for_employee]);
+    }, [employeesWithLoan, loanSkipSearchTerm, selectedPayrollRun, calculationData.skip_loan_for_employee, locations]);
 
     // Apply sorting to filtered data
     const sortedAndFilteredExcelData = useMemo(() => {
@@ -1060,6 +1073,30 @@ const PayrollRunManagementPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    const fetchEmployeesWithLoans = useCallback(async (companyId = null) => {
+        try {
+            const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-employees-with-loans/`;
+
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                // Convert object with numeric keys to array
+                const employeesArray = Array.isArray(data) ? data : Object.values(data || {});
+                setEmployeesWithLoan(employeesArray);
+            }
+        } catch (error) {
+            // console.error('Error fetching employees:', error);
+            setEmployeesWithLoan([]);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
     const fetchInitialData = useCallback(async () => {
         try {
             setLoading(true);
@@ -1071,6 +1108,7 @@ const PayrollRunManagementPage = () => {
                 fetchLocations(),
                 fetchDepartments(), // Remove companyId parameter
                 fetchPayrollSettings(),
+                fetchEmployeesWithLoans(),
                 fetchEmployees() // Remove companyId parameter to fetch all employees
             ]);
         } catch (error) {
@@ -1079,7 +1117,7 @@ const PayrollRunManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [fetchCompanies, fetchDepartments, fetchLocations, fetchPayPeriods, fetchPayrollRuns, fetchPayrollSettings, fetchEmployees, showAlert]);
+    }, [fetchCompanies, fetchDepartments, fetchLocations, fetchPayPeriods, fetchPayrollRuns, fetchPayrollSettings, fetchEmployeesWithLoans, fetchEmployees, showAlert]);
 
 
     // Add this new export handler function
@@ -7606,24 +7644,25 @@ const PayrollRunManagementPage = () => {
                                                                     filteredLoanSkipEmployees.map(employee => (
                                                                         <div key={employee.employee_id} className="form-check mb-2 hover-bg-light rounded">
                                                                             <input
-                                                                                id={`loan-skip-${employee.employee_id}`}
+                                                                                id={`loan-skip-${employee.emloyee_id || employee.employee_id}`}
                                                                                 className="form-check-input"
                                                                                 type="checkbox"
-                                                                                checked={loanSkipEmployees.includes(employee.employee_id)}
+                                                                                checked={loanSkipEmployees.includes(employee.emloyee_id || employee.employee_id)}
                                                                                 onChange={(e) => {
+                                                                                    const empId = employee.emloyee_id || employee.employee_id;
                                                                                     if (e.target.checked) {
-                                                                                        setLoanSkipEmployees(prev => [...prev, employee.employee_id]);
+                                                                                        setLoanSkipEmployees(prev => [...prev, empId]);
                                                                                     } else {
-                                                                                        setLoanSkipEmployees(prev => prev.filter(id => id !== employee.employee_id));
+                                                                                        setLoanSkipEmployees(prev => prev.filter(id => id !== empId));
                                                                                     }
                                                                                 }}
                                                                             />
-                                                                            <label className="form-check-label w-100" htmlFor={`loan-skip-${employee.employee_id}`}>
+                                                                            <label className="form-check-label w-100" htmlFor={`loan-skip-${employee.emloyee_id || employee.employee_id}`}>
                                                                                 <div className="d-flex align-items-center">
                                                                                     <div className="flex-grow-1">
                                                                                         <div className="fw-medium">{employee.employee_full_name}</div>
                                                                                         <small className="text-muted">
-                                                                                            {employee.employee_id} • {employee.employee_department_name || 'No Department'} • {employee.employee_designation_name || 'No Designation'}
+                                                                                            {employee.emloyee_id || employee.employee_id} • {employee.employee_department_name || 'No Department'} • {employee.employee_designation_name || 'No Designation'}
                                                                                         </small>
                                                                                         <div className="mt-1">
                                                                                             <small className="text-info">
