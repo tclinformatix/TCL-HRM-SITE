@@ -55,6 +55,7 @@ const SalaryAdvanceManagementPage = () => {
     const [exportLoading, setExportLoading] = useState(false);
     const [showExportEmployeeDropdown, setShowExportEmployeeDropdown] = useState(false);
     const [exportEmployeeSearchTerm, setExportEmployeeSearchTerm] = useState('');
+    const [showMarkAsPaidModal, setShowMarkAsPaidModal] = useState(false);
 
     // States
     const [loading, setLoading] = useState(true);
@@ -492,14 +493,15 @@ const SalaryAdvanceManagementPage = () => {
         }
     };
 
-    const markAsPaid = async (advanceId) => {
+    const markAsPaid = async () => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to mark advances as paid', 'warning');
             return;
         }
 
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${advanceId}/mark-paid/`, {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${selectedAdvance.id}/mark-paid/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -509,6 +511,7 @@ const SalaryAdvanceManagementPage = () => {
 
             if (response.ok) {
                 showAlert('Salary advance marked as paid successfully', 'success');
+                setShowMarkAsPaidModal(false);
                 fetchSalaryAdvances();
                 fetchStatistics();
             } else {
@@ -518,6 +521,8 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             // console.error('Error marking advance as paid:', error);
             showAlert('Failed to mark advance as paid', 'danger');
+        } finally {
+            setSubmitting(false);
         }
     };
 
@@ -1346,7 +1351,10 @@ const SalaryAdvanceManagementPage = () => {
                                                                         <Button
                                                                             variant="soft-primary"
                                                                             title="Mark as Paid"
-                                                                            onClick={() => markAsPaid(advance.id)}
+                                                                            onClick={async () => {
+                                                                                await fetchAdvanceDetail(advance.id);
+                                                                                setShowMarkAsPaidModal(true);
+                                                                            }}
                                                                         >
                                                                             <IconifyIcon icon="solar:card-broken" />
                                                                         </Button>
@@ -2487,6 +2495,79 @@ const SalaryAdvanceManagementPage = () => {
                                 )}
                             </Button>
                         )}
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Mark as Paid Modal */}
+                <Modal show={showMarkAsPaidModal} onHide={() => setShowMarkAsPaidModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:card-broken" className="me-2" />
+                            Mark as Paid
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedAdvance && (
+                            <div>
+                                <Alert variant="warning" className="mb-3">
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                    Are you sure you want to mark this salary advance as paid?
+                                </Alert>
+
+                                <div className="bg-light p-3 rounded">
+                                    <h6 className="mb-3">Advance Details</h6>
+                                    <div className="mb-2">
+                                        <strong>Employee:</strong> {selectedAdvance.employee_full_name}
+                                    </div>
+                                    <div className="mb-2">
+                                        <strong>Employee ID:</strong> {selectedAdvance.employee_id}
+                                    </div>
+                                    <div className="mb-2">
+                                        <strong>Amount:</strong> <span className="text-primary">{formatCurrency(selectedAdvance.advance_amount)}</span>
+                                    </div>
+                                    <div className="mb-2">
+                                        <strong>Advance Date:</strong> {new Date(selectedAdvance.advance_date).toLocaleDateString()}
+                                    </div>
+                                    <div className="mb-2">
+                                        <strong>Recovery:</strong> {selectedAdvance.recovery_installments} installments of {formatCurrency(selectedAdvance.installment_amount)}
+                                    </div>
+                                    {selectedAdvance.reason && (
+                                        <div className="mb-2">
+                                            <strong>Reason:</strong> {selectedAdvance.reason}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <Alert variant="info" className="mt-3 mb-0">
+                                    <small>
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                        This action will update the status to "PAID" and the amount will be scheduled for recovery in the employee's salary.
+                                    </small>
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowMarkAsPaidModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={markAsPaid}
+                            disabled={submitting}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Confirm Mark as Paid
+                                </>
+                            )}
+                        </Button>
                     </Modal.Footer>
                 </Modal>
 
