@@ -249,6 +249,11 @@ const SignatoryLayersPage = () => {
         signatory_location: ''
     });
 
+    const [searchCompany, setSearchCompany] = useState('');
+    const [searchLocation, setSearchLocation] = useState('');
+    const [searchPolicy, setSearchPolicy] = useState('');
+    const [searchLayer, setSearchLayer] = useState('');
+
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
@@ -621,6 +626,40 @@ const SignatoryLayersPage = () => {
             .sort((a, b) => a.signatory_layer - b.signatory_layer);
     }, [allSignatoryLayers, selectedPolicy]);
 
+
+    const filteredCompanies = useMemo(() => {
+        if (!searchCompany) return companies;
+        return companies.filter(company =>
+            company.name?.toLowerCase().includes(searchCompany.toLowerCase()) ||
+            company.address_line1?.toLowerCase().includes(searchCompany.toLowerCase())
+        );
+    }, [companies, searchCompany]);
+
+    const filteredLocations = useMemo(() => {
+        if (!searchLocation) return locations;
+        return locations.filter(location =>
+            location.name?.toLowerCase().includes(searchLocation.toLowerCase()) ||
+            location.address_line1?.toLowerCase().includes(searchLocation.toLowerCase())
+        );
+    }, [locations, searchLocation]);
+
+    const filteredPolicies = useMemo(() => {
+        if (!searchPolicy) return leavePolicies;
+        return leavePolicies.filter(policy =>
+            policy.leave_type?.toLowerCase().includes(searchPolicy.toLowerCase())
+        );
+    }, [leavePolicies, searchPolicy]);
+
+    const filteredLayers = useMemo(() => {
+        if (!searchLayer) return policySignatories;
+        return policySignatories.filter(layer =>
+            layer.signatory_layer?.toString().includes(searchLayer) ||
+            layer.signatories_names?.some(name => name?.toLowerCase().includes(searchLayer.toLowerCase())) ||
+            layer.signatory_department_name?.toLowerCase().includes(searchLayer.toLowerCase()) ||
+            layer.signatory_location_name?.toLowerCase().includes(searchLayer.toLowerCase())
+        );
+    }, [policySignatories, searchLayer]);
+
     // ===== Initial Data Loading =====
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -647,7 +686,17 @@ const SignatoryLayersPage = () => {
                 <p className="text-muted">Choose a company to view its locations and leave policies</p>
             </div>
 
-            {companies.length === 0 ? (
+            <div className="mb-3">
+                <Form.Control
+                    type="text"
+                    placeholder="Search companies by name or address..."
+                    value={searchCompany}
+                    onChange={(e) => setSearchCompany(e.target.value)}
+                    className="mb-3"
+                />
+            </div>
+
+            {filteredCompanies.length === 0 ? (
                 <Card>
                     <CardBody className="text-center py-5">
                         <IconifyIcon icon="solar:buildings-3-broken" className="fs-48 text-muted mb-3" />
@@ -657,7 +706,7 @@ const SignatoryLayersPage = () => {
                 </Card>
             ) : (
                 <Row>
-                    {companies.map(company => (
+                    {filteredCompanies.map(company => (
                         <Col key={company.id} lg={4} md={6} className="mb-4">
                             <Card
                                 className="h-100 cursor-pointer hover-shadow transition"
@@ -709,12 +758,22 @@ const SignatoryLayersPage = () => {
                 </div>
             </div>
 
+            <div className="mb-3">
+                <Form.Control
+                    type="text"
+                    placeholder="Search locations by name or address..."
+                    value={searchLocation}
+                    onChange={(e) => setSearchLocation(e.target.value)}
+                    className="mb-3"
+                />
+            </div>
+
             {loading ? (
                 <div className="text-center py-5">
                     <Spinner animation="border" variant="primary" />
                     <p className="text-muted mt-3">Loading locations...</p>
                 </div>
-            ) : locations.length === 0 ? (
+            ) : filteredLocations.length === 0 ? (
                 <Card>
                     <CardBody className="text-center py-5">
                         <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-3" />
@@ -724,7 +783,7 @@ const SignatoryLayersPage = () => {
                 </Card>
             ) : (
                 <Row>
-                    {locations.map(location => (
+                    {filteredLocations.map(location => (
                         <Col key={location.id} lg={4} md={6} className="mb-4">
                             <Card
                                 className="h-100 cursor-pointer hover-shadow transition"
@@ -778,12 +837,22 @@ const SignatoryLayersPage = () => {
                 </div>
             </div>
 
+            <div className="mb-3">
+                <Form.Control
+                    type="text"
+                    placeholder="Search policies by leave type..."
+                    value={searchPolicy}
+                    onChange={(e) => setSearchPolicy(e.target.value)}
+                    className="mb-3"
+                />
+            </div>
+
             {loading ? (
                 <div className="text-center py-5">
                     <Spinner animation="border" variant="primary" />
                     <p className="text-muted mt-3">Loading policies...</p>
                 </div>
-            ) : leavePolicies.length === 0 ? (
+            ) : filteredPolicies.length === 0 ? (
                 <Card>
                     <CardBody className="text-center py-5">
                         <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-muted mb-3" />
@@ -793,7 +862,7 @@ const SignatoryLayersPage = () => {
                 </Card>
             ) : (
                 <Row>
-                    {leavePolicies.map(policy => {
+                    {filteredPolicies.map(policy => {
                         const signatoryCount = allSignatoryLayers.filter(layer =>
                             layer.company_leave_policy?.toString() === policy.id.toString()
                         ).length;
@@ -876,8 +945,17 @@ const SignatoryLayersPage = () => {
                     </div>
                 </CardHeader>
 
+                <div className="p-3 border-bottom">
+                    <Form.Control
+                        type="text"
+                        placeholder="Search by layer number, employee name, department, or location..."
+                        value={searchLayer}
+                        onChange={(e) => setSearchLayer(e.target.value)}
+                    />
+                </div>
+
                 <CardBody className="p-0">
-                    {policySignatories.length === 0 ? (
+                    {filteredLayers.length === 0 ? (
                         <div className="text-center py-5">
                             <IconifyIcon icon="solar:users-group-broken" className="fs-48 text-muted mb-3" />
                             <h5 className="text-muted">No Signatory Layers</h5>
@@ -904,7 +982,7 @@ const SignatoryLayersPage = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {policySignatories.map((layer, index) => (
+                                    {filteredLayers.map((layer, index) => (
                                         <tr key={layer.id}>
                                             <td className="ps-4">{index + 1}</td>
                                             <td>
