@@ -7619,13 +7619,14 @@ const PayrollRunManagementPage = () => {
                                                                     size="sm"
                                                                     variant="outline-primary"
                                                                     onClick={() => {
-                                                                        const allEmployeeIds = filteredLoanSkipEmployees.map(emp => emp.employee_id);
+                                                                        // Handle both spellings (API typo)
+                                                                        const allEmployeeIds = filteredLoanSkipEmployees.map(emp => emp.emloyee_id || emp.employee_id);
                                                                         setLoanSkipEmployees(allEmployeeIds);
                                                                     }}
                                                                     disabled={filteredLoanSkipEmployees.length === 0}
                                                                 >
                                                                     <IconifyIcon icon="solar:check-square-broken" className="me-1" />
-                                                                    Select All
+                                                                    Select All ({filteredLoanSkipEmployees.length})
                                                                 </Button>
                                                                 <Button
                                                                     size="sm"
@@ -7641,41 +7642,50 @@ const PayrollRunManagementPage = () => {
                                                             {/* Employee List */}
                                                             <div style={{ maxHeight: '400px', overflowY: 'auto' }} className="border rounded p-2">
                                                                 {filteredLoanSkipEmployees.length > 0 ? (
-                                                                    filteredLoanSkipEmployees.map(employee => (
-                                                                        <div key={employee.employee_id} className="form-check mb-2 hover-bg-light rounded">
-                                                                            <input
-                                                                                id={`loan-skip-${employee.emloyee_id || employee.employee_id}`}
-                                                                                className="form-check-input"
-                                                                                type="checkbox"
-                                                                                checked={loanSkipEmployees.includes(employee.emloyee_id || employee.employee_id)}
-                                                                                onChange={(e) => {
-                                                                                    const empId = employee.emloyee_id || employee.employee_id;
-                                                                                    if (e.target.checked) {
-                                                                                        setLoanSkipEmployees(prev => [...prev, empId]);
-                                                                                    } else {
-                                                                                        setLoanSkipEmployees(prev => prev.filter(id => id !== empId));
-                                                                                    }
-                                                                                }}
-                                                                            />
-                                                                            <label className="form-check-label w-100" htmlFor={`loan-skip-${employee.emloyee_id || employee.employee_id}`}>
-                                                                                <div className="d-flex align-items-center">
-                                                                                    <div className="flex-grow-1">
-                                                                                        <div className="fw-medium">{employee.employee_full_name}</div>
-                                                                                        <small className="text-muted">
-                                                                                            {employee.emloyee_id || employee.employee_id} • {employee.employee_department_name || 'No Department'} • {employee.employee_designation_name || 'No Designation'}
-                                                                                        </small>
-                                                                                        <div className="mt-1">
-                                                                                            <small className="text-info">
-                                                                                                📍 {
-                                                                                                    locations.find(loc => loc.id === employee.employee_working_location)?.name || 'No Location'
-                                                                                                }
+                                                                    filteredLoanSkipEmployees.map(employee => {
+                                                                        const empId = employee.emloyee_id || employee.employee_id;
+                                                                        const isSelected = loanSkipEmployees.includes(empId);
+
+                                                                        return (
+                                                                            <div
+                                                                                key={empId}
+                                                                                className={`form-check mb-2 rounded p-4`}
+                                                                            >
+                                                                                <input
+                                                                                    id={`loan-skip-${employee.emloyee_id || employee.employee_id}`}
+                                                                                    className="form-check-input"
+                                                                                    type="checkbox"
+                                                                                    checked={loanSkipEmployees.includes(employee.emloyee_id || employee.employee_id)}
+                                                                                    onChange={(e) => {
+                                                                                        const empId = employee.emloyee_id || employee.employee_id;
+                                                                                        if (e.target.checked) {
+                                                                                            setLoanSkipEmployees(prev => [...prev, empId]);
+                                                                                        } else {
+                                                                                            setLoanSkipEmployees(prev => prev.filter(id => id !== empId));
+                                                                                        }
+                                                                                    }}
+                                                                                />
+                                                                                <label className="form-check-label w-100" htmlFor={`loan-skip-${employee.emloyee_id || employee.employee_id}`}>
+                                                                                    <div className="d-flex align-items-center">
+                                                                                        <div className="flex-grow-1">
+                                                                                            <div className="fw-medium">{employee.employee_full_name}</div>
+                                                                                            <small className="text-muted">
+                                                                                                {employee.emloyee_id || employee.employee_id} • {employee.employee_department_name || 'No Department'} • {employee.employee_designation_name || 'No Designation'}
                                                                                             </small>
+                                                                                            <div className="mt-1">
+                                                                                                <small className="text-info">
+                                                                                                    📍 {
+                                                                                                        employee.employee_working_location_name || 'No Location'
+                                                                                                    }
+                                                                                                </small>
+                                                                                            </div>
                                                                                         </div>
                                                                                     </div>
-                                                                                </div>
-                                                                            </label>
-                                                                        </div>
-                                                                    ))
+                                                                                </label>
+                                                                            </div>
+                                                                        );
+                                                                    })
+
                                                                 ) : (
                                                                     <div className="text-center py-3">
                                                                         <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-muted mb-2" />
@@ -7689,10 +7699,10 @@ const PayrollRunManagementPage = () => {
 
                                                             <div className="mt-2 text-center">
                                                                 <small className="text-muted">
-                                                                    {loanSkipEmployees.length} of {filteredLoanSkipEmployees.length} employee(s) selected to skip loan deductions
-                                                                    <span className="text-danger ms-1">(from payroll run: {selectedPayrollRun?.run_name})</span>
-                                                                    {loanSkipSearchTerm && filteredLoanSkipEmployees.length !== employees.filter(emp => emp.employee_company?.toString() === selectedPayrollRun.company?.toString()).length && (
-                                                                        <span className="text-info ms-1">(filtered)</span>
+                                                                    <strong>{loanSkipEmployees.length}</strong> of <strong>{filteredLoanSkipEmployees.length}</strong> employee(s) selected to skip loan deductions
+                                                                    <span className="text-info ms-1">(from payroll run: {selectedPayrollRun?.run_name})</span>
+                                                                    {loanSkipSearchTerm && (
+                                                                        <span className="text-warning ms-1"> • Search active</span>
                                                                     )}
                                                                 </small>
                                                             </div>
@@ -7713,13 +7723,16 @@ const PayrollRunManagementPage = () => {
                         <Button
                             variant="primary"
                             onClick={() => {
+                                // Filter and validate loan skip employees - only include valid IDs
+                                const validLoanSkipEmployees = loanSkipEmployees.filter(id => id && id.trim() !== '');
+
                                 // Create the updated calculation data with current values
                                 const updatedCalculationData = {
                                     ...calculationData,
                                     apply_rebate_for_employees: rebateEmployees,
                                     override_rebate_requirement: calculationData.override_rebate_requirement,
-                                    skip_loan_for_employee: calculationData.skip_loan_for_employee,
-                                    skip_loans_for_employees: loanSkipEmployees
+                                    skip_loan_for_employee: calculationData.skip_loan_for_employee && validLoanSkipEmployees.length > 0,
+                                    skip_loans_for_employees: validLoanSkipEmployees
                                 };
 
                                 // Store it in a temporary variable and pass to confirmation
@@ -7729,9 +7742,9 @@ const PayrollRunManagementPage = () => {
                                     type: 'calculate',
                                     title: selectedPayrollRun?.status === 'CALCULATED' ? 'Recalculate Payroll' : 'Calculate Payroll',
                                     message: selectedPayrollRun?.status === 'CALCULATED'
-                                        ? 'Are you sure you want to recalculate payroll for all employees? This will overwrite existing calculations.'
-                                        : 'Are you sure you want to calculate payroll for all employees? This will process salaries, deductions, and taxes based on the selected settings.',
-                                    updatedCalculationData: updatedCalculationData // Pass the data directly
+                                        ? `Are you sure you want to recalculate payroll? ${validLoanSkipEmployees.length > 0 ? `\n\nLoan deductions will be skipped for ${validLoanSkipEmployees.length} selected employee(s).` : ''}`
+                                        : `Are you sure you want to calculate payroll? ${validLoanSkipEmployees.length > 0 ? `\n\nLoan deductions will be skipped for ${validLoanSkipEmployees.length} selected employee(s).` : ''}`,
+                                    updatedCalculationData: updatedCalculationData
                                 }, selectedPayrollRun, true);
                             }}
                             disabled={calculating || !selectedPayrollRun || (calculationData.override_rebate_requirement && !rebateFilters.company)}
