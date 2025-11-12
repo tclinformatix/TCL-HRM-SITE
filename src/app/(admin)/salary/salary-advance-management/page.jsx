@@ -67,6 +67,7 @@ const SalaryAdvanceManagementPage = () => {
     const [showTableModal, setShowTableModal] = useState(false);
     const [tableData, setTableData] = useState(null);
     const [tableLoading, setTableLoading] = useState(false);
+    const [formErrors, setFormErrors] = useState({});
 
     // Filter states
     const [filters, setFilters] = useState({
@@ -342,6 +343,7 @@ const SalaryAdvanceManagementPage = () => {
 
         try {
             setSubmitting(true);
+            setFormErrors({});
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/create/`, {
                 method: 'POST',
                 headers: {
@@ -360,9 +362,13 @@ const SalaryAdvanceManagementPage = () => {
             } else {
                 const error = await response.json();
                 if (response.status === 400) {
-                    // Handle specific validation errors
-                    const errorMessage = error.detail || error.error || error.message || 'Validation error occurred';
-                    showAlert(errorMessage, 'danger');
+                    // Check if it's field-specific errors
+                    if (typeof error === 'object' && !error.detail && !error.error && !error.message) {
+                        setFormErrors(error);
+                    } else {
+                        const errorMessage = error.detail || error.error || error.message || 'Validation error occurred';
+                        showAlert(errorMessage, 'danger');
+                    }
                 } else {
                     showAlert(error.error || 'Failed to create salary advance', 'danger');
                 }
@@ -383,6 +389,7 @@ const SalaryAdvanceManagementPage = () => {
 
         try {
             setSubmitting(true);
+            setFormErrors({});
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${selectedAdvance.id}/update/`, {
                 method: 'PUT',
                 headers: {
@@ -401,9 +408,13 @@ const SalaryAdvanceManagementPage = () => {
             } else {
                 const error = await response.json();
                 if (response.status === 400) {
-                    // Handle specific validation errors
-                    const errorMessage = error.detail || error.error || error.message || 'Validation error occurred';
-                    showAlert(errorMessage, 'danger');
+                    // Check if it's field-specific errors
+                    if (typeof error === 'object' && !error.detail && !error.error && !error.message) {
+                        setFormErrors(error);
+                    } else {
+                        const errorMessage = error.detail || error.error || error.message || 'Validation error occurred';
+                        showAlert(errorMessage, 'danger');
+                    }
                 } else {
                     showAlert(error.error || 'Failed to update salary advance', 'danger');
                 }
@@ -583,6 +594,15 @@ const SalaryAdvanceManagementPage = () => {
                 [name]: value
             }));
         }
+    };
+
+    const formatDate = (dateString) => {
+        if (!dateString) return 'N/A';
+        const date = new Date(dateString);
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        return `${day}/${month}/${year}`;
     };
 
     const handleExportEmployeeSelect = (employeeId) => {
@@ -805,6 +825,7 @@ const SalaryAdvanceManagementPage = () => {
         });
         setCreateEmployeeSearchTerm('');
         setEditEmployeeSearchTerm('');
+        setFormErrors({});
     };
 
     const clearFilters = () => {
@@ -1191,7 +1212,7 @@ const SalaryAdvanceManagementPage = () => {
                                             />
                                         </Form.Group>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label>Search</Form.Label>
                                             <InputGroup>
@@ -1207,7 +1228,7 @@ const SalaryAdvanceManagementPage = () => {
                                             </InputGroup>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={1}>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label>&nbsp;</Form.Label>
                                             <div className="d-grid">
@@ -1272,7 +1293,7 @@ const SalaryAdvanceManagementPage = () => {
                                                                 </div>
                                                             </td>
                                                             <td className="fw-bold text-primary">{formatCurrency(advance.advance_amount)}</td>
-                                                            <td>{new Date(advance.advance_date).toLocaleDateString()}</td>
+                                                            <td>{formatDate(advance.advance_date)}</td>
                                                             <td>
                                                                 <div>
                                                                     <div className="fw-medium">{advance.recovery_period_name}</div>
@@ -1467,6 +1488,13 @@ const SalaryAdvanceManagementPage = () => {
                                                     <IconifyIcon icon="solar:magnifer-broken" />
                                                 </InputGroup.Text>
                                             </InputGroup>
+                                            {formErrors.employee && (
+                                                <Col md={12}>
+                                                    <Alert variant="danger" className="py-2">
+                                                        <small>{formErrors.employee[0]}</small>
+                                                    </Alert>
+                                                </Col>
+                                            )}
                                             {showCreateEmployeeDropdown && (
                                                 <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
                                                     <div className="p-2">
@@ -1505,6 +1533,13 @@ const SalaryAdvanceManagementPage = () => {
                                                 required
                                             />
                                         </InputGroup>
+                                        {formErrors.advance_amount && (
+                                            <Col md={12}>
+                                                <Alert variant="danger" className="py-2">
+                                                    <small>{formErrors.advance_amount[0]}</small>
+                                                </Alert>
+                                            </Col>
+                                        )}
                                     </Form.Group>
                                 </Col>
 
@@ -1522,6 +1557,13 @@ const SalaryAdvanceManagementPage = () => {
                                         <Form.Text className="text-muted">
                                             Advance date cannot be in the future
                                         </Form.Text>
+                                        {formErrors.advance_date && (
+                                            <Col md={12}>
+                                                <Alert variant="danger" className="py-2">
+                                                    <small>{formErrors.advance_date[0]}</small>
+                                                </Alert>
+                                            </Col>
+                                        )}
                                     </Form.Group>
                                 </Col>
 
@@ -1541,6 +1583,13 @@ const SalaryAdvanceManagementPage = () => {
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        {formErrors.recovery_start_period && (
+                                            <Col md={12}>
+                                                <Alert variant="danger" className="py-2">
+                                                    <small>{formErrors.recovery_start_period[0]}</small>
+                                                </Alert>
+                                            </Col>
+                                        )}
                                     </Form.Group>
                                 </Col>
 
@@ -1559,6 +1608,13 @@ const SalaryAdvanceManagementPage = () => {
                                             <Form.Text className="text-muted">
                                                 Installment Amount: {formatCurrency(calculateInstallmentAmount())}
                                             </Form.Text>
+                                        )}
+                                        {formErrors.recovery_installments && (
+                                            <Col md={12}>
+                                                <Alert variant="danger" className="py-2">
+                                                    <small>{formErrors.recovery_installments[0]}</small>
+                                                </Alert>
+                                            </Col>
                                         )}
                                     </Form.Group>
                                 </Col>
@@ -1645,6 +1701,13 @@ const SalaryAdvanceManagementPage = () => {
                                             <Form.Text className="text-muted">
                                                 Employee cannot be changed after creation
                                             </Form.Text>
+                                            {formErrors.employee && (
+                                                <Col md={12}>
+                                                    <Alert variant="danger" className="py-2">
+                                                        <small>{formErrors.employee[0]}</small>
+                                                    </Alert>
+                                                </Col>
+                                            )}
                                         </div>
                                     </Form.Group>
                                 </Col>
@@ -1663,6 +1726,13 @@ const SalaryAdvanceManagementPage = () => {
                                                 required
                                             />
                                         </InputGroup>
+                                        {formErrors.advance_amount && (
+                                            <Col md={12}>
+                                                <Alert variant="danger" className="py-2">
+                                                    <small>{formErrors.advance_amount[0]}</small>
+                                                </Alert>
+                                            </Col>
+                                        )}
                                     </Form.Group>
                                 </Col>
 
@@ -1680,6 +1750,13 @@ const SalaryAdvanceManagementPage = () => {
                                         <Form.Text className="text-muted">
                                             Advance date cannot be in the future
                                         </Form.Text>
+                                        {formErrors.advance_date && (
+                                            <Col md={12}>
+                                                <Alert variant="danger" className="py-2">
+                                                    <small>{formErrors.advance_date[0]}</small>
+                                                </Alert>
+                                            </Col>
+                                        )}
                                     </Form.Group>
                                 </Col>
 
@@ -1699,6 +1776,13 @@ const SalaryAdvanceManagementPage = () => {
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        {formErrors.recovery_start_period && (
+                                            <Col md={12}>
+                                                <Alert variant="danger" className="py-2">
+                                                    <small>{formErrors.recovery_start_period[0]}</small>
+                                                </Alert>
+                                            </Col>
+                                        )}
                                     </Form.Group>
                                 </Col>
 
@@ -1717,6 +1801,13 @@ const SalaryAdvanceManagementPage = () => {
                                             <Form.Text className="text-muted">
                                                 Installment Amount: {formatCurrency(calculateInstallmentAmount())}
                                             </Form.Text>
+                                        )}
+                                        {formErrors.recovery_installments && (
+                                            <Col md={12}>
+                                                <Alert variant="danger" className="py-2">
+                                                    <small>{formErrors.recovery_installments[0]}</small>
+                                                </Alert>
+                                            </Col>
                                         )}
                                     </Form.Group>
                                 </Col>
@@ -1965,7 +2056,7 @@ const SalaryAdvanceManagementPage = () => {
                                                             {formatCurrency(advance.amount_taken)}
                                                         </td>
                                                         <td>
-                                                            <small>{new Date(advance.advance_date).toLocaleDateString()}</small>
+                                                            <small>{formatDate(advance.advance_date)}</small>
                                                         </td>
                                                         <td>
                                                             <Badge bg={getStatusColor(advance.status)} size="sm">
@@ -2056,7 +2147,7 @@ const SalaryAdvanceManagementPage = () => {
                                                 <strong>Advance Amount:</strong> {formatCurrency(selectedAdvance.advance_amount)}
                                             </div>
                                             <div className="mb-2">
-                                                <strong>Advance Date:</strong> {new Date(selectedAdvance.advance_date).toLocaleDateString()}
+                                                <strong>Advance Date:</strong> {formatDate(selectedAdvance.advance_date)}
                                             </div>
                                             <div className="mb-2">
                                                 <strong>Status:</strong> <Badge bg={getStatusColor(selectedAdvance.status)}>{selectedAdvance.status}</Badge>
@@ -2230,7 +2321,7 @@ const SalaryAdvanceManagementPage = () => {
                                     <h6>Advance Details</h6>
                                     <div>Employee: <strong>{selectedAdvance.employee_full_name}</strong></div>
                                     <div>Amount: <strong>{formatCurrency(selectedAdvance.advance_amount)}</strong></div>
-                                    <div>Date: <strong>{new Date(selectedAdvance.advance_date).toLocaleDateString()}</strong></div>
+                                    <div>Date: <strong>{formatDate(selectedAdvance.advance_date)}</strong></div>
                                     <div>Status: <Badge bg={getStatusColor(selectedAdvance.status)}>{selectedAdvance.status}</Badge></div>
                                 </div>
 
@@ -2520,13 +2611,13 @@ const SalaryAdvanceManagementPage = () => {
                                         <strong>Employee:</strong> {selectedAdvance.employee_full_name}
                                     </div>
                                     <div className="mb-2">
-                                        <strong>Employee ID:</strong> {selectedAdvance.employee_id}
+                                        <strong>Employee ID:</strong> {selectedAdvance.employee}
                                     </div>
                                     <div className="mb-2">
                                         <strong>Amount:</strong> <span className="text-primary">{formatCurrency(selectedAdvance.advance_amount)}</span>
                                     </div>
                                     <div className="mb-2">
-                                        <strong>Advance Date:</strong> {new Date(selectedAdvance.advance_date).toLocaleDateString()}
+                                        <strong>Advance Date:</strong> {formatDate(selectedAdvance.advance_date)}
                                     </div>
                                     <div className="mb-2">
                                         <strong>Recovery:</strong> {selectedAdvance.recovery_installments} installments of {formatCurrency(selectedAdvance.installment_amount)}
