@@ -62,7 +62,7 @@ const EmployeeListPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete', 'export', 'excel_export', 'analysis']);
+    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete', 'export', 'excel_export', 'analysis', 'administer']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -73,6 +73,7 @@ const EmployeeListPage = () => {
         canExport: hasPermission('export'),
         canExportExcel: hasPermission('excel_export'),
         canAnalyze: hasPermission('analysis'),
+        canAdminister: hasPermission('administer'),
         // ADD THESE NEW ATTENDANCE PERMISSIONS
         canViewAttendance: hasPermission('view'),
         canExportAttendance: hasPermission('export'),
@@ -92,6 +93,12 @@ const EmployeeListPage = () => {
     const [employeeToDelete, setEmployeeToDelete] = useState(null);
     const [deleteError, setDeleteError] = useState('');
     const [payrollExportFormat, setPayrollExportFormat] = useState('pdf'); // Add this line
+
+    const [createUserAccount, setCreateUserAccount] = useState(false);
+    const [showCreateAccountModal, setShowCreateAccountModal] = useState(false);
+    const [createAccountLoading, setCreateAccountLoading] = useState(false);
+    const [modalAdministerError, setModalAdministerError] = useState('');
+
 
     const [showPayrollExportModal, setShowPayrollExportModal] = useState(false);
     const [payrollExportLoading, setPayrollExportLoading] = useState(false);
@@ -587,6 +594,62 @@ const EmployeeListPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData]);
+
+    const handleAdministerEmployee = (employee) => {
+        if (!uiPermissions.canAdminister) {
+            showPermissionAlert('administer employee settings');
+            return;
+        }
+
+        setCreateUserAccount(employee);
+        setShowCreateAccountModal(true);
+    }
+
+    const handleCloseCreateUserAccountModal = () => {
+        setShowCreateAccountModal(false);
+        setCreateUserAccount(null);
+        setModalAdministerError('');
+    };
+
+    const handleConfirmAdministerEmployee = async () => {
+        if (!createUserAccount) {
+            setModalAdministerError('No employee selected for administering account');
+            return;
+        }
+
+        try {
+            setCreateAccountLoading(true);
+            setModalAdministerError('');
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employees/create-employee-user-account/`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    },
+                    body: JSON.stringify({
+                        employee_id: createUserAccount.employee_id,
+                        company_id: createUserAccount.employee_company
+                    })
+                }
+            );
+            if (response.ok) {
+                setShowCreateAccountModal(false);
+                setCreateUserAccount(null);
+                const data = await response.json().catch(() => ({}));
+                showAlert(data.success, 'success');
+            } else {
+                const errorData = await response.json().catch(() => ({}));
+                setModalAdministerError(errorData.error || 'Failed to administer user account');
+            }
+        } catch (error) {
+            console.error('Error administering user account:', error);
+            setModalAdministerError('Failed to administer user account. Please try again.');
+        } finally {
+            setCreateAccountLoading(false);
+        }
+    };
 
 
     const handlePayrollExportModalOpen = (employee) => {
@@ -2876,6 +2939,13 @@ const EmployeeListPage = () => {
                             </CardHeader>
 
                             <CardBody className="p-0">
+                                {/* Alert */}
+                                {alert.show && (
+                                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                        {alert.message}
+                                    </Alert>
+                                )}
+
                                 {currentEmployees.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-48 text-muted mb-3" />
@@ -3085,6 +3155,16 @@ const EmployeeListPage = () => {
                                                                         disabled={!uiPermissions.canExport}
                                                                     >
                                                                         <IconifyIcon icon="solar:document-broken" className="align-middle fs-18" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canAdminister && (
+                                                                    <Button
+                                                                        variant="soft-warning"
+                                                                        size="sm"
+                                                                        title="Administer Employee Settings"
+                                                                        onClick={() => handleAdministerEmployee(employee)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:user-plus-broken" />
                                                                     </Button>
                                                                 )}
                                                             </div>
@@ -6008,6 +6088,41 @@ const EmployeeListPage = () => {
                     <Modal.Footer>
                         <Button variant="secondary" onClick={handleNewcomerModalClose}>
                             Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                <Modal show={showCreateAccountModal} onHide={handleCloseCreateUserAccountModal} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:user-plus-broken" className="me-2" />
+                            Create User Account for Employee
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {modalAdministerError && (
+                            <Alert variant="danger" className="mb-3">
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                {modalAdministerError}
+                            </Alert>
+                        )}
+                        Do you want to create a user account for <strong>{createUserAccount?.employee_full_name}</strong> (Employee ID: {createUserAccount?.employee_id})?
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleCloseCreateUserAccountModal}>
+                            Close
+                        </Button>
+                        <Button variant="primary" onClick={handleConfirmAdministerEmployee} disabled={createAccountLoading}>
+                            {createAccountLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" />
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:save-broken" className="me-1" />
+                                    Yes, Create Account
+                                </>
+                            )}
                         </Button>
                     </Modal.Footer>
                 </Modal>
