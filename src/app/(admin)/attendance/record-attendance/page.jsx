@@ -140,7 +140,7 @@ const AttendanceRecordPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'excel_export']);
+    } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'excel_export', 'administer']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -148,6 +148,7 @@ const AttendanceRecordPage = () => {
         canExport: hasPermission('export'),
         canExportExcel: hasPermission('excel_export'),
         canReport: hasPermission('export'),
+        canAdminister: hasPermission('administer'),
         canManage: hasAnyPermission(),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['update', 'export']),
         isSuperUser: isSuperUser
@@ -170,6 +171,11 @@ const AttendanceRecordPage = () => {
     const companiesCache = useRef(null);
     const initialDataFetched = useRef(false);
     const abortControllerRef = useRef(null);
+
+    // Lock/Unlock states
+    const [isAttendanceLocked, setIsAttendanceLocked] = useState(false);
+    const [showLockModal, setShowLockModal] = useState(false);
+    const [lockAction, setLockAction] = useState('lock'); // 'lock' or 'unlock'
 
     // Loading states - more granular
     const [loadingStates, setLoadingStates] = useState({
@@ -530,6 +536,42 @@ const AttendanceRecordPage = () => {
         }
     }, [fetchCompanies, fetchEmployeeData, fetchAllLocations, fetchAllDepartments, updateLoadingState, showAlert]);
 
+    // Check if attendance is locked for the selected month
+    const checkAttendanceLockStatus = useCallback(async (companyId, date) => {
+        if (!companyId || !date) return;
+
+        try {
+            const selectedDateObj = new Date(date);
+            const year = selectedDateObj.getFullYear();
+            const month = selectedDateObj.getMonth() + 1;
+
+            const params = new URLSearchParams({
+                company_id: companyId,
+                year: year.toString(),
+                month: month.toString()
+            });
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_attendance/attendance-records/check-lock-attendance/?${params}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    }
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setIsAttendanceLocked(data.is_locked || false);
+            }
+        } catch (error) {
+            console.error('Error checking lock status:', error);
+            setIsAttendanceLocked(false);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+
     // Optimized attendance records fetching with selective abort controller
     const fetchAttendanceRecords = useCallback(async (companyId, date, employees) => {
         if (!companyId || !date || !employees?.length) {
@@ -623,6 +665,65 @@ const AttendanceRecordPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, abortAttendanceRequest, departments, locations, selectedLocation]);
 
+    // Handle lock/unlock attendance
+    const handleLockUnlockAttendance = useCallback(async () => {
+        if (!uiPermissions.canAdminister) {
+            showAlert('You do not have permission to lock/unlock attendance', 'warning');
+            return;
+        }
+
+        if (!selectedCompany || !selectedDate) {
+            showAlert('Please select company and date', 'warning');
+            return;
+        }
+
+        try {
+            updateLoadingState('sync', true);
+
+            const selectedDateObj = new Date(selectedDate);
+            const year = selectedDateObj.getFullYear();
+            const month = selectedDateObj.getMonth() + 1;
+
+            const endpoint = lockAction === 'lock' ? 'lock-attendance' : 'unlock-attendance';
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        company_id: selectedCompany,
+                        year: year,
+                        month: month
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (response.ok) {
+                showAlert(
+                    `Successfully ${lockAction === 'lock' ? 'locked' : 'unlocked'} ${data.success} attendance records`,
+                    'success'
+                );
+                setIsAttendanceLocked(lockAction === 'lock');
+                setShowLockModal(false);
+                // Refresh attendance data
+                fetchAttendanceRecords(selectedCompany, selectedDate, employeeData);
+            } else {
+                throw new Error(data.error || `Failed to ${lockAction} attendance`);
+            }
+        } catch (error) {
+            console.error(`Error ${lockAction}ing attendance:`, error);
+            showAlert(error.message || `Failed to ${lockAction} attendance`, 'danger');
+        } finally {
+            updateLoadingState('sync', false);
+        }
+    }, [uiPermissions.canSync, selectedCompany, selectedDate, lockAction, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
+
     // ✅ PERMISSIONS: Initial data loading with permission check
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -657,6 +758,13 @@ const AttendanceRecordPage = () => {
             fetchAttendanceRecords(selectedCompany, selectedDate, employeeData);
         }
     }, [selectedCompany, selectedDate, employeeData, loadingStates.initial, loadingStates.employees, uiPermissions.canView, fetchAttendanceRecords]); // Add employeeData
+
+    // Check lock status when company or date changes
+    useEffect(() => {
+        if (selectedCompany && selectedDate && !loadingStates.initial && uiPermissions.canSync) {
+            checkAttendanceLockStatus(selectedCompany, selectedDate);
+        }
+    }, [selectedCompany, selectedDate, loadingStates.initial, uiPermissions.canSync, checkAttendanceLockStatus]);
 
     const safeCompare = (value, compareWith) => {
         if (value === null || value === undefined) return false;
@@ -2293,6 +2401,25 @@ const AttendanceRecordPage = () => {
                                         )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
+                                        {/* ✅ PERMISSIONS: Protected Lock/Unlock Button */}
+                                        {uiPermissions.canAdminister && (
+                                            <Button
+                                                variant={isAttendanceLocked ? "outline-warning" : "outline-danger"}
+                                                size="sm"
+                                                onClick={() => {
+                                                    setLockAction(isAttendanceLocked ? 'unlock' : 'lock');
+                                                    setShowLockModal(true);
+                                                }}
+                                                disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
+                                            >
+                                                <IconifyIcon
+                                                    icon={isAttendanceLocked ? "solar:lock-unlocked-broken" : "solar:lock-broken"}
+                                                    className="me-1"
+                                                />
+                                                {isAttendanceLocked ? 'Unlock' : 'Lock'} Attendance
+                                            </Button>
+                                        )}
+
                                         {/* ✅ PERMISSIONS: Protected Sync Button */}
                                         {uiPermissions.canSync && (
                                             <Button
@@ -3994,6 +4121,98 @@ const AttendanceRecordPage = () => {
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
                             Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Lock/Unlock Attendance Modal */}
+                <Modal show={showLockModal} onHide={() => setShowLockModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon
+                                icon={lockAction === 'lock' ? "solar:lock-broken" : "solar:lock-unlocked-broken"}
+                                className="me-2"
+                            />
+                            {lockAction === 'lock' ? 'Lock' : 'Unlock'} Attendance Records
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div>
+                            <div className="text-center mb-4">
+                                <IconifyIcon
+                                    icon={lockAction === 'lock' ? "solar:shield-check-broken" : "solar:shield-warning-broken"}
+                                    className={`fs-48 mb-3 ${lockAction === 'lock' ? 'text-danger' : 'text-warning'}`}
+                                />
+                                <h5>{lockAction === 'lock' ? 'Lock' : 'Unlock'} Attendance for Period</h5>
+                                <p className="text-muted mb-3">
+                                    {lockAction === 'lock'
+                                        ? 'This will prevent any modifications to attendance records for the selected period.'
+                                        : 'This will allow modifications to attendance records for the selected period.'
+                                    }
+                                </p>
+                            </div>
+
+                            <div className="bg-light rounded p-3 mb-3">
+                                <div className="row text-start">
+                                    <div className="col-6">
+                                        <strong>Company:</strong>
+                                    </div>
+                                    <div className="col-6">
+                                        {companies.find(c => c?.id?.toString() === selectedCompany)?.name || 'Unknown Company'}
+                                    </div>
+                                    <div className="col-6">
+                                        <strong>Period:</strong>
+                                    </div>
+                                    <div className="col-6">
+                                        {new Date(selectedDate).toLocaleDateString('en-US', {
+                                            year: 'numeric',
+                                            month: 'long'
+                                        })}
+                                    </div>
+                                    <div className="col-6">
+                                        <strong>Action:</strong>
+                                    </div>
+                                    <div className="col-6">
+                                        <Badge bg={lockAction === 'lock' ? 'danger' : 'warning'}>
+                                            {lockAction === 'lock' ? 'LOCK' : 'UNLOCK'}
+                                        </Badge>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <Alert variant={lockAction === 'lock' ? 'danger' : 'warning'} className="mb-0">
+                                <small>
+                                    <strong>Warning:</strong> {lockAction === 'lock'
+                                        ? 'Once locked, attendance records cannot be modified until unlocked. Only users with proper permissions can unlock the records.'
+                                        : 'Unlocking will allow modifications to attendance records. Please ensure you want to proceed.'
+                                    }
+                                </small>
+                            </Alert>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowLockModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={lockAction === 'lock' ? 'danger' : 'warning'}
+                            onClick={handleLockUnlockAttendance}
+                            disabled={loadingStates.sync}
+                        >
+                            {loadingStates.sync ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon
+                                        icon={lockAction === 'lock' ? "solar:lock-broken" : "solar:lock-unlocked-broken"}
+                                        className="me-1"
+                                    />
+                                    Confirm {lockAction === 'lock' ? 'Lock' : 'Unlock'}
+                                </>
+                            )}
                         </Button>
                     </Modal.Footer>
                 </Modal>
