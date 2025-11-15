@@ -61,6 +61,9 @@ const LeavePoliciesPage = () => {
     const [formData, setFormData] = useState({
         company: '',
         is_department_lead_first_signatory: true,
+        is_line_manager_first_signatory: false,
+        skip_line_manager_if_in_signatory: true,
+        skip_department_lead_if_in_signatory: true,
         leave_type: '',
         leave_days_per_year: 0,
         max_carry_forward_days: 0,
@@ -257,6 +260,9 @@ const LeavePoliciesPage = () => {
             setFormData({
                 company: policy.company || '',
                 is_department_lead_first_signatory: policy.is_department_lead_first_signatory ?? true,
+                is_line_manager_first_signatory: policy.is_line_manager_first_signatory ?? false,
+                skip_line_manager_if_in_signatory: policy.skip_line_manager_if_in_signatory ?? true,
+                skip_department_lead_if_in_signatory: policy.skip_department_lead_if_in_signatory ?? true,
                 leave_type: policy.leave_type || '',
                 leave_days_per_year: policy.leave_days_per_year || 0,
                 max_carry_forward_days: policy.max_carry_forward_days || 0,
@@ -284,6 +290,9 @@ const LeavePoliciesPage = () => {
             setFormData({
                 company: '',
                 is_department_lead_first_signatory: true,
+                is_line_manager_first_signatory: false,
+                skip_line_manager_if_in_signatory: true,
+                skip_department_lead_if_in_signatory: true,
                 leave_type: '',
                 leave_days_per_year: 0,
                 max_carry_forward_days: 0,
@@ -314,6 +323,9 @@ const LeavePoliciesPage = () => {
         setFormData({
             company: '',
             is_department_lead_first_signatory: true,
+            is_line_manager_first_signatory: false,
+            skip_line_manager_if_in_signatory: true,
+            skip_department_lead_if_in_signatory: true,
             leave_type: '',
             leave_days_per_year: 0,
             max_carry_forward_days: 0,
@@ -765,11 +777,60 @@ const LeavePoliciesPage = () => {
                                     <Form.Group className="mb-3">
                                         <Form.Check
                                             type="checkbox"
+                                            name="is_line_manager_first_signatory"
+                                            label="Line Manager First Signatory"
+                                            checked={formData.is_line_manager_first_signatory}
+                                            onChange={handleInputChange}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="skip_line_manager_if_in_signatory"
+                                            label="Skip Line Manager If In Signatory"
+                                            checked={formData.skip_line_manager_if_in_signatory}
+                                            onChange={handleInputChange}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="skip_department_lead_if_in_signatory"
+                                            label="Skip Department Lead If In Signatory"
+                                            checked={formData.skip_department_lead_if_in_signatory}
+                                            onChange={handleInputChange}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
                                             name="include_holidays"
                                             label="Include Holidays in Leave Count"
                                             checked={formData.include_holidays}
                                             onChange={handleInputChange}
                                         />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_active"
+                                            label="Is Active"
+                                            checked={formData.is_active}
+                                            onChange={handleInputChange}
+                                        />
+                                        <Form.Text className="text-muted">
+                                            Inactive policies will not be available for selection
+                                        </Form.Text>
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -795,23 +856,6 @@ const LeavePoliciesPage = () => {
                                             checked={formData.allow_previous_date}
                                             onChange={handleInputChange}
                                         />
-                                    </Form.Group>
-                                </Col>
-                            </Row>
-
-                            <Row>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Check
-                                            type="checkbox"
-                                            name="is_active"
-                                            label="Is Active"
-                                            checked={formData.is_active}
-                                            onChange={handleInputChange}
-                                        />
-                                        <Form.Text className="text-muted">
-                                            Inactive policies will not be available for selection
-                                        </Form.Text>
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -1126,10 +1170,50 @@ const LeavePoliciesPage = () => {
                                     </Col>
                                     <Col md={6}>
                                         <div className="mb-3">
+                                            <label className="form-label fw-semibold">Line Manager First</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.is_line_manager_first_signatory ? 'primary' : 'secondary'}>
+                                                    {selectedPolicy.is_line_manager_first_signatory ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Skip Line Manager If In Signatory</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.skip_line_manager_if_in_signatory ? 'primary' : 'secondary'}>
+                                                    {selectedPolicy.skip_line_manager_if_in_signatory ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Skip Department Lead If In Signatory</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.skip_department_lead_if_in_signatory ? 'primary' : 'secondary'}>
+                                                    {selectedPolicy.skip_department_lead_if_in_signatory ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
                                             <label className="form-label fw-semibold">Holidays Included</label>
                                             <p className="mb-0">
                                                 <Badge bg={selectedPolicy.include_holidays ? 'primary' : 'secondary'}>
                                                     {selectedPolicy.include_holidays ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Status</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.is_active ? 'success' : 'danger'}>
+                                                    {selectedPolicy.is_active ? 'Active' : 'Inactive'}
                                                 </Badge>
                                             </p>
                                         </div>
@@ -1152,19 +1236,6 @@ const LeavePoliciesPage = () => {
                                             <p className="mb-0">
                                                 <Badge bg={selectedPolicy.allow_document_upload ? 'primary' : 'secondary'}>
                                                     {selectedPolicy.allow_document_upload ? 'Yes' : 'No'}
-                                                </Badge>
-                                            </p>
-                                        </div>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Status</label>
-                                            <p className="mb-0">
-                                                <Badge bg={selectedPolicy.is_active ? 'success' : 'danger'}>
-                                                    {selectedPolicy.is_active ? 'Active' : 'Inactive'}
                                                 </Badge>
                                             </p>
                                         </div>
