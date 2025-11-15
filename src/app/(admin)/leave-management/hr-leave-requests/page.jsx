@@ -1879,7 +1879,6 @@ const HRLeaveRequestsPage = () => {
                                                         <div><strong>Requesting:</strong> {requestedDays} days</div>
                                                         <div className="text-muted mt-2">
                                                             {policy.is_paid ? 'Paid leave' : 'Unpaid leave'} •
-                                                            {policy.requires_approval ? ' Requires approval' : ' Auto-approved'} •
                                                             {policy.include_holidays ? ' Includes holidays' : ' Excludes holidays'}
                                                         </div>
                                                     </div>
