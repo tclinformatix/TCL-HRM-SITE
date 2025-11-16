@@ -3161,7 +3161,7 @@ const EmployeeListPage = () => {
                                                                     <Button
                                                                         variant="soft-warning"
                                                                         size="sm"
-                                                                        title="Administer Employee Settings"
+                                                                        title="Create User Account"
                                                                         onClick={() => handleAdministerEmployee(employee)}
                                                                     >
                                                                         <IconifyIcon icon="solar:user-plus-broken" />
