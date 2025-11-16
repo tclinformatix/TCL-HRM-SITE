@@ -891,7 +891,7 @@ const LeaveApprovalsPage = () => {
             <div className="mt-4 border-top pt-3">
 
                 {/* Latest Approved Leave */}
-                {leaveHistory.latest_approved_leave && (
+                {leaveHistory.latest_approved_leave && leaveHistory.latest_approved_leave.length > 0 && (
                     <Card className="mb-3 border">
                         <CardHeader
                             className="bg-light cursor-pointer"
