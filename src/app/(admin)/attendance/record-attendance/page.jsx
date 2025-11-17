@@ -140,7 +140,7 @@ const AttendanceRecordPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'excel_export', 'administer']);
+    } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'excel_export', 'lock_unlock_attendance']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -148,7 +148,7 @@ const AttendanceRecordPage = () => {
         canExport: hasPermission('export'),
         canExportExcel: hasPermission('excel_export'),
         canReport: hasPermission('export'),
-        canAdminister: hasPermission('administer'),
+        canLockUnlockAttendance: hasPermission('lock_unlock_attendance'),
         canManage: hasAnyPermission(),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['update', 'export']),
         isSuperUser: isSuperUser
@@ -196,6 +196,9 @@ const AttendanceRecordPage = () => {
     const [companies, setCompanies] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [locations, setLocations] = useState([]);
+    const [lockStartDate, setLockStartDate] = useState('');
+    const [lockEndDate, setLockEndDate] = useState('');
+
 
     // Filter States with safe defaults
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
@@ -541,14 +544,12 @@ const AttendanceRecordPage = () => {
         if (!companyId || !date) return;
 
         try {
-            const selectedDateObj = new Date(date);
-            const year = selectedDateObj.getFullYear();
-            const month = selectedDateObj.getMonth() + 1;
+            const selectedDateObj = new Date(date).toISOString().split('T')[0];
 
             const params = new URLSearchParams({
                 company_id: companyId,
-                year: year.toString(),
-                month: month.toString()
+                start_date: selectedDateObj,
+                end_date: selectedDateObj
             });
 
             const response = await fetch(
@@ -667,22 +668,29 @@ const AttendanceRecordPage = () => {
 
     // Handle lock/unlock attendance
     const handleLockUnlockAttendance = useCallback(async () => {
-        if (!uiPermissions.canAdminister) {
+
+        if (!uiPermissions.canLockUnlockAttendance) {
             showAlert('You do not have permission to lock/unlock attendance', 'warning');
             return;
         }
 
-        if (!selectedCompany || !selectedDate) {
-            showAlert('Please select company and date', 'warning');
+        if (!selectedCompany) {
+            showAlert('Please select company', 'warning');
+            return;
+        }
+
+        // UPDATED VALIDATION - More explicit checking
+        const hasStartDate = lockStartDate && lockStartDate !== '';
+        const hasEndDate = lockEndDate && lockEndDate !== '';
+
+
+        if (!hasStartDate || !hasEndDate) {
+            showAlert('Please select both start and end date', 'warning');
             return;
         }
 
         try {
             updateLoadingState('sync', true);
-
-            const selectedDateObj = new Date(selectedDate);
-            const year = selectedDateObj.getFullYear();
-            const month = selectedDateObj.getMonth() + 1;
 
             const endpoint = lockAction === 'lock' ? 'lock-attendance' : 'unlock-attendance';
 
@@ -696,8 +704,8 @@ const AttendanceRecordPage = () => {
                     },
                     body: JSON.stringify({
                         company_id: selectedCompany,
-                        year: year,
-                        month: month
+                        start_date: lockStartDate,
+                        end_date: lockEndDate
                     })
                 }
             );
@@ -711,6 +719,9 @@ const AttendanceRecordPage = () => {
                 );
                 setIsAttendanceLocked(lockAction === 'lock');
                 setShowLockModal(false);
+                // Clear dates after successful operation
+                setLockStartDate('');
+                setLockEndDate('');
                 // Refresh attendance data
                 fetchAttendanceRecords(selectedCompany, selectedDate, employeeData);
             } else {
@@ -722,7 +733,7 @@ const AttendanceRecordPage = () => {
         } finally {
             updateLoadingState('sync', false);
         }
-    }, [uiPermissions.canAdminister, selectedCompany, selectedDate, lockAction, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
+    }, [uiPermissions.canLockUnlockAttendance, selectedCompany, selectedDate, lockAction, lockStartDate, lockEndDate, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
 
     // ✅ PERMISSIONS: Initial data loading with permission check
     useEffect(() => {
@@ -2402,12 +2413,15 @@ const AttendanceRecordPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {/* ✅ PERMISSIONS: Protected Lock/Unlock Button */}
-                                        {uiPermissions.canAdminister && (
+                                        {uiPermissions.canLockUnlockAttendance && (
                                             <Button
                                                 variant={isAttendanceLocked ? "outline-warning" : "outline-danger"}
                                                 size="sm"
                                                 onClick={() => {
-                                                    setLockAction(isAttendanceLocked ? 'unlock' : 'lock');
+                                                    const action = isAttendanceLocked ? 'unlock' : 'lock';
+                                                    setLockAction(action);
+                                                    setLockStartDate(selectedDate || '');
+                                                    setLockEndDate(selectedDate || '');
                                                     setShowLockModal(true);
                                                 }}
                                                 disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
@@ -4126,8 +4140,15 @@ const AttendanceRecordPage = () => {
                 </Modal>
 
                 {/* Lock/Unlock Attendance Modal */}
-                <Modal show={showLockModal} onHide={() => setShowLockModal(false)} centered>
-                    <Modal.Header closeButton>
+                <Modal
+                    show={showLockModal}
+                    onHide={() => {
+                        setShowLockModal(false);
+                        setLockStartDate('');
+                        setLockEndDate('');
+                    }}
+                    centered
+                >                    <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon
                                 icon={lockAction === 'lock' ? "solar:lock-broken" : "solar:lock-unlocked-broken"}
@@ -4154,25 +4175,45 @@ const AttendanceRecordPage = () => {
 
                             <div className="bg-light rounded p-3 mb-3">
                                 <div className="row text-start">
-                                    <div className="col-6">
-                                        <strong>Company:</strong>
+                                    <div className="col-12 mb-2">
+                                        <strong>Company:</strong> {companies.find(c => c?.id?.toString() === selectedCompany)?.name || 'Unknown Company'}
                                     </div>
-                                    <div className="col-6">
-                                        {companies.find(c => c?.id?.toString() === selectedCompany)?.name || 'Unknown Company'}
+
+                                    {/* UPDATED: Start Date Field with Required */}
+                                    <div className="col-12 mt-2">
+                                        <Form.Group>
+                                            <Form.Label>
+                                                Start Date <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={lockStartDate}
+                                                onChange={(e) => setLockStartDate(e.target.value)}
+                                                max={lockEndDate || new Date().toISOString().split('T')[0]}
+                                                required
+                                            />
+                                        </Form.Group>
                                     </div>
-                                    <div className="col-6">
-                                        <strong>Period:</strong>
+
+                                    {/* UPDATED: End Date Field with Required */}
+                                    <div className="col-12 mt-2">
+                                        <Form.Group>
+                                            <Form.Label>
+                                                End Date <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={lockEndDate}
+                                                onChange={(e) => setLockEndDate(e.target.value)}
+                                                min={lockStartDate}
+                                                max={new Date().toISOString().split('T')[0]}
+                                                required
+                                            />
+                                        </Form.Group>
                                     </div>
-                                    <div className="col-6">
-                                        {new Date(selectedDate).toLocaleDateString('en-US', {
-                                            year: 'numeric',
-                                            month: 'long'
-                                        })}
-                                    </div>
-                                    <div className="col-6">
-                                        <strong>Action:</strong>
-                                    </div>
-                                    <div className="col-6">
+
+                                    <div className="col-6 mt-3">
+                                        <strong className='me-2'>Action:</strong>
                                         <Badge bg={lockAction === 'lock' ? 'danger' : 'warning'}>
                                             {lockAction === 'lock' ? 'LOCK' : 'UNLOCK'}
                                         </Badge>
@@ -4197,7 +4238,7 @@ const AttendanceRecordPage = () => {
                         <Button
                             variant={lockAction === 'lock' ? 'danger' : 'warning'}
                             onClick={handleLockUnlockAttendance}
-                            disabled={loadingStates.sync}
+                            disabled={loadingStates.sync || !lockStartDate || !lockEndDate}
                         >
                             {loadingStates.sync ? (
                                 <>

@@ -6,7 +6,7 @@
 
 ---
 
-## 📁 Folder Structure
+## Folder Structure
 
 ```
 src/app/api/
@@ -21,7 +21,7 @@ src/app/api/
 
 ---
 
-## 🔐 Authentication API
+## Authentication API
 
 ### Directory: `api/auth/[...nextauth]/`
 
@@ -29,7 +29,7 @@ NextAuth.js catch-all route for handling all authentication operations.
 
 ---
 
-## 📄 options.js - Authentication Configuration
+## options.js - Authentication Configuration
 
 **File:** `src/app/api/auth/[...nextauth]/options.js`  
 **Purpose:** NextAuth.js configuration and authentication logic
@@ -61,7 +61,7 @@ export const fakeUsers = [{
 - Password: `123456`
 - Role: `Admin`
 
-**⚠️ Security Note:** This is for demo only. In production:
+**Security Note:** This is for demo only. In production:
 - Remove fake users
 - Connect to real database
 - Hash passwords (bcrypt)
@@ -144,7 +144,7 @@ async authorize(credentials, req) {
 secret: 'kvwLrfri/MBznUCofIoRH9+NvGu6GqvVdqO3mor1GuA='
 ```
 
-**⚠️ Important:** 
+**Important:** 
 - Change this in production
 - Use environment variable: `process.env.NEXTAUTH_SECRET`
 - Generate secure random string
@@ -357,7 +357,7 @@ jwt: {
 - ✅ Hash passwords with bcrypt
 - ✅ Implement account lockout
 
-## 🎯 Menu Initialization API
+## Menu Initialization API
 
 **File:** `src/app/api/menu-initialize/route.js`  
 **Purpose:** Initialize and sync menu structure with permissions system

@@ -1148,7 +1148,7 @@ const LeaveApprovalsPage = () => {
                                 <CardHeader className="border-bottom">
                                     <div className="d-flex justify-content-between align-items-center mb-3">
                                         <CardTitle as={'h4'} className="mb-0">
-                                            {singleViewMode ? `Approval Details - #${singleApprovalId}` : 'Leave Approvals Management'}
+                                            {singleViewMode ? `Approval Details` : 'Leave Approvals Management'}
                                         </CardTitle>
 
                                         {singleViewMode && (
@@ -2141,7 +2141,7 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
                                         <div><strong>Period:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()} to {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
                                         <div><strong>Current Status:</strong>
-                                            <Badge bg="success" className="ms-2">
+                                            <Badge bg={selectedApproval.leave_request_details?.status === 'Rejected' ? 'success' : 'soft-success'} className="ms-2">
                                                 {selectedApproval.leave_request_details?.status}
                                             </Badge>
                                         </div>
@@ -2322,7 +2322,7 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
                                         <div><strong>Period:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()} to {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
                                         <div><strong>Current Status:</strong>
-                                            <Badge bg="success" className="ms-2">
+                                            <Badge bg={selectedApproval.leave_request_details?.status === 'Rejected' ? 'success' : 'soft-success'} className="ms-2">
                                                 {selectedApproval.leave_request_details?.status}
                                             </Badge>
                                         </div>
@@ -2656,7 +2656,7 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
                                         <div><strong>Period:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()} to {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
                                         <div><strong>Current Status:</strong>
-                                            <Badge bg="success" className="ms-2">
+                                            <Badge bg={selectedApproval.leave_request_details?.status === 'Rejected' ? 'success' : 'soft-success'} className="ms-2">
                                                 {selectedApproval.leave_request_details?.status}
                                             </Badge>
                                         </div>

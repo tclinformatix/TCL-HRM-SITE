@@ -62,7 +62,7 @@ const EmployeeListPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete', 'export', 'excel_export', 'analysis', 'administer']);
+    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete', 'export', 'excel_export', 'analysis', 'create_hrm_user']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -73,7 +73,7 @@ const EmployeeListPage = () => {
         canExport: hasPermission('export'),
         canExportExcel: hasPermission('excel_export'),
         canAnalyze: hasPermission('analysis'),
-        canAdminister: hasPermission('administer'),
+        canCreateHRMUser: hasPermission('create_hrm_user'),
         // ADD THESE NEW ATTENDANCE PERMISSIONS
         canViewAttendance: hasPermission('view'),
         canExportAttendance: hasPermission('export'),
@@ -596,7 +596,7 @@ const EmployeeListPage = () => {
     }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData]);
 
     const handleAdministerEmployee = (employee) => {
-        if (!uiPermissions.canAdminister) {
+        if (!uiPermissions.canCreateHRMUser) {
             showPermissionAlert('administer employee settings');
             return;
         }
@@ -3157,7 +3157,7 @@ const EmployeeListPage = () => {
                                                                         <IconifyIcon icon="solar:document-broken" className="align-middle fs-18" />
                                                                     </Button>
                                                                 )}
-                                                                {uiPermissions.canAdminister && (
+                                                                {uiPermissions.canCreateHRMUser && (
                                                                     <Button
                                                                         variant="soft-warning"
                                                                         size="sm"
