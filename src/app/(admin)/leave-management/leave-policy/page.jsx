@@ -362,7 +362,18 @@ const LeavePoliciesPage = () => {
                 is_special_leave: checked,
                 max_carry_forward_days: checked ? 0 : prev.max_carry_forward_days
             }))
-
+        } else if (name === 'is_line_manager_first_signatory') {
+            setFormData(prev => ({
+                ...prev,
+                is_line_manager_first_signatory: checked,
+                skip_line_manager_if_in_signatory: checked ? prev.skip_line_manager_if_in_signatory : false
+            }));
+        } else if (name === 'is_department_lead_first_signatory') {
+            setFormData(prev => ({
+                ...prev,
+                is_department_lead_first_signatory: checked,
+                skip_department_lead_if_in_signatory: checked ? prev.skip_department_lead_if_in_signatory : false
+            }));
         } else {
             setFormData(prev => ({
                 ...prev,
