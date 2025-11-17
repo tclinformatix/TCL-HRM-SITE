@@ -702,7 +702,7 @@ const HRLeaveRequestsPage = () => {
                 fetchLeaveRequests();
             } else {
                 const error = await response.json();
-                showAlert(`Failed to delete request: ${error.detail || 'Unknown error'}`, 'danger');
+                showAlert(`Failed to delete request: ${error.error || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
             // console.error('Error deleting request:', error);
@@ -765,7 +765,7 @@ const HRLeaveRequestsPage = () => {
                 fetchLeaveRequests();
             } else {
                 const error = await response.json();
-                showAlert(`Failed to reject request: ${error.detail || 'Unknown error'}`, 'danger');
+                showAlert(`Failed to reject request: ${error.error || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
             // console.error('Error rejecting request:', error);

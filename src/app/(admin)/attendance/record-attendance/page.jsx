@@ -722,7 +722,7 @@ const AttendanceRecordPage = () => {
         } finally {
             updateLoadingState('sync', false);
         }
-    }, [uiPermissions.canSync, selectedCompany, selectedDate, lockAction, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
+    }, [uiPermissions.canAdminister, selectedCompany, selectedDate, lockAction, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
 
     // ✅ PERMISSIONS: Initial data loading with permission check
     useEffect(() => {

@@ -113,6 +113,14 @@ const LeaveApprovalsPage = () => {
     // State Management
     const [allApprovals, setAllApprovals] = useState([]);
     const [pendingApprovals, setPendingApprovals] = useState([]);
+    const [showAllLayerStatus, setShowAllLayerStatus] = useState(false);
+
+    // Leave History Modal States
+    const [showLeaveHistory, setShowLeaveHistory] = useState({
+        allEmployeeLeaves: false,
+        employeeLeaveBalance: false,
+        latestApprovedLeave: false
+    });
 
     const [detailedApprovalData, setDetailedApprovalData] = useState(null);
     const [loadingDetailedData, setLoadingDetailedData] = useState(false);
@@ -160,6 +168,13 @@ const LeaveApprovalsPage = () => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
+
+    const toggleLeaveHistorySection = (section) => {
+        setShowLeaveHistory(prev => ({
+            ...prev,
+            [section]: !prev[section]
+        }));
+    };
 
     // ✅ FIXED: API Functions - Remove filtering from API calls
     const fetchAllApprovals = useCallback(async () => {
@@ -380,14 +395,18 @@ const LeaveApprovalsPage = () => {
         setShowCancelModal(false);
         setSelectedApproval(null);
         setCancelReason('');
-        setDetailedApprovalData(null); // ADD this line
+        setDetailedApprovalData(null);
+        setShowLeaveHistory({ allEmployeeLeaves: false, employeeLeaveBalance: false, latestApprovedLeave: false });
+        setShowAllLayerStatus(false);
         setModalError('');
     };
 
     const handleCloseDetailsModal = () => {
         setShowDetailsModal(false);
+        setShowLeaveHistory({ allEmployeeLeaves: false, employeeLeaveBalance: false, latestApprovedLeave: false });
+        setShowAllLayerStatus(false);
         setSelectedApproval(null);
-        setDetailedApprovalData(null); // Clear detailed data
+        setDetailedApprovalData(null);
     };
 
     const handleSubmitCancel = () => {
@@ -495,6 +514,8 @@ const LeaveApprovalsPage = () => {
     const handleOverrideCancelled = () => {
         setShowOverrideModal(false);
         setPendingOverrideAction(null);
+        setShowLeaveHistory({ allEmployeeLeaves: false, employeeLeaveBalance: false, latestApprovedLeave: false });
+        setShowAllLayerStatus(false);
     };
 
     const handleCloseApprovalModal = () => {
@@ -502,8 +523,14 @@ const LeaveApprovalsPage = () => {
         setSelectedApproval(null);
         setApprovalAction('');
         setComments('');
-        setDetailedApprovalData(null); // ADD this line
+        setShowLeaveHistory({ allEmployeeLeaves: false, employeeLeaveBalance: false, latestApprovedLeave: false });
+        setShowAllLayerStatus(false);
+        setDetailedApprovalData(null);
         setModalError('');
+    };
+
+    const toggleAllLayerStatus = () => {
+        setShowAllLayerStatus(prev => !prev);
     };
 
     const handleSubmitApproval = () => {
@@ -727,6 +754,285 @@ const LeaveApprovalsPage = () => {
             setLoading(false);
         }
     }, [API_BASE_URL, API_TOKEN, calculateCanOverride]);
+
+    const AllLayerStatusSection = ({ approvalData, showStatus, toggleStatus }) => {
+        if (!approvalData || !approvalData.approvals || approvalData.approvals.length === 0) {
+            return null;
+        }
+
+        return (
+            <Card className="mb-3 border">
+                <CardHeader
+                    className="bg-light cursor-pointer"
+                    onClick={toggleStatus}
+                    style={{ cursor: 'pointer' }}
+                >
+                    <div className="d-flex justify-content-between align-items-center">
+                        <span>
+                            <IconifyIcon icon="solar:layers-minimalistic-bold" className="text-primary me-2" />
+                            All Layer Status ({approvalData.approvals.length} layers)
+                        </span>
+                        <IconifyIcon
+                            icon={showStatus ? "solar:alt-arrow-up-bold" : "solar:alt-arrow-down-bold"}
+                        />
+                    </div>
+                </CardHeader>
+                {showStatus && (
+                    <CardBody>
+                        {approvalData.approvals.map((layer, layerIdx) => (
+                            <Card key={layerIdx} className="mb-3 border">
+                                <CardHeader className="bg-light">
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>{layer.layer_name}</strong>
+                                            <Badge bg="secondary" className="ms-2">
+                                                {layer.layer_type}
+                                            </Badge>
+                                        </div>
+                                        <Badge bg={getStatusBadge(layer.layer_status)}>
+                                            {layer.layer_status}
+                                        </Badge>
+                                    </div>
+                                    <small className="text-muted">
+                                        {layer.department} • {layer.location}
+                                    </small>
+                                </CardHeader>
+                                <CardBody>
+                                    {layer.total_signatories > 0 ? (
+                                        <div className="table-responsive">
+                                            <Table size="sm" className="mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Signatory</th>
+                                                        <th>Designation</th>
+                                                        <th>Status</th>
+                                                        <th>Action Date</th>
+                                                        <th>Comments</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {layer.all_signatories.map((signatory, sigIdx) => (
+                                                        <tr key={sigIdx}>
+                                                            <td>
+                                                                <div>
+                                                                    <div>{signatory.employee_name}</div>
+                                                                    <small className="text-muted">
+                                                                        {signatory.employee_id}
+                                                                    </small>
+                                                                </div>
+                                                            </td>
+                                                            <td>{signatory.designation}</td>
+                                                            <td>
+                                                                <Badge bg={getStatusBadge(signatory.status)}>
+                                                                    {signatory.status}
+                                                                </Badge>
+                                                                {signatory.is_auto_approved && (
+                                                                    <Badge bg="info" className="ms-1">Auto</Badge>
+                                                                )}
+                                                                {signatory.is_auto_rejected && (
+                                                                    <Badge bg="warning" className="ms-1">Auto</Badge>
+                                                                )}
+                                                            </td>
+                                                            <td>
+                                                                <small>
+                                                                    {signatory.action_date
+                                                                        ? new Date(signatory.action_date).toLocaleString()
+                                                                        : '-'
+                                                                    }
+                                                                </small>
+                                                            </td>
+                                                            <td>
+                                                                <small>{signatory.comments || '-'}</small>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    ) : (
+                                        <div className="text-center text-muted py-2">
+                                            <small>No signatories assigned to this layer</small>
+                                        </div>
+                                    )}
+
+                                    {(layer.who_approved || layer.who_rejected) && (
+                                        <div className="mt-2 pt-2 border-top">
+                                            <small className="text-muted">
+                                                {layer.who_approved && (
+                                                    <span className="text-success">
+                                                        ✓ Approved by: {typeof layer.who_approved === 'object'
+                                                            ? layer.who_approved.employee_name
+                                                            : layer.who_approved}
+                                                    </span>
+                                                )}
+                                                {layer.who_rejected && (
+                                                    <span className="text-danger">
+                                                        ✗ Rejected by: {typeof layer.who_rejected === 'object'
+                                                            ? layer.who_rejected.employee_name
+                                                            : layer.who_rejected}
+                                                    </span>
+                                                )}
+                                            </small>
+                                        </div>
+                                    )}
+                                </CardBody>
+                            </Card>
+                        ))}
+                    </CardBody>
+                )}
+            </Card>
+        );
+    };
+
+    const LeaveHistorySection = ({ leaveHistory, showLeaveHistory, toggleSection }) => {
+        if (!leaveHistory) return null;
+
+        return (
+            <div className="mt-4 border-top pt-3">
+
+                {/* Latest Approved Leave */}
+                {leaveHistory.latest_approved_leave && leaveHistory.latest_approved_leave.length > 0 && (
+                    <Card className="mb-3 border">
+                        <CardHeader
+                            className="bg-light cursor-pointer"
+                            onClick={() => toggleSection('latestApprovedLeave')}
+                            style={{ cursor: 'pointer' }}
+                        >
+                            <div className="d-flex justify-content-between align-items-center">
+                                <span>
+                                    <IconifyIcon icon="solar:check-circle-bold" className="text-success me-2" />
+                                    Latest Approved Leave
+                                </span>
+                                <IconifyIcon
+                                    icon={showLeaveHistory.latestApprovedLeave ? "solar:alt-arrow-up-bold" : "solar:alt-arrow-down-bold"}
+                                />
+                            </div>
+                        </CardHeader>
+                        {showLeaveHistory.latestApprovedLeave && (
+                            <CardBody>
+                                <Row>
+                                    <Col md={6}>
+                                        <p className="mb-2"><strong>Leave Type:</strong> {leaveHistory.latest_approved_leave.leave_type}</p>
+                                        <p className="mb-2"><strong>Start Date:</strong> {new Date(leaveHistory.latest_approved_leave.leave_start_date).toLocaleDateString()}</p>
+                                        <p className="mb-2"><strong>End Date:</strong> {new Date(leaveHistory.latest_approved_leave.leave_end_date).toLocaleDateString()}</p>
+                                    </Col>
+                                    <Col md={6}>
+                                        <p className="mb-2"><strong>Leave Days:</strong> {leaveHistory.latest_approved_leave.leave_days}</p>
+                                        <p className="mb-2"><strong>Status:</strong> <Badge bg="success">{leaveHistory.latest_approved_leave.status}</Badge></p>
+                                        <p className="mb-2"><strong>Working Days:</strong> {leaveHistory.latest_approved_leave.excluded_days_info.working_days_applied}</p>
+                                    </Col>
+                                </Row>
+                            </CardBody>
+                        )}
+                    </Card>
+                )}
+
+                {/* Employee Leave Balance */}
+                {leaveHistory.employee_leave_balance && leaveHistory.employee_leave_balance.length > 0 && (
+                    <Card className="mb-3 border">
+                        <CardHeader
+                            className="bg-light cursor-pointer"
+                            onClick={() => toggleSection('employeeLeaveBalance')}
+                            style={{ cursor: 'pointer' }}
+                        >
+                            <div className="d-flex justify-content-between align-items-center">
+                                <span>
+                                    <IconifyIcon icon="solar:wallet-bold" className="text-primary me-2" />
+                                    Leave Balance
+                                </span>
+                                <IconifyIcon
+                                    icon={showLeaveHistory.employeeLeaveBalance ? "solar:alt-arrow-up-bold" : "solar:alt-arrow-down-bold"}
+                                />
+                            </div>
+                        </CardHeader>
+                        {showLeaveHistory.employeeLeaveBalance && (
+                            <CardBody>
+                                <Table striped bordered hover size="sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Leave Type</th>
+                                            <th>Available</th>
+                                            <th>Used</th>
+                                            <th>Total</th>
+                                            <th>Carry Forward</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {leaveHistory.employee_leave_balance.map((balance, idx) => (
+                                            <tr key={idx}>
+                                                <td>{balance.leave_type}</td>
+                                                <td><Badge bg="success">{balance.available_balance}</Badge></td>
+                                                <td><Badge bg="warning">{balance.total_used_days}</Badge></td>
+                                                <td>{balance.leave_balance}</td>
+                                                <td>{balance.carry_forward_balance}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </Table>
+                            </CardBody>
+                        )}
+                    </Card>
+                )}
+
+                {/* All Employee Leaves */}
+                {leaveHistory.all_employee_leaves && leaveHistory.all_employee_leaves.length > 0 && (
+                    <Card className="mb-3 border">
+                        <CardHeader
+                            className="bg-light cursor-pointer"
+                            onClick={() => toggleSection('allEmployeeLeaves')}
+                            style={{ cursor: 'pointer' }}
+                        >
+                            <div className="d-flex justify-content-between align-items-center">
+                                <span>
+                                    <IconifyIcon icon="solar:calendar-bold" className="text-warning me-2" />
+                                    All Leave History ({leaveHistory.all_employee_leaves.length})
+                                </span>
+                                <IconifyIcon
+                                    icon={showLeaveHistory.allEmployeeLeaves ? "solar:alt-arrow-up-bold" : "solar:alt-arrow-down-bold"}
+                                />
+                            </div>
+                        </CardHeader>
+                        {showLeaveHistory.allEmployeeLeaves && (
+                            <CardBody>
+                                <div className="table-responsive">
+                                    <Table striped bordered hover size="sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Start Date</th>
+                                                <th>End Date</th>
+                                                <th>Days</th>
+                                                <th>Leave Type</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {leaveHistory.all_employee_leaves.map((leave, idx) => (
+                                                <tr key={idx}>
+                                                    <td>{new Date(leave.leave_start_date).toLocaleDateString()}</td>
+                                                    <td>{new Date(leave.leave_end_date).toLocaleDateString()}</td>
+                                                    <td>{leave.leave_days}</td>
+                                                    <td>{leave.leave_type}</td>
+                                                    <td>
+                                                        <Badge bg={
+                                                            leave.status === 'Approved' ? 'success' :
+                                                                leave.status === 'Rejected' ? 'danger' :
+                                                                    leave.status === 'Cancelled' ? 'warning' : 'secondary'
+                                                        }>
+                                                            {leave.status}
+                                                        </Badge>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </Table>
+                                </div>
+                            </CardBody>
+                        )}
+                    </Card>
+                )}
+            </div>
+        );
+    };
 
     const handleSeeAll = () => {
         router.push('/leave-management/leave-approval');
@@ -1829,13 +2135,14 @@ const LeaveApprovalsPage = () => {
                                 <div className="mb-3">
                                     <h6>Leave Request Details</h6>
                                     <div className="bg-light p-3 rounded">
-                                        <div><strong>Employee:</strong> {selectedApproval.leave_request_details?.employee_name}</div>
+                                        <div><strong>Employee:</strong> {selectedApproval.leave_request_details?.employee_name} (Employee ID: {selectedApproval.leave_request_details?.employee_id})</div>
+                                        <div><strong>Designation:</strong> {selectedApproval.leave_request_details?.employee_designation}</div>
                                         <div><strong>Leave Type:</strong> {selectedApproval.leave_request_details?.leave_type}</div>
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
                                         <div><strong>Period:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()} to {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
                                         <div><strong>Current Status:</strong>
-                                            <Badge bg={getStatusBadge(selectedApproval.status)} className="ms-2">
-                                                {selectedApproval.status}
+                                            <Badge bg="success" className="ms-2">
+                                                {selectedApproval.leave_request_details?.status}
                                             </Badge>
                                         </div>
                                         <div><strong>Reason:</strong> {selectedApproval.leave_request_details?.reason} </div>
@@ -1866,110 +2173,22 @@ const LeaveApprovalsPage = () => {
                                     </Alert>
                                 )}
 
-                                {detailedApprovalData && detailedApprovalData.approvals && detailedApprovalData.approvals.length > 0 && (
-                                    <div className="mb-3">
-                                        <h6>Current Approval Status</h6>
-                                        {detailedApprovalData.approvals.map((layer, layerIdx) => (
-                                            <Card key={layerIdx} className="mb-3 border">
-                                                <CardHeader className="bg-light">
-                                                    <div className="d-flex justify-content-between align-items-center">
-                                                        <div>
-                                                            <strong>{layer.layer_name}</strong>
-                                                            <Badge bg="secondary" className="ms-2">
-                                                                {layer.layer_type}
-                                                            </Badge>
-                                                        </div>
-                                                        <Badge bg={getStatusBadge(layer.layer_status)}>
-                                                            {layer.layer_status}
-                                                        </Badge>
-                                                    </div>
-                                                    <small className="text-muted">
-                                                        {layer.department} • {layer.location}
-                                                    </small>
-                                                </CardHeader>
-                                                <CardBody>
-                                                    {layer.total_signatories > 0 ? (
-                                                        <div className="table-responsive">
-                                                            <Table size="sm" className="mb-0">
-                                                                <thead>
-                                                                    <tr>
-                                                                        <th>Signatory</th>
-                                                                        <th>Designation</th>
-                                                                        <th>Status</th>
-                                                                        <th>Action Date</th>
-                                                                        <th>Comments</th>
-                                                                    </tr>
-                                                                </thead>
-                                                                <tbody>
-                                                                    {layer.all_signatories.map((signatory, sigIdx) => (
-                                                                        <tr key={sigIdx}>
-                                                                            <td>
-                                                                                <div>
-                                                                                    <div>{signatory.employee_name}</div>
-                                                                                    <small className="text-muted">
-                                                                                        {signatory.employee_id}
-                                                                                    </small>
-                                                                                </div>
-                                                                            </td>
-                                                                            <td>{signatory.designation}</td>
-                                                                            <td>
-                                                                                <Badge bg={getStatusBadge(signatory.status)}>
-                                                                                    {signatory.status}
-                                                                                </Badge>
-                                                                                {signatory.is_auto_approved && (
-                                                                                    <Badge bg="info" className="ms-1">Auto</Badge>
-                                                                                )}
-                                                                                {signatory.is_auto_rejected && (
-                                                                                    <Badge bg="warning" className="ms-1">Auto</Badge>
-                                                                                )}
-                                                                            </td>
-                                                                            <td>
-                                                                                <small>
-                                                                                    {signatory.action_date
-                                                                                        ? new Date(signatory.action_date).toLocaleString()
-                                                                                        : '-'
-                                                                                    }
-                                                                                </small>
-                                                                            </td>
-                                                                            <td>
-                                                                                <small>{signatory.comments || '-'}</small>
-                                                                            </td>
-                                                                        </tr>
-                                                                    ))}
-                                                                </tbody>
-                                                            </Table>
-                                                        </div>
-                                                    ) : (
-                                                        <div className="text-center text-muted py-2">
-                                                            <small>No signatories assigned to this layer</small>
-                                                        </div>
-                                                    )}
+                                {/* Leave History Section */}
+                                {detailedApprovalData && detailedApprovalData.leave_history && (
+                                    <LeaveHistorySection
+                                        leaveHistory={detailedApprovalData.leave_history}
+                                        showLeaveHistory={showLeaveHistory}
+                                        toggleSection={toggleLeaveHistorySection}
+                                    />
+                                )}
 
-                                                    {/* Show who took action */}
-                                                    {(layer.who_approved || layer.who_rejected) && (
-                                                        <div className="mt-2 pt-2 border-top">
-                                                            <small className="text-muted">
-                                                                {layer.who_approved && (
-                                                                    <span className="text-success">
-                                                                        ✓ Approved by: {typeof layer.who_approved === 'object'
-                                                                            ? layer.who_approved.employee_name
-                                                                            : layer.who_approved}
-                                                                    </span>
-                                                                )}
-                                                                {layer.who_rejected && (
-                                                                    <span className="text-danger">
-                                                                        ✗ Rejected by: {typeof layer.who_rejected === 'object'
-                                                                            ? layer.who_rejected.employee_name
-                                                                            : layer.who_rejected}
-                                                                    </span>
-                                                                )}
-                                                            </small>
-                                                        </div>
-                                                    )}
-                                                </CardBody>
-                                            </Card>
-                                        ))}
-                                    </div>
+                                {/* All Layer Status Section */}
+                                {detailedApprovalData && (
+                                    <AllLayerStatusSection
+                                        approvalData={detailedApprovalData}
+                                        showStatus={showAllLayerStatus}
+                                        toggleStatus={toggleAllLayerStatus}
+                                    />
                                 )}
 
                                 <Form.Group className="mb-3">
@@ -2093,36 +2312,20 @@ const LeaveApprovalsPage = () => {
                         )}
                         {selectedApproval && (
                             <div>
-                                <Row>
-                                    <Col md={6}>
-                                        <h6>Employee Information</h6>
-                                        <div className="mb-3">
-                                            <strong>Name:</strong> {selectedApproval.leave_request_details?.employee_name}<br />
-                                            <strong>ID:</strong> {selectedApproval.leave_request_details?.employee_id}<br />
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <h6>Approval Information</h6>
-                                        <div className="mb-3">
-                                            <strong>Layer:</strong> {selectedApproval.signatory_layer_number}<br />
-                                            <strong>Status:</strong> <Badge bg={getStatusBadge(selectedApproval.status)}>{selectedApproval.status}</Badge><br />
-                                            {selectedApproval.can_override && (
-                                                <div className="mt-2">
-                                                    <Badge bg="warning">Override Authority</Badge>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </Col>
-                                </Row>
 
                                 <div className="mb-3">
                                     <h6>Leave Request Details</h6>
                                     <div className="bg-light p-3 rounded">
+                                        <div><strong>Employee:</strong> {selectedApproval.leave_request_details?.employee_name} (Employee ID: {selectedApproval.leave_request_details?.employee_id})</div>
+                                        <div><strong>Designation:</strong> {selectedApproval.leave_request_details?.employee_designation}</div>
                                         <div><strong>Leave Type:</strong> {selectedApproval.leave_request_details?.leave_type}</div>
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
-                                        <div><strong>Start Date:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()}</div>
-                                        <div><strong>End Date:</strong> {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
-                                        <div><strong>Status:</strong> <Badge bg={getStatusBadge(selectedApproval.leave_request_details?.status)}>{selectedApproval.leave_request_details?.status}</Badge></div>
+                                        <div><strong>Period:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()} to {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
+                                        <div><strong>Current Status:</strong>
+                                            <Badge bg="success" className="ms-2">
+                                                {selectedApproval.leave_request_details?.status}
+                                            </Badge>
+                                        </div>
                                         <div><strong>Reason:</strong> {selectedApproval.leave_request_details?.reason} </div>
                                         {selectedApproval.leave_request_details?.created_by && (
                                             <>
@@ -2145,110 +2348,22 @@ const LeaveApprovalsPage = () => {
                                     </div>
                                 )}
 
-                                {detailedApprovalData && detailedApprovalData.approvals && detailedApprovalData.approvals.length > 0 && (
-                                    <div>
-                                        <h6>All Layer Status</h6>
-                                        {detailedApprovalData.approvals.map((layer, layerIdx) => (
-                                            <Card key={layerIdx} className="mb-3 border">
-                                                <CardHeader className="bg-light">
-                                                    <div className="d-flex justify-content-between align-items-center">
-                                                        <div>
-                                                            <strong>{layer.layer_name}</strong>
-                                                            <Badge bg="secondary" className="ms-2">
-                                                                {layer.layer_type}
-                                                            </Badge>
-                                                        </div>
-                                                        <Badge bg={getStatusBadge(layer.layer_status)}>
-                                                            {layer.layer_status}
-                                                        </Badge>
-                                                    </div>
-                                                    <small className="text-muted">
-                                                        {layer.department} • {layer.location}
-                                                    </small>
-                                                </CardHeader>
-                                                <CardBody>
-                                                    {layer.total_signatories > 0 ? (
-                                                        <div className="table-responsive">
-                                                            <Table size="sm" className="mb-0">
-                                                                <thead>
-                                                                    <tr>
-                                                                        <th>Signatory</th>
-                                                                        <th>Designation</th>
-                                                                        <th>Status</th>
-                                                                        <th>Action Date</th>
-                                                                        <th>Comments</th>
-                                                                    </tr>
-                                                                </thead>
-                                                                <tbody>
-                                                                    {layer.all_signatories.map((signatory, sigIdx) => (
-                                                                        <tr key={sigIdx}>
-                                                                            <td>
-                                                                                <div>
-                                                                                    <div>{signatory.employee_name}</div>
-                                                                                    <small className="text-muted">
-                                                                                        {signatory.employee_id}
-                                                                                    </small>
-                                                                                </div>
-                                                                            </td>
-                                                                            <td>{signatory.designation}</td>
-                                                                            <td>
-                                                                                <Badge bg={getStatusBadge(signatory.status)}>
-                                                                                    {signatory.status}
-                                                                                </Badge>
-                                                                                {signatory.is_auto_approved && (
-                                                                                    <Badge bg="info" className="ms-1">Auto</Badge>
-                                                                                )}
-                                                                                {signatory.is_auto_rejected && (
-                                                                                    <Badge bg="warning" className="ms-1">Auto</Badge>
-                                                                                )}
-                                                                            </td>
-                                                                            <td>
-                                                                                <small>
-                                                                                    {signatory.action_date
-                                                                                        ? new Date(signatory.action_date).toLocaleString()
-                                                                                        : '-'
-                                                                                    }
-                                                                                </small>
-                                                                            </td>
-                                                                            <td>
-                                                                                <small>{signatory.comments || '-'}</small>
-                                                                            </td>
-                                                                        </tr>
-                                                                    ))}
-                                                                </tbody>
-                                                            </Table>
-                                                        </div>
-                                                    ) : (
-                                                        <div className="text-center text-muted py-2">
-                                                            <small>No signatories assigned to this layer</small>
-                                                        </div>
-                                                    )}
+                                {/* Leave History Section */}
+                                {detailedApprovalData && detailedApprovalData.leave_history && (
+                                    <LeaveHistorySection
+                                        leaveHistory={detailedApprovalData.leave_history}
+                                        showLeaveHistory={showLeaveHistory}
+                                        toggleSection={toggleLeaveHistorySection}
+                                    />
+                                )}
 
-                                                    {/* Show who took action */}
-                                                    {(layer.who_approved || layer.who_rejected) && (
-                                                        <div className="mt-2 pt-2 border-top">
-                                                            <small className="text-muted">
-                                                                {layer.who_approved && (
-                                                                    <span className="text-success">
-                                                                        ✓ Approved by: {typeof layer.who_approved === 'object'
-                                                                            ? layer.who_approved.employee_name
-                                                                            : layer.who_approved}
-                                                                    </span>
-                                                                )}
-                                                                {layer.who_rejected && (
-                                                                    <span className="text-danger">
-                                                                        ✗ Rejected by: {typeof layer.who_rejected === 'object'
-                                                                            ? layer.who_rejected.employee_name
-                                                                            : layer.who_rejected}
-                                                                    </span>
-                                                                )}
-                                                            </small>
-                                                        </div>
-                                                    )}
-                                                </CardBody>
-                                            </Card>
-                                        ))}
-                                    </div>
+                                {/* All Layer Status Section */}
+                                {detailedApprovalData && (
+                                    <AllLayerStatusSection
+                                        approvalData={detailedApprovalData}
+                                        showStatus={showAllLayerStatus}
+                                        toggleStatus={toggleAllLayerStatus}
+                                    />
                                 )}
                             </div>
                         )}
@@ -2455,111 +2570,22 @@ const LeaveApprovalsPage = () => {
                                     </div>
                                 </Alert>
 
-                                {/* ADDITIONAL: Current Approval Status Section */}
-                                {detailedApprovalData && detailedApprovalData.approvals && detailedApprovalData.approvals.length > 0 && (
-                                    <div className="mb-3">
-                                        <h6>Current Approval Status</h6>
-                                        {detailedApprovalData.approvals.map((layer, layerIdx) => (
-                                            <Card key={layerIdx} className="mb-3 border">
-                                                <CardHeader className="bg-light">
-                                                    <div className="d-flex justify-content-between align-items-center">
-                                                        <div>
-                                                            <strong>{layer.layer_name}</strong>
-                                                            <Badge bg="secondary" className="ms-2">
-                                                                {layer.layer_type}
-                                                            </Badge>
-                                                        </div>
-                                                        <Badge bg={getStatusBadge(layer.layer_status)}>
-                                                            {layer.layer_status}
-                                                        </Badge>
-                                                    </div>
-                                                    <small className="text-muted">
-                                                        {layer.department} • {layer.location}
-                                                    </small>
-                                                </CardHeader>
-                                                <CardBody>
-                                                    {layer.total_signatories > 0 ? (
-                                                        <div className="table-responsive">
-                                                            <Table size="sm" className="mb-0">
-                                                                <thead>
-                                                                    <tr>
-                                                                        <th>Signatory</th>
-                                                                        <th>Designation</th>
-                                                                        <th>Status</th>
-                                                                        <th>Action Date</th>
-                                                                        <th>Comments</th>
-                                                                    </tr>
-                                                                </thead>
-                                                                <tbody>
-                                                                    {layer.all_signatories.map((signatory, sigIdx) => (
-                                                                        <tr key={sigIdx}>
-                                                                            <td>
-                                                                                <div>
-                                                                                    <div>{signatory.employee_name}</div>
-                                                                                    <small className="text-muted">
-                                                                                        {signatory.employee_id}
-                                                                                    </small>
-                                                                                </div>
-                                                                            </td>
-                                                                            <td>{signatory.designation}</td>
-                                                                            <td>
-                                                                                <Badge bg={getStatusBadge(signatory.status)}>
-                                                                                    {signatory.status}
-                                                                                </Badge>
-                                                                                {signatory.is_auto_approved && (
-                                                                                    <Badge bg="info" className="ms-1">Auto</Badge>
-                                                                                )}
-                                                                                {signatory.is_auto_rejected && (
-                                                                                    <Badge bg="warning" className="ms-1">Auto</Badge>
-                                                                                )}
-                                                                            </td>
-                                                                            <td>
-                                                                                <small>
-                                                                                    {signatory.action_date
-                                                                                        ? new Date(signatory.action_date).toLocaleString()
-                                                                                        : '-'
-                                                                                    }
-                                                                                </small>
-                                                                            </td>
-                                                                            <td>
-                                                                                <small>{signatory.comments || '-'}</small>
-                                                                            </td>
-                                                                        </tr>
-                                                                    ))}
-                                                                </tbody>
-                                                            </Table>
-                                                        </div>
-                                                    ) : (
-                                                        <div className="text-center text-muted py-2">
-                                                            <small>No signatories assigned to this layer</small>
-                                                        </div>
-                                                    )}
+                                {/* Leave History Section */}
+                                {detailedApprovalData && detailedApprovalData.leave_history && (
+                                    <LeaveHistorySection
+                                        leaveHistory={detailedApprovalData.leave_history}
+                                        showLeaveHistory={showLeaveHistory}
+                                        toggleSection={toggleLeaveHistorySection}
+                                    />
+                                )}
 
-                                                    {/* Show who took action */}
-                                                    {(layer.who_approved || layer.who_rejected) && (
-                                                        <div className="mt-2 pt-2 border-top">
-                                                            <small className="text-muted">
-                                                                {layer.who_approved && (
-                                                                    <span className="text-success">
-                                                                        ✓ Approved by: {typeof layer.who_approved === 'object'
-                                                                            ? layer.who_approved.employee_name
-                                                                            : layer.who_approved}
-                                                                    </span>
-                                                                )}
-                                                                {layer.who_rejected && (
-                                                                    <span className="text-danger">
-                                                                        ✗ Rejected by: {typeof layer.who_rejected === 'object'
-                                                                            ? layer.who_rejected.employee_name
-                                                                            : layer.who_rejected}
-                                                                    </span>
-                                                                )}
-                                                            </small>
-                                                        </div>
-                                                    )}
-                                                </CardBody>
-                                            </Card>
-                                        ))}
-                                    </div>
+                                {/* All Layer Status Section */}
+                                {detailedApprovalData && (
+                                    <AllLayerStatusSection
+                                        approvalData={detailedApprovalData}
+                                        showStatus={showAllLayerStatus}
+                                        toggleStatus={toggleAllLayerStatus}
+                                    />
                                 )}
                             </div>
                         )}
@@ -2624,7 +2650,8 @@ const LeaveApprovalsPage = () => {
                                 <div className="mb-3">
                                     <h6>Leave Request Details</h6>
                                     <div className="bg-light p-3 rounded">
-                                        <div><strong>Employee:</strong> {selectedApproval.leave_request_details?.employee_name}</div>
+                                        <div><strong>Employee:</strong> {selectedApproval.leave_request_details?.employee_name} (Employee ID: {selectedApproval.leave_request_details?.employee_id})</div>
+                                        <div><strong>Designation:</strong> {selectedApproval.leave_request_details?.employee_designation}</div>
                                         <div><strong>Leave Type:</strong> {selectedApproval.leave_request_details?.leave_type}</div>
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
                                         <div><strong>Period:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()} to {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
@@ -2636,6 +2663,15 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Reason:</strong> {selectedApproval.leave_request_details?.reason} </div>
                                     </div>
                                 </div>
+
+                                {/* Leave History Section */}
+                                {detailedApprovalData && detailedApprovalData.leave_history && (
+                                    <LeaveHistorySection
+                                        leaveHistory={detailedApprovalData.leave_history}
+                                        showLeaveHistory={showLeaveHistory}
+                                        toggleSection={toggleLeaveHistorySection}
+                                    />
+                                )}
 
                                 <Form.Group className="mb-3">
                                     <Form.Label>
@@ -2655,111 +2691,23 @@ const LeaveApprovalsPage = () => {
                                 </Form.Group>
                             </div>
                         )}
-                        {/* ADDITIONAL: Current Approval Status Section */}
-                        {detailedApprovalData && detailedApprovalData.approvals && detailedApprovalData.approvals.length > 0 && (
-                            <div className="mb-3">
-                                <h6>Current Approval Status</h6>
-                                {detailedApprovalData.approvals.map((layer, layerIdx) => (
-                                    <Card key={layerIdx} className="mb-3 border">
-                                        <CardHeader className="bg-light">
-                                            <div className="d-flex justify-content-between align-items-center">
-                                                <div>
-                                                    <strong>{layer.layer_name}</strong>
-                                                    <Badge bg="secondary" className="ms-2">
-                                                        {layer.layer_type}
-                                                    </Badge>
-                                                </div>
-                                                <Badge bg={getStatusBadge(layer.layer_status)}>
-                                                    {layer.layer_status}
-                                                </Badge>
-                                            </div>
-                                            <small className="text-muted">
-                                                {layer.department} • {layer.location}
-                                            </small>
-                                        </CardHeader>
-                                        <CardBody>
-                                            {layer.total_signatories > 0 ? (
-                                                <div className="table-responsive">
-                                                    <Table size="sm" className="mb-0">
-                                                        <thead>
-                                                            <tr>
-                                                                <th>Signatory</th>
-                                                                <th>Designation</th>
-                                                                <th>Status</th>
-                                                                <th>Action Date</th>
-                                                                <th>Comments</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {layer.all_signatories.map((signatory, sigIdx) => (
-                                                                <tr key={sigIdx}>
-                                                                    <td>
-                                                                        <div>
-                                                                            <div>{signatory.employee_name}</div>
-                                                                            <small className="text-muted">
-                                                                                {signatory.employee_id}
-                                                                            </small>
-                                                                        </div>
-                                                                    </td>
-                                                                    <td>{signatory.designation}</td>
-                                                                    <td>
-                                                                        <Badge bg={getStatusBadge(signatory.status)}>
-                                                                            {signatory.status}
-                                                                        </Badge>
-                                                                        {signatory.is_auto_approved && (
-                                                                            <Badge bg="info" className="ms-1">Auto</Badge>
-                                                                        )}
-                                                                        {signatory.is_auto_rejected && (
-                                                                            <Badge bg="warning" className="ms-1">Auto</Badge>
-                                                                        )}
-                                                                    </td>
-                                                                    <td>
-                                                                        <small>
-                                                                            {signatory.action_date
-                                                                                ? new Date(signatory.action_date).toLocaleString()
-                                                                                : '-'
-                                                                            }
-                                                                        </small>
-                                                                    </td>
-                                                                    <td>
-                                                                        <small>{signatory.comments || '-'}</small>
-                                                                    </td>
-                                                                </tr>
-                                                            ))}
-                                                        </tbody>
-                                                    </Table>
-                                                </div>
-                                            ) : (
-                                                <div className="text-center text-muted py-2">
-                                                    <small>No signatories assigned to this layer</small>
-                                                </div>
-                                            )}
 
-                                            {/* Show who took action */}
-                                            {(layer.who_approved || layer.who_rejected) && (
-                                                <div className="mt-2 pt-2 border-top">
-                                                    <small className="text-muted">
-                                                        {layer.who_approved && (
-                                                            <span className="text-success">
-                                                                ✓ Approved by: {typeof layer.who_approved === 'object'
-                                                                    ? layer.who_approved.employee_name
-                                                                    : layer.who_approved}
-                                                            </span>
-                                                        )}
-                                                        {layer.who_rejected && (
-                                                            <span className="text-danger">
-                                                                ✗ Rejected by: {typeof layer.who_rejected === 'object'
-                                                                    ? layer.who_rejected.employee_name
-                                                                    : layer.who_rejected}
-                                                            </span>
-                                                        )}
-                                                    </small>
-                                                </div>
-                                            )}
-                                        </CardBody>
-                                    </Card>
-                                ))}
-                            </div>
+                        {/* Leave History Section */}
+                        {detailedApprovalData && detailedApprovalData.leave_history && (
+                            <LeaveHistorySection
+                                leaveHistory={detailedApprovalData.leave_history}
+                                showLeaveHistory={showLeaveHistory}
+                                toggleSection={toggleLeaveHistorySection}
+                            />
+                        )}
+
+                        {/* All Layer Status Section */}
+                        {detailedApprovalData && (
+                            <AllLayerStatusSection
+                                approvalData={detailedApprovalData}
+                                showStatus={showAllLayerStatus}
+                                toggleStatus={toggleAllLayerStatus}
+                            />
                         )}
                     </Modal.Body>
                     <Modal.Footer>
