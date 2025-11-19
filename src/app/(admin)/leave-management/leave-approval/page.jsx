@@ -220,7 +220,7 @@ const LeaveApprovalsPage = () => {
             showAlert('Failed to load all approvals', 'danger');
             setAllApprovals([]);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert, selectedStatus, startDate, endDate]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, selectedStatus]);
 
     const approveRequest = async (approvalId, approvalComments) => {
         if (!uiPermissions.canApprove) {

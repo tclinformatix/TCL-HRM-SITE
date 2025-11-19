@@ -544,7 +544,7 @@ const HRLeaveRequestsPage = () => {
         } finally {
             setLoading(false); // Hide loading state after fetch completes
         }
-    }, [API_BASE_URL, API_TOKEN, selectedCompany, selectedStatus, selectedEmployee, dateRange, currentPage, pageSize, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, selectedCompany, selectedStatus, selectedEmployee, dateRange, pageSize, showAlert]);
 
     const createRequest = async () => {
         if (!uiPermissions.canCreate) {
