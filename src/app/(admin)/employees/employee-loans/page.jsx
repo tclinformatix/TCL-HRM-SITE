@@ -22,7 +22,7 @@ const EmployeeLoanPage = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [employeeFilter, setEmployeeFilter] = useState('');
-    const [statusFilter, setStatusFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState('Pending');
     const [companyFilter, setCompanyFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
@@ -143,7 +143,13 @@ const EmployeeLoanPage = () => {
     const fetchLoans = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/`, {
+            // Build URL with status filter if present
+            let url = `${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/`;
+            if (statusFilter) {
+                url += `?status=${statusFilter}`;
+            }
+
+            const response = await fetch(url, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -163,7 +169,7 @@ const EmployeeLoanPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, statusFilter]);
 
     const fetchRelatedData = useCallback(async () => {
         try {
@@ -295,7 +301,7 @@ const EmployeeLoanPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchRelatedData, fetchLoans, fetchSummary]);
+    }, [statusFilter, permissionsLoading, uiPermissions.canView, fetchRelatedData, fetchLoans, fetchSummary]);
 
     useEffect(() => {
         if (companyFilter) {
@@ -1278,7 +1284,6 @@ const EmployeeLoanPage = () => {
                                                 value={statusFilter}
                                                 onChange={(e) => setStatusFilter(e.target.value)}
                                             >
-                                                <option value="">All Status</option>
                                                 <option value="PENDING">Pending</option>
                                                 <option value="APPROVED">Approved</option>
                                                 <option value="ACTIVE">Active</option>

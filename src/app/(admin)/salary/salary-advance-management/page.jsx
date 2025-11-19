@@ -69,6 +69,7 @@ const SalaryAdvanceManagementPage = () => {
     const [tableLoading, setTableLoading] = useState(false);
     const [formErrors, setFormErrors] = useState({});
 
+
     // Filter states
     const [filters, setFilters] = useState({
         status: '',
@@ -160,7 +161,14 @@ const SalaryAdvanceManagementPage = () => {
 
     const fetchSalaryAdvances = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/fetch-all/`, {
+            setLoading(true);
+            // Build URL with status filter if present
+            let url = `${API_BASE_URL}/api/service_payroll/salary-advances/fetch-all/`;
+            if (filters.status) {
+                url += `?status=${filters.status}`;
+            }
+
+            const response = await fetch(url, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -170,12 +178,16 @@ const SalaryAdvanceManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setSalaryAdvances(data || []);
+                setSalaryAdvances(data);
+            } else {
+                throw new Error('Failed to fetch salary advances');
             }
         } catch (error) {
-            // console.error('Error fetching salary advances:', error);
+            showAlert('Failed to fetch salary advances', 'danger');
+        } finally {
+            setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, filters.status]);
 
     const fetchEmployees = useCallback(async () => {
         try {
@@ -858,7 +870,6 @@ const SalaryAdvanceManagementPage = () => {
         }
     };
 
-
     const handleFormChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({
@@ -961,7 +972,7 @@ const SalaryAdvanceManagementPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
+    }, [filters.status, permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
     // Loading states
     if (permissionsLoading) {
@@ -1119,24 +1130,6 @@ const SalaryAdvanceManagementPage = () => {
                                 <Row className="g-3 mt-3">
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label>Status</Form.Label>
-                                            <Form.Select
-                                                name="status"
-                                                value={filters.status}
-                                                onChange={handleFilterChange}
-                                            >
-                                                <option value="">All Status</option>
-                                                <option value="PENDING">Pending</option>
-                                                <option value="APPROVED">Approved</option>
-                                                <option value="PAID">Paid</option>
-                                                <option value="RECOVERED">Recovered</option>
-                                                <option value="REJECTED">Rejected</option>
-                                                <option value="CANCELLED">Cancelled</option>
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
                                             <Form.Label>Company</Form.Label>
                                             <Form.Select
                                                 name="companyId"
@@ -1152,8 +1145,7 @@ const SalaryAdvanceManagementPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-
-                                    <Col md={2}>
+                                    <Col md={4}>
                                         <Form.Group>
                                             <Form.Label>Employee</Form.Label>
                                             <div className="position-relative">
@@ -1214,18 +1206,19 @@ const SalaryAdvanceManagementPage = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label>Search</Form.Label>
-                                            <InputGroup>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search employee..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                                />
-                                            </InputGroup>
+                                            <Form.Label>Status</Form.Label>
+                                            <Form.Select
+                                                name="status"
+                                                value={filters.status}
+                                                onChange={handleFilterChange}
+                                            >
+                                                <option value="PENDING">Pending</option>
+                                                <option value="APPROVED">Approved</option>
+                                                <option value="PAID">Paid</option>
+                                                <option value="RECOVERED">Recovered</option>
+                                                <option value="REJECTED">Rejected</option>
+                                                <option value="CANCELLED">Cancelled</option>
+                                            </Form.Select>
                                         </Form.Group>
                                     </Col>
                                     <Col md={2}>
