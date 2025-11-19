@@ -194,6 +194,12 @@ const EditEmployee = ({
         employee_termination_date: yup.date().nullable().transform((value, originalValue) => {
             return originalValue === '' ? null : value;
         }),
+        employee_resignation_date: yup.date().nullable().transform((value, originalValue) => {
+            return originalValue === '' ? null : value;
+        }),
+        employee_retired_date: yup.date().nullable().transform((value, originalValue) => {
+            return originalValue === '' ? null : value;
+        }),
 
         // Personal Information
         employee_gender: yup.string().required('Gender is required'),
@@ -450,6 +456,7 @@ const EditEmployee = ({
     const selectedCompany = watch('employee_company');
     const selectedWorkingLocation = watch('employee_working_location'); // Add this line
     const selectedDepartment = watch('employee_department');
+    const employeeStatus = watch('employee_status');
 
     // Watch all fields but use it more efficiently
     const formValues = watch();
@@ -477,6 +484,8 @@ const EditEmployee = ({
                 employee_hiring_date: originalEmployee.employee_hiring_date || '',
                 employee_joining_date: originalEmployee.employee_joining_date || '',
                 employee_termination_date: originalEmployee.employee_termination_date || '',
+                employee_resignation_date: originalEmployee.employee_resignation_date || '',
+                employee_retired_date: originalEmployee.employee_retired_date || '',
 
                 // Personal Information
                 employee_gender: originalEmployee.personal_information?.employee_gender || 'male',
@@ -911,6 +920,8 @@ const EditEmployee = ({
                 employee_hiring_date: formatDate(data.employee_hiring_date),
                 employee_joining_date: formatDate(data.employee_joining_date),
                 employee_termination_date: formatDate(data.employee_termination_date),
+                employee_resignation_date: formatDate(data.employee_resignation_date),
+                employee_retired_date: formatDate(data.employee_retired_date),
             };
 
             // console.log('Updating basic employee information', basicData);
@@ -1292,6 +1303,14 @@ const EditEmployee = ({
                                 {...field}
                                 className="form-control"
                                 id="employee_status"
+                                onChange={(e) => {
+                                    field.onChange(e);
+
+                                    // reset all three dates
+                                    setValue("employee_resignation_date", null);
+                                    setValue("employee_termination_date", null);
+                                    setValue("employee_retired_date", null);
+                                }}
                             >
                                 <option value="Active">Active</option>
                                 <option value="Inactive">Inactive</option>
@@ -1525,16 +1544,42 @@ const EditEmployee = ({
                     />
                 </div>
             </Col>
-            <Col lg={6}>
-                <div className="mb-3">
-                    <TextFormInput
-                        control={control}
-                        name="employee_termination_date"
-                        type="date"
-                        label="Termination Date (if applicable)"
-                    />
-                </div>
-            </Col>
+            {employeeStatus === 'Resigned' && (
+                <Col lg={6}>
+                    <div className="mb-3">
+                        <TextFormInput
+                            control={control}
+                            name="employee_resignation_date"
+                            type="date"
+                            label="Resignation Date"
+                        />
+                    </div>
+                </Col>
+            )}
+            {employeeStatus === 'Terminated' && (
+                <Col lg={6}>
+                    <div className="mb-3">
+                        <TextFormInput
+                            control={control}
+                            name="employee_termination_date"
+                            type="date"
+                            label="Termination Date"
+                        />
+                    </div>
+                </Col>
+            )}
+            {employeeStatus === 'Retired' && (
+                <Col lg={6}>
+                    <div className="mb-3">
+                        <TextFormInput
+                            control={control}
+                            name="employee_retirement_date"
+                            type="date"
+                            label="Retirement Date"
+                        />
+                    </div>
+                </Col>
+            )}
 
             {/* Photo Upload */}
             <Col lg={12}>

@@ -108,6 +108,12 @@ const AddEmployee = ({
     employee_termination_date: yup.date().nullable().transform((value, originalValue) => {
       return originalValue === '' ? null : value;
     }),
+    employee_resignation_date: yup.date().nullable().transform((value, originalValue) => {
+      return originalValue === '' ? null : value;
+    }),
+    employee_retired_date: yup.date().nullable().transform((value, originalValue) => {
+      return originalValue === '' ? null : value;
+    }),
 
     // Personal Information
     employee_gender: yup.string().required('Gender is required'),
@@ -518,6 +524,7 @@ const AddEmployee = ({
   const selectedDepartment = watch('employee_department');
   const selectedAppointmentLocation = watch('employee_appointment_location');
   const selectedWorkingLocation = watch('employee_working_location');
+  const employeeStatus = watch('employee_status');
 
   // Auto-generate employee ID when company and location change
   useEffect(() => {
@@ -767,6 +774,8 @@ const AddEmployee = ({
         employee_hiring_date: formatDate(data.employee_hiring_date),
         employee_joining_date: formatDate(data.employee_joining_date),
         employee_termination_date: formatDate(data.employee_termination_date),
+        employee_resignation_date: formatDate(data.employee_resignation_date),
+        employee_retired_date: formatDate(data.employee_retired_date),
       };
 
       const createdEmployee = await createEmployee(basicData, selectedPhoto);
@@ -1247,6 +1256,14 @@ const AddEmployee = ({
                 className="form-control"
                 id="employee_status"
                 disabled={uiPermissions.isReadOnly}
+                onChange={(e) => {
+                  field.onChange(e);
+
+                  // reset all three dates
+                  setValue("employee_resignation_date", null);
+                  setValue("employee_termination_date", null);
+                  setValue("employee_retired_date", null);
+                }}
               >
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
@@ -1320,17 +1337,45 @@ const AddEmployee = ({
           />
         </div>
       </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_termination_date"
-            type="date"
-            label="Termination Date (if applicable)"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
+      {employeeStatus === 'Resigned' && (
+        <Col lg={6}>
+          <div className="mb-3">
+            <TextFormInput
+              control={control}
+              name="employee_resignation_date"
+              type="date"
+              label="Resignation Date"
+              disabled={uiPermissions.isReadOnly}
+            />
+          </div>
+        </Col>
+      )}
+      {employeeStatus === 'Terminated' && (
+        <Col lg={6}>
+          <div className="mb-3">
+            <TextFormInput
+              control={control}
+              name="employee_termination_date"
+              type="date"
+              label="Termination Date"
+              disabled={uiPermissions.isReadOnly}
+            />
+          </div>
+        </Col>
+      )}
+      {employeeStatus === 'Retired' && (
+        <Col lg={6}>
+          <div className="mb-3">
+            <TextFormInput
+              control={control}
+              name="employee_retired_date"
+              type="date"
+              label="Retired Date"
+              disabled={uiPermissions.isReadOnly}
+            />
+          </div>
+        </Col>
+      )}
 
       {/* ✅ PERMISSIONS: Photo Upload with permission check */}
       <Col lg={12}>
