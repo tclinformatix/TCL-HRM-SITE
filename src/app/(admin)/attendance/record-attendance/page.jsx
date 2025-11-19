@@ -198,6 +198,8 @@ const AttendanceRecordPage = () => {
     const [locations, setLocations] = useState([]);
     const [lockStartDate, setLockStartDate] = useState('');
     const [lockEndDate, setLockEndDate] = useState('');
+    const [syncStartDate, setSyncStartDate] = useState('');
+    const [syncEndDate, setSyncEndDate] = useState('');
 
 
     // Filter States with safe defaults
@@ -924,19 +926,22 @@ const AttendanceRecordPage = () => {
             return;
         }
 
-        if (!selectedCompany || !selectedDate) {
-            showAlert('Please select company and date', 'warning');
+        if (!selectedCompany || !syncStartDate || !syncEndDate) {
+            showAlert('Please select start and end date', 'warning');
             return;
         }
+
 
         try {
             updateLoadingState('sync', true);
 
             const requestBody = {
-                date: selectedDate,
                 company_id: selectedCompany,
-                location_id: selectedSyncLocation || null  // Send null if not selected
+                start_date: syncStartDate,
+                end_date: syncEndDate,
+                location_id: selectedSyncLocation || null
             };
+
 
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-records/sync-biotime/`,
@@ -973,7 +978,7 @@ const AttendanceRecordPage = () => {
             setShowSyncModal(false);
             setSelectedSyncLocation(''); // Reset location after sync
         }
-    }, [uiPermissions.canSync, selectedCompany, selectedDate, selectedSyncLocation, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
+    }, [uiPermissions.canSync, selectedCompany, selectedDate, syncStartDate, syncEndDate, selectedSyncLocation, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
 
     const getWeekStartDate = useCallback((date) => {
         const d = new Date(date);
@@ -3758,19 +3763,8 @@ const AttendanceRecordPage = () => {
                                 </p>
                             </div>
 
-                            <div className="bg-light rounded p-3 mb-3">
+                            <div className="mb-3">
                                 <div className="row text-start">
-                                    <div className="col-6">
-                                        <strong>Date:</strong>
-                                    </div>
-                                    <div className="col-6">
-                                        {new Date(selectedDate).toLocaleDateString('en-US', {
-                                            weekday: 'long',
-                                            year: 'numeric',
-                                            month: 'long',
-                                            day: 'numeric'
-                                        })}
-                                    </div>
                                     <div className="col-6">
                                         <strong>Company:</strong>
                                     </div>
@@ -3779,6 +3773,36 @@ const AttendanceRecordPage = () => {
                                     </div>
                                 </div>
                             </div>
+
+                            {/* Start Date */}
+                            <Form.Group className="mt-3">
+                                <Form.Label>
+                                    Start Date <span className="text-danger">*</span>
+                                </Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    value={syncStartDate}
+                                    onChange={(e) => setSyncStartDate(e.target.value)}
+                                    max={syncEndDate || new Date().toISOString().split('T')[0]}
+                                    required
+                                />
+                            </Form.Group>
+
+                            {/* End Date */}
+                            <Form.Group className="mt-3">
+                                <Form.Label>
+                                    End Date <span className="text-danger">*</span>
+                                </Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    value={syncEndDate}
+                                    onChange={(e) => setSyncEndDate(e.target.value)}
+                                    min={syncStartDate}
+                                    max={new Date().toISOString().split('T')[0]}
+                                    required
+                                />
+                            </Form.Group>
+
 
                             {/* Location Selection */}
                             <Form.Group className="mb-3">
@@ -3816,13 +3840,16 @@ const AttendanceRecordPage = () => {
                         <Button variant="secondary" onClick={() => {
                             setShowSyncModal(false);
                             setSelectedSyncLocation('');
+                            setSyncStartDate('');
+                            setSyncEndDate('');
+
                         }}>
                             Cancel
                         </Button>
                         <Button
                             variant="primary"
                             onClick={syncFromBiotime}
-                            disabled={loadingStates.sync}
+                            disabled={loadingStates.sync || !syncStartDate || !syncEndDate}
                         >
                             {loadingStates.sync ? (
                                 <>
