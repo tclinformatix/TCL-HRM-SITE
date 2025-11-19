@@ -10,6 +10,7 @@ import {
     Table, Spinner, OverlayTrigger, Tooltip
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import dynamic from 'next/dynamic';
@@ -204,6 +205,8 @@ const AttendanceRecordPage = () => {
 
     // Filter States with safe defaults
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+    const searchParams = useSearchParams(); // ADD THIS LINE
+    const urlDateUsed = useRef(false); // ADD THIS LINE - Track if URL date was used
     const [selectedCompany, setSelectedCompany] = useState('');
     const [selectedDepartment, setSelectedDepartment] = useState('');
     const [selectedLocation, setSelectedLocation] = useState('');
@@ -748,6 +751,21 @@ const AttendanceRecordPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, fetchInitialData, updateLoadingState]);
 
+    // ADD THIS NEW useEffect - Read date from URL parameter
+    useEffect(() => {
+        const urlDate = searchParams.get('date');
+        if (urlDate && !urlDateUsed.current) {
+            // Convert dd-mm-yyyy to yyyy-mm-dd format
+            const parts = urlDate.split('-');
+            if (parts.length === 3) {
+                const [day, month, year] = parts;
+                const formattedDate = `${year}-${month}-${day}`;
+                setSelectedDate(formattedDate);
+                urlDateUsed.current = true; // Mark that URL date was used
+            }
+        }
+    }, [searchParams]);
+
     // Company change handler - simplified
     useEffect(() => {
         if (selectedCompany && !loadingStates.initial) {
@@ -764,6 +782,14 @@ const AttendanceRecordPage = () => {
             setSelectedDepartment('');
         }
     }, [selectedLocation]);
+
+    // Track when user manually changes the date
+    useEffect(() => {
+        if (urlDateUsed.current) {
+            // User has changed the date manually, URL date is no longer in use
+            urlDateUsed.current = false;
+        }
+    }, [selectedDate]);
 
     // ✅ PERMISSIONS: Attendance data fetching with permission check
     useEffect(() => {
