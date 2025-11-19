@@ -1635,13 +1635,13 @@ const EmployeeDashboardPage = () => {
       const processedManagers = managers.map(manager => ({
         ...manager,
         relationship_type: 'reports_to',
-        level_from_target: -(manager.hierarchy_level || 1),
-        employee_name: manager.employee_full_name || 'Unknown',
-        employee_photo_url: manager.employee_photo,
+        level_from_target: -(manager?.hierarchy_level || 1),
+        employee_name: manager?.employee_full_name || 'Unknown',
+        employee_photo_url: manager?.employee_photo,
         is_current_employee: false,
-        company: manager.employee_company,
-        designation: manager.designation || 'N/A',
-        department: manager.department || 'N/A',
+        company: manager?.employee_company,
+        designation: manager?.designation || 'N/A',
+        department: manager?.department || 'N/A',
         direct_manager_id: null
       }));
 
