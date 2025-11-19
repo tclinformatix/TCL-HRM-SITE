@@ -959,7 +959,7 @@ const AttendanceRecordPage = () => {
                 const data = await response.json();
                 if (data.success) {
                     showAlert(
-                        `Sync completed! Processed: ${data.processed_count}, Errors: ${data.error_count}`,
+                        `${data.success}`,
                         'success'
                     );
                     // Refresh attendance data
