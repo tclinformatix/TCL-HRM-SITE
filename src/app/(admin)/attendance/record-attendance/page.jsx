@@ -3805,7 +3805,7 @@ const AttendanceRecordPage = () => {
 
 
                             {/* Location Selection */}
-                            <Form.Group className="mb-3">
+                            <Form.Group className="mt-3 mb-3">
                                 <Form.Label>
                                     Location <small className="text-muted">(Optional)</small>
                                 </Form.Label>
