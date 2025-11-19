@@ -64,7 +64,7 @@ const HRLeaveRequestsPage = () => {
 
     // Filter States
     const [selectedCompany, setSelectedCompany] = useState('');
-    const [selectedStatus, setSelectedStatus] = useState('');
+    const [selectedStatus, setSelectedStatus] = useState('Pending');
     const [selectedEmployee, setSelectedEmployee] = useState('');
     const [selectedLeaveType, setSelectedLeaveType] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
@@ -92,6 +92,11 @@ const HRLeaveRequestsPage = () => {
     const [selectedLeavePolicy, setSelectedLeavePolicy] = useState(null);
     const [validationErrors, setValidationErrors] = useState({});
 
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
+    const [pageSize] = useState(10); // items per page
+
     // Form States
     const [formData, setFormData] = useState({
         company: '',
@@ -108,7 +113,6 @@ const HRLeaveRequestsPage = () => {
 
     // Status options
     const statusOptions = [
-        { value: '', label: 'All Status' },
         { value: 'Pending', label: 'Pending' },
         { value: 'Approved', label: 'Approved' },
         { value: 'Rejected', label: 'Rejected' },
@@ -120,6 +124,16 @@ const HRLeaveRequestsPage = () => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
+
+    // Date formatting helper - converts YYYY-MM-DD to DD/MM/YYYY
+    const formatDate = (dateString) => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        return `${day}/${month}/${year}`;
+    };
 
     const employeeDropdownRef = useRef(null);
 
@@ -494,9 +508,12 @@ const HRLeaveRequestsPage = () => {
 
     const fetchLeaveRequests = useCallback(async () => {
         try {
+            setLoading(true); // Show loading state
             const params = new URLSearchParams();
+
+            params.append('status', selectedStatus);
+
             if (selectedCompany) params.append('company_id', selectedCompany);
-            if (selectedStatus) params.append('status', selectedStatus);
             if (selectedEmployee) params.append('employee_id', selectedEmployee);
             if (dateRange.start) params.append('start_date', dateRange.start);
             if (dateRange.end) params.append('end_date', dateRange.end);
@@ -507,15 +524,27 @@ const HRLeaveRequestsPage = () => {
                     'Content-Type': 'application/json',
                 },
             });
+
             if (response.ok) {
                 const data = await response.json();
-                setLeaveRequests(data);
+                // Handle paginated response
+                if (data.results) {
+                    setLeaveRequests(data.results);
+                    setTotalCount(data.count || 0);
+                    setTotalPages(Math.ceil((data.count || 0) / pageSize));
+                } else {
+                    // Fallback for non-paginated response
+                    setLeaveRequests(data);
+                    setTotalCount(data.length);
+                    setTotalPages(1);
+                }
             }
         } catch (error) {
-            // console.error('Error fetching leave requests:', error);
             showAlert('Failed to load leave requests', 'danger');
+        } finally {
+            setLoading(false); // Hide loading state after fetch completes
         }
-    }, [API_BASE_URL, API_TOKEN, selectedCompany, selectedStatus, selectedEmployee, dateRange, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, selectedCompany, selectedStatus, selectedEmployee, dateRange, currentPage, pageSize, showAlert]);
 
     const createRequest = async () => {
         if (!uiPermissions.canCreate) {
@@ -1091,7 +1120,6 @@ const HRLeaveRequestsPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
@@ -1099,11 +1127,12 @@ const HRLeaveRequestsPage = () => {
                     fetchEmployees(),
                     fetchLeavePolicies()
                 ]);
+                // fetchLeaveRequests will be called after selectedCompany is set
+                // No need to call it here
                 setLoading(false);
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchLeavePolicies]);
@@ -1219,6 +1248,11 @@ const HRLeaveRequestsPage = () => {
         setSelectedEmployee('');
         setSelectedLeaveType(''); // ADD THIS LINE
     }, [selectedCompany]);
+
+    // Reset to page 1 when filters change
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [selectedCompany, selectedStatus, selectedEmployee, selectedLeaveType, dateRange, searchTerm]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -1513,7 +1547,9 @@ const HRLeaveRequestsPage = () => {
                                             <Form.Control
                                                 type="date"
                                                 value={dateRange.end}
+                                                min={dateRange.start}
                                                 onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
+                                                disabled={!dateRange.start}
                                             />
                                         </Form.Group>
                                     </Col>
@@ -1567,8 +1603,8 @@ const HRLeaveRequestsPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="small">
-                                                                <div>{new Date(request.leave_start_date).toLocaleDateString()}</div>
-                                                                <div className="text-muted">to {new Date(request.leave_end_date).toLocaleDateString()}</div>
+                                                                <div>{formatDate(request.leave_start_date)}</div>
+                                                                <div className="text-muted">to {formatDate(request.leave_end_date)}</div>
                                                             </div>
                                                         </td>
                                                         <td>
@@ -1581,7 +1617,7 @@ const HRLeaveRequestsPage = () => {
                                                         </td>
                                                         <td>
                                                             <small className="text-muted">
-                                                                {new Date(request.created_at).toLocaleDateString()}
+                                                                {formatDate(request.created_at)}
                                                             </small>
                                                         </td>
                                                         <td>
@@ -1651,13 +1687,59 @@ const HRLeaveRequestsPage = () => {
                                 )}
                             </CardBody>
 
-                            <CardFooter>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <span className="text-muted">
-                                        Showing {filteredRequests.length} of {leaveRequests.length} requests
-                                    </span>
-                                </div>
-                            </CardFooter>
+                            {/* Pagination Controls */}
+                            {totalPages > 1 && (
+                                <CardFooter className="d-flex justify-content-between align-items-center">
+                                    <div className="text-muted">
+                                        Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, totalCount)} of {totalCount} requests
+                                    </div>
+                                    <div className="d-flex gap-2">
+                                        <Button
+                                            variant="outline-primary"
+                                            size="sm"
+                                            disabled={currentPage === 1}
+                                            onClick={() => setCurrentPage(prev => prev - 1)}
+                                        >
+                                            <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
+                                            Previous
+                                        </Button>
+                                        <div className="d-flex align-items-center gap-1">
+                                            {[...Array(totalPages)].map((_, index) => {
+                                                const page = index + 1;
+                                                // Show first page, last page, current page, and adjacent pages
+                                                if (
+                                                    page === 1 ||
+                                                    page === totalPages ||
+                                                    (page >= currentPage - 1 && page <= currentPage + 1)
+                                                ) {
+                                                    return (
+                                                        <Button
+                                                            key={page}
+                                                            variant={currentPage === page ? 'primary' : 'outline-primary'}
+                                                            size="sm"
+                                                            onClick={() => setCurrentPage(page)}
+                                                        >
+                                                            {page}
+                                                        </Button>
+                                                    );
+                                                } else if (page === currentPage - 2 || page === currentPage + 2) {
+                                                    return <span key={page}>...</span>;
+                                                }
+                                                return null;
+                                            })}
+                                        </div>
+                                        <Button
+                                            variant="outline-primary"
+                                            size="sm"
+                                            disabled={currentPage === totalPages}
+                                            onClick={() => setCurrentPage(prev => prev + 1)}
+                                        >
+                                            Next
+                                            <IconifyIcon icon="solar:alt-arrow-right-broken" className="ms-1" />
+                                        </Button>
+                                    </div>
+                                </CardFooter>
+                            )}
                         </Card>
                     </Col>
                 </Row>
@@ -1742,7 +1824,7 @@ const HRLeaveRequestsPage = () => {
                                                 value={formData.leave_policy}
                                                 onChange={(e) => handleLeavePolicyChange(e.target.value)}
                                                 isInvalid={!!validationErrors.leave_policy}
-                                                disabled={!formData.employee}
+                                                disabled={modalMode === 'edit' || !formData.employee}
                                             >
                                                 <option value="">Select Leave Type</option>
                                                 {filteredLeavePolicies
@@ -2165,8 +2247,8 @@ const HRLeaveRequestsPage = () => {
                                         <div className="mb-3">
                                             <strong>Type:</strong> {selectedRequest.leave_type}<br />
                                             <strong>Duration:</strong> {selectedRequest.leave_days} days<br />
-                                            <strong>Start:</strong> {new Date(selectedRequest.leave_start_date).toLocaleDateString()}<br />
-                                            <strong>End:</strong> {new Date(selectedRequest.leave_end_date).toLocaleDateString()}
+                                            <strong>Start:</strong> {formatDate(selectedRequest.leave_start_date)}<br />
+                                            <strong>End:</strong> {formatDate(selectedRequest.leave_end_date)}
                                         </div>
                                     </Col>
                                 </Row>
@@ -2223,7 +2305,7 @@ const HRLeaveRequestsPage = () => {
                                             {selectedRequest.status}
                                         </Badge>
                                         <small className="text-muted">
-                                            Submitted: {new Date(selectedRequest.created_at).toLocaleString()}
+                                            Submitted: {formatDate(selectedRequest.created_at)}
                                         </small>
                                     </div>
                                 </div>
@@ -2288,7 +2370,7 @@ const HRLeaveRequestsPage = () => {
                                                                             <td>
                                                                                 <small>
                                                                                     {signatory.action_date
-                                                                                        ? new Date(signatory.action_date).toLocaleString()
+                                                                                        ? formatDate(signatory.action_date)
                                                                                         : '-'
                                                                                     }
                                                                                 </small>
