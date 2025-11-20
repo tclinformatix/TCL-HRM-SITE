@@ -24,6 +24,9 @@ import {
 } from 'chart.js';
 import { Bar, PolarArea } from 'react-chartjs-2';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import formatDateText from '@/utils/formatDateText';
+import formatTime from '@/utils/formatTime';
+import formatTimeHours from '@/utils/formatTimeHours';
 
 // Register Chart.js components
 ChartJS.register(
@@ -475,7 +478,7 @@ const HRDashboardPage = () => {
                                 <IconifyIcon icon="solar:filter-broken" className="me-1" />
                                 Filtered by: {filters.company_id ? getSelectedCompanyName() : 'All Companies'}
                                 {filters.company_location ? ` → ${getSelectedLocationName()}` : ''}
-                                {' '}• Date: {filters.date}
+                                {' '}• Date: {formatDateText(filters.date)}
                             </small>
                         </div>
                     )}
@@ -530,15 +533,15 @@ const HRDashboardPage = () => {
                                                 {selectedStatus === 'present' && (
                                                     <div>
                                                         <small className="text-muted d-block">
-                                                            Check-in: {employee.check_in_time || 'N/A'}
+                                                            Check-in: {formatTime(employee.check_in_time)}
                                                         </small>
                                                         <small className="text-muted d-block">
-                                                            Check-out: {employee.check_out_time || 'Not yet'}
+                                                            Check-out: {formatTime(employee.check_out_time)}
                                                         </small>
                                                         {employee.work_hours > 0 && (
                                                             <small className="text-success d-block">
-                                                                Work Hours: {employee.work_hours}h
-                                                                {employee.overtime_hours > 0 && ` • Overtime: ${employee.overtime_hours}h`}
+                                                                Work Hours: {formatTimeHours(employee.work_hours)}
+                                                                {employee.overtime_hours > 0 && ` • Overtime: ${formatTimeHours(employee.overtime_hours)}`}
                                                             </small>
                                                         )}
                                                     </div>
@@ -547,17 +550,17 @@ const HRDashboardPage = () => {
                                                     <div>
                                                         {employee.check_in_time && (
                                                             <small className="text-warning d-block">
-                                                                Late Check-in: {employee.check_in_time}
+                                                                Late Check-in: {formatTime(employee.check_in_time)}
                                                             </small>
                                                         )}
                                                         {employee.check_out_time && (
                                                             <small className="text-muted d-block">
-                                                                Check-out: {employee.check_out_time}
+                                                                Check-out: {formatTime(employee.check_out_time)}
                                                             </small>
                                                         )}
                                                         {employee.work_hours > 0 && (
                                                             <small className="text-info d-block mt-1">
-                                                                Work: {employee.work_hours}h
+                                                                Work: {formatTimeHours(employee.work_hours)}
                                                             </small>
                                                         )}
                                                     </div>
@@ -571,13 +574,13 @@ const HRDashboardPage = () => {
                                                     <div>
                                                         <Badge bg="info" className="d-block mb-1">Half Day</Badge>
                                                         {employee.check_in_time && (
-                                                            <small className="text-muted d-block">In: {employee.check_in_time}</small>
+                                                            <small className="text-muted d-block">In: {formatTime(employee.check_in_time)}</small>
                                                         )}
                                                         {employee.check_out_time && (
-                                                            <small className="text-muted d-block">Out: {employee.check_out_time}</small>
+                                                            <small className="text-muted d-block">Out: {formatTime(employee.check_out_time)}</small>
                                                         )}
                                                         {employee.work_hours > 0 && (
-                                                            <small className="text-info d-block">Work: {employee.work_hours}h</small>
+                                                            <small className="text-info d-block">Work: {formatTimeHours(employee.work_hours)}</small>
                                                         )}
                                                     </div>
                                                 )}
@@ -587,7 +590,7 @@ const HRDashboardPage = () => {
                                                             Absent
                                                         </Badge>
                                                         <small className="text-muted">
-                                                            Date: {employee.attendance_date || filters.date}
+                                                            Date: {formatDateText(employee.attendance_date || filters.date)}
                                                         </small>
                                                     </div>
                                                 )}
@@ -2223,7 +2226,7 @@ const HRDashboardPage = () => {
                             {/* Leave Requests */}
                             {selectedRequestType === 'leave_request' && config.data.map((request, index) => (
                                 <Card key={index} className="mb-3 border hover-shadow" style={{ cursor: 'pointer' }}>
-                                    <CardBody onClick={() => handleNavigate(request.url)}>
+                                    <CardBody onClick={() => handleNavigate(request.detailed_url)}>
                                         <div className="d-flex justify-content-between align-items-start">
                                             <div className="flex-grow-1">
                                                 <div className="d-flex align-items-center mb-2">
@@ -2232,7 +2235,6 @@ const HRDashboardPage = () => {
                                                     </div>
                                                     <div>
                                                         <h6 className="mb-0">{request.leave_taken_by}</h6>
-                                                        <small className="text-muted">#{request.pk}</small>
                                                     </div>
                                                 </div>
                                                 <div className="row mt-2">
@@ -2248,11 +2250,11 @@ const HRDashboardPage = () => {
                                                 <div className="row mt-2">
                                                     <div className="col-6">
                                                         <small className="text-muted d-block">Start Date</small>
-                                                        <span>{new Date(request.start_date).toLocaleDateString()}</span>
+                                                        <span>{formatDateText(request.start_date)}</span>
                                                     </div>
                                                     <div className="col-6">
                                                         <small className="text-muted d-block">End Date</small>
-                                                        <span>{new Date(request.end_date).toLocaleDateString()}</span>
+                                                        <span>{formatDateText(request.end_date)}</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -2267,7 +2269,7 @@ const HRDashboardPage = () => {
                             {/* Regularization Requests */}
                             {selectedRequestType === 'regularization_requests' && config.data.map((request, index) => (
                                 <Card key={index} className="mb-3 border hover-shadow" style={{ cursor: 'pointer' }}>
-                                    <CardBody onClick={() => handleNavigate(request.url)}>
+                                    <CardBody onClick={() => handleNavigate(request.detailed_url)}>
                                         <div className="d-flex justify-content-between align-items-start">
                                             <div className="flex-grow-1">
                                                 <div className="d-flex align-items-center mb-2">
@@ -2276,13 +2278,12 @@ const HRDashboardPage = () => {
                                                     </div>
                                                     <div>
                                                         <h6 className="mb-0">{request.requested_by}</h6>
-                                                        <small className="text-muted">#{request.pk}</small>
                                                     </div>
                                                 </div>
                                                 <div className="row mt-2">
                                                     <div className="col-12">
                                                         <small className="text-muted d-block">Date</small>
-                                                        <strong>{new Date(request.date).toLocaleDateString()}</strong>
+                                                        <strong>{formatDateText(request.date)}</strong>
                                                     </div>
                                                 </div>
                                                 <div className="row mt-2">
@@ -2303,7 +2304,7 @@ const HRDashboardPage = () => {
                             {/* Payroll Requests */}
                             {selectedRequestType === 'payroll_requests' && config.data.map((request, index) => (
                                 <Card key={index} className="mb-3 border hover-shadow" style={{ cursor: 'pointer' }}>
-                                    <CardBody onClick={() => handleNavigate(request.url)}>
+                                    <CardBody onClick={() => handleNavigate(request.detailed_url)}>
                                         <div className="d-flex justify-content-between align-items-start">
                                             <div className="flex-grow-1">
                                                 <div className="d-flex align-items-center mb-2">
@@ -2333,7 +2334,7 @@ const HRDashboardPage = () => {
                             {/* Investment Requests */}
                             {selectedRequestType === 'investment_requests' && config.data.map((request, index) => (
                                 <Card key={index} className="mb-3 border hover-shadow" style={{ cursor: 'pointer' }}>
-                                    <CardBody onClick={() => handleNavigate(request.url)}>
+                                    <CardBody onClick={() => handleNavigate(request.detailed_url)}>
                                         <div className="d-flex justify-content-between align-items-start">
                                             <div className="flex-grow-1">
                                                 <div className="d-flex align-items-center mb-2">
@@ -2641,17 +2642,6 @@ const HRDashboardPage = () => {
                     <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
                     Employee Report
                 </Dropdown.Item>
-
-                {/* Employee Excel Reports */}
-                {uiPermissions.canExcelExport && (
-                    <Dropdown.Item
-                        onClick={handleEmployeeExcelExport}
-                        disabled={!selectedEmployeeId || attendanceExportLoading}
-                    >
-                        <IconifyIcon icon="solar:file-excel-broken" className="me-2 text-success" />
-                        Employee Report (Excel)
-                    </Dropdown.Item>
-                )}
 
                 <Dropdown.Divider />
                 <Dropdown.Header>
@@ -3619,12 +3609,7 @@ const HRDashboardPage = () => {
                                                 <h6>Report Details</h6>
                                                 {attendanceReportData.report_type === 'daily' && attendanceReportData.report_date && (
                                                     <>
-                                                        <p className="mb-1">Date: {new Date(attendanceReportData.report_date.date).toLocaleDateString('en-US', {
-                                                            weekday: 'long',
-                                                            year: 'numeric',
-                                                            month: 'long',
-                                                            day: 'numeric'
-                                                        })}</p>
+                                                        <p className="mb-1">Date: {formatDateText(attendanceReportData.report_date.date)}</p>
                                                         <p className="mb-1">Day: {attendanceReportData.report_date.weekday}</p>
                                                         <p className="mb-0">Status:
                                                             <Badge bg={getStatusBadgeClass(attendanceReportData.attendance_data?.status)} className="ms-2">
@@ -3635,14 +3620,14 @@ const HRDashboardPage = () => {
                                                 )}
                                                 {attendanceReportData.report_type === 'weekly' && attendanceReportData.report_period && (
                                                     <>
-                                                        <p className="mb-1">Week: {attendanceReportData.report_period.week_start} to {attendanceReportData.report_period.week_end}</p>
+                                                        <p className="mb-1">Week: {formatDateText(attendanceReportData.report_period.week_start)} to {formatDateText(attendanceReportData.report_period.week_end)}</p>
                                                         <p className="mb-1">Working Days: {attendanceReportData.report_period.working_days}</p>
                                                         <p className="mb-0">Attendance: {attendanceReportData.summary?.attendance_percentage || '0%'}</p>
                                                     </>
                                                 )}
                                                 {attendanceReportData.report_type === 'monthly' && attendanceReportData.report_period && (
                                                     <>
-                                                        <p className="mb-1">Period: {attendanceReportData.report_period.start_date} to {attendanceReportData.report_period.end_date}</p>
+                                                        <p className="mb-1">Period: {formatDateText(attendanceReportData.report_period.start_date)} to {formatDateText(attendanceReportData.report_period.end_date)}</p>
                                                         <p className="mb-1">Working Days: {attendanceReportData.report_period.working_days}</p>
                                                         <p className="mb-0">Attendance: {attendanceReportData.summary?.attendance_percentage || '0%'}</p>
                                                     </>
@@ -3673,28 +3658,32 @@ const HRDashboardPage = () => {
                                                         <div className="col-md-4">
                                                             <div className="mb-3">
                                                                 <label className="form-label text-muted small">Check In</label>
-                                                                <div className="fw-medium">{attendanceReportData.attendance_data.clock_in}</div>
-                                                                <small className="text-muted">
-                                                                    Location: {attendanceReportData.attendance_data.check_in_location}
-                                                                </small>
+                                                                <div className="fw-medium">{formatTime(attendanceReportData.attendance_data.clock_in)}</div>
+                                                                {attendanceReportData.attendance_data.check_in_location && (
+                                                                    <small className="text-muted">
+                                                                        Location: {attendanceReportData.attendance_data.check_in_location}
+                                                                    </small>
+                                                                )}
                                                             </div>
                                                         </div>
                                                         <div className="col-md-4">
                                                             <div className="mb-3">
                                                                 <label className="form-label text-muted small">Check Out</label>
-                                                                <div className="fw-medium">{attendanceReportData.attendance_data.clock_out}</div>
-                                                                <small className="text-muted">
-                                                                    Location: {attendanceReportData.attendance_data.check_out_location}
-                                                                </small>
+                                                                <div className="fw-medium">{formatTime(attendanceReportData.attendance_data.clock_out)}</div>
+                                                                {attendanceReportData.attendance_data.check_out_location && (
+                                                                    <small className="text-muted">
+                                                                        Location: {attendanceReportData.attendance_data.check_out_location}
+                                                                    </small>
+                                                                )}
                                                             </div>
                                                         </div>
                                                         <div className="col-md-4">
                                                             <div className="mb-3">
                                                                 <label className="form-label text-muted small">Work Summary</label>
-                                                                <div className="fw-medium">{attendanceReportData.attendance_data.total_worked_hours}h</div>
+                                                                <div className="fw-medium">{formatTimeHours(attendanceReportData.attendance_data.total_worked_hours)}</div>
                                                                 <small className="text-muted">
-                                                                    Regular: {attendanceReportData.attendance_data.regular_hours}h<br />
-                                                                    Overtime: {attendanceReportData.attendance_data.overtime_hours}h
+                                                                    Regular: {formatTimeHours(attendanceReportData.attendance_data.regular_hours)}<br />
+                                                                    Overtime: {formatTimeHours(attendanceReportData.attendance_data.overtime_hours)}
                                                                 </small>
                                                             </div>
                                                         </div>
@@ -3749,7 +3738,7 @@ const HRDashboardPage = () => {
                                 {/* Summary Stats for Weekly/Monthly */}
                                 {(attendanceReportData.report_type === 'weekly' || attendanceReportData.report_type === 'monthly') && attendanceReportData.summary && (
                                     <div className="row mb-4">
-                                        <div className="col-md-2">
+                                        <div className="col-md-3">
                                             <div className="text-center p-3 bg-success bg-opacity-10 rounded">
                                                 <h4 className="text-success mb-1">{attendanceReportData.summary.present_days || 0}</h4>
                                                 <small className="text-muted">Present Days</small>
@@ -3773,16 +3762,10 @@ const HRDashboardPage = () => {
                                                 <small className="text-muted">Half Days</small>
                                             </div>
                                         </div>
-                                        <div className="col-md-2">
+                                        <div className="col-md-3">
                                             <div className="text-center p-3 bg-secondary bg-opacity-10 rounded">
                                                 <h4 className="text-secondary mb-1">{attendanceReportData.summary.on_leave_days || 0}</h4>
                                                 <small className="text-muted">On Leave</small>
-                                            </div>
-                                        </div>
-                                        <div className="col-md-2">
-                                            <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
-                                                <h4 className="text-primary mb-1">{attendanceReportData.time_summary?.total_worked_hours || '0.0'}h</h4>
-                                                <small className="text-muted">Total Hours</small>
                                             </div>
                                         </div>
                                     </div>
@@ -3814,7 +3797,7 @@ const HRDashboardPage = () => {
                                         <div className="col-md-4">
                                             <Card className="bg-primary bg-opacity-10 border-primary">
                                                 <CardBody className="text-center">
-                                                    <h4 className="text-primary">{attendanceReportData.time_summary.total_worked_hours}h</h4>
+                                                    <h4 className="text-primary">{formatTimeHours(attendanceReportData.time_summary.total_worked_hours)}</h4>
                                                     <p className="mb-0">Total Work Hours</p>
                                                 </CardBody>
                                             </Card>
@@ -3822,7 +3805,7 @@ const HRDashboardPage = () => {
                                         <div className="col-md-4">
                                             <Card className="bg-success bg-opacity-10 border-success">
                                                 <CardBody className="text-center">
-                                                    <h4 className="text-success">{attendanceReportData.time_summary.average_daily_hours}h</h4>
+                                                    <h4 className="text-success">{formatTimeHours(attendanceReportData.time_summary.average_daily_hours)}</h4>
                                                     <p className="mb-0">Average Daily Hours</p>
                                                 </CardBody>
                                             </Card>
@@ -3830,7 +3813,7 @@ const HRDashboardPage = () => {
                                         <div className="col-md-4">
                                             <Card className="bg-warning bg-opacity-10 border-warning">
                                                 <CardBody className="text-center">
-                                                    <h4 className="text-warning">{attendanceReportData.time_summary.total_overtime_hours}h</h4>
+                                                    <h4 className="text-warning">{formatTimeHours(attendanceReportData.time_summary.total_overtime_hours)}</h4>
                                                     <p className="mb-0">Overtime Hours</p>
                                                 </CardBody>
                                             </Card>
@@ -3856,7 +3839,7 @@ const HRDashboardPage = () => {
                                                                     </div>
                                                                     <div>
                                                                         <div className="fw-medium">{holiday.name}</div>
-                                                                        <small className="text-muted">{holiday.date} ({holiday.type})</small>
+                                                                        <small className="text-muted">{formatDateText(holiday.date)} ({holiday.type})</small>
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -3881,18 +3864,18 @@ const HRDashboardPage = () => {
                                                     <th>Check Out</th>
                                                     <th>Hours</th>
                                                     <th>Status</th>
-                                                    <th>Notes</th>
+                                                    <th style={{ width: "400px" }}>Notes</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {/* Use different field names based on report type */}
                                                 {(attendanceReportData.report_type === 'weekly' ? attendanceReportData.daily_attendance : attendanceReportData.detailed_attendance)?.map((record, idx) => (
                                                     <tr key={idx} className={record.is_non_working_day ? 'table-secondary' : ''}>
-                                                        <td>{record.date}</td>
+                                                        <td>{formatDateText(record.date)}</td>
                                                         <td>{record.weekday}</td>
-                                                        <td>{record.clock_in}</td>
-                                                        <td>{record.clock_out}</td>
-                                                        <td>{record.total_worked_hours}h</td>
+                                                        <td>{formatTime(record.clock_in)}</td>
+                                                        <td>{formatTime(record.clock_out)}</td>
+                                                        <td>{formatTimeHours(record.total_worked_hours)}</td>
                                                         <td>
                                                             <Badge bg={getStatusBadgeClass(record.status)} className="fs-11">
                                                                 {record.status}
@@ -3905,26 +3888,7 @@ const HRDashboardPage = () => {
                                                             )}
                                                         </td>
                                                         <td>
-                                                            {record.notes && record.notes.length > 30 ? (
-                                                                <div>
-                                                                    <small className="text-muted">
-                                                                        {record.notes.substring(0, 30)}...
-                                                                    </small>
-                                                                    <Button
-                                                                        variant="link"
-                                                                        size="sm"
-                                                                        className="p-0 ms-1 text-decoration-none"
-                                                                        onClick={() => {
-                                                                            // Add notes modal functionality here
-                                                                            showAlert(record.notes);
-                                                                        }}
-                                                                    >
-                                                                        <small>View More</small>
-                                                                    </Button>
-                                                                </div>
-                                                            ) : (
-                                                                <small className="text-muted">{record.notes || 'No notes'}</small>
-                                                            )}
+                                                            <small className="text-muted">{record.notes || 'No notes'}</small>
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -4078,6 +4042,7 @@ const HRDashboardPage = () => {
                     </Modal.Footer>
                 </Modal>
 
+                <CompanyExcelExportModal />
                 <EnhancedCustomRangeModal />
 
                 {/* Holidays Modal */}
