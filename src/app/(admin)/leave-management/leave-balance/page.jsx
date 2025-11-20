@@ -972,11 +972,13 @@ const LeaveBalancesPage = () => {
                                                                     </div>
                                                                 </div>
                                                             </td>
-                                                            <td className='d-flex gap-1'>
-                                                                <Badge bg="info">{balance.leave_type}</Badge>
-                                                                {balance.leave_policy_is_active === "False" && (
-                                                                    <Badge bg="secondary">Inactive</Badge>
-                                                                )}
+                                                            <td>
+                                                                <div className='d-flex gap-1'>
+                                                                    <Badge bg="info">{balance.leave_type}</Badge>
+                                                                    {balance.leave_policy_is_active === "False" && (
+                                                                        <Badge bg="secondary">Inactive</Badge>
+                                                                    )}
+                                                                </div>
                                                             </td>
                                                             <td>
                                                                 <Badge bg="secondary">{balance.year}</Badge>
