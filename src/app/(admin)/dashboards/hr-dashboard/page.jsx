@@ -1106,10 +1106,16 @@ const HRDashboardPage = () => {
                 company_id: companyId
             });
 
+            const monthYear = date.split('-');
+            const year = monthYear[0];
+            const month = monthYear[1];
+
+            const newDate = reportType === 'monthly' ? `${year}-${month}` : date;
+
             if (reportType === 'monthly') {
-                params.append('month', date); // YYYY-MM format
+                params.append('month', newDate); // YYYY-MM format
             } else {
-                params.append('date', date);
+                params.append('date', newDate); // YYYY-MM-DD format
             }
 
             const endpoint = reportType === 'monthly' ? 'employee-monthly-report' :
@@ -1168,7 +1174,7 @@ const HRDashboardPage = () => {
             });
 
             if (reportType === 'monthly') {
-                params.append('month', date);
+                params.append('date', date);
             } else {
                 params.append('date', date);
             }
@@ -2633,7 +2639,7 @@ const HRDashboardPage = () => {
                     disabled={!selectedEmployeeId || attendanceReportLoading}
                 >
                     <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
-                    Employee Report (PDF)
+                    Employee Report
                 </Dropdown.Item>
 
                 {/* Employee Excel Reports */}
@@ -3176,7 +3182,7 @@ const HRDashboardPage = () => {
                                     </Badge>
                                 )}
                                 {/* Attendance Export Dropdown */}
-                                {uiPermissions.canExportAttendance && <AttendanceExportDropdown />}
+                                {uiPermissions.canExportAttendance && selectedEmployeeId && <AttendanceExportDropdown />}
                             </div>
                         </div>
 
@@ -4072,8 +4078,6 @@ const HRDashboardPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                <EmployeeExcelExportModal />
-                <CompanyExcelExportModal />
                 <EnhancedCustomRangeModal />
 
                 {/* Holidays Modal */}

@@ -14,6 +14,8 @@ import EmployeeWorkSchedule from '../../employees/[employeeId]/components/Employ
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import formatTimeHours from '@/utils/formatTimeHours';
+import formatTime from '@/utils/formatTime';
 
 const EmployeeDashboardPage = () => {
   const {
@@ -621,7 +623,7 @@ const EmployeeDashboardPage = () => {
       const year = date.getFullYear();
       const month = String(date.getMonth() + 1).padStart(2, '0');
       const day = String(date.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
+      return `${day}-${month}-${year}`;
     };
 
     holidays.forEach(holiday => {
@@ -2228,16 +2230,16 @@ const EmployeeDashboardPage = () => {
               {event.check_in_time && (
                 <div>
                   <small className="text-muted">
-                    In: {event.check_in_time}
-                    {event.check_out_time && ` | Out: ${event.check_out_time}`}
+                    In: {formatTime(event.check_in_time)}
+                    {event.check_out_time && ` | Out: ${formatTime(event.check_out_time)}`}
                   </small>
                 </div>
               )}
               {event.work_hours && (
                 <div>
                   <small className="text-info">
-                    Work Hours: {event.work_hours}h
-                    {event.overtime_hours > 0 && ` | OT: ${event.overtime_hours}h`}
+                    Work Hours: {formatTimeHours(event.work_hours)}
+                    {event.overtime_hours > 0 && ` | OT: ${formatTimeHours(event.overtime_hours)}`}
                   </small>
                 </div>
               )}
@@ -2904,14 +2906,14 @@ const EmployeeDashboardPage = () => {
                         )}
                         {reportData.report_type === 'weekly' && reportData.report_period && (
                           <>
-                            <p className="mb-1">Week: {reportData.report_period.week_start} to {reportData.report_period.week_end}</p>
+                            <p className="mb-1">Week: {formatDate(reportData.report_period.week_start)} to {formatDate(reportData.report_period.week_end)}</p>
                             <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
                             <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
                           </>
                         )}
                         {reportData.report_type === 'monthly' && reportData.report_period && (
                           <>
-                            <p className="mb-1">Period: {reportData.report_period.start_date} to {reportData.report_period.end_date}</p>
+                            <p className="mb-1">Period: {formatDate(reportData.report_period.start_date)} to {formatDate(reportData.report_period.end_date)}</p>
                             <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
                             <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
                           </>
@@ -2942,7 +2944,7 @@ const EmployeeDashboardPage = () => {
                             <div className="col-md-4">
                               <div className="mb-3">
                                 <label className="form-label text-muted small">Check In</label>
-                                <div className="fw-medium">{reportData.attendance_data.clock_in}</div>
+                                <div className="fw-medium">{formatTime(reportData.attendance_data.clock_in)}</div>
                                 <small className="text-muted">
                                   Location: {reportData.attendance_data.check_in_location}
                                 </small>
@@ -2951,7 +2953,7 @@ const EmployeeDashboardPage = () => {
                             <div className="col-md-4">
                               <div className="mb-3">
                                 <label className="form-label text-muted small">Check Out</label>
-                                <div className="fw-medium">{reportData.attendance_data.clock_out}</div>
+                                <div className="fw-medium">{formatTime(reportData.attendance_data.clock_out)}</div>
                                 <small className="text-muted">
                                   Location: {reportData.attendance_data.check_out_location}
                                 </small>
@@ -2960,10 +2962,10 @@ const EmployeeDashboardPage = () => {
                             <div className="col-md-4">
                               <div className="mb-3">
                                 <label className="form-label text-muted small">Work Summary</label>
-                                <div className="fw-medium">{reportData.attendance_data.total_worked_hours}h</div>
+                                <div className="fw-medium">{formatTimeHours(reportData.attendance_data.total_worked_hours)}</div>
                                 <small className="text-muted">
-                                  Regular: {reportData.attendance_data.regular_hours}h<br />
-                                  Overtime: {reportData.attendance_data.overtime_hours}h
+                                  Regular: {formatTimeHours(reportData.attendance_data.regular_hours)}<br />
+                                  Overtime: {formatTimeHours(reportData.attendance_data.overtime_hours)}
                                 </small>
                               </div>
                             </div>
@@ -3018,7 +3020,7 @@ const EmployeeDashboardPage = () => {
                 {/* Summary Stats for Weekly/Monthly */}
                 {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.summary && (
                   <div className="row mb-4">
-                    <div className="col-md-2">
+                    <div className="col-md-3">
                       <div className="text-center p-3 bg-success bg-opacity-10 rounded">
                         <h4 className="text-success mb-1">{reportData.summary.present_days || 0}</h4>
                         <small className="text-muted">Present Days</small>
@@ -3042,16 +3044,10 @@ const EmployeeDashboardPage = () => {
                         <small className="text-muted">Half Days</small>
                       </div>
                     </div>
-                    <div className="col-md-2">
+                    <div className="col-md-3">
                       <div className="text-center p-3 bg-secondary bg-opacity-10 rounded">
                         <h4 className="text-secondary mb-1">{reportData.summary.on_leave_days || 0}</h4>
                         <small className="text-muted">On Leave</small>
-                      </div>
-                    </div>
-                    <div className="col-md-2">
-                      <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
-                        <h4 className="text-primary mb-1">{reportData.time_summary?.total_worked_hours || '0.0'}h</h4>
-                        <small className="text-muted">Total Hours</small>
                       </div>
                     </div>
                   </div>
@@ -3063,7 +3059,7 @@ const EmployeeDashboardPage = () => {
                     <div className="col-md-4">
                       <Card className="bg-primary bg-opacity-10 border-primary">
                         <CardBody className="text-center">
-                          <h4 className="text-primary">{reportData.time_summary.total_worked_hours}h</h4>
+                          <h4 className="text-primary">{formatTimeHours(reportData.time_summary.total_worked_hours)}</h4>
                           <p className="mb-0">Total Work Hours</p>
                         </CardBody>
                       </Card>
@@ -3071,7 +3067,7 @@ const EmployeeDashboardPage = () => {
                     <div className="col-md-4">
                       <Card className="bg-success bg-opacity-10 border-success">
                         <CardBody className="text-center">
-                          <h4 className="text-success">{reportData.time_summary.average_daily_hours}h</h4>
+                          <h4 className="text-success">{formatTimeHours(reportData.time_summary.average_daily_hours)}</h4>
                           <p className="mb-0">Average Daily Hours</p>
                         </CardBody>
                       </Card>
@@ -3079,7 +3075,7 @@ const EmployeeDashboardPage = () => {
                     <div className="col-md-4">
                       <Card className="bg-warning bg-opacity-10 border-warning">
                         <CardBody className="text-center">
-                          <h4 className="text-warning">{reportData.time_summary.total_overtime_hours}h</h4>
+                          <h4 className="text-warning">{formatTimeHours(reportData.time_summary.total_overtime_hours)}</h4>
                           <p className="mb-0">Overtime Hours</p>
                         </CardBody>
                       </Card>
@@ -3105,7 +3101,7 @@ const EmployeeDashboardPage = () => {
                                   </div>
                                   <div>
                                     <div className="fw-medium">{holiday.name}</div>
-                                    <small className="text-muted">{holiday.date} ({holiday.type})</small>
+                                    <small className="text-muted">{formatDate(holiday.date)} ({holiday.type})</small>
                                   </div>
                                 </div>
                               </div>
@@ -3124,11 +3120,11 @@ const EmployeeDashboardPage = () => {
                     <Table size="sm" striped>
                       <thead>
                         <tr>
-                          <th>Date</th>
+                          <th style={{ width: "150px" }}>Date</th>
                           <th>Day</th>
-                          <th>Check In</th>
-                          <th>Check Out</th>
-                          <th>Hours</th>
+                          <th style={{ width: "100px" }}>Check In</th>
+                          <th style={{ width: "100px" }}>Check Out</th>
+                          <th style={{ width: "150px" }}>Hours</th>
                           <th>Status</th>
                           <th>Notes</th>
                         </tr>
@@ -3136,11 +3132,11 @@ const EmployeeDashboardPage = () => {
                       <tbody>
                         {(reportData.report_type === 'weekly' ? reportData.daily_attendance : reportData.detailed_attendance)?.map((record, idx) => (
                           <tr key={idx} className={record.is_non_working_day ? 'table-secondary' : ''}>
-                            <td>{record.date}</td>
+                            <td>{formatDate(record.date)}</td>
                             <td>{record.weekday}</td>
-                            <td>{record.clock_in}</td>
-                            <td>{record.clock_out}</td>
-                            <td>{record.total_worked_hours}h</td>
+                            <td>{formatTime(record.clock_in)}</td>
+                            <td>{formatTime(record.clock_out)}</td>
+                            <td>{formatTimeHours(record.total_worked_hours)}</td>
                             <td>
                               <Badge bg={getStatusColor(record.status)} className="fs-11">
                                 {record.status}
