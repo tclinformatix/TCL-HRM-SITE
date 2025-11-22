@@ -1,0 +1,952 @@
+'use client';
+
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
+    InputGroup, Alert, Badge, Table, Spinner, Modal
+} from 'react-bootstrap';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
+import PageTitle from '@/components/PageTitle';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
+
+const EmployeeWorkingLocationTransferSignatoryPage = () => {
+    const API_BASE_URL = BaseURL;
+    const API_TOKEN = secureTokenManager.getToken('access_token');
+
+    // Permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('employee-working-location-transfer-signatory', ['view', 'create', 'update', 'delete']);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        isSuperUser: isSuperUser
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
+
+    // State Management
+    const [signatoryLayers, setSignatoryLayers] = useState([]);
+    const [companies, setCompanies] = useState([]);
+    const [availableEmployees, setAvailableEmployees] = useState([]);
+    const [employeeSearch, setEmployeeSearch] = useState('');
+    const [editEmployeeSearch, setEditEmployeeSearch] = useState('');
+    const [loading, setLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
+    const [loadingEmployees, setLoadingEmployees] = useState(false);
+
+    // Filter States
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedCompany, setSelectedCompany] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage] = useState(10);
+
+    // Modal States
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [showDetailsModal, setShowDetailsModal] = useState(false);
+    const [selectedLayer, setSelectedLayer] = useState(null);
+
+    // Form States
+    const [formData, setFormData] = useState({
+        company_id: '',
+        signatory_layer: '',
+        employee_ids: []
+    });
+
+    // Alert State
+    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
+    const resetForm = () => {
+        setFormData({
+            company_id: '',
+            signatory_layer: '',
+            employee_ids: []
+        });
+        setEmployeeSearch('');
+        setEditEmployeeSearch('');
+    };
+
+    const prepareEmployeeList = (employees, selectedIds, assignedIds) => {
+        // Prioritize selected employees on top
+        const selected = employees.filter(emp => selectedIds.includes(emp.employee_id));
+        const unselected = employees.filter(emp => !selectedIds.includes(emp.employee_id));
+
+        // Merge back with selected first
+        return [...selected, ...unselected].map(emp => ({
+            ...emp,
+            isDisabled: assignedIds.includes(emp.employee_id) && !selectedIds.includes(emp.employee_id)
+        }));
+    };
+
+    // For Create
+    const createAssignedIds = signatoryLayers
+        .filter(layer => layer.company.toString() === formData.company_id.toString())
+        .flatMap(layer => layer.signatory || []);
+
+    // For Edit
+    const editAssignedIds = signatoryLayers
+        .filter(layer => layer.company.toString() === formData.company_id.toString() && layer.id !== selectedLayer?.id)
+        .flatMap(layer => layer.signatory || []);
+
+    // Filter for Create Modal
+    const filteredCreateEmployees = prepareEmployeeList(
+        availableEmployees.filter(emp =>
+            emp.employee_full_name?.toLowerCase().includes(employeeSearch.toLowerCase()) ||
+            emp.employee_id?.toString().includes(employeeSearch)
+        ),
+        formData.employee_ids,
+        createAssignedIds
+    );
+
+    // Filter for Edit Modal
+    const filteredEditEmployees = prepareEmployeeList(
+        availableEmployees.filter(emp =>
+            emp.employee_full_name?.toLowerCase().includes(editEmployeeSearch.toLowerCase()) ||
+            emp.employee_id?.toString().includes(editEmployeeSearch)
+        ),
+        formData.employee_ids,
+        editAssignedIds
+    );
+
+    // API Functions
+    const fetchSignatoryLayers = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-layer/fetch-all-signatory-layer/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setSignatoryLayers(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch signatory layers');
+            }
+        } catch (error) {
+            showAlert('Failed to load signatory layers', 'danger');
+            setSignatoryLayers([]);
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    const fetchCompanies = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee-working-location-transfer-signatory-layer/fetch-utils/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(data.companies ? data.companies : []);
+            }
+        } catch (error) {
+            showAlert('Failed to load companies', 'warning');
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    const fetchAvailableEmployees = useCallback(async (companyId) => {
+        if (!companyId) {
+            setAvailableEmployees([]);
+            return;
+        }
+
+        setLoadingEmployees(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee-working-location-transfer-signatory-layer/fetch-available-employees/?company_id=${companyId}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setAvailableEmployees(data.employees ? data.employees : []);
+            }
+        } catch (error) {
+            showAlert('Failed to load employees', 'warning');
+        } finally {
+            setLoadingEmployees(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    // Initial Load
+    useEffect(() => {
+        const loadData = async () => {
+            setLoading(true);
+            await Promise.all([
+                fetchSignatoryLayers(),
+                fetchCompanies()
+            ]);
+            setLoading(false);
+        };
+        loadData();
+    }, [fetchSignatoryLayers, fetchCompanies]);
+
+    // Create Signatory Layer
+    const createSignatoryLayer = async () => {
+        if (!formData.company_id || !formData.signatory_layer || formData.employee_ids.length === 0) {
+            showAlert('Please fill in all required fields', 'warning');
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee-working-location-transfer-signatory-layer/create-signatory-layer/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    company_id: formData.company_id,
+                    signatory_layer: formData.signatory_layer,
+                    employee_ids: formData.employee_ids
+                }),
+            });
+
+            if (response.ok) {
+                showAlert('Signatory layer created successfully', 'success');
+                await fetchSignatoryLayers();
+                setShowCreateModal(false);
+                resetForm();
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to create signatory layer', 'danger');
+            }
+        } catch (error) {
+            showAlert('An error occurred while creating the signatory layer', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Update Signatory Layer
+    const updateSignatoryLayer = async () => {
+        if (!selectedLayer || !formData.signatory_layer || formData.employee_ids.length === 0) {
+            showAlert('Please fill in all required fields', 'warning');
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee-working-location-transfer-signatory-layer/${selectedLayer.id}/update-signatory-layer/`, {
+                method: 'PATCH',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    signatory_layer: formData.signatory_layer,
+                    employee_ids: formData.employee_ids
+                }),
+            });
+
+            if (response.ok) {
+                showAlert('Signatory layer updated successfully', 'success');
+                await fetchSignatoryLayers();
+                setShowEditModal(false);
+                resetForm();
+                setSelectedLayer(null);
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to update signatory layer', 'danger');
+            }
+        } catch (error) {
+            showAlert('An error occurred while updating the signatory layer', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Delete Signatory Layer
+    const deleteSignatoryLayer = async () => {
+        if (!selectedLayer) return;
+
+        setSubmitting(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee-working-location-transfer-signatory-layer/${selectedLayer.id}/delete-signatory-layer/`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                showAlert('Signatory layer deleted successfully', 'success');
+                await fetchSignatoryLayers();
+                setShowDeleteModal(false);
+                setSelectedLayer(null);
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to delete signatory layer', 'danger');
+            }
+        } catch (error) {
+            showAlert('An error occurred while deleting the signatory layer', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Modal Handlers
+    const handleOpenCreateModal = () => {
+        resetForm();
+        setShowCreateModal(true);
+    };
+
+    const handleOpenEditModal = (layer) => {
+        setSelectedLayer(layer);
+        setFormData({
+            company_id: layer.company.toString(),
+            signatory_layer: layer.signatory_layer.toString(),
+            employee_ids: layer.signatory || []
+        });
+        fetchAvailableEmployees(layer.company);
+        setShowEditModal(true);
+    };
+
+    const handleOpenDeleteModal = (layer) => {
+        setSelectedLayer(layer);
+        setShowDeleteModal(true);
+    };
+
+    const handleOpenDetailsModal = (layer) => {
+        setSelectedLayer(layer);
+        setShowDetailsModal(true);
+    };
+
+    const handleCloseDetailsModal = () => {
+        setShowDetailsModal(false);
+        setSelectedLayer(null);
+    };
+
+    // Handle company change in create modal
+    const handleCompanyChange = (e) => {
+        const companyId = e.target.value;
+        setFormData({
+            ...formData,
+            company_id: companyId,
+            employee_ids: []
+        });
+        setEmployeeSearch('');
+        fetchAvailableEmployees(companyId);
+    };
+
+    // Handle employee selection
+    const handleEmployeeToggle = (employeeId) => {
+        setFormData(prev => ({
+            ...prev,
+            employee_ids: prev.employee_ids.includes(employeeId)
+                ? prev.employee_ids.filter(id => id !== employeeId)
+                : [...prev.employee_ids, employeeId]
+        }));
+    };
+
+    // Filtering Logic
+    const filteredLayers = useMemo(() => {
+        return signatoryLayers.filter(layer => {
+            const matchesSearch = searchTerm === '' ||
+                layer.signatory_layer.toString().includes(searchTerm) ||
+                layer.company_name?.toLowerCase().includes(searchTerm.toLowerCase());
+
+            const matchesCompany = selectedCompany === '' ||
+                layer.company.toString() === selectedCompany;
+
+            return matchesSearch && matchesCompany;
+        });
+    }, [signatoryLayers, searchTerm, selectedCompany]);
+
+    // Pagination
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    const currentItems = filteredLayers.slice(indexOfFirstItem, indexOfLastItem);
+    const totalPages = Math.ceil(filteredLayers.length / itemsPerPage);
+
+    const paginate = (pageNumber) => setCurrentPage(pageNumber);
+
+    return (
+        <PageAccessGuard featureName="employee-working-location-transfer-signatory" requiredAction="view">
+            <>
+                <PageTitle
+                    title="Employee Working Location Transfer Signatory Layers"
+                    subName="Employee"
+                />
+
+                {alert.show && (
+                    <Alert variant={alert.type} onClose={() => setAlert({ show: false, message: '', type: '' })} dismissible>
+                        {alert.message}
+                    </Alert>
+                )}
+
+                <Card>
+                    <CardHeader>
+                        <Row className="align-items-center">
+                            <Col>
+                                <CardTitle className="mb-0">
+                                    <IconifyIcon icon="solar:layers-broken" className="me-2" />
+                                    Manage Signatory Layers
+                                </CardTitle>
+                            </Col>
+                            <Col xs="auto">
+                                {uiPermissions.canCreate && (
+                                    <Button
+                                        variant="primary"
+                                        size="sm"
+                                        onClick={handleOpenCreateModal}
+                                    >
+                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                        Create Layer
+                                    </Button>
+                                )}
+                            </Col>
+                        </Row>
+                    </CardHeader>
+                    <CardBody>
+                        {/* Filters */}
+                        <Row className="mb-3">
+                            <Col md={6}>
+                                <InputGroup size="sm">
+                                    <InputGroup.Text>
+                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                    </InputGroup.Text>
+                                    <Form.Control
+                                        placeholder="Search by layer number or company..."
+                                        value={searchTerm}
+                                        onChange={(e) => {
+                                            setSearchTerm(e.target.value);
+                                            setCurrentPage(1);
+                                        }}
+                                    />
+                                </InputGroup>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Select
+                                    size="sm"
+                                    value={selectedCompany}
+                                    onChange={(e) => {
+                                        setSelectedCompany(e.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <option value="">All Companies</option>
+                                    {companies.map(company => (
+                                        <option key={company.id} value={company.id}>
+                                            {company.company_name}
+                                        </option>
+                                    ))}
+                                </Form.Select>
+                            </Col>
+                        </Row>
+
+                        {/* Table */}
+                        {loading ? (
+                            <div className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2 text-muted">Loading signatory layers...</p>
+                            </div>
+                        ) : currentItems.length === 0 ? (
+                            <div className="text-center py-5">
+                                <IconifyIcon icon="solar:folder-open-broken" className="fs-48 text-muted mb-3" />
+                                <p className="text-muted">No signatory layers found</p>
+                                {uiPermissions.canCreate && (
+                                    <Button variant="primary" size="sm" onClick={handleOpenCreateModal}>
+                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                        Create First Layer
+                                    </Button>
+                                )}
+                            </div>
+                        ) : (
+                            <>
+                                <Table responsive hover>
+                                    <thead>
+                                        <tr>
+                                            <th>Layer</th>
+                                            <th>Company</th>
+                                            <th>Signatories</th>
+                                            <th>Created At</th>
+                                            <th>Updated At</th>
+                                            <th className="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {currentItems.map((layer) => (
+                                            <tr key={layer.id}>
+                                                <td>
+                                                    <Badge bg="primary">Layer {layer.signatory_layer}</Badge>
+                                                </td>
+                                                <td>{layer.company_name}</td>
+                                                <td>
+                                                    <Badge bg="info">{layer.signatory_count} Members</Badge>
+                                                </td>
+                                                <td>
+                                                    <small className="text-muted">
+                                                        {new Date(layer.created_at).toLocaleDateString()}
+                                                    </small>
+                                                </td>
+                                                <td>
+                                                    <small className="text-muted">
+                                                        {new Date(layer.updated_at).toLocaleDateString()}
+                                                    </small>
+                                                </td>
+                                                <td>
+                                                    <div className="d-flex gap-1 justify-content-end">
+                                                        <Button
+                                                            variant="info"
+                                                            size="sm"
+                                                            onClick={() => handleOpenDetailsModal(layer)}
+                                                        >
+                                                            <IconifyIcon icon="solar:eye-broken" />
+                                                        </Button>
+                                                        {uiPermissions.canUpdate && (
+                                                            <Button
+                                                                variant="warning"
+                                                                size="sm"
+                                                                onClick={() => handleOpenEditModal(layer)}
+                                                            >
+                                                                <IconifyIcon icon="solar:pen-broken" />
+                                                            </Button>
+                                                        )}
+                                                        {uiPermissions.canDelete && (
+                                                            <Button
+                                                                variant="danger"
+                                                                size="sm"
+                                                                onClick={() => handleOpenDeleteModal(layer)}
+                                                            >
+                                                                <IconifyIcon icon="solar:trash-bin-trash-broken" />
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </Table>
+
+                                {/* Pagination */}
+                                {totalPages > 1 && (
+                                    <CardFooter>
+                                        <Row className="align-items-center">
+                                            <Col>
+                                                <small className="text-muted">
+                                                    Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredLayers.length)} of {filteredLayers.length} entries
+                                                </small>
+                                            </Col>
+                                            <Col xs="auto">
+                                                <div className="d-flex gap-1">
+                                                    <Button
+                                                        variant="outline-secondary"
+                                                        size="sm"
+                                                        onClick={() => paginate(currentPage - 1)}
+                                                        disabled={currentPage === 1}
+                                                    >
+                                                        <IconifyIcon icon="solar:alt-arrow-left-broken" />
+                                                    </Button>
+                                                    {[...Array(totalPages)].map((_, idx) => (
+                                                        <Button
+                                                            key={idx}
+                                                            variant={currentPage === idx + 1 ? "primary" : "outline-secondary"}
+                                                            size="sm"
+                                                            onClick={() => paginate(idx + 1)}
+                                                        >
+                                                            {idx + 1}
+                                                        </Button>
+                                                    ))}
+                                                    <Button
+                                                        variant="outline-secondary"
+                                                        size="sm"
+                                                        onClick={() => paginate(currentPage + 1)}
+                                                        disabled={currentPage === totalPages}
+                                                    >
+                                                        <IconifyIcon icon="solar:alt-arrow-right-broken" />
+                                                    </Button>
+                                                </div>
+                                            </Col>
+                                        </Row>
+                                    </CardFooter>
+                                )}
+                            </>
+                        )}
+                    </CardBody>
+                </Card>
+
+                {/* Create Modal */}
+                <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+                            Create Signatory Layer
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                <Form.Select
+                                    value={formData.company_id}
+                                    onChange={handleCompanyChange}
+                                    required
+                                >
+                                    <option value="">Select Company</option>
+                                    {companies.map(company => (
+                                        <option key={company.id} value={company.id}>
+                                            {company.company_name}
+                                        </option>
+                                    ))}
+                                </Form.Select>
+                            </Form.Group>
+
+                            <Form.Group className="mb-3">
+                                <Form.Label>Layer Number <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="number"
+                                    placeholder="Enter layer number (e.g., 1, 2, 3...)"
+                                    value={formData.signatory_layer}
+                                    onChange={(e) => setFormData({ ...formData, signatory_layer: e.target.value })}
+                                    min="1"
+                                    required
+                                />
+                                <Form.Text className="text-muted">
+                                    Lower numbers are processed first in the approval workflow
+                                </Form.Text>
+                            </Form.Group>
+
+                            <Form.Group className="mb-3">
+                                <Form.Label>Select Signatories <span className="text-danger">*</span></Form.Label>
+                                <InputGroup className="mb-2">
+                                    <InputGroup.Text>
+                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                    </InputGroup.Text>
+                                    <Form.Control
+                                        placeholder="Search employees..."
+                                        value={employeeSearch}
+                                        onChange={(e) => setEmployeeSearch(e.target.value)}
+                                        disabled={!formData.company_id}
+                                    />
+                                </InputGroup>
+                                {!formData.company_id ? (
+                                    <Alert variant="info">
+                                        <small>Please select a company first</small>
+                                    </Alert>
+                                ) : loadingEmployees ? (
+                                    <div className="text-center py-3">
+                                        <Spinner animation="border" size="sm" />
+                                    </div>
+                                ) : (
+                                    <div style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #dee2e6', borderRadius: '4px', padding: '8px' }}>
+                                        {filteredCreateEmployees.map((emp) => (
+                                            <Form.Check
+                                                key={emp.employee_id}
+                                                type="checkbox"
+                                                id={`create-emp-${emp.employee_id}`}
+                                                label={
+                                                    <div className="d-flex justify-content-between align-items-center w-100">
+                                                        <span>
+                                                            <strong>{emp.employee_full_name}</strong>
+                                                            <small className="text-muted ms-2">ID: {emp.employee_id}</small>
+                                                        </span>
+                                                        {emp.isDisabled && (
+                                                            <Badge bg="secondary" className="ms-2">Already Assigned</Badge>
+                                                        )}
+                                                    </div>
+                                                }
+                                                checked={formData.employee_ids.includes(emp.employee_id)}
+                                                onChange={() => handleEmployeeToggle(emp.employee_id)}
+                                                disabled={emp.isDisabled}
+                                                className="mb-2"
+                                            />
+                                        ))}
+                                    </div>
+                                )}
+                                <Form.Text className="text-muted">
+                                    Selected: {formData.employee_ids.length} employees
+                                </Form.Text>
+                            </Form.Group>
+
+                            <Alert variant="warning" className="mb-0">
+                                <small>
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                                    <strong>Note:</strong> An employee can only be assigned to one signatory layer per company.
+                                </small>
+                            </Alert>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={createSignatoryLayer}
+                            disabled={submitting || !formData.company_id || !formData.signatory_layer || formData.employee_ids.length === 0}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create Layer
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Edit Modal */}
+                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-broken" className="me-2" />
+                            Edit Signatory Layer
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLayer && (
+                            <Form>
+                                <Alert variant="info" className="mb-3">
+                                    <small>
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                        Editing Layer {selectedLayer.signatory_layer} for {selectedLayer.company_name}
+                                    </small>
+                                </Alert>
+
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Layer Number <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        value={formData.signatory_layer}
+                                        onChange={(e) => setFormData({ ...formData, signatory_layer: e.target.value })}
+                                        min="1"
+                                        required
+                                    />
+                                </Form.Group>
+
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Select Signatories <span className="text-danger">*</span></Form.Label>
+                                    <InputGroup className="mb-2">
+                                        <InputGroup.Text>
+                                            <IconifyIcon icon="solar:magnifer-broken" />
+                                        </InputGroup.Text>
+                                        <Form.Control
+                                            placeholder="Search employees..."
+                                            value={editEmployeeSearch}
+                                            onChange={(e) => setEditEmployeeSearch(e.target.value)}
+                                        />
+                                    </InputGroup>
+                                    {loadingEmployees ? (
+                                        <div className="text-center py-3">
+                                            <Spinner animation="border" size="sm" />
+                                        </div>
+                                    ) : (
+                                        <div style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #dee2e6', borderRadius: '4px', padding: '8px' }}>
+                                            {filteredEditEmployees.map((emp) => (
+                                                <Form.Check
+                                                    key={emp.employee_id}
+                                                    type="checkbox"
+                                                    id={`edit-emp-${emp.employee_id}`}
+                                                    label={
+                                                        <div className="d-flex justify-content-between align-items-center w-100">
+                                                            <span>
+                                                                <strong>{emp.employee_full_name}</strong>
+                                                                <small className="text-muted ms-2">ID: {emp.employee_id}</small>
+                                                            </span>
+                                                            {emp.isDisabled && (
+                                                                <Badge bg="secondary" className="ms-2">Already Assigned</Badge>
+                                                            )}
+                                                        </div>
+                                                    }
+                                                    checked={formData.employee_ids.includes(emp.employee_id)}
+                                                    onChange={() => handleEmployeeToggle(emp.employee_id)}
+                                                    disabled={emp.isDisabled}
+                                                    className="mb-2"
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
+                                    <Form.Text className="text-muted">
+                                        Selected: {formData.employee_ids.length} employees
+                                    </Form.Text>
+                                </Form.Group>
+
+                                <Alert variant="warning" className="mb-0">
+                                    <small>
+                                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                                        <strong>Note:</strong> An employee can only be assigned to one signatory layer per company.
+                                    </small>
+                                </Alert>
+                            </Form>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={updateSignatoryLayer}
+                            disabled={submitting || !formData.signatory_layer || formData.employee_ids.length === 0}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Layer
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Details Modal */}
+                <Modal show={showDetailsModal} onHide={handleCloseDetailsModal} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                            Signatory Layer Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLayer && (
+                            <div>
+                                <Row className="mb-3">
+                                    <Col md={6}>
+                                        <div className="mb-2">
+                                            <small className="text-muted">Layer Number</small>
+                                            <h5><Badge bg="primary">Layer {selectedLayer.signatory_layer}</Badge></h5>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-2">
+                                            <small className="text-muted">Company</small>
+                                            <h6>{selectedLayer.company_name}</h6>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Card className="border">
+                                    <CardHeader className="bg-light">
+                                        <h6 className="mb-0">Signatory Members ({selectedLayer.signatory_count})</h6>
+                                    </CardHeader>
+                                    <CardBody>
+                                        <Table size="sm" className="mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Employee ID</th>
+                                                    <th>Name</th>
+                                                    <th>Designation</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {selectedLayer.signatory_details?.map((emp, idx) => (
+                                                    <tr key={idx}>
+                                                        <td><Badge bg="info">{emp.employee_id}</Badge></td>
+                                                        <td>{emp.name}</td>
+                                                        <td>{emp.designation || 'N/A'}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
+                                    </CardBody>
+                                </Card>
+
+                                <div className="mt-3">
+                                    <small className="text-muted">
+                                        <strong>Created:</strong> {new Date(selectedLayer.created_at).toLocaleString()}<br />
+                                        <strong>Last Updated:</strong> {new Date(selectedLayer.updated_at).toLocaleString()}
+                                    </small>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleCloseDetailsModal}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Modal */}
+                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                            Delete Signatory Layer
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLayer && (
+                            <div>
+                                <Alert variant="warning">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    <strong>Warning:</strong> This action cannot be undone. Deleting this layer may affect pending approval workflows.
+                                </Alert>
+
+                                <p>Are you sure you want to delete <strong>Layer {selectedLayer.signatory_layer}</strong> for <strong>{selectedLayer.company_name}</strong>?</p>
+
+                                <div className="bg-light p-3 rounded">
+                                    <strong>Signatories in this layer:</strong>
+                                    <div className="mt-2">
+                                        {selectedLayer.signatory_details?.map((emp, idx) => (
+                                            <Badge key={idx} bg="info" className="me-1 mb-1">
+                                                {emp.name}
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button variant="danger" onClick={deleteSignatoryLayer} disabled={submitting}>
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                    Yes, Delete Layer
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                <style jsx>{`
+                    .fs-48 { font-size: 3rem; }
+                `}</style>
+            </>
+        </PageAccessGuard>
+    );
+};
+
+export default EmployeeWorkingLocationTransferSignatoryPage;
