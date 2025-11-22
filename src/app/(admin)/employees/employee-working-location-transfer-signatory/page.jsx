@@ -148,7 +148,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
 
     const fetchCompanies = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee-working-location-transfer-signatory-layer/fetch-utils/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-layer/fetch-utils/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
