@@ -1190,15 +1190,16 @@ const EmployeeWorkingLocationTransferPage = () => {
                                     required
                                 >
                                     <option value="">Select Requested Location</option>
-                                    {locations.map(location => (
-                                        <option
-                                            key={location.id}
-                                            value={location.id}
-                                            disabled={location.id.toString() === formData.current_location.toString()}
-                                        >
-                                            {location.name}
-                                        </option>
-                                    ))}
+                                    {locations
+                                        .filter(loc => loc.id.toString() !== formData.current_location.toString())
+                                        .map(location => (
+                                            <option
+                                                key={location.id}
+                                                value={location.id}
+                                            >
+                                                {location.name}
+                                            </option>
+                                        ))}
                                 </Form.Select>
                                 <Form.Text className="text-muted">
                                     Select the location you want to transfer to
