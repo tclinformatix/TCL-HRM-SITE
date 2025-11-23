@@ -348,18 +348,24 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
     const handleApprove = async (approval) => {
         const canAct = await checkCanApproveOrReject(approval.id);
 
+        // If can't act and no override permission, don't show anything
         if (!canAct && !canOverride) {
             setModalError('You do not have permission to approve this request at this time.');
             return;
         }
 
-        setSelectedApproval(approval);
-        setApprovalAction('approve');
-        setComments('');
-        setModalError('');
+        // Don't show approve option if already approved
+        if (approval.status_display === 'Approved' && !canAct) {
+            setModalError('This request is already approved.');
+            return;
+        }
 
+        // If can't act (success: false) but has override, show override modal
         if (!canAct && canOverride) {
-            // Show override confirmation modal
+            setSelectedApproval(approval);
+            setApprovalAction('approve');
+            setComments('');
+            setModalError('');
             setPendingOverrideAction({
                 approval: approval,
                 action: 'approve',
@@ -367,6 +373,11 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
             });
             setShowOverrideModal(true);
         } else {
+            // Normal approval flow (can act directly)
+            setSelectedApproval(approval);
+            setApprovalAction('approve');
+            setComments('');
+            setModalError('');
             setShowApprovalModal(true);
         }
     };
@@ -374,18 +385,24 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
     const handleReject = async (approval) => {
         const canAct = await checkCanApproveOrReject(approval.id);
 
+        // If can't act and no override permission, don't show anything
         if (!canAct && !canOverride) {
             setModalError('You do not have permission to reject this request at this time.');
             return;
         }
 
-        setSelectedApproval(approval);
-        setApprovalAction('reject');
-        setComments('');
-        setModalError('');
+        // Don't show reject option if already rejected
+        if (approval.status_display === 'Rejected' && !canAct) {
+            setModalError('This request is already rejected.');
+            return;
+        }
 
+        // If can't act (success: false) but has override, show override modal
         if (!canAct && canOverride) {
-            // Show override confirmation modal
+            setSelectedApproval(approval);
+            setApprovalAction('reject');
+            setComments('');
+            setModalError('');
             setPendingOverrideAction({
                 approval: approval,
                 action: 'reject',
@@ -393,6 +410,11 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
             });
             setShowOverrideModal(true);
         } else {
+            // Normal rejection flow (can act directly)
+            setSelectedApproval(approval);
+            setApprovalAction('reject');
+            setComments('');
+            setModalError('');
             setShowApprovalModal(true);
         }
     };
@@ -432,7 +454,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
 
             const payload = isOverride
                 ? {
-                    action: approvalAction,
+                    status: approvalAction,
                     comments: comments
                 }
                 : {
@@ -606,10 +628,16 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                 <IconifyIcon icon="solar:map-point-wave-bold-duotone" className="me-2 text-primary" />
                                                 Transfer Approval Details
                                             </div>
-                                            <div>
+                                            <div className="d-flex align-items-center gap-2">
+                                                {canOverride && (
+                                                    <Badge bg="danger" className="px-3 py-2">
+                                                        <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
+                                                        Override Available
+                                                    </Badge>
+                                                )}
                                                 <Button
                                                     variant="outline-secondary"
-                                                    className="mb-4 shadow-sm"
+                                                    className="shadow-sm"
                                                     onClick={handleSeeAll}
                                                 >
                                                     <IconifyIcon icon="solar:arrow-left-broken" className="me-2" />
@@ -632,6 +660,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     <th className="px-3 py-3">Company</th>
                                                     <th className="px-3 py-3">Current Location</th>
                                                     <th className="px-3 py-3">Transfer To</th>
+                                                    <th className="px-3 py-3">Transfer Date</th>
                                                     <th className="px-3 py-3">Status</th>
                                                     <th className="px-3 py-3">Current Layer</th>
                                                     <th className="px-3 py-3 text-center">Actions</th>
@@ -663,6 +692,9 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                         </Badge>
                                                     </td>
                                                     <td className="px-3 py-3">
+                                                        {singleApprovalData.transfer_request_details?.transfer_date}
+                                                    </td>
+                                                    <td className="px-3 py-3">
                                                         <Badge bg={getStatusBadgeVariant(singleApprovalData.status_display)}>
                                                             {singleApprovalData.status_display}
                                                         </Badge>
@@ -680,23 +712,31 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                         >
                                                             <IconifyIcon icon="solar:eye-broken" />
                                                         </Button>
-                                                        {uiPermissions.canManage && singleApprovalData.status_display === 'Pending' && (
+                                                        {uiPermissions.canManage && (
                                                             <>
-                                                                <Button
-                                                                    variant="outline-success"
-                                                                    className="me-1"
-                                                                    onClick={() => handleApprove(singleApprovalData)}
-                                                                    disabled={!uiPermissions.canApprove}
-                                                                >
-                                                                    <IconifyIcon icon="solar:check-circle-broken" />
-                                                                </Button>
-                                                                <Button
-                                                                    variant="outline-danger"
-                                                                    onClick={() => handleReject(singleApprovalData)}
-                                                                    disabled={!uiPermissions.canReject}
-                                                                >
-                                                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                                                </Button>
+                                                                {/* Show Approve button only if: pending OR (has override AND not already approved) */}
+                                                                {(singleApprovalData.status_display === 'Pending' ||
+                                                                    (canOverride && singleApprovalData.status_display !== 'Approved')) && (
+                                                                        <Button
+                                                                            variant="outline-success"
+                                                                            className="me-1"
+                                                                            onClick={() => handleApprove(singleApprovalData)}
+                                                                            disabled={!uiPermissions.canApprove}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:check-circle-broken" />
+                                                                        </Button>
+                                                                    )}
+                                                                {/* Show Reject button only if: pending OR (has override AND not already rejected) */}
+                                                                {(singleApprovalData.status_display === 'Pending' ||
+                                                                    (canOverride && singleApprovalData.status_display !== 'Rejected')) && (
+                                                                        <Button
+                                                                            variant="outline-danger"
+                                                                            onClick={() => handleReject(singleApprovalData)}
+                                                                            disabled={!uiPermissions.canReject}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:close-circle-broken" />
+                                                                        </Button>
+                                                                    )}
                                                             </>
                                                         )}
                                                     </td>
@@ -743,6 +783,12 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                             <label className="small text-muted d-block mb-1">Company</label>
                                                                             <div className="fw-semibold">{selectedApproval.company_name}</div>
                                                                         </div>
+                                                                        <div className="mb-3">
+                                                                            <label className="small text-muted d-block mb-1">Status</label>
+                                                                            <Badge bg={getStatusBadgeVariant(selectedApproval.status_display)} className="px-3 py-2">
+                                                                                {selectedApproval.status_display}
+                                                                            </Badge>
+                                                                        </div>
                                                                     </Col>
                                                                     <Col md={6}>
                                                                         <div className="mb-3">
@@ -760,10 +806,18 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                             </Badge>
                                                                         </div>
                                                                         <div className="mb-3">
-                                                                            <label className="small text-muted d-block mb-1">Status</label>
-                                                                            <Badge bg={getStatusBadgeVariant(selectedApproval.status_display)} className="px-3 py-2">
-                                                                                {selectedApproval.status_display}
-                                                                            </Badge>
+                                                                            <label className="small text-muted d-block mb-1">Transfer Date</label>
+                                                                            <div className="fw-semibold">
+                                                                                {selectedApproval.transfer_request_details?.transfer_date}
+                                                                            </div>
+                                                                        </div>
+                                                                    </Col>
+                                                                    <Col md={12}>
+                                                                        <div className="mb-0">
+                                                                            <label className="small text-muted d-block mb-1">Reason for Transfer</label>
+                                                                            <div className="fw-normal">
+                                                                                {selectedApproval.transfer_request_details?.reason || 'N/A'}
+                                                                            </div>
                                                                         </div>
                                                                     </Col>
                                                                 </Row>
@@ -1265,7 +1319,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                         </div>
                                     </div>
                                     {canOverride && (
-                                        <Badge bg="info" className="px-3 py-2">
+                                        <Badge bg="danger" className="px-3 py-2">
                                             <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
                                             Override Available
                                         </Badge>
@@ -1323,6 +1377,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     <th className="px-3 py-3">Company</th>
                                                     <th className="px-3 py-3">Current Location</th>
                                                     <th className="px-3 py-3">Transfer To</th>
+                                                    <th className="px-3 py-3">Transfer Date</th>
                                                     <th className="px-3 py-3">Status</th>
                                                     <th className="px-3 py-3">Current Layer</th>
                                                     <th className="px-3 py-3 text-center">Actions</th>
@@ -1355,6 +1410,9 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                             </Badge>
                                                         </td>
                                                         <td className="px-3 py-3">
+                                                            {approval.transfer_request_details?.transfer_date}
+                                                        </td>
+                                                        <td className="px-3 py-3">
                                                             <Badge bg={getStatusBadgeVariant(approval.status_display)}>
                                                                 {approval.status_display}
                                                             </Badge>
@@ -1372,23 +1430,31 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                             >
                                                                 <IconifyIcon icon="solar:eye-broken" />
                                                             </Button>
-                                                            {uiPermissions.canManage && approval.status_display === 'Pending' && (
+                                                            {uiPermissions.canManage && (
                                                                 <>
-                                                                    <Button
-                                                                        variant="outline-success"
-                                                                        className="me-1"
-                                                                        onClick={() => handleApprove(approval)}
-                                                                        disabled={!uiPermissions.canApprove}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:check-circle-broken" />
-                                                                    </Button>
-                                                                    <Button
-                                                                        variant="outline-danger"
-                                                                        onClick={() => handleReject(approval)}
-                                                                        disabled={!uiPermissions.canReject}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:close-circle-broken" />
-                                                                    </Button>
+                                                                    {/* Show Approve button only if: pending OR (has override AND not already approved) */}
+                                                                    {(approval.status_display === 'Pending' ||
+                                                                        (canOverride && approval.status_display !== 'Approved')) && (
+                                                                            <Button
+                                                                                variant="outline-success"
+                                                                                className="me-1"
+                                                                                onClick={() => handleApprove(approval)}
+                                                                                disabled={!uiPermissions.canApprove}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:check-circle-broken" />
+                                                                            </Button>
+                                                                        )}
+                                                                    {/* Show Reject button only if: pending OR (has override AND not already rejected) */}
+                                                                    {(approval.status_display === 'Pending' ||
+                                                                        (canOverride && approval.status_display !== 'Rejected')) && (
+                                                                            <Button
+                                                                                variant="outline-danger"
+                                                                                onClick={() => handleReject(approval)}
+                                                                                disabled={!uiPermissions.canReject}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:close-circle-broken" />
+                                                                            </Button>
+                                                                        )}
                                                                 </>
                                                             )}
                                                         </td>
@@ -1497,6 +1563,12 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     <label className="small text-muted d-block mb-1">Company</label>
                                                     <div className="fw-semibold">{selectedApproval.company_name}</div>
                                                 </div>
+                                                <div className="mb-3">
+                                                    <label className="small text-muted d-block mb-1">Status</label>
+                                                    <Badge bg={getStatusBadgeVariant(selectedApproval.status_display)} className="px-3 py-2">
+                                                        {selectedApproval.status_display}
+                                                    </Badge>
+                                                </div>
                                             </Col>
                                             <Col md={6}>
                                                 <div className="mb-3">
@@ -1514,10 +1586,18 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     </Badge>
                                                 </div>
                                                 <div className="mb-3">
-                                                    <label className="small text-muted d-block mb-1">Status</label>
-                                                    <Badge bg={getStatusBadgeVariant(selectedApproval.status_display)} className="px-3 py-2">
-                                                        {selectedApproval.status_display}
-                                                    </Badge>
+                                                    <label className="small text-muted d-block mb-1">Transfer Date</label>
+                                                    <div className="fw-semibold">
+                                                        {selectedApproval.transfer_request_details?.transfer_date}
+                                                    </div>
+                                                </div>
+                                            </Col>
+                                            <Col md={12}>
+                                                <div className="mb-0">
+                                                    <label className="small text-muted d-block mb-1">Reason for Transfer</label>
+                                                    <div className="fw-normal">
+                                                        {selectedApproval.transfer_request_details?.reason || 'N/A'}
+                                                    </div>
                                                 </div>
                                             </Col>
                                         </Row>

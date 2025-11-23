@@ -12,6 +12,7 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
 import { authManager, secureTokenManager } from '@/utils/secureTokenManager';
+import formatDate from '@/utils/formatDate';
 
 const SearchableEmployeeDropdown = ({
     employees,
@@ -691,6 +692,28 @@ const EmployeeWorkingLocationTransferPage = () => {
         setCurrentPage(1);
     }, [selectedStatus, selectedYear, searchTerm, activeTab]);
 
+    useEffect(() => {
+        if (formData.employee) {
+            // Find the selected employee from the employees array
+            const selectedEmployee = employees.find(emp => emp.employee_id === formData.employee);
+            if (selectedEmployee) {
+                setFormData(prev => ({
+                    ...prev,
+                    current_location: selectedEmployee.employee_working_location || '',
+                    // Reset destination_location when employee changes
+                    destination_location: ''
+                }));
+            }
+        } else {
+            // Reset current_location when no employee is selected
+            setFormData(prev => ({
+                ...prev,
+                current_location: '',
+                destination_location: ''
+            }));
+        }
+    }, [formData.employee, employees]);
+
     return (
         <PageAccessGuard featureName="employee-working-location-transfer" requiredAction="view">
             <>
@@ -958,7 +981,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                                                 <td>
                                                     <small>
                                                         {request.transfer_date
-                                                            ? new Date(request.transfer_date).toLocaleDateString()
+                                                            ? formatDate(request.transfer_date)
                                                             : 'N/A'}
                                                     </small>
                                                 </td>
@@ -969,22 +992,20 @@ const EmployeeWorkingLocationTransferPage = () => {
                                                 </td>
                                                 <td>
                                                     <small className="text-muted">
-                                                        {new Date(request.created_at).toLocaleDateString()}
+                                                        {formatDate(request.created_at)}
                                                     </small>
                                                 </td>
                                                 <td>
                                                     <div className="d-flex gap-1 justify-content-end">
                                                         <Button
-                                                            variant="info"
-                                                            size="sm"
+                                                            variant="soft-info"
                                                             onClick={() => handleOpenDetailsModal(request)}
                                                         >
                                                             <IconifyIcon icon="solar:eye-broken" />
                                                         </Button>
                                                         {uiPermissions.canUpdate && activeTab === 'my-requests' && request.status === 'Pending' && (
                                                             <Button
-                                                                variant="warning"
-                                                                size="sm"
+                                                                variant="soft-warning"
                                                                 onClick={() => handleOpenEditModal(request)}
                                                             >
                                                                 <IconifyIcon icon="solar:pen-broken" />
@@ -992,8 +1013,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                                                         )}
                                                         {uiPermissions.canDelete && activeTab === 'my-requests' && request.status === 'Pending' && (
                                                             <Button
-                                                                variant="danger"
-                                                                size="sm"
+                                                                variant="soft-danger"
                                                                 onClick={() => handleOpenDeleteModal(request)}
                                                             >
                                                                 <IconifyIcon icon="solar:trash-bin-trash-broken" />
@@ -1113,6 +1133,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                                             value={formData.current_location}
                                             onChange={(e) => setFormData({ ...formData, current_location: e.target.value })}
                                             required
+                                            disabled={true}
                                         >
                                             <option value="">Select Current Location</option>
                                             {locations.map(location => (
@@ -1131,7 +1152,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                                         <Form.Label>Company</Form.Label>
                                         <Form.Control
                                             type="text"
-                                            value={companies.find(com => com.id === formData.company)?.name || ''}
+                                            value={selectedRequest?.employee_details?.company_name || ''}
                                             disabled
                                             readOnly
                                         />
@@ -1141,7 +1162,9 @@ const EmployeeWorkingLocationTransferPage = () => {
                                         <Form.Label>Employee</Form.Label>
                                         <Form.Control
                                             type="text"
-                                            value={selectedRequest?.employee_name || ''}
+                                            value={selectedRequest?.employee_details?.employee_full_name
+                                                ? `${selectedRequest.employee_details.employee_full_name} (ID: ${selectedRequest.employee_details.employee_id})`
+                                                : ''}
                                             disabled
                                             readOnly
                                         />
@@ -1331,7 +1354,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                                                     <small className="text-muted d-block">Transfer Date</small>
                                                     <strong>
                                                         {selectedRequest.transfer_date
-                                                            ? new Date(selectedRequest.transfer_date).toLocaleDateString()
+                                                            ? formatDate(selectedRequest.transfer_date)
                                                             : 'N/A'}
                                                     </strong>
                                                 </div>
@@ -1366,13 +1389,25 @@ const EmployeeWorkingLocationTransferPage = () => {
                                             <Col md={6}>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Created At</small>
-                                                    <strong>{new Date(selectedRequest.created_at).toLocaleString()}</strong>
+                                                    <strong>{new Date(selectedRequest.created_at).toLocaleString('en-US', {
+                                                        year: 'numeric',
+                                                        month: 'short',
+                                                        day: 'numeric',
+                                                        hour: '2-digit',
+                                                        minute: '2-digit'
+                                                    })}</strong>
                                                 </div>
                                             </Col>
                                             <Col md={6}>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Last Updated</small>
-                                                    <strong>{new Date(selectedRequest.updated_at).toLocaleString()}</strong>
+                                                    <strong>{new Date(selectedRequest.updated_at).toLocaleString('en-US', {
+                                                        year: 'numeric',
+                                                        month: 'short',
+                                                        day: 'numeric',
+                                                        hour: '2-digit',
+                                                        minute: '2-digit'
+                                                    })}</strong>
                                                 </div>
                                             </Col>
                                         </Row>
@@ -1390,7 +1425,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                                         <p className="mb-0">
                                             Your location transfer request has been approved!
                                             You will be transferred to <strong>{selectedRequest.requested_location_name}</strong> on{' '}
-                                            <strong>{new Date(selectedRequest.transfer_date).toLocaleDateString()}</strong>.
+                                            <strong>{formatDate(selectedRequest.transfer_date)}</strong>.
                                         </p>
                                     </Alert>
                                 )}
@@ -1453,7 +1488,7 @@ const EmployeeWorkingLocationTransferPage = () => {
 
                                 <h6>Request Details:</h6>
                                 <div className="bg-light p-3 rounded mb-3">
-                                    <div><strong>Employee:</strong> {selectedRequest.employee_name}</div>
+                                    <div><strong>Employee:</strong> {selectedRequest.employee_details?.employee_full_name || 'N/A'} (ID: {selectedRequest.employee_details?.employee_id || 'N/A'})</div>
                                     <div><strong>From:</strong> {locations.find(loc => loc.id === selectedRequest.current_location)?.name || 'N/A'}</div>
                                     <div><strong>To:</strong> {locations.find(loc => loc.id === selectedRequest.transferred_location)?.name || 'N/A'}</div>
                                     <div><strong>Transfer Date:</strong> {new Date(selectedRequest.transfer_date).toLocaleDateString()}</div>
