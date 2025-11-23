@@ -134,6 +134,7 @@ const LeaveApprovalsPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
+    const [selectedLocation, setSelectedLocation] = useState('');
 
     // const [showPendingOnly, setShowPendingOnly] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
@@ -548,6 +549,7 @@ const LeaveApprovalsPage = () => {
         setSelectedStatus('pending');
         setStartDate('');
         setEndDate('');
+        setSelectedLocation('');
         setCurrentPage(1);
     };
 
@@ -560,6 +562,14 @@ const LeaveApprovalsPage = () => {
         };
         return statusMap[status?.toLowerCase()] || 'secondary';
     };
+
+    // Add this after the statusOptions array
+    const uniqueLocations = useMemo(() => {
+        const locations = allApprovals
+            .map(approval => approval.leave_request_details?.location_name)
+            .filter(Boolean);
+        return [...new Set(locations)].sort();
+    }, [allApprovals]);
 
     // Individual PDF download
     const handleDownloadIndividualPDF = async (request) => {
@@ -653,7 +663,10 @@ const LeaveApprovalsPage = () => {
             const matchesStartDate = !startDate || (leaveStartDate && new Date(leaveStartDate) >= new Date(startDate));
             const matchesEndDate = !endDate || (leaveEndDate && new Date(leaveEndDate) <= new Date(endDate));
 
-            return matchesSearch && matchesStartDate && matchesEndDate;
+            // Location filtering
+            const matchesLocation = !selectedLocation || approval.leave_request_details?.location_name === selectedLocation;
+
+            return matchesSearch && matchesStartDate && matchesEndDate && matchesLocation;
         });
 
         filtered = filtered.map(approval => ({
@@ -669,44 +682,7 @@ const LeaveApprovalsPage = () => {
         });
 
         return filtered;
-    }, [allApprovals, searchTerm, startDate, endDate, calculateCanOverride, singleViewMode, singleApprovalData]);
-
-    // const filteredApprovals = useMemo(() => {
-    //     // Always use allApprovals data
-    //     const dataToFilter = allApprovals;
-
-    //     // Ensure we're working with an array
-    //     if (!Array.isArray(dataToFilter)) {
-    //         return [];
-    //     }
-
-    //     let filtered = dataToFilter.filter(approval => {
-    //         const matchesSearch = searchTerm === '' ||
-    //             approval.leave_request_details?.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    //             approval.leave_request_details?.employee_id?.toString().includes(searchTerm) ||
-    //             approval.leave_request_details?.leave_type?.toLowerCase().includes(searchTerm.toLowerCase());
-
-    //         const matchesStatus = selectedStatus === '' || approval.status === selectedStatus;
-
-    //         return matchesSearch && matchesStatus;
-    //     });
-
-    //     // Add can_override property to each approval
-    //     filtered = filtered.map(approval => ({
-    //         ...approval,
-    //         can_override: calculateCanOverride(approval)
-    //     }));
-
-    //     // Sort by status: pending first, then others
-    //     filtered.sort((a, b) => {
-    //         const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2, 'cancelled': 3 };
-    //         const aOrder = statusOrder[a.status?.toLowerCase()] ?? 3;
-    //         const bOrder = statusOrder[b.status?.toLowerCase()] ?? 3;
-    //         return aOrder - bOrder;
-    //     });
-
-    //     return filtered;
-    // }, [allApprovals, searchTerm, selectedStatus, calculateCanOverride]);
+    }, [allApprovals, searchTerm, startDate, endDate, selectedLocation, calculateCanOverride, singleViewMode, singleApprovalData]);
 
     const fetchSingleApproval = useCallback(async (approvalId) => {
         try {
@@ -1060,7 +1036,7 @@ const LeaveApprovalsPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, selectedStatus, startDate, endDate]);
+    }, [searchTerm, selectedStatus, startDate, endDate, selectedLocation]);
 
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
@@ -1525,7 +1501,7 @@ const LeaveApprovalsPage = () => {
 
                                     {/* Filters */}
                                     <Row className="g-3">
-                                        <Col md={3}>
+                                        <Col md={2}>
                                             <Form.Group>
                                                 <Form.Label className="small">Search</Form.Label>
                                                 <InputGroup>
@@ -1539,6 +1515,22 @@ const LeaveApprovalsPage = () => {
                                                         onChange={(e) => setSearchTerm(e.target.value)}
                                                     />
                                                 </InputGroup>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Label className="small">Location</Form.Label>
+                                                <Form.Select
+                                                    value={selectedLocation}
+                                                    onChange={(e) => setSelectedLocation(e.target.value)}
+                                                >
+                                                    <option value="">All Locations</option>
+                                                    {uniqueLocations.map(location => (
+                                                        <option key={location} value={location}>
+                                                            {location}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
                                             </Form.Group>
                                         </Col>
                                         <Col md={2}>
@@ -1578,6 +1570,7 @@ const LeaveApprovalsPage = () => {
                                                 />
                                             </Form.Group>
                                         </Col>
+
                                         <Col md={2} className="d-flex align-items-end">
                                             <Button
                                                 variant="outline-secondary"
@@ -1615,7 +1608,7 @@ const LeaveApprovalsPage = () => {
                                     )}
 
                                     {/* Filter Summary */}
-                                    {(searchTerm || selectedStatus || startDate || endDate) && (
+                                    {(searchTerm || selectedStatus || startDate || endDate || selectedLocation) && (
                                         <div className="mt-3">
                                             <small className="text-muted">
                                                 Showing {filteredApprovals.length} of {allApprovals.length} approvals
@@ -1623,6 +1616,7 @@ const LeaveApprovalsPage = () => {
                                                 {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
                                                 {startDate && <span className="ms-1">• From: {new Date(startDate).toLocaleDateString()}</span>}
                                                 {endDate && <span className="ms-1">• To: {new Date(endDate).toLocaleDateString()}</span>}
+                                                {selectedLocation && <span className="ms-1">• Location: {selectedLocation}</span>} {/* ADD THIS LINE */}
                                             </small>
                                         </div>
                                     )}

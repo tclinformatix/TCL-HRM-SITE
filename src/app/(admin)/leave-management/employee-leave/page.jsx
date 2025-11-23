@@ -1718,7 +1718,6 @@ const EmployeeLeavePage = () => {
                                                         )}
                                                         <div className="text-muted mt-2">
                                                             {policy.is_paid ? 'This is a paid leave' : 'This is an unpaid leave'} •
-                                                            {policy.requires_approval ? ' Requires approval' : ' Auto-approved'}
                                                             {isEarnedLeave && ' • Earned leave policy'}
                                                         </div>
                                                     </div>

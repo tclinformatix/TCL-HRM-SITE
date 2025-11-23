@@ -68,6 +68,7 @@ const HRLeaveRequestsPage = () => {
     const [selectedEmployee, setSelectedEmployee] = useState('');
     const [selectedLeaveType, setSelectedLeaveType] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedLocation, setSelectedLocation] = useState(''); // ADD THIS LINE
     const [employeeSearchTerm, setEmployeeSearchTerm] = useState(''); // ADD THIS LINE
     const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false); // ADD THIS LINE
     const [dateRange, setDateRange] = useState({ start: '', end: '' });
@@ -182,6 +183,13 @@ const HRLeaveRequestsPage = () => {
         setConfirmAction(null);
         setRejectReason('');
     };
+
+    const uniqueLocations = useMemo(() => {
+        const locations = leaveRequests
+            .map(request => request.employee_working_location?.location_name)
+            .filter(Boolean);
+        return [...new Set(locations)].sort();
+    }, [leaveRequests]);
 
     // Searchable Employee Dropdown Component
     const SearchableEmployeeDropdown = ({
@@ -1191,10 +1199,11 @@ const HRLeaveRequestsPage = () => {
         }
     }, [selectedCompany, uiPermissions.canView, fetchLeaveRequests]);
 
-    // Add this useEffect to reset employee filter when company changes
     useEffect(() => {
         setSelectedEmployee('');
-    }, [selectedCompany]);
+        setSelectedLeaveType('');
+        setSelectedLocation(''); // ADD THIS LINE
+    }, [selectedCompany]);;
 
     // Filter requests
     useEffect(() => {
@@ -1216,6 +1225,13 @@ const HRLeaveRequestsPage = () => {
         if (selectedLeaveType) {
             filtered = filtered.filter(request =>
                 request.leave_type?.toLowerCase() === selectedLeaveType.toLowerCase()
+            );
+        }
+
+        // ADD THIS - Filter by location
+        if (selectedLocation) {
+            filtered = filtered.filter(request =>
+                request.employee_working_location?.location_name === selectedLocation
             );
         }
 
@@ -1241,18 +1257,12 @@ const HRLeaveRequestsPage = () => {
         }
 
         setFilteredRequests(filtered);
-    }, [leaveRequests, selectedStatus, selectedEmployee, selectedLeaveType, dateRange, searchTerm]);
-
-    // Add this useEffect to reset employee and leave type filters when company changes
-    useEffect(() => {
-        setSelectedEmployee('');
-        setSelectedLeaveType(''); // ADD THIS LINE
-    }, [selectedCompany]);
+    }, [leaveRequests, selectedStatus, selectedEmployee, selectedLeaveType, selectedLocation, dateRange, searchTerm]);
 
     // Reset to page 1 when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [selectedCompany, selectedStatus, selectedEmployee, selectedLeaveType, dateRange, searchTerm]);
+    }, [selectedCompany, selectedStatus, selectedEmployee, selectedLeaveType, selectedLocation, dateRange, searchTerm]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -1370,6 +1380,23 @@ const HRLeaveRequestsPage = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Group>
+                                            <Form.Label className="small">Location</Form.Label>
+                                            <Form.Select
+                                                value={selectedLocation}
+                                                onChange={(e) => setSelectedLocation(e.target.value)}
+                                                disabled={!selectedCompany}
+                                            >
+                                                <option value="">All Locations</option>
+                                                {uniqueLocations.map(location => (
+                                                    <option key={location} value={location}>
+                                                        {location}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={1}>
+                                        <Form.Group>
                                             <Form.Label className="small">Status</Form.Label>
                                             <Form.Select
                                                 value={selectedStatus}
@@ -1402,7 +1429,7 @@ const HRLeaveRequestsPage = () => {
                                     </Col>
 
                                     {/* Searchable Employee Filter */}
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label className="small">Employee</Form.Label>
                                             <div style={{ position: 'relative' }} ref={employeeDropdownRef}>
@@ -1961,7 +1988,6 @@ const HRLeaveRequestsPage = () => {
                                                         <div><strong>Requesting:</strong> {requestedDays} days</div>
                                                         <div className="text-muted mt-2">
                                                             {policy.is_paid ? 'Paid leave' : 'Unpaid leave'} •
-                                                            {policy.requires_approval ? ' Requires approval' : ' Auto-approved'} •
                                                             {policy.include_holidays ? ' Includes holidays' : ' Excludes holidays'}
                                                         </div>
                                                     </div>

@@ -61,11 +61,13 @@ const LeavePoliciesPage = () => {
     const [formData, setFormData] = useState({
         company: '',
         is_department_lead_first_signatory: true,
+        is_line_manager_first_signatory: false,
+        skip_line_manager_if_in_signatory: false,
+        skip_department_lead_if_in_signatory: false,
         leave_type: '',
         leave_days_per_year: 0,
         max_carry_forward_days: 0,
         is_paid: true,
-        requires_approval: true,
         include_holidays: false,
         allow_document_upload: false,
         allow_previous_date: false,
@@ -257,11 +259,13 @@ const LeavePoliciesPage = () => {
             setFormData({
                 company: policy.company || '',
                 is_department_lead_first_signatory: policy.is_department_lead_first_signatory ?? true,
+                is_line_manager_first_signatory: policy.is_line_manager_first_signatory ?? false,
+                skip_line_manager_if_in_signatory: policy.skip_line_manager_if_in_signatory ?? false,
+                skip_department_lead_if_in_signatory: policy.skip_department_lead_if_in_signatory ?? false,
                 leave_type: policy.leave_type || '',
                 leave_days_per_year: policy.leave_days_per_year || 0,
                 max_carry_forward_days: policy.max_carry_forward_days || 0,
                 is_paid: policy.is_paid ?? true,
-                requires_approval: policy.requires_approval ?? true,
                 include_holidays: policy.include_holidays ?? false,
                 allow_document_upload: policy.allow_document_upload ?? false,
                 allow_previous_date: policy.allow_previous_date ?? false,
@@ -284,11 +288,13 @@ const LeavePoliciesPage = () => {
             setFormData({
                 company: '',
                 is_department_lead_first_signatory: true,
+                is_line_manager_first_signatory: false,
+                skip_line_manager_if_in_signatory: false,
+                skip_department_lead_if_in_signatory: false,
                 leave_type: '',
                 leave_days_per_year: 0,
                 max_carry_forward_days: 0,
                 is_paid: true,
-                requires_approval: true,
                 include_holidays: false,
                 allow_document_upload: false,
                 allow_previous_date: false,
@@ -314,11 +320,13 @@ const LeavePoliciesPage = () => {
         setFormData({
             company: '',
             is_department_lead_first_signatory: true,
+            is_line_manager_first_signatory: false,
+            skip_line_manager_if_in_signatory: false,
+            skip_department_lead_if_in_signatory: false,
             leave_type: '',
             leave_days_per_year: 0,
             max_carry_forward_days: 0,
             is_paid: true,
-            requires_approval: true,
             include_holidays: false,
             allow_document_upload: false,
             allow_previous_date: false,
@@ -354,7 +362,18 @@ const LeavePoliciesPage = () => {
                 is_special_leave: checked,
                 max_carry_forward_days: checked ? 0 : prev.max_carry_forward_days
             }))
-
+        } else if (name === 'is_line_manager_first_signatory') {
+            setFormData(prev => ({
+                ...prev,
+                is_line_manager_first_signatory: checked,
+                skip_line_manager_if_in_signatory: checked ? prev.skip_line_manager_if_in_signatory : false
+            }));
+        } else if (name === 'is_department_lead_first_signatory') {
+            setFormData(prev => ({
+                ...prev,
+                is_department_lead_first_signatory: checked,
+                skip_department_lead_if_in_signatory: checked ? prev.skip_department_lead_if_in_signatory : false
+            }));
         } else {
             setFormData(prev => ({
                 ...prev,
@@ -740,39 +759,215 @@ const LeavePoliciesPage = () => {
                                     <Form.Group className="mb-3">
                                         <Form.Check
                                             type="checkbox"
-                                            name="requires_approval"
-                                            label="Requires Approval"
-                                            checked={formData.requires_approval}
+                                            name="is_active"
+                                            label="Is Active"
+                                            checked={formData.is_active}
                                             onChange={handleInputChange}
                                         />
                                     </Form.Group>
                                 </Col>
                             </Row>
+                            {/* Approval Workflow Configuration */}
+                            <Card className="border border-primary mb-3">
+                                <CardHeader className="bg-primary bg-opacity-10">
+                                    <CardTitle className="mb-0 text-primary">
+                                        <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
+                                        Approval Workflow Configuration
+                                    </CardTitle>
+                                    <small className="text-muted">Configure the approval hierarchy for leave requests</small>
+                                </CardHeader>
+                                <CardBody>
+                                    {/* Step 1: Line Manager */}
+                                    <div className="mb-4">
+                                        <div className="d-flex align-items-center mb-3">
+                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                <span className="fw-bold text-primary">1</span>
+                                            </div>
+                                            <div className="flex-grow-1">
+                                                <h6 className="mb-1">Line Manager Approval</h6>
+                                                <p className="text-muted mb-0 small">First level of approval in the hierarchy</p>
+                                            </div>
+                                        </div>
+                                        <Row>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Check
+                                                        type="checkbox"
+                                                        name="is_line_manager_first_signatory"
+                                                        label="Include Line Manager in Approval Flow"
+                                                        checked={formData.is_line_manager_first_signatory}
+                                                        onChange={handleInputChange}
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Enable if leave requests should go to line manager first
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                            {formData.is_line_manager_first_signatory && (
+                                                <Col md={6}>
+                                                    <div className="bg-light p-3 rounded border border-warning">
+                                                        <Form.Group className="mb-0">
+                                                            <Form.Check
+                                                                type="checkbox"
+                                                                name="skip_line_manager_if_in_signatory"
+                                                                label={
+                                                                    <span>
+                                                                        <IconifyIcon icon="solar:skip-next-broken" className="me-1 text-warning" />
+                                                                        Skip if Line Manager is also a Signatory
+                                                                    </span>
+                                                                }
+                                                                checked={formData.skip_line_manager_if_in_signatory}
+                                                                onChange={handleInputChange}
+                                                            />
+                                                            <Form.Text className="text-muted">
+                                                                Avoid duplicate approval when line manager is in signatory list
+                                                            </Form.Text>
+                                                        </Form.Group>
+                                                    </div>
+                                                </Col>
+                                            )}
+                                        </Row>
+                                    </div>
 
-                            <Row>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Check
-                                            type="checkbox"
-                                            name="is_department_lead_first_signatory"
-                                            label="Department Lead First Signatory"
-                                            checked={formData.is_department_lead_first_signatory}
-                                            onChange={handleInputChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Check
-                                            type="checkbox"
-                                            name="include_holidays"
-                                            label="Include Holidays in Leave Count"
-                                            checked={formData.include_holidays}
-                                            onChange={handleInputChange}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                            </Row>
+                                    {/* Visual Flow Arrow */}
+                                    {formData.is_line_manager_first_signatory && (
+                                        <div className="text-center mb-4">
+                                            <IconifyIcon icon="solar:arrow-down-broken" className="fs-24 text-muted" />
+                                        </div>
+                                    )}
+
+                                    {/* Step 2: Department Lead */}
+                                    <div className="mb-4">
+                                        <div className="d-flex align-items-center mb-3">
+                                            <div className="avatar-sm bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                <span className="fw-bold text-success">2</span>
+                                            </div>
+                                            <div className="flex-grow-1">
+                                                <h6 className="mb-1">Department Lead Approval</h6>
+                                                <p className="text-muted mb-0 small">Second level of approval in the hierarchy</p>
+                                            </div>
+                                        </div>
+                                        <Row>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Check
+                                                        type="checkbox"
+                                                        name="is_department_lead_first_signatory"
+                                                        label="Include Department Lead in Approval Flow"
+                                                        checked={formData.is_department_lead_first_signatory}
+                                                        onChange={handleInputChange}
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Enable if leave requests should go to department lead
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                            {formData.is_department_lead_first_signatory && (
+                                                <Col md={6}>
+                                                    <div className="bg-light p-3 rounded border border-warning">
+                                                        <Form.Group className="mb-0">
+                                                            <Form.Check
+                                                                type="checkbox"
+                                                                name="skip_department_lead_if_in_signatory"
+                                                                label={
+                                                                    <span>
+                                                                        <IconifyIcon icon="solar:skip-next-broken" className="me-1 text-warning" />
+                                                                        Skip if Department Lead is also a Signatory
+                                                                    </span>
+                                                                }
+                                                                checked={formData.skip_department_lead_if_in_signatory}
+                                                                onChange={handleInputChange}
+                                                            />
+                                                            <Form.Text className="text-muted">
+                                                                Avoid duplicate approval when dept lead is in signatory list
+                                                            </Form.Text>
+                                                        </Form.Group>
+                                                    </div>
+                                                </Col>
+                                            )}
+                                        </Row>
+                                    </div>
+
+                                    {/* Visual Flow Arrow */}
+                                    {formData.is_department_lead_first_signatory && (
+                                        <div className="text-center mb-4">
+                                            <IconifyIcon icon="solar:arrow-down-broken" className="fs-24 text-muted" />
+                                        </div>
+                                    )}
+
+                                    {/* Step 3: Signatory */}
+                                    <div className="mb-0">
+                                        <div className="d-flex align-items-center mb-3">
+                                            <div className="avatar-sm bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                <span className="fw-bold text-info">3</span>
+                                            </div>
+                                            <div className="flex-grow-1">
+                                                <h6 className="mb-1">Signatories Approval</h6>
+                                                <p className="text-muted mb-0 small">Final approval from designated signatories</p>
+                                            </div>
+                                        </div>
+                                        <div className="bg-light p-3 rounded">
+                                            <div className="d-flex align-items-center">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="fs-24 text-info me-3" />
+                                                <div>
+                                                    <p className="mb-1 fw-semibold">Signatory approval is always required</p>
+                                                    <p className="text-muted mb-0 small">
+                                                        Final approval will be obtained from the designated signatories configured in the system
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Approval Flow Summary */}
+                                    {(formData.is_line_manager_first_signatory || formData.is_department_lead_first_signatory) && (
+                                        <div className="mt-4 p-3 bg-success bg-opacity-10 rounded border border-success">
+                                            <h6 className="text-success mb-2">
+                                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-2" />
+                                                Approval Flow Summary
+                                            </h6>
+                                            <div className="d-flex align-items-center gap-2 flex-wrap">
+                                                <Badge bg="primary" className="px-3 py-2">
+                                                    Employee Request
+                                                </Badge>
+                                                <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
+
+                                                {formData.is_line_manager_first_signatory && (
+                                                    <>
+                                                        <Badge bg="primary" className="px-3 py-2">
+                                                            Line Manager
+                                                            {formData.skip_line_manager_if_in_signatory && (
+                                                                <IconifyIcon icon="solar:skip-next-broken" className="ms-1" />
+                                                            )}
+                                                        </Badge>
+                                                        <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
+                                                    </>
+                                                )}
+
+                                                {formData.is_department_lead_first_signatory && (
+                                                    <>
+                                                        <Badge bg="success" className="px-3 py-2">
+                                                            Department Lead
+                                                            {formData.skip_department_lead_if_in_signatory && (
+                                                                <IconifyIcon icon="solar:skip-next-broken" className="ms-1" />
+                                                            )}
+                                                        </Badge>
+                                                        <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
+                                                    </>
+                                                )}
+
+                                                <Badge bg="info" className="px-3 py-2">
+                                                    Signatories
+                                                </Badge>
+                                                <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
+                                                <Badge bg="success" className="px-3 py-2">
+                                                    Approved ✓
+                                                </Badge>
+                                            </div>
+                                        </div>
+                                    )}
+                                </CardBody>
+                            </Card>
 
                             <Row>
                                 <Col md={6}>
@@ -795,23 +990,6 @@ const LeavePoliciesPage = () => {
                                             checked={formData.allow_previous_date}
                                             onChange={handleInputChange}
                                         />
-                                    </Form.Group>
-                                </Col>
-                            </Row>
-
-                            <Row>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Check
-                                            type="checkbox"
-                                            name="is_active"
-                                            label="Is Active"
-                                            checked={formData.is_active}
-                                            onChange={handleInputChange}
-                                        />
-                                        <Form.Text className="text-muted">
-                                            Inactive policies will not be available for selection
-                                        </Form.Text>
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -1102,19 +1280,183 @@ const LeavePoliciesPage = () => {
                                             </p>
                                         </div>
                                     </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Requires Approval</label>
-                                            <p className="mb-0">
-                                                <Badge bg={selectedPolicy.requires_approval ? 'primary' : 'secondary'}>
-                                                    {selectedPolicy.requires_approval ? 'Yes' : 'No'}
-                                                </Badge>
-                                            </p>
-                                        </div>
-                                    </Col>
                                 </Row>
+                                {/* Approval Workflow Display */}
+                                {selectedPolicy.requires_approval && (
+                                    <Card className="border border-primary mb-3">
+                                        <CardHeader className="bg-primary bg-opacity-10">
+                                            <CardTitle className="mb-0 text-primary">
+                                                <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
+                                                Approval Workflow Configuration
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardBody>
+                                            {/* Step 1: Line Manager */}
+                                            {selectedPolicy.is_line_manager_first_signatory && (
+                                                <>
+                                                    <div className="mb-4">
+                                                        <div className="d-flex align-items-center mb-3">
+                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                                <span className="fw-bold text-primary">1</span>
+                                                            </div>
+                                                            <div className="flex-grow-1">
+                                                                <h6 className="mb-1">
+                                                                    Line Manager Approval
+                                                                    <Badge bg="success" className="ms-2">Active</Badge>
+                                                                </h6>
+                                                                <p className="text-muted mb-0 small">First level of approval in the hierarchy</p>
+                                                            </div>
+                                                        </div>
+                                                        {selectedPolicy.skip_line_manager_if_in_signatory && (
+                                                            <div className="bg-warning bg-opacity-10 p-3 rounded border border-warning">
+                                                                <div className="d-flex align-items-center">
+                                                                    <IconifyIcon icon="solar:skip-next-broken" className="fs-20 text-warning me-2" />
+                                                                    <div>
+                                                                        <p className="mb-0 fw-semibold text-warning">Skip Enabled</p>
+                                                                        <p className="mb-0 small text-muted">
+                                                                            Line Manager approval will be skipped if they are also in the signatory list
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <div className="text-center mb-4">
+                                                        <IconifyIcon icon="solar:arrow-down-broken" className="fs-24 text-muted" />
+                                                    </div>
+                                                </>
+                                            )}
+
+                                            {/* Step 2: Department Lead */}
+                                            {selectedPolicy.is_department_lead_first_signatory && (
+                                                <>
+                                                    <div className="mb-4">
+                                                        <div className="d-flex align-items-center mb-3">
+                                                            <div className="avatar-sm bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                                <span className="fw-bold text-success">
+                                                                    {selectedPolicy.is_line_manager_first_signatory ? '2' : '1'}
+                                                                </span>
+                                                            </div>
+                                                            <div className="flex-grow-1">
+                                                                <h6 className="mb-1">
+                                                                    Department Lead Approval
+                                                                    <Badge bg="success" className="ms-2">Active</Badge>
+                                                                </h6>
+                                                                <p className="text-muted mb-0 small">
+                                                                    {selectedPolicy.is_line_manager_first_signatory
+                                                                        ? 'Second level of approval in the hierarchy'
+                                                                        : 'First level of approval in the hierarchy'}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        {selectedPolicy.skip_department_lead_if_in_signatory && (
+                                                            <div className="bg-warning bg-opacity-10 p-3 rounded border border-warning">
+                                                                <div className="d-flex align-items-center">
+                                                                    <IconifyIcon icon="solar:skip-next-broken" className="fs-20 text-warning me-2" />
+                                                                    <div>
+                                                                        <p className="mb-0 fw-semibold text-warning">Skip Enabled</p>
+                                                                        <p className="mb-0 small text-muted">
+                                                                            Department Lead approval will be skipped if they are also in the signatory list
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <div className="text-center mb-4">
+                                                        <IconifyIcon icon="solar:arrow-down-broken" className="fs-24 text-muted" />
+                                                    </div>
+                                                </>
+                                            )}
+
+                                            {/* Step 3: Signatory */}
+                                            <div className="mb-3">
+                                                <div className="d-flex align-items-center mb-3">
+                                                    <div className="avatar-sm bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                        <span className="fw-bold text-info">
+                                                            {selectedPolicy.is_line_manager_first_signatory && selectedPolicy.is_department_lead_first_signatory
+                                                                ? '3'
+                                                                : (selectedPolicy.is_line_manager_first_signatory || selectedPolicy.is_department_lead_first_signatory
+                                                                    ? '2'
+                                                                    : '1')}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex-grow-1">
+                                                        <h6 className="mb-1">
+                                                            Signatories Approval
+                                                            <Badge bg="success" className="ms-2">Active</Badge>
+                                                        </h6>
+                                                        <p className="text-muted mb-0 small">Final approval from designated signatories</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Approval Flow Summary */}
+                                            <div className="mt-4 p-3 bg-success bg-opacity-10 rounded border border-success">
+                                                <h6 className="text-success mb-3">
+                                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-2" />
+                                                    Complete Approval Flow
+                                                </h6>
+                                                <div className="d-flex align-items-center gap-2 flex-wrap">
+                                                    <Badge bg="primary" className="px-3 py-2">
+                                                        Employee Request
+                                                    </Badge>
+                                                    <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
+
+                                                    {selectedPolicy.is_line_manager_first_signatory && (
+                                                        <>
+                                                            <Badge bg="primary" className="px-3 py-2">
+                                                                Line Manager
+                                                                {selectedPolicy.skip_line_manager_if_in_signatory && (
+                                                                    <IconifyIcon icon="solar:skip-next-broken" className="ms-1" />
+                                                                )}
+                                                            </Badge>
+                                                            <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
+                                                        </>
+                                                    )}
+
+                                                    {selectedPolicy.is_department_lead_first_signatory && (
+                                                        <>
+                                                            <Badge bg="success" className="px-3 py-2">
+                                                                Department Lead
+                                                                {selectedPolicy.skip_department_lead_if_in_signatory && (
+                                                                    <IconifyIcon icon="solar:skip-next-broken" className="ms-1" />
+                                                                )}
+                                                            </Badge>
+                                                            <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
+                                                        </>
+                                                    )}
+
+                                                    <Badge bg="info" className="px-3 py-2">
+                                                        Signatories
+                                                    </Badge>
+                                                    <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
+                                                    <Badge bg="success" className="px-3 py-2">
+                                                        Approved ✓
+                                                    </Badge>
+                                                </div>
+                                            </div>
+
+                                            {/* No Approval Flow Message */}
+                                            {!selectedPolicy.is_line_manager_first_signatory &&
+                                                !selectedPolicy.is_department_lead_first_signatory && (
+                                                    <div className="alert alert-info mb-0">
+                                                        <div className="d-flex align-items-center">
+                                                            <IconifyIcon icon="solar:info-circle-broken" className="fs-24 me-3" />
+                                                            <div>
+                                                                <p className="mb-0 fw-semibold">Direct Signatory Approval</p>
+                                                                <p className="mb-0 small">
+                                                                    Leave requests go directly to final signatories without intermediate approvals
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                        </CardBody>
+                                    </Card>
+                                )}
                                 <Row>
-                                    <Col md={6}>
+                                    {/* <Col md={6}>
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Department Lead First</label>
                                             <p className="mb-0">
@@ -1126,10 +1468,50 @@ const LeavePoliciesPage = () => {
                                     </Col>
                                     <Col md={6}>
                                         <div className="mb-3">
+                                            <label className="form-label fw-semibold">Line Manager First</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.is_line_manager_first_signatory ? 'primary' : 'secondary'}>
+                                                    {selectedPolicy.is_line_manager_first_signatory ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Skip Line Manager If In Signatory</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.skip_line_manager_if_in_signatory ? 'primary' : 'secondary'}>
+                                                    {selectedPolicy.skip_line_manager_if_in_signatory ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Skip Department Lead If In Signatory</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.skip_department_lead_if_in_signatory ? 'primary' : 'secondary'}>
+                                                    {selectedPolicy.skip_department_lead_if_in_signatory ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col> */}
+                                    <Col md={6}>
+                                        <div className="mb-3">
                                             <label className="form-label fw-semibold">Holidays Included</label>
                                             <p className="mb-0">
                                                 <Badge bg={selectedPolicy.include_holidays ? 'primary' : 'secondary'}>
                                                     {selectedPolicy.include_holidays ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Status</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.is_active ? 'success' : 'danger'}>
+                                                    {selectedPolicy.is_active ? 'Active' : 'Inactive'}
                                                 </Badge>
                                             </p>
                                         </div>
@@ -1152,19 +1534,6 @@ const LeavePoliciesPage = () => {
                                             <p className="mb-0">
                                                 <Badge bg={selectedPolicy.allow_document_upload ? 'primary' : 'secondary'}>
                                                     {selectedPolicy.allow_document_upload ? 'Yes' : 'No'}
-                                                </Badge>
-                                            </p>
-                                        </div>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Status</label>
-                                            <p className="mb-0">
-                                                <Badge bg={selectedPolicy.is_active ? 'success' : 'danger'}>
-                                                    {selectedPolicy.is_active ? 'Active' : 'Inactive'}
                                                 </Badge>
                                             </p>
                                         </div>
