@@ -59,9 +59,9 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
 
     // Form States
     const [formData, setFormData] = useState({
-        company_id: '',
+        company: '',
         signatory_layer: '',
-        employee_ids: []
+        signatory: []
     });
 
     // Alert State
@@ -75,9 +75,9 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
 
     const resetForm = () => {
         setFormData({
-            company_id: '',
+            company: '',
             signatory_layer: '',
-            employee_ids: []
+            signatory: []
         });
         setEmployeeSearch('');
         setEditEmployeeSearch('');
@@ -97,12 +97,12 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
 
     // For Create
     const createAssignedIds = signatoryLayers
-        .filter(layer => layer.company.toString() === formData.company_id.toString())
+        .filter(layer => layer.company.toString() === formData.company.toString())
         .flatMap(layer => layer.signatory || []);
 
     // For Edit
     const editAssignedIds = signatoryLayers
-        .filter(layer => layer.company.toString() === formData.company_id.toString() && layer.id !== selectedLayer?.id)
+        .filter(layer => layer.company.toString() === formData.company.toString() && layer.id !== selectedLayer?.id)
         .flatMap(layer => layer.signatory || []);
 
     // Filter for Create Modal
@@ -111,7 +111,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
             emp.employee_full_name?.toLowerCase().includes(employeeSearch.toLowerCase()) ||
             emp.employee_id?.toString().includes(employeeSearch)
         ),
-        formData.employee_ids,
+        formData.signatory,
         createAssignedIds
     );
 
@@ -121,7 +121,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
             emp.employee_full_name?.toLowerCase().includes(editEmployeeSearch.toLowerCase()) ||
             emp.employee_id?.toString().includes(editEmployeeSearch)
         ),
-        formData.employee_ids,
+        formData.signatory,
         editAssignedIds
     );
 
@@ -146,7 +146,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = useCallback(async () => {
+    const fetchUtils = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-layer/fetch-utils/`, {
                 headers: {
@@ -157,34 +157,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setCompanies(data.companies ? data.companies : []);
-            }
-        } catch (error) {
-            showAlert('Failed to load companies', 'warning');
-        }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
-
-    const fetchAvailableEmployees = useCallback(async (companyId) => {
-        if (!companyId) {
-            setAvailableEmployees([]);
-            return;
-        }
-
-        setLoadingEmployees(true);
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee-working-location-transfer-signatory-layer/fetch-available-employees/?company_id=${companyId}`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
                 setAvailableEmployees(data.employees ? data.employees : []);
             }
         } catch (error) {
-            showAlert('Failed to load employees', 'warning');
-        } finally {
-            setLoadingEmployees(false);
+            showAlert('Failed to load companies', 'warning');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
@@ -194,32 +170,32 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
             setLoading(true);
             await Promise.all([
                 fetchSignatoryLayers(),
-                fetchCompanies()
+                fetchUtils()
             ]);
             setLoading(false);
         };
         loadData();
-    }, [fetchSignatoryLayers, fetchCompanies]);
+    }, [fetchSignatoryLayers, fetchUtils]);
 
     // Create Signatory Layer
     const createSignatoryLayer = async () => {
-        if (!formData.company_id || !formData.signatory_layer || formData.employee_ids.length === 0) {
+        if (!formData.company || !formData.signatory_layer || formData.signatory.length === 0) {
             showAlert('Please fill in all required fields', 'warning');
             return;
         }
 
         setSubmitting(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee-working-location-transfer-signatory-layer/create-signatory-layer/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-layer/create-signatory-layer/`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    company_id: formData.company_id,
+                    company: formData.company,
                     signatory_layer: formData.signatory_layer,
-                    employee_ids: formData.employee_ids
+                    signatory: formData.signatory
                 }),
             });
 
@@ -241,14 +217,14 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
 
     // Update Signatory Layer
     const updateSignatoryLayer = async () => {
-        if (!selectedLayer || !formData.signatory_layer || formData.employee_ids.length === 0) {
+        if (!selectedLayer || !formData.signatory_layer || formData.signatory.length === 0) {
             showAlert('Please fill in all required fields', 'warning');
             return;
         }
 
         setSubmitting(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee-working-location-transfer-signatory-layer/${selectedLayer.id}/update-signatory-layer/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-layer/${selectedLayer.id}/update-signatory-layer/`, {
                 method: 'PATCH',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -256,7 +232,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                 },
                 body: JSON.stringify({
                     signatory_layer: formData.signatory_layer,
-                    employee_ids: formData.employee_ids
+                    signatory: formData.signatory
                 }),
             });
 
@@ -283,7 +259,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
 
         setSubmitting(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee-working-location-transfer-signatory-layer/${selectedLayer.id}/delete-signatory-layer/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-layer/${selectedLayer.id}/delete-signatory-layer/`, {
                 method: 'DELETE',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -316,11 +292,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
     const handleOpenEditModal = (layer) => {
         setSelectedLayer(layer);
         setFormData({
-            company_id: layer.company.toString(),
+            company: layer.company.toString(),
             signatory_layer: layer.signatory_layer.toString(),
-            employee_ids: layer.signatory || []
+            signatory: layer.signatory || []
         });
-        fetchAvailableEmployees(layer.company);
         setShowEditModal(true);
     };
 
@@ -344,20 +319,19 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
         const companyId = e.target.value;
         setFormData({
             ...formData,
-            company_id: companyId,
-            employee_ids: []
+            company: companyId,
+            signatory: []
         });
         setEmployeeSearch('');
-        fetchAvailableEmployees(companyId);
     };
 
     // Handle employee selection
     const handleEmployeeToggle = (employeeId) => {
         setFormData(prev => ({
             ...prev,
-            employee_ids: prev.employee_ids.includes(employeeId)
-                ? prev.employee_ids.filter(id => id !== employeeId)
-                : [...prev.employee_ids, employeeId]
+            signatory: prev.signatory.includes(employeeId)
+                ? prev.signatory.filter(id => id !== employeeId)
+                : [...prev.signatory, employeeId]
         }));
     };
 
@@ -601,14 +575,14 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                             <Form.Group className="mb-3">
                                 <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                 <Form.Select
-                                    value={formData.company_id}
+                                    value={formData.company}
                                     onChange={handleCompanyChange}
                                     required
                                 >
                                     <option value="">Select Company</option>
                                     {companies.map(company => (
                                         <option key={company.id} value={company.id}>
-                                            {company.company_name}
+                                            {company.name}
                                         </option>
                                     ))}
                                 </Form.Select>
@@ -639,10 +613,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                         placeholder="Search employees..."
                                         value={employeeSearch}
                                         onChange={(e) => setEmployeeSearch(e.target.value)}
-                                        disabled={!formData.company_id}
+                                        disabled={!formData.company}
                                     />
                                 </InputGroup>
-                                {!formData.company_id ? (
+                                {!formData.company ? (
                                     <Alert variant="info">
                                         <small>Please select a company first</small>
                                     </Alert>
@@ -668,7 +642,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                                         )}
                                                     </div>
                                                 }
-                                                checked={formData.employee_ids.includes(emp.employee_id)}
+                                                checked={formData.signatory.includes(emp.employee_id)}
                                                 onChange={() => handleEmployeeToggle(emp.employee_id)}
                                                 disabled={emp.isDisabled}
                                                 className="mb-2"
@@ -677,7 +651,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                     </div>
                                 )}
                                 <Form.Text className="text-muted">
-                                    Selected: {formData.employee_ids.length} employees
+                                    Selected: {formData.signatory.length} employees
                                 </Form.Text>
                             </Form.Group>
 
@@ -696,7 +670,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                         <Button
                             variant="primary"
                             onClick={createSignatoryLayer}
-                            disabled={submitting || !formData.company_id || !formData.signatory_layer || formData.employee_ids.length === 0}
+                            disabled={submitting || !formData.company || !formData.signatory_layer || formData.signatory.length === 0}
                         >
                             {submitting ? (
                                 <>
@@ -776,7 +750,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                                             )}
                                                         </div>
                                                     }
-                                                    checked={formData.employee_ids.includes(emp.employee_id)}
+                                                    checked={formData.signatory.includes(emp.employee_id)}
                                                     onChange={() => handleEmployeeToggle(emp.employee_id)}
                                                     disabled={emp.isDisabled}
                                                     className="mb-2"
@@ -785,7 +759,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                         </div>
                                     )}
                                     <Form.Text className="text-muted">
-                                        Selected: {formData.employee_ids.length} employees
+                                        Selected: {formData.signatory.length} employees
                                     </Form.Text>
                                 </Form.Group>
 
@@ -805,7 +779,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                         <Button
                             variant="primary"
                             onClick={updateSignatoryLayer}
-                            disabled={submitting || !formData.signatory_layer || formData.employee_ids.length === 0}
+                            disabled={submitting || !formData.signatory_layer || formData.signatory.length === 0}
                         >
                             {submitting ? (
                                 <>
