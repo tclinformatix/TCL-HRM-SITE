@@ -5,7 +5,7 @@ import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
     InputGroup, Alert, Badge, Table, Spinner, Modal, Nav
 } from 'react-bootstrap';
-
+import { useRouter, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import PageTitle from '@/components/PageTitle';
@@ -275,6 +275,10 @@ const EmployeeWorkingLocationTransferPage = () => {
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const requestId = searchParams.get('id');
+
     // State Management
     const [activeTab, setActiveTab] = useState('my-requests');
     const [myRequests, setMyRequests] = useState([]);
@@ -284,6 +288,9 @@ const EmployeeWorkingLocationTransferPage = () => {
 
     const [selectedHistoryCompany, setSelectedHistoryCompany] = useState('');
     const [selectedHistoryLocation, setSelectedHistoryLocation] = useState('');
+
+    const [singleRequest, setSingleRequest] = useState(null);
+    const [viewMode, setViewMode] = useState('list'); // 'list' or 'single'
 
     // Filter States
     const [selectedStatus, setSelectedStatus] = useState('');
@@ -395,6 +402,32 @@ const EmployeeWorkingLocationTransferPage = () => {
     const userName = userId ? userId.username : '';
 
     // API Functions
+    const fetchSingleRequest = useCallback(async (id) => {
+        setLoading(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-request-layer/${id}/fetch-a-request/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setSingleRequest(data);
+                setViewMode('single');
+            } else {
+                throw new Error('Failed to fetch request');
+            }
+        } catch (error) {
+            console.error('Error fetching single request:', error);
+            showAlert('Failed to load transfer request', 'danger');
+            setSingleRequest(null);
+        } finally {
+            setLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
     const fetchMyRequests = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-request-layer/fetch-request/`, {
@@ -466,19 +499,36 @@ const EmployeeWorkingLocationTransferPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    const handleBackToList = () => {
+        router.push('/employees/employee-working-location-transfer');
+        setViewMode('list');
+        setSingleRequest(null);
+    };
+
     // Initial Load
     useEffect(() => {
         const loadData = async () => {
             setLoading(true);
-            await Promise.all([
-                fetchMyRequests(),
-                fetchLocationHistory(),
-                fetchUtils()
-            ]);
+
+            // Check if there's an ID in the URL
+            if (requestId) {
+                await Promise.all([
+                    fetchSingleRequest(requestId),
+                    fetchUtils()
+                ]);
+            } else {
+                await Promise.all([
+                    fetchMyRequests(),
+                    fetchLocationHistory(),
+                    fetchUtils()
+                ]);
+                setViewMode('list');
+            }
+
             setLoading(false);
         };
         loadData();
-    }, [fetchMyRequests, fetchLocationHistory, fetchUtils]);
+    }, [requestId, fetchSingleRequest, fetchMyRequests, fetchLocationHistory, fetchUtils]);
 
     // Create Request
     const createTransferRequest = async () => {
@@ -733,12 +783,23 @@ const EmployeeWorkingLocationTransferPage = () => {
                         <Row className="align-items-center">
                             <Col>
                                 <CardTitle className="mb-0">
+                                    {viewMode === 'single' && (
+                                        <Button
+                                            variant="link"
+                                            size="sm"
+                                            onClick={handleBackToList}
+                                            className="p-0 me-3"
+                                        >
+                                            <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
+                                            Back to List
+                                        </Button>
+                                    )}
                                     <IconifyIcon icon="solar:map-point-wave-broken" className="me-2" />
-                                    Location Transfer Requests
+                                    {viewMode === 'single' ? 'Transfer Request Details' : 'Location Transfer Requests'}
                                 </CardTitle>
                             </Col>
                             <Col xs="auto">
-                                {uiPermissions.canCreate && (
+                                {uiPermissions.canCreate && viewMode === 'list' && (
                                     <Button
                                         variant="primary"
                                         size="sm"
@@ -752,98 +813,344 @@ const EmployeeWorkingLocationTransferPage = () => {
                         </Row>
                     </CardHeader>
                     <CardBody>
-                        {/* Tabs */}
-                        <Nav variant="tabs" className="mb-3">
-                            <Nav.Item>
-                                <Nav.Link
-                                    active={activeTab === 'my-requests'}
-                                    onClick={() => setActiveTab('my-requests')}
-                                    className="cursor-pointer"
-                                >
-                                    <IconifyIcon icon="solar:user-broken" className="me-1" />
-                                    My Requests
-                                    {myRequests.length > 0 && (
-                                        <Badge bg="primary" className="ms-2">{myRequests.length}</Badge>
-                                    )}
-                                </Nav.Link>
-                            </Nav.Item>
-                            <Nav.Item>
-                                <Nav.Link
-                                    active={activeTab === 'location-history'}
-                                    onClick={() => setActiveTab('location-history')}
-                                    className="cursor-pointer"
-                                >
-                                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                                    Location History
-                                    {locationHistory.length > 0 && (
-                                        <Badge bg="info" className="ms-2">{locationHistory.length}</Badge>
-                                    )}
-                                </Nav.Link>
-                            </Nav.Item>
-                        </Nav>
+                        {viewMode === 'single' ? (
+                            // Single Request View
+                            loading ? (
+                                <div className="text-center py-5">
+                                    <Spinner animation="border" variant="primary" />
+                                    <p className="mt-2 text-muted">Loading request details...</p>
+                                </div>
+                            ) : singleRequest ? (
+                                <div>
+                                    {/* Status Banner */}
+                                    <Alert variant={getStatusBadge(singleRequest.status)} className="mb-4">
+                                        <Row className="align-items-center">
+                                            <Col>
+                                                <h5 className="mb-0">
+                                                    Request ID: #{singleRequest.id} &nbsp;
+                                                    <Badge bg={getStatusBadge(singleRequest.status)} className="fs-6">
+                                                        {singleRequest.status}
+                                                    </Badge>
+                                                </h5>
+                                            </Col>
+                                            <Col xs="auto">
+                                                <div className="d-flex gap-2">
+                                                    {uiPermissions.canUpdate && singleRequest.status === 'Pending' && (
+                                                        <Button
+                                                            variant="warning"
+                                                            size="sm"
+                                                            onClick={() => handleOpenEditModal(singleRequest)}
+                                                        >
+                                                            <IconifyIcon icon="solar:pen-broken" className="me-1" />
+                                                            Edit
+                                                        </Button>
+                                                    )}
+                                                    {uiPermissions.canDelete && singleRequest.status === 'Pending' && (
+                                                        <Button
+                                                            variant="danger"
+                                                            size="sm"
+                                                            onClick={() => handleOpenDeleteModal(singleRequest)}
+                                                        >
+                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                                            Delete
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            </Col>
+                                        </Row>
+                                    </Alert>
 
-                        {/* Filters */}
-                        {activeTab === 'location-history' ? (
+                                    {/* Employee Information */}
+                                    <Card className="mb-3 border">
+                                        <CardBody>
+                                            <h6 className="mb-3 fw-semibold">
+                                                <IconifyIcon icon="solar:user-broken" className="me-2" />
+                                                Employee Information
+                                            </h6>
+                                            <Row>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <small className="text-muted d-block mb-1">Employee Name</small>
+                                                        <strong className="fs-6">{singleRequest.employee_details?.employee_full_name || 'N/A'}</strong>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <small className="text-muted d-block mb-1">Employee ID</small>
+                                                        <strong className="fs-6">{singleRequest.employee_details?.employee_id || 'N/A'}</strong>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <small className="text-muted d-block mb-1">Company</small>
+                                                        <strong className="fs-6">{singleRequest.employee_details?.company_name || 'N/A'}</strong>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <small className="text-muted d-block mb-1">Department</small>
+                                                        <strong className="fs-6">{singleRequest.employee_details?.department || 'N/A'}</strong>
+                                                    </div>
+                                                </Col>
+                                                <Col md={12}>
+                                                    <div className="mb-0">
+                                                        <small className="text-muted d-block mb-1">Designation</small>
+                                                        <strong className="fs-6">{singleRequest.employee_details?.designation || 'N/A'}</strong>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                        </CardBody>
+                                    </Card>
+
+                                    {/* Transfer Details */}
+                                    <Card className="mb-3 border">
+                                        <CardBody>
+                                            <h6 className="mb-3 fw-semibold">
+                                                <IconifyIcon icon="solar:map-point-wave-broken" className="me-2" />
+                                                Transfer Details
+                                            </h6>
+                                            <Row>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <small className="text-muted d-block mb-1">Current Location</small>
+                                                        <strong className="fs-6">
+                                                            {locations.find(loc => loc.id === singleRequest.current_location)?.name || 'N/A'}
+                                                        </strong>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <small className="text-muted d-block mb-1">Requested Location</small>
+                                                        <Badge bg="info" className="fs-6 px-3 py-2">
+                                                            {locations.find(loc => loc.id === singleRequest.transferred_location)?.name || 'N/A'}
+                                                        </Badge>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <small className="text-muted d-block mb-1">Transfer Date</small>
+                                                        <strong className="fs-6">
+                                                            {singleRequest.transfer_date
+                                                                ? formatDate(singleRequest.transfer_date)
+                                                                : 'N/A'}
+                                                        </strong>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <small className="text-muted d-block mb-1">Initiated By</small>
+                                                        <strong className="fs-6">{singleRequest.initiated_by || 'N/A'}</strong>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                            {singleRequest.reason && (
+                                                <div className="mt-2">
+                                                    <small className="text-muted d-block mb-1">Reason for Transfer</small>
+                                                    <p className="mb-0 border-start border-3 border-primary ps-3 py-2 bg-light">
+                                                        {singleRequest.reason}
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </CardBody>
+                                    </Card>
+
+                                    {/* Approval Workflow Details */}
+                                    {singleRequest.approvals && singleRequest.approvals.length > 0 && (
+                                        <ApprovalDetailsSection
+                                            approvals={singleRequest.approvals}
+                                            showApprovalDetails={showApprovalDetails}
+                                            toggleApprovalDetails={toggleApprovalDetails}
+                                        />
+                                    )}
+
+                                    {/* Timeline */}
+                                    <Card className="mb-3 border">
+                                        <CardBody>
+                                            <h6 className="mb-3 fw-semibold">
+                                                <IconifyIcon icon="solar:history-broken" className="me-2" />
+                                                Timeline
+                                            </h6>
+                                            <Row>
+                                                <Col md={6}>
+                                                    <div className="mb-2">
+                                                        <small className="text-muted d-block mb-1">Created At</small>
+                                                        <strong>{new Date(singleRequest.created_at).toLocaleString('en-US', {
+                                                            year: 'numeric',
+                                                            month: 'short',
+                                                            day: 'numeric',
+                                                            hour: '2-digit',
+                                                            minute: '2-digit'
+                                                        })}</strong>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-2">
+                                                        <small className="text-muted d-block mb-1">Last Updated</small>
+                                                        <strong>{new Date(singleRequest.updated_at).toLocaleString('en-US', {
+                                                            year: 'numeric',
+                                                            month: 'short',
+                                                            day: 'numeric',
+                                                            hour: '2-digit',
+                                                            minute: '2-digit'
+                                                        })}</strong>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                        </CardBody>
+                                    </Card>
+
+                                    {/* Status Alerts */}
+                                    {singleRequest.status === 'Approved' && (
+                                        <Alert variant="success">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Request Approved
+                                            </h6>
+                                            <hr />
+                                            <p className="mb-0">
+                                                The location transfer request has been approved!
+                                                Transfer to <strong>{locations.find(loc => loc.id === singleRequest.transferred_location)?.name}</strong> on{' '}
+                                                <strong>{formatDate(singleRequest.transfer_date)}</strong>.
+                                            </p>
+                                        </Alert>
+                                    )}
+
+                                    {singleRequest.status === 'Rejected' && (
+                                        <Alert variant="danger">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                                                Request Rejected
+                                            </h6>
+                                            <p className="mb-0">
+                                                This location transfer request has been rejected.
+                                            </p>
+                                            {singleRequest.rejection_reason && (
+                                                <p className="mb-0 mt-2">
+                                                    <strong>Reason:</strong> {singleRequest.rejection_reason}
+                                                </p>
+                                            )}
+                                        </Alert>
+                                    )}
+
+                                    {singleRequest.status === 'Pending' && (
+                                        <Alert variant="info">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                            This request is pending approval.
+                                        </Alert>
+                                    )}
+
+                                    {singleRequest.status === 'In Progress' && (
+                                        <Alert variant="primary">
+                                            <IconifyIcon icon="solar:clock-circle-broken" className="me-2" />
+                                            This request is currently in progress through the approval workflow.
+                                        </Alert>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="text-center py-5">
+                                    <IconifyIcon icon="solar:folder-open-broken" className="fs-48 text-muted mb-3" />
+                                    <p className="text-muted">Transfer request not found</p>
+                                    <Button variant="primary" size="sm" onClick={handleBackToList}>
+                                        <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
+                                        Back to List
+                                    </Button>
+                                </div>
+                            )
+                        ) : (
+                            // Original List View - keep all existing list view code here
                             <>
-                                <Row className="mb-3">
-                                    <Col md={3}>
-                                        <Form.Label>Search</Form.Label>
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                placeholder="Search by employee, id..."
-                                                value={searchTerm}
-                                                onChange={(e) => setSearchTerm(e.target.value)}
-                                            />
-                                        </InputGroup>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Company</Form.Label>
-                                            <Form.Select
-                                                value={selectedHistoryCompany}
-                                                onChange={(e) => {
-                                                    setSelectedHistoryCompany(e.target.value);
-                                                    setSelectedHistoryLocation(''); // Reset location when company changes
-                                                }}
-                                            >
-                                                <option value="">Select Company</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Location</Form.Label>
-                                            <Form.Select
-                                                value={selectedHistoryLocation}
-                                                onChange={(e) => {
-                                                    const newLocation = e.target.value;
-                                                    setSelectedHistoryLocation(newLocation);
-                                                    if (newLocation) {
-                                                        fetchLocationHistory(selectedHistoryCompany, newLocation);
-                                                    }
-                                                }}
-                                                disabled={!selectedHistoryCompany}
-                                            >
-                                                <option value="">Select Location</option>
-                                                {locations
-                                                    .filter(loc => !selectedHistoryCompany || loc.company === parseInt(selectedHistoryCompany))
-                                                    .map(location => (
-                                                        <option key={location.id} value={location.id}>
-                                                            {location.name}
-                                                        </option>
-                                                    ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    {/* <Col md={4}>
+                                {/* Tabs */}
+                                <Nav variant="tabs" className="mb-3">
+                                    <Nav.Item>
+                                        <Nav.Link
+                                            active={activeTab === 'my-requests'}
+                                            onClick={() => setActiveTab('my-requests')}
+                                            className="cursor-pointer"
+                                        >
+                                            <IconifyIcon icon="solar:user-broken" className="me-1" />
+                                            My Requests
+                                            {myRequests.length > 0 && (
+                                                <Badge bg="primary" className="ms-2">{myRequests.length}</Badge>
+                                            )}
+                                        </Nav.Link>
+                                    </Nav.Item>
+                                    <Nav.Item>
+                                        <Nav.Link
+                                            active={activeTab === 'location-history'}
+                                            onClick={() => setActiveTab('location-history')}
+                                            className="cursor-pointer"
+                                        >
+                                            <IconifyIcon icon="solar:history-broken" className="me-1" />
+                                            Location History
+                                            {locationHistory.length > 0 && (
+                                                <Badge bg="info" className="ms-2">{locationHistory.length}</Badge>
+                                            )}
+                                        </Nav.Link>
+                                    </Nav.Item>
+                                </Nav>
+
+                                {/* Filters */}
+                                {activeTab === 'location-history' ? (
+                                    <>
+                                        <Row className="mb-3">
+                                            <Col md={3}>
+                                                <Form.Label>Search</Form.Label>
+                                                <InputGroup>
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        placeholder="Search by employee, id..."
+                                                        value={searchTerm}
+                                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                                    />
+                                                </InputGroup>
+                                            </Col>
+                                            <Col md={3}>
+                                                <Form.Group>
+                                                    <Form.Label>Company</Form.Label>
+                                                    <Form.Select
+                                                        value={selectedHistoryCompany}
+                                                        onChange={(e) => {
+                                                            setSelectedHistoryCompany(e.target.value);
+                                                            setSelectedHistoryLocation(''); // Reset location when company changes
+                                                        }}
+                                                    >
+                                                        <option value="">Select Company</option>
+                                                        {companies.map(company => (
+                                                            <option key={company.id} value={company.id}>
+                                                                {company.name}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={3}>
+                                                <Form.Group>
+                                                    <Form.Label>Location</Form.Label>
+                                                    <Form.Select
+                                                        value={selectedHistoryLocation}
+                                                        onChange={(e) => {
+                                                            const newLocation = e.target.value;
+                                                            setSelectedHistoryLocation(newLocation);
+                                                            if (newLocation) {
+                                                                fetchLocationHistory(selectedHistoryCompany, newLocation);
+                                                            }
+                                                        }}
+                                                        disabled={!selectedHistoryCompany}
+                                                    >
+                                                        <option value="">Select Location</option>
+                                                        {locations
+                                                            .filter(loc => !selectedHistoryCompany || loc.company === parseInt(selectedHistoryCompany))
+                                                            .map(location => (
+                                                                <option key={location.id} value={location.id}>
+                                                                    {location.name}
+                                                                </option>
+                                                            ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                            {/* <Col md={4}>
                                         <Button
                                             variant="primary"
                                             onClick={() => fetchLocationHistory(selectedHistoryCompany, selectedHistoryLocation)}
@@ -855,219 +1162,222 @@ const EmployeeWorkingLocationTransferPage = () => {
                                         </Button>
                                     </Col> */}
 
-                                    <Col md={2}>
-                                        <Form.Label>Status</Form.Label>
-                                        <Form.Select
-                                            value={selectedStatus}
-                                            onChange={(e) => setSelectedStatus(e.target.value)}
-                                        >
-                                            {statusOptions.map(option => (
-                                                <option key={option.value} value={option.value}>
-                                                    {option.label}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={1}>
-                                        <Form.Label>Year</Form.Label>
-                                        <Form.Select
-                                            value={selectedYear}
-                                            onChange={(e) => setSelectedYear(e.target.value)}
-                                        >
-                                            <option value="">All Years</option>
-                                            {yearOptions.map(option => (
-                                                <option key={option.value} value={option.value}>
-                                                    {option.label}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-                                </Row>
-
-                            </>
-                        ) : (
-                            <>
-                                <Row className="mb-3">
-                                    <Col md={4}>
-                                        <Form.Label>Search</Form.Label>
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                placeholder="Search by employee, id..."
-                                                value={searchTerm}
-                                                onChange={(e) => setSearchTerm(e.target.value)}
-                                            />
-                                        </InputGroup>
-                                    </Col>
-                                    <Col md={4}>
-                                        <Form.Label>Status</Form.Label>
-                                        <Form.Select
-                                            value={selectedStatus}
-                                            onChange={(e) => setSelectedStatus(e.target.value)}
-                                        >
-                                            {statusOptions.map(option => (
-                                                <option key={option.value} value={option.value}>
-                                                    {option.label}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={4}>
-                                        <Form.Label>Year</Form.Label>
-                                        <Form.Select
-                                            value={selectedYear}
-                                            onChange={(e) => setSelectedYear(e.target.value)}
-                                        >
-                                            <option value="">All Years</option>
-                                            {yearOptions.map(option => (
-                                                <option key={option.value} value={option.value}>
-                                                    {option.label}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-                                </Row>
-                            </>
-                        )}
-
-
-                        {/* Table */}
-                        {loading ? (
-                            <div className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2 text-muted">Loading transfer requests...</p>
-                            </div>
-                        ) : currentItems.length === 0 ? (
-                            <div className="text-center py-5">
-                                <IconifyIcon icon="solar:folder-open-broken" className="fs-48 text-muted mb-3" />
-                                <p className="text-muted">No transfer requests found</p>
-                                {uiPermissions.canCreate && activeTab === 'my-requests' && (
-                                    <Button variant="primary" size="sm" onClick={handleOpenCreateModal}>
-                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                        Create First Request
-                                    </Button>
-                                )}
-                            </div>
-                        ) : (
-                            <>
-                                <Table responsive hover>
-                                    <thead>
-                                        <tr>
-                                            <th>Employee</th>
-                                            <th>Current Location</th>
-                                            <th>Requested Location</th>
-                                            <th>Transfer Date</th>
-                                            <th>Status</th>
-                                            <th>Created At</th>
-                                            <th className="text-end">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {currentItems.map((request) => (
-                                            <tr key={request.id}>
-                                                <td>
-                                                    <div>
-                                                        <strong>{request.employee_details?.employee_full_name}</strong>
-                                                        <br />
-                                                        <small className="text-muted">ID: {request.employee_details?.employee_id}</small>
-                                                    </div>
-                                                </td>
-                                                <td>{locations.find(loc => loc.id === request.current_location)?.name || 'N/A'}</td>
-                                                <td>
-                                                    <Badge bg="info">{locations.find(loc => loc.id === request.transferred_location)?.name || 'N/A'}</Badge>
-                                                </td>
-                                                <td>
-                                                    <small>
-                                                        {request.transfer_date
-                                                            ? formatDate(request.transfer_date)
-                                                            : 'N/A'}
-                                                    </small>
-                                                </td>
-                                                <td>
-                                                    <Badge bg={getStatusBadge(request.status)}>
-                                                        {request.status}
-                                                    </Badge>
-                                                </td>
-                                                <td>
-                                                    <small className="text-muted">
-                                                        {formatDate(request.created_at)}
-                                                    </small>
-                                                </td>
-                                                <td>
-                                                    <div className="d-flex gap-1 justify-content-end">
-                                                        <Button
-                                                            variant="soft-info"
-                                                            onClick={() => handleOpenDetailsModal(request)}
-                                                        >
-                                                            <IconifyIcon icon="solar:eye-broken" />
-                                                        </Button>
-                                                        {uiPermissions.canUpdate && activeTab === 'my-requests' && request.status === 'Pending' && (
-                                                            <Button
-                                                                variant="soft-warning"
-                                                                onClick={() => handleOpenEditModal(request)}
-                                                            >
-                                                                <IconifyIcon icon="solar:pen-broken" />
-                                                            </Button>
-                                                        )}
-                                                        {uiPermissions.canDelete && activeTab === 'my-requests' && request.status === 'Pending' && (
-                                                            <Button
-                                                                variant="soft-danger"
-                                                                onClick={() => handleOpenDeleteModal(request)}
-                                                            >
-                                                                <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                            </Button>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </Table>
-
-                                {/* Pagination */}
-                                {totalPages > 1 && (
-                                    <CardFooter>
-                                        <Row className="align-items-center">
-                                            <Col>
-                                                <small className="text-muted">
-                                                    Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredRequests.length)} of {filteredRequests.length} entries
-                                                </small>
-                                            </Col>
-                                            <Col xs="auto">
-                                                <div className="d-flex gap-1">
-                                                    <Button
-                                                        variant="outline-secondary"
-                                                        size="sm"
-                                                        onClick={() => paginate(currentPage - 1)}
-                                                        disabled={currentPage === 1}
-                                                    >
-                                                        <IconifyIcon icon="solar:alt-arrow-left-broken" />
-                                                    </Button>
-                                                    {[...Array(totalPages)].map((_, idx) => (
-                                                        <Button
-                                                            key={idx}
-                                                            variant={currentPage === idx + 1 ? "primary" : "outline-secondary"}
-                                                            size="sm"
-                                                            onClick={() => paginate(idx + 1)}
-                                                        >
-                                                            {idx + 1}
-                                                        </Button>
+                                            <Col md={2}>
+                                                <Form.Label>Status</Form.Label>
+                                                <Form.Select
+                                                    value={selectedStatus}
+                                                    onChange={(e) => setSelectedStatus(e.target.value)}
+                                                >
+                                                    {statusOptions.map(option => (
+                                                        <option key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </option>
                                                     ))}
-                                                    <Button
-                                                        variant="outline-secondary"
-                                                        size="sm"
-                                                        onClick={() => paginate(currentPage + 1)}
-                                                        disabled={currentPage === totalPages}
-                                                    >
-                                                        <IconifyIcon icon="solar:alt-arrow-right-broken" />
-                                                    </Button>
-                                                </div>
+                                                </Form.Select>
+                                            </Col>
+                                            <Col md={1}>
+                                                <Form.Label>Year</Form.Label>
+                                                <Form.Select
+                                                    value={selectedYear}
+                                                    onChange={(e) => setSelectedYear(e.target.value)}
+                                                >
+                                                    <option value="">All Years</option>
+                                                    {yearOptions.map(option => (
+                                                        <option key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
                                             </Col>
                                         </Row>
-                                    </CardFooter>
+
+                                    </>
+                                ) : (
+                                    <>
+                                        <Row className="mb-3">
+                                            <Col md={4}>
+                                                <Form.Label>Search</Form.Label>
+                                                <InputGroup>
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        placeholder="Search by employee, id..."
+                                                        value={searchTerm}
+                                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                                    />
+                                                </InputGroup>
+                                            </Col>
+                                            <Col md={4}>
+                                                <Form.Label>Status</Form.Label>
+                                                <Form.Select
+                                                    value={selectedStatus}
+                                                    onChange={(e) => setSelectedStatus(e.target.value)}
+                                                >
+                                                    {statusOptions.map(option => (
+                                                        <option key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </Col>
+                                            <Col md={4}>
+                                                <Form.Label>Year</Form.Label>
+                                                <Form.Select
+                                                    value={selectedYear}
+                                                    onChange={(e) => setSelectedYear(e.target.value)}
+                                                >
+                                                    <option value="">All Years</option>
+                                                    {yearOptions.map(option => (
+                                                        <option key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </Col>
+                                        </Row>
+                                    </>
                                 )}
+
+
+                                {/* Table */}
+                                {loading ? (
+                                    <div className="text-center py-5">
+                                        <Spinner animation="border" variant="primary" />
+                                        <p className="mt-2 text-muted">Loading transfer requests...</p>
+                                    </div>
+                                ) : currentItems.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:folder-open-broken" className="fs-48 text-muted mb-3" />
+                                        <p className="text-muted">No transfer requests found</p>
+                                        {uiPermissions.canCreate && activeTab === 'my-requests' && (
+                                            <Button variant="primary" size="sm" onClick={handleOpenCreateModal}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Create First Request
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <>
+                                        <Table responsive hover>
+                                            <thead>
+                                                <tr>
+                                                    <th>Employee</th>
+                                                    <th>Current Location</th>
+                                                    <th>Requested Location</th>
+                                                    <th>Transfer Date</th>
+                                                    <th>Status</th>
+                                                    <th>Created At</th>
+                                                    <th className="text-end">Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {currentItems.map((request) => (
+                                                    <tr key={request.id}>
+                                                        <td>
+                                                            <div>
+                                                                <strong>{request.employee_details?.employee_full_name}</strong>
+                                                                <br />
+                                                                <small className="text-muted">ID: {request.employee_details?.employee_id}</small>
+                                                            </div>
+                                                        </td>
+                                                        <td>{locations.find(loc => loc.id === request.current_location)?.name || 'N/A'}</td>
+                                                        <td>
+                                                            <Badge bg="info">{locations.find(loc => loc.id === request.transferred_location)?.name || 'N/A'}</Badge>
+                                                        </td>
+                                                        <td>
+                                                            <small>
+                                                                {request.transfer_date
+                                                                    ? formatDate(request.transfer_date)
+                                                                    : 'N/A'}
+                                                            </small>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg={getStatusBadge(request.status)}>
+                                                                {request.status}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <small className="text-muted">
+                                                                {formatDate(request.created_at)}
+                                                            </small>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex gap-1 justify-content-end">
+                                                                <Button
+                                                                    variant="soft-info"
+                                                                    onClick={() => handleOpenDetailsModal(request)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:eye-broken" />
+                                                                </Button>
+                                                                {uiPermissions.canUpdate && activeTab === 'my-requests' && request.status === 'Pending' && (
+                                                                    <Button
+                                                                        variant="soft-warning"
+                                                                        onClick={() => handleOpenEditModal(request)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:pen-broken" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canDelete && activeTab === 'my-requests' && request.status === 'Pending' && (
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        onClick={() => handleOpenDeleteModal(request)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:trash-bin-trash-broken" />
+                                                                    </Button>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
+
+                                        {/* Pagination */}
+                                        {totalPages > 1 && (
+                                            <CardFooter>
+                                                <Row className="align-items-center">
+                                                    <Col>
+                                                        <small className="text-muted">
+                                                            Showing {indexOfFirstItem + 1} to {Math.min(indexOfLastItem, filteredRequests.length)} of {filteredRequests.length} entries
+                                                        </small>
+                                                    </Col>
+                                                    <Col xs="auto">
+                                                        <div className="d-flex gap-1">
+                                                            <Button
+                                                                variant="outline-secondary"
+                                                                size="sm"
+                                                                onClick={() => paginate(currentPage - 1)}
+                                                                disabled={currentPage === 1}
+                                                            >
+                                                                <IconifyIcon icon="solar:alt-arrow-left-broken" />
+                                                            </Button>
+                                                            {[...Array(totalPages)].map((_, idx) => (
+                                                                <Button
+                                                                    key={idx}
+                                                                    variant={currentPage === idx + 1 ? "primary" : "outline-secondary"}
+                                                                    size="sm"
+                                                                    onClick={() => paginate(idx + 1)}
+                                                                >
+                                                                    {idx + 1}
+                                                                </Button>
+                                                            ))}
+                                                            <Button
+                                                                variant="outline-secondary"
+                                                                size="sm"
+                                                                onClick={() => paginate(currentPage + 1)}
+                                                                disabled={currentPage === totalPages}
+                                                            >
+                                                                <IconifyIcon icon="solar:alt-arrow-right-broken" />
+                                                            </Button>
+                                                        </div>
+                                                    </Col>
+                                                </Row>
+                                            </CardFooter>
+                                        )}
+                                    </>
+                                )}
+
                             </>
                         )}
                     </CardBody>
