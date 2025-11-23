@@ -78,6 +78,15 @@ const EmployeeEditCard = ({
         return 'Not assigned';
     };
 
+    const formatDate = (dateString) => {
+        if (!dateString) return 'Not Set';
+        return new Date(dateString).toLocaleDateString('en-US', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+    };
+
     // ✅ FIXED: Calculate completion percentage using same logic as details page (sections-based)
     const getCompletionPercentage = () => {
         const totalSections = 11; // Updated to include work schedule
@@ -431,20 +440,32 @@ const EmployeeEditCard = ({
                             <div className="mt-2">
                                 {(formData?.employee_hiring_date || originalEmployee?.employee_hiring_date) && (
                                     <p className="text-muted fw-medium fs-14 mb-1">
-                                        <span className="text-dark me-1">Hiring Date : </span>
-                                        {new Date(formData?.employee_hiring_date || originalEmployee?.employee_hiring_date).toLocaleDateString()}
+                                        <span className="text-dark me-1">Hiring Date: </span>
+                                        {formatDate(formData?.employee_hiring_date || originalEmployee?.employee_hiring_date)}
                                     </p>
                                 )}
                                 {(formData?.employee_joining_date || originalEmployee?.employee_joining_date) && (
                                     <p className="text-muted fw-medium fs-14 mb-1">
-                                        <span className="text-dark me-1">Joining Date : </span>
-                                        {new Date(formData?.employee_joining_date || originalEmployee?.employee_joining_date).toLocaleDateString()}
+                                        <span className="text-dark me-1">Joining Date: </span>
+                                        {formatDate(formData?.employee_joining_date || originalEmployee?.employee_joining_date)}
                                     </p>
                                 )}
                                 {(formData?.employee_termination_date || originalEmployee?.employee_termination_date) && (
                                     <p className="text-muted fw-medium fs-14 mb-1">
-                                        <span className="text-dark me-1">Termination Date : </span>
-                                        {new Date(formData?.employee_termination_date || originalEmployee?.employee_termination_date).toLocaleDateString()}
+                                        <span className="text-dark me-1">Termination Date: </span>
+                                        {formatDate(formData?.employee_termination_date || originalEmployee?.employee_termination_date)}
+                                    </p>
+                                )}
+                                {(formData?.employee_resignation_date || originalEmployee?.employee_resignation_date) && (
+                                    <p className="text-muted fw-medium fs-14 mb-1">
+                                        <span className="text-dark me-1">Resignation Date: </span>
+                                        {formatDate(formData?.employee_resignation_date || originalEmployee?.employee_resignation_date)}
+                                    </p>
+                                )}
+                                {(formData?.employee_retired_date || originalEmployee?.employee_retired_date) && (
+                                    <p className="text-muted fw-medium fs-14 mb-1">
+                                        <span className="text-dark me-1">Retired Date: </span>
+                                        {formatDate(formData?.employee_retired_date || originalEmployee?.employee_retired_date)}
                                     </p>
                                 )}
                             </div>

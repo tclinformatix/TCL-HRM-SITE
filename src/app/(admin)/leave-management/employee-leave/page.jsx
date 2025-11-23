@@ -12,7 +12,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
-import FileUploadComponent from '@/components/FileUploadComponent';
+import formatDate from '@/utils/formatDate';
 
 const EmployeeLeavePage = () => {
     const API_BASE_URL = BaseURL;
@@ -1178,8 +1178,8 @@ const EmployeeLeavePage = () => {
                                                                 </td>
                                                                 <td>
                                                                     <div className="small">
-                                                                        <div>{new Date(request.leave_start_date).toLocaleDateString()}</div>
-                                                                        <div className="text-muted">to {new Date(request.leave_end_date).toLocaleDateString()}</div>
+                                                                        <div>{formatDate(request.leave_start_date)}</div>
+                                                                        <div className="text-muted">to {formatDate(request.leave_end_date)}</div>
                                                                     </div>
                                                                 </td>
                                                                 <td>
@@ -1192,7 +1192,7 @@ const EmployeeLeavePage = () => {
                                                                 </td>
                                                                 <td>
                                                                     <small className="text-muted">
-                                                                        {new Date(request.created_at).toLocaleDateString()}
+                                                                        {formatDate(request.created_at)}
                                                                     </small>
                                                                 </td>
                                                                 <td>
@@ -1574,7 +1574,7 @@ const EmployeeLeavePage = () => {
                                                                 Document {index + 1}
                                                             </a>
                                                             <div className="small text-muted">
-                                                                {new Date(doc.uploaded_at).toLocaleDateString()}
+                                                                {formatDate(doc.uploaded_at)}
                                                             </div>
                                                         </div>
                                                     </div>
@@ -1784,16 +1784,16 @@ const EmployeeLeavePage = () => {
                                         <div className="mb-3">
                                             <strong>Leave Type:</strong> {selectedRequest.leave_type}<br />
                                             <strong>Duration:</strong> {selectedRequest.leave_days} days<br />
-                                            <strong>Start:</strong> {new Date(selectedRequest.leave_start_date).toLocaleDateString()}<br />
-                                            <strong>End:</strong> {new Date(selectedRequest.leave_end_date).toLocaleDateString()}<br />
+                                            <strong>Start:</strong> {formatDate(selectedRequest.leave_start_date)}<br />
+                                            <strong>End:</strong> {formatDate(selectedRequest.leave_end_date)}<br />
                                             <strong>Status:</strong> <Badge bg={getStatusBadge(selectedRequest.status)}>{selectedRequest.status}</Badge>
                                         </div>
                                     </Col>
                                     <Col md={6}>
                                         <h6>Timeline</h6>
                                         <div className="mb-3">
-                                            <strong>Submitted:</strong> {new Date(selectedRequest.created_at).toLocaleString()}<br />
-                                            <strong>Last Updated:</strong> {new Date(selectedRequest.updated_at).toLocaleString()} <br />
+                                            <strong>Submitted:</strong> {formatDate(selectedRequest.created_at)}<br />
+                                            <strong>Last Updated:</strong> {formatDate(selectedRequest.updated_at)} <br />
                                             {selectedRequest.created_by && (
                                                 <>
                                                     <strong>Created By:</strong> {selectedRequest.created_by}
@@ -1827,7 +1827,7 @@ const EmployeeLeavePage = () => {
                                                             Document {index + 1}
                                                         </a>
                                                         <div className="small text-muted">
-                                                            Uploaded: {new Date(doc.uploaded_at).toLocaleDateString()}
+                                                            Uploaded: {formatDate(doc.uploaded_at)}
                                                         </div>
                                                     </div>
                                                     <Button
@@ -1906,7 +1906,7 @@ const EmployeeLeavePage = () => {
                                                                             <td>
                                                                                 <small>
                                                                                     {signatory.action_date
-                                                                                        ? new Date(signatory.action_date).toLocaleString()
+                                                                                        ? formatDate(signatory.action_date)
                                                                                         : '-'
                                                                                     }
                                                                                 </small>
@@ -1988,7 +1988,7 @@ const EmployeeLeavePage = () => {
                                 <div className="bg-light p-3 rounded mb-3">
                                     <div><strong>Leave Type:</strong> {cancelRequestDetails.leave_type}</div>
                                     <div><strong>Duration:</strong> {cancelRequestDetails.leave_days} days</div>
-                                    <div><strong>Period:</strong> {new Date(cancelRequestDetails.leave_start_date).toLocaleDateString()} to {new Date(cancelRequestDetails.leave_end_date).toLocaleDateString()}</div>
+                                    <div><strong>Period:</strong> {formatDate(cancelRequestDetails.leave_start_date)} to {formatDate(cancelRequestDetails.leave_end_date)}</div>
                                     <div><strong>Status:</strong> <Badge bg={getStatusBadge(cancelRequestDetails.status)}>{cancelRequestDetails.status}</Badge></div>
                                 </div>
 

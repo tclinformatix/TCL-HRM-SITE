@@ -9,16 +9,16 @@ const AdminLayout = ({
   children
 }) => {
   return <AuthProtectionWrapper>
-      <div className="wrapper">
-        <Suspense>
-          <TopNavigationBar />
-        </Suspense>
-        <VerticalNavigationBar />
-        <div className="page-content">
-          <Container fluid>{children}</Container>
-          <Footer />
-        </div>
+    <div className="wrapper">
+      <Suspense>
+        <TopNavigationBar />
+      </Suspense>
+      <VerticalNavigationBar />
+      <div className="page-content">
+        <Container fluid>{children}</Container>
+        <Footer />
       </div>
-    </AuthProtectionWrapper>;
+    </div>
+  </AuthProtectionWrapper>;
 };
 export default AdminLayout;

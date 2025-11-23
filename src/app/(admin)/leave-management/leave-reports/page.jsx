@@ -475,16 +475,6 @@ const LeaveReportsPage = () => {
                                         Leave Reports & Analytics
                                     </CardTitle>
                                     <div className="d-flex gap-2">
-                                        {uiPermissions.canExport && reportData && (
-                                            <Button
-                                                variant="success"
-                                                onClick={exportReport}
-                                                disabled={generating}
-                                            >
-                                                <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                                Export CSV
-                                            </Button>
-                                        )}
                                         {uiPermissions.canGenerate && (
                                             <Button
                                                 variant="primary"

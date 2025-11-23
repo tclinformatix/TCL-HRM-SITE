@@ -6,7 +6,7 @@
 
 ---
 
-## 📁 Folder Structure
+## Folder Structure
 
 ```
 src/app/
@@ -19,7 +19,7 @@ src/app/
 
 ---
 
-## 📄 Root Layout (layout.jsx)
+## Root Layout (layout.jsx)
 
 **File:** `src/app/layout.jsx`  
 **Type:** Root Layout Component  
@@ -272,7 +272,7 @@ export default function RootLayout({ children }) {
 
 ---
 
-## 📂 Route Groups
+## Route Groups
 
 ### (admin) Folder
 
@@ -309,7 +309,7 @@ Contains:
 
 ---
 
-## 🎨 Styling
+## Styling
 
 ### Global Styles
 - **File:** `@/assets/scss/app.scss`
@@ -330,7 +330,7 @@ Available globally:
 
 ---
 
-## 🔧 Configuration
+## Configuration
 
 ### Environment Variables
 None required for layout itself.
@@ -348,7 +348,7 @@ import '@/assets/scss/app.scss';
 
 ---
 
-## 🚨 Error Handling
+## Error Handling
 
 ### Missing Components
 If any wrapper component fails:

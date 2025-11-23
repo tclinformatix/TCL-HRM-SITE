@@ -10,6 +10,7 @@ import {
     Table, Spinner, OverlayTrigger, Tooltip
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import dynamic from 'next/dynamic';
@@ -140,7 +141,7 @@ const AttendanceRecordPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'excel_export', 'administer']);
+    } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'excel_export', 'lock_unlock_attendance']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -148,7 +149,7 @@ const AttendanceRecordPage = () => {
         canExport: hasPermission('export'),
         canExportExcel: hasPermission('excel_export'),
         canReport: hasPermission('export'),
-        canAdminister: hasPermission('administer'),
+        canLockUnlockAttendance: hasPermission('lock_unlock_attendance'),
         canManage: hasAnyPermission(),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['update', 'export']),
         isSuperUser: isSuperUser
@@ -196,9 +197,16 @@ const AttendanceRecordPage = () => {
     const [companies, setCompanies] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [locations, setLocations] = useState([]);
+    const [lockStartDate, setLockStartDate] = useState('');
+    const [lockEndDate, setLockEndDate] = useState('');
+    const [syncStartDate, setSyncStartDate] = useState('');
+    const [syncEndDate, setSyncEndDate] = useState('');
+
 
     // Filter States with safe defaults
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+    const searchParams = useSearchParams(); // ADD THIS LINE
+    const urlDateUsed = useRef(false); // ADD THIS LINE - Track if URL date was used
     const [selectedCompany, setSelectedCompany] = useState('');
     const [selectedDepartment, setSelectedDepartment] = useState('');
     const [selectedLocation, setSelectedLocation] = useState('');
@@ -541,14 +549,12 @@ const AttendanceRecordPage = () => {
         if (!companyId || !date) return;
 
         try {
-            const selectedDateObj = new Date(date);
-            const year = selectedDateObj.getFullYear();
-            const month = selectedDateObj.getMonth() + 1;
+            const selectedDateObj = new Date(date).toISOString().split('T')[0];
 
             const params = new URLSearchParams({
                 company_id: companyId,
-                year: year.toString(),
-                month: month.toString()
+                start_date: selectedDateObj,
+                end_date: selectedDateObj
             });
 
             const response = await fetch(
@@ -667,22 +673,29 @@ const AttendanceRecordPage = () => {
 
     // Handle lock/unlock attendance
     const handleLockUnlockAttendance = useCallback(async () => {
-        if (!uiPermissions.canAdminister) {
+
+        if (!uiPermissions.canLockUnlockAttendance) {
             showAlert('You do not have permission to lock/unlock attendance', 'warning');
             return;
         }
 
-        if (!selectedCompany || !selectedDate) {
-            showAlert('Please select company and date', 'warning');
+        if (!selectedCompany) {
+            showAlert('Please select company', 'warning');
+            return;
+        }
+
+        // UPDATED VALIDATION - More explicit checking
+        const hasStartDate = lockStartDate && lockStartDate !== '';
+        const hasEndDate = lockEndDate && lockEndDate !== '';
+
+
+        if (!hasStartDate || !hasEndDate) {
+            showAlert('Please select both start and end date', 'warning');
             return;
         }
 
         try {
             updateLoadingState('sync', true);
-
-            const selectedDateObj = new Date(selectedDate);
-            const year = selectedDateObj.getFullYear();
-            const month = selectedDateObj.getMonth() + 1;
 
             const endpoint = lockAction === 'lock' ? 'lock-attendance' : 'unlock-attendance';
 
@@ -696,8 +709,8 @@ const AttendanceRecordPage = () => {
                     },
                     body: JSON.stringify({
                         company_id: selectedCompany,
-                        year: year,
-                        month: month
+                        start_date: lockStartDate,
+                        end_date: lockEndDate
                     })
                 }
             );
@@ -711,6 +724,9 @@ const AttendanceRecordPage = () => {
                 );
                 setIsAttendanceLocked(lockAction === 'lock');
                 setShowLockModal(false);
+                // Clear dates after successful operation
+                setLockStartDate('');
+                setLockEndDate('');
                 // Refresh attendance data
                 fetchAttendanceRecords(selectedCompany, selectedDate, employeeData);
             } else {
@@ -722,7 +738,7 @@ const AttendanceRecordPage = () => {
         } finally {
             updateLoadingState('sync', false);
         }
-    }, [uiPermissions.canAdminister, selectedCompany, selectedDate, lockAction, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
+    }, [uiPermissions.canLockUnlockAttendance, selectedCompany, selectedDate, lockAction, lockStartDate, lockEndDate, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
 
     // ✅ PERMISSIONS: Initial data loading with permission check
     useEffect(() => {
@@ -734,6 +750,21 @@ const AttendanceRecordPage = () => {
             updateLoadingState('initial', false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchInitialData, updateLoadingState]);
+
+    // ADD THIS NEW useEffect - Read date from URL parameter
+    useEffect(() => {
+        const urlDate = searchParams.get('date');
+        if (urlDate && !urlDateUsed.current) {
+            // Convert dd-mm-yyyy to yyyy-mm-dd format
+            const parts = urlDate.split('-');
+            if (parts.length === 3) {
+                const [day, month, year] = parts;
+                const formattedDate = `${year}-${month}-${day}`;
+                setSelectedDate(formattedDate);
+                urlDateUsed.current = true; // Mark that URL date was used
+            }
+        }
+    }, [searchParams]);
 
     // Company change handler - simplified
     useEffect(() => {
@@ -751,6 +782,14 @@ const AttendanceRecordPage = () => {
             setSelectedDepartment('');
         }
     }, [selectedLocation]);
+
+    // Track when user manually changes the date
+    useEffect(() => {
+        if (urlDateUsed.current) {
+            // User has changed the date manually, URL date is no longer in use
+            urlDateUsed.current = false;
+        }
+    }, [selectedDate]);
 
     // ✅ PERMISSIONS: Attendance data fetching with permission check
     useEffect(() => {
@@ -913,19 +952,22 @@ const AttendanceRecordPage = () => {
             return;
         }
 
-        if (!selectedCompany || !selectedDate) {
-            showAlert('Please select company and date', 'warning');
+        if (!selectedCompany || !syncStartDate || !syncEndDate) {
+            showAlert('Please select start and end date', 'warning');
             return;
         }
+
 
         try {
             updateLoadingState('sync', true);
 
             const requestBody = {
-                date: selectedDate,
                 company_id: selectedCompany,
-                location_id: selectedSyncLocation || null  // Send null if not selected
+                start_date: syncStartDate,
+                end_date: syncEndDate,
+                location_id: selectedSyncLocation || null
             };
+
 
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-records/sync-biotime/`,
@@ -943,7 +985,7 @@ const AttendanceRecordPage = () => {
                 const data = await response.json();
                 if (data.success) {
                     showAlert(
-                        `Sync completed! Processed: ${data.processed_count}, Errors: ${data.error_count}`,
+                        `${data.success}`,
                         'success'
                     );
                     // Refresh attendance data
@@ -962,7 +1004,7 @@ const AttendanceRecordPage = () => {
             setShowSyncModal(false);
             setSelectedSyncLocation(''); // Reset location after sync
         }
-    }, [uiPermissions.canSync, selectedCompany, selectedDate, selectedSyncLocation, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
+    }, [uiPermissions.canSync, selectedCompany, selectedDate, syncStartDate, syncEndDate, selectedSyncLocation, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
 
     const getWeekStartDate = useCallback((date) => {
         const d = new Date(date);
@@ -2402,12 +2444,15 @@ const AttendanceRecordPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {/* ✅ PERMISSIONS: Protected Lock/Unlock Button */}
-                                        {uiPermissions.canAdminister && (
+                                        {uiPermissions.canLockUnlockAttendance && (
                                             <Button
                                                 variant={isAttendanceLocked ? "outline-warning" : "outline-danger"}
                                                 size="sm"
                                                 onClick={() => {
-                                                    setLockAction(isAttendanceLocked ? 'unlock' : 'lock');
+                                                    const action = isAttendanceLocked ? 'unlock' : 'lock';
+                                                    setLockAction(action);
+                                                    setLockStartDate(selectedDate || '');
+                                                    setLockEndDate(selectedDate || '');
                                                     setShowLockModal(true);
                                                 }}
                                                 disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
@@ -3744,19 +3789,8 @@ const AttendanceRecordPage = () => {
                                 </p>
                             </div>
 
-                            <div className="bg-light rounded p-3 mb-3">
+                            <div className="mb-3">
                                 <div className="row text-start">
-                                    <div className="col-6">
-                                        <strong>Date:</strong>
-                                    </div>
-                                    <div className="col-6">
-                                        {new Date(selectedDate).toLocaleDateString('en-US', {
-                                            weekday: 'long',
-                                            year: 'numeric',
-                                            month: 'long',
-                                            day: 'numeric'
-                                        })}
-                                    </div>
                                     <div className="col-6">
                                         <strong>Company:</strong>
                                     </div>
@@ -3766,8 +3800,38 @@ const AttendanceRecordPage = () => {
                                 </div>
                             </div>
 
+                            {/* Start Date */}
+                            <Form.Group className="mt-3">
+                                <Form.Label>
+                                    Start Date <span className="text-danger">*</span>
+                                </Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    value={syncStartDate}
+                                    onChange={(e) => setSyncStartDate(e.target.value)}
+                                    max={syncEndDate || new Date().toISOString().split('T')[0]}
+                                    required
+                                />
+                            </Form.Group>
+
+                            {/* End Date */}
+                            <Form.Group className="mt-3">
+                                <Form.Label>
+                                    End Date <span className="text-danger">*</span>
+                                </Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    value={syncEndDate}
+                                    onChange={(e) => setSyncEndDate(e.target.value)}
+                                    min={syncStartDate}
+                                    max={new Date().toISOString().split('T')[0]}
+                                    required
+                                />
+                            </Form.Group>
+
+
                             {/* Location Selection */}
-                            <Form.Group className="mb-3">
+                            <Form.Group className="mt-3 mb-3">
                                 <Form.Label>
                                     Location <small className="text-muted">(Optional)</small>
                                 </Form.Label>
@@ -3802,13 +3866,16 @@ const AttendanceRecordPage = () => {
                         <Button variant="secondary" onClick={() => {
                             setShowSyncModal(false);
                             setSelectedSyncLocation('');
+                            setSyncStartDate('');
+                            setSyncEndDate('');
+
                         }}>
                             Cancel
                         </Button>
                         <Button
                             variant="primary"
                             onClick={syncFromBiotime}
-                            disabled={loadingStates.sync}
+                            disabled={loadingStates.sync || !syncStartDate || !syncEndDate}
                         >
                             {loadingStates.sync ? (
                                 <>
@@ -4126,8 +4193,15 @@ const AttendanceRecordPage = () => {
                 </Modal>
 
                 {/* Lock/Unlock Attendance Modal */}
-                <Modal show={showLockModal} onHide={() => setShowLockModal(false)} centered>
-                    <Modal.Header closeButton>
+                <Modal
+                    show={showLockModal}
+                    onHide={() => {
+                        setShowLockModal(false);
+                        setLockStartDate('');
+                        setLockEndDate('');
+                    }}
+                    centered
+                >                    <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon
                                 icon={lockAction === 'lock' ? "solar:lock-broken" : "solar:lock-unlocked-broken"}
@@ -4154,25 +4228,45 @@ const AttendanceRecordPage = () => {
 
                             <div className="bg-light rounded p-3 mb-3">
                                 <div className="row text-start">
-                                    <div className="col-6">
-                                        <strong>Company:</strong>
+                                    <div className="col-12 mb-2">
+                                        <strong>Company:</strong> {companies.find(c => c?.id?.toString() === selectedCompany)?.name || 'Unknown Company'}
                                     </div>
-                                    <div className="col-6">
-                                        {companies.find(c => c?.id?.toString() === selectedCompany)?.name || 'Unknown Company'}
+
+                                    {/* UPDATED: Start Date Field with Required */}
+                                    <div className="col-12 mt-2">
+                                        <Form.Group>
+                                            <Form.Label>
+                                                Start Date <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={lockStartDate}
+                                                onChange={(e) => setLockStartDate(e.target.value)}
+                                                max={lockEndDate || new Date().toISOString().split('T')[0]}
+                                                required
+                                            />
+                                        </Form.Group>
                                     </div>
-                                    <div className="col-6">
-                                        <strong>Period:</strong>
+
+                                    {/* UPDATED: End Date Field with Required */}
+                                    <div className="col-12 mt-2">
+                                        <Form.Group>
+                                            <Form.Label>
+                                                End Date <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={lockEndDate}
+                                                onChange={(e) => setLockEndDate(e.target.value)}
+                                                min={lockStartDate}
+                                                max={new Date().toISOString().split('T')[0]}
+                                                required
+                                            />
+                                        </Form.Group>
                                     </div>
-                                    <div className="col-6">
-                                        {new Date(selectedDate).toLocaleDateString('en-US', {
-                                            year: 'numeric',
-                                            month: 'long'
-                                        })}
-                                    </div>
-                                    <div className="col-6">
-                                        <strong>Action:</strong>
-                                    </div>
-                                    <div className="col-6">
+
+                                    <div className="col-6 mt-3">
+                                        <strong className='me-2'>Action:</strong>
                                         <Badge bg={lockAction === 'lock' ? 'danger' : 'warning'}>
                                             {lockAction === 'lock' ? 'LOCK' : 'UNLOCK'}
                                         </Badge>
@@ -4197,7 +4291,7 @@ const AttendanceRecordPage = () => {
                         <Button
                             variant={lockAction === 'lock' ? 'danger' : 'warning'}
                             onClick={handleLockUnlockAttendance}
-                            disabled={loadingStates.sync}
+                            disabled={loadingStates.sync || !lockStartDate || !lockEndDate}
                         >
                             {loadingStates.sync ? (
                                 <>

@@ -130,8 +130,11 @@ const LeaveApprovalsPage = () => {
     const [submitting, setSubmitting] = useState(false);
 
     // Filter States
-    const [selectedStatus, setSelectedStatus] = useState('');
+    const [selectedStatus, setSelectedStatus] = useState('pending');
     const [searchTerm, setSearchTerm] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+
     // const [showPendingOnly, setShowPendingOnly] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
@@ -156,12 +159,21 @@ const LeaveApprovalsPage = () => {
 
     // Status options
     const statusOptions = [
-        { value: '', label: 'All Status' },
         { value: 'pending', label: 'Pending' },
         { value: 'approved', label: 'Approved' },
         { value: 'rejected', label: 'Rejected' },
         { value: 'cancelled', label: 'Cancelled' }
     ];
+
+    // Date formatting helper - converts YYYY-MM-DD to DD/MM/YYYY
+    const formatDate = (dateString) => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        return `${day}/${month}/${year}`;
+    };
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
@@ -179,7 +191,20 @@ const LeaveApprovalsPage = () => {
     // ✅ FIXED: API Functions - Remove filtering from API calls
     const fetchAllApprovals = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/fetch-all/`, {
+            const params = new URLSearchParams();
+
+            // Add status filter
+            if (selectedStatus === 'pending') {
+                params.append('status', "Pending");
+            } else if (selectedStatus === 'approved') {
+                params.append('status', 'Approved');
+            } else if (selectedStatus === 'rejected') {
+                params.append('status', 'Rejected');
+            } else if (selectedStatus === 'cancelled') {
+                params.append('status', 'Cancelled');
+            }
+
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/fetch-all/?${params}`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -187,39 +212,15 @@ const LeaveApprovalsPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                // ✅ Ensure data is always an array
                 setAllApprovals(Array.isArray(data) ? data : []);
             } else {
                 throw new Error('Failed to fetch all approvals');
             }
         } catch (error) {
-            // console.error('Error fetching all approvals:', error);
             showAlert('Failed to load all approvals', 'danger');
-            setAllApprovals([]); // ✅ Ensure it's always an array
+            setAllApprovals([]);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
-
-    const fetchPendingApprovals = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/pending-approvals/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                // ✅ Ensure data is always an array
-                setPendingApprovals(Array.isArray(data) ? data : []);
-            } else {
-                throw new Error('Failed to fetch pending approvals');
-            }
-        } catch (error) {
-            // console.error('Error fetching pending approvals:', error);
-            showAlert('Failed to load pending approvals', 'danger');
-            setPendingApprovals([]); // ✅ Ensure it's always an array
-        }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, selectedStatus]);
 
     const approveRequest = async (approvalId, approvalComments) => {
         if (!uiPermissions.canApprove) {
@@ -241,7 +242,7 @@ const LeaveApprovalsPage = () => {
             if (response.ok) {
                 showAlert('Leave request approved successfully', 'success');
                 setModalError(''); // ADD THIS LINE
-                await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
+                await Promise.all([fetchAllApprovals()]);
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
@@ -285,7 +286,7 @@ const LeaveApprovalsPage = () => {
             if (response.ok) {
                 showAlert('Leave request rejected successfully', 'success');
                 setModalError(''); // ADD THIS LINE
-                await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
+                await Promise.all([fetchAllApprovals()]);
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
@@ -324,7 +325,7 @@ const LeaveApprovalsPage = () => {
             if (response.ok) {
                 const result = await response.json();
                 showAlert('Leave request cancelled successfully', 'success');
-                await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
+                await Promise.all([fetchAllApprovals()]);
                 setShowCancelModal(false);
                 setCancelReason('');
                 setSelectedApproval(null);
@@ -544,7 +545,9 @@ const LeaveApprovalsPage = () => {
     // ✅ NEW: Clear filters function
     const clearFilters = () => {
         setSearchTerm('');
-        setSelectedStatus('');
+        setSelectedStatus('pending');
+        setStartDate('');
+        setEndDate('');
         setCurrentPage(1);
     };
 
@@ -629,22 +632,28 @@ const LeaveApprovalsPage = () => {
             return [];
         }
 
-        // Normal list view filtering
+        // Normal list view - backend already filtered by status
         const dataToFilter = allApprovals;
 
         if (!Array.isArray(dataToFilter)) {
             return [];
         }
 
+        // Apply client-side filters
         let filtered = dataToFilter.filter(approval => {
             const matchesSearch = searchTerm === '' ||
                 approval.leave_request_details?.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 approval.leave_request_details?.employee_id?.toString().includes(searchTerm) ||
                 approval.leave_request_details?.leave_type?.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesStatus = selectedStatus === '' || approval.status === selectedStatus;
+            // Date filtering
+            const leaveStartDate = approval.leave_request_details?.start_date;
+            const leaveEndDate = approval.leave_request_details?.end_date;
 
-            return matchesSearch && matchesStatus;
+            const matchesStartDate = !startDate || (leaveStartDate && new Date(leaveStartDate) >= new Date(startDate));
+            const matchesEndDate = !endDate || (leaveEndDate && new Date(leaveEndDate) <= new Date(endDate));
+
+            return matchesSearch && matchesStartDate && matchesEndDate;
         });
 
         filtered = filtered.map(approval => ({
@@ -660,7 +669,7 @@ const LeaveApprovalsPage = () => {
         });
 
         return filtered;
-    }, [allApprovals, searchTerm, selectedStatus, calculateCanOverride, singleViewMode, singleApprovalData]);
+    }, [allApprovals, searchTerm, startDate, endDate, calculateCanOverride, singleViewMode, singleApprovalData]);
 
     // const filteredApprovals = useMemo(() => {
     //     // Always use allApprovals data
@@ -836,7 +845,7 @@ const LeaveApprovalsPage = () => {
                                                             <td>
                                                                 <small>
                                                                     {signatory.action_date
-                                                                        ? new Date(signatory.action_date).toLocaleString()
+                                                                        ? formatDate(signatory.action_date)
                                                                         : '-'
                                                                     }
                                                                 </small>
@@ -913,8 +922,8 @@ const LeaveApprovalsPage = () => {
                                 <Row>
                                     <Col md={6}>
                                         <p className="mb-2"><strong>Leave Type:</strong> {leaveHistory.latest_approved_leave.leave_type}</p>
-                                        <p className="mb-2"><strong>Start Date:</strong> {new Date(leaveHistory.latest_approved_leave.leave_start_date).toLocaleDateString()}</p>
-                                        <p className="mb-2"><strong>End Date:</strong> {new Date(leaveHistory.latest_approved_leave.leave_end_date).toLocaleDateString()}</p>
+                                        <p className="mb-2"><strong>Start Date:</strong> {formatDate(leaveHistory.latest_approved_leave.leave_start_date)}</p>
+                                        <p className="mb-2"><strong>End Date:</strong> {formatDate(leaveHistory.latest_approved_leave.leave_end_date)}</p>
                                     </Col>
                                     <Col md={6}>
                                         <p className="mb-2"><strong>Leave Days:</strong> {leaveHistory.latest_approved_leave.leave_days}</p>
@@ -1008,8 +1017,8 @@ const LeaveApprovalsPage = () => {
                                         <tbody>
                                             {leaveHistory.all_employee_leaves.map((leave, idx) => (
                                                 <tr key={idx}>
-                                                    <td>{new Date(leave.leave_start_date).toLocaleDateString()}</td>
-                                                    <td>{new Date(leave.leave_end_date).toLocaleDateString()}</td>
+                                                    <td>{formatDate(leave.leave_start_date)}</td>
+                                                    <td>{formatDate(leave.leave_end_date)}</td>
                                                     <td>{leave.leave_days}</td>
                                                     <td>{leave.leave_type}</td>
                                                     <td>
@@ -1051,7 +1060,7 @@ const LeaveApprovalsPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, selectedStatus]);
+    }, [searchTerm, selectedStatus, startDate, endDate]);
 
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
@@ -1059,14 +1068,14 @@ const LeaveApprovalsPage = () => {
             // Only load list data when NOT in single view mode
             const loadData = async () => {
                 setLoading(true);
-                await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
+                await Promise.all([fetchAllApprovals()]);
                 setLoading(false);
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals, fetchPendingApprovals, singleViewMode]);
+    }, [selectedStatus, permissionsLoading, uiPermissions.canView, fetchAllApprovals, singleViewMode]);
 
     // Check for single ID parameter
     useEffect(() => {
@@ -1148,7 +1157,7 @@ const LeaveApprovalsPage = () => {
                                 <CardHeader className="border-bottom">
                                     <div className="d-flex justify-content-between align-items-center mb-3">
                                         <CardTitle as={'h4'} className="mb-0">
-                                            {singleViewMode ? `Approval Details - #${singleApprovalId}` : 'Leave Approvals Management'}
+                                            {singleViewMode ? `Approval Details` : 'Leave Approvals Management'}
                                         </CardTitle>
 
                                         {singleViewMode && (
@@ -1305,18 +1314,15 @@ const LeaveApprovalsPage = () => {
                                                                     <Badge bg="info" className="mb-1">
                                                                         {approval.leave_request_details?.leave_type}
                                                                     </Badge>
-                                                                    <div className="small text-muted">
-                                                                        Request #{approval.leave_request_details?.id}
-                                                                    </div>
                                                                 </div>
                                                             </td>
                                                             <td>
                                                                 <div className="small">
                                                                     <div>
-                                                                        {new Date(approval.leave_request_details?.start_date).toLocaleDateString()}
+                                                                        {formatDate(approval.leave_request_details?.start_date)}
                                                                     </div>
                                                                     <div className="text-muted">
-                                                                        to {new Date(approval.leave_request_details?.end_date).toLocaleDateString()}
+                                                                        to {formatDate(approval.leave_request_details?.end_date)}
                                                                     </div>
                                                                     <Badge bg="secondary" className="mt-1">
                                                                         {approval.leave_request_details?.days} days
@@ -1496,225 +1502,6 @@ const LeaveApprovalsPage = () => {
                             </Card>
                         </Col>
                     </Row>
-                    // Single Approval View
-                    // <Row>
-                    //     <Col xl={12}>
-                    //         {notFound ? (
-                    //             <Card>
-                    //                 <CardBody className="text-center py-5">
-                    //                     <IconifyIcon icon="solar:file-remove-broken" className="fs-48 text-danger mb-3" />
-                    //                     <h3 className="text-danger mb-2">404 - Approval Not Found</h3>
-                    //                     <p className="text-muted mb-4">
-                    //                         The approval with ID #{singleApprovalId} does not exist or you don't have permission to view it.
-                    //                     </p>
-                    //                     <Button variant="primary" onClick={handleSeeAll}>
-                    //                         <IconifyIcon icon="solar:list-check-broken" className="me-2" />
-                    //                         View All Approvals
-                    //                     </Button>
-                    //                 </CardBody>
-                    //             </Card>
-                    //         ) : singleApprovalData ? (
-                    //             <Card>
-                    //                 <CardHeader className="border-bottom">
-                    //                     <div className="d-flex justify-content-between align-items-center">
-                    //                         <CardTitle as={'h4'} className="mb-0">
-                    //                             Approval Details - #{singleApprovalId}
-                    //                         </CardTitle>
-                    //                         <Button variant="outline-primary" onClick={handleSeeAll}>
-                    //                             <IconifyIcon icon="solar:list-check-broken" className="me-2" />
-                    //                             See All Approvals
-                    //                         </Button>
-                    //                     </div>
-                    //                 </CardHeader>
-                    //                 <CardBody>
-                    //                     <Row>
-                    //                         <Col md={6}>
-                    //                             <h6 className="mb-3">Employee Information</h6>
-                    //                             <div className="mb-4">
-                    //                                 <div className="d-flex align-items-center mb-3">
-                    //                                     <div className="avatar-lg bg-light rounded-circle d-flex align-items-center justify-content-center me-3">
-                    //                                         <IconifyIcon icon="solar:user-broken" className="text-muted fs-32" />
-                    //                                     </div>
-                    //                                     <div>
-                    //                                         <h5 className="mb-0">{singleApprovalData.leave_request_details?.employee_name}</h5>
-                    //                                         <small className="text-muted">ID: {singleApprovalData.leave_request_details?.employee_id}</small>
-                    //                                     </div>
-                    //                                 </div>
-                    //                             </div>
-                    //                         </Col>
-                    //                         <Col md={6}>
-                    //                             <h6 className="mb-3">Approval Information</h6>
-                    //                             <div className="mb-4">
-                    //                                 <div className="mb-2">
-                    //                                     <strong>Layer:</strong> 
-                    //                                     <Badge bg="primary" className="ms-2">Layer {singleApprovalData.signatory_layer_number}</Badge>
-                    //                                 </div>
-                    //                                 <div className="mb-2">
-                    //                                     <strong>Status:</strong> 
-                    //                                     <Badge bg={getStatusBadge(singleApprovalData.status)} className="ms-2">
-                    //                                         {singleApprovalData.status}
-                    //                                     </Badge>
-                    //                                 </div>
-                    //                                 {singleApprovalData.can_override && (
-                    //                                     <div className="mt-2">
-                    //                                         <Badge bg="warning" className="d-inline-flex align-items-center">
-                    //                                             <IconifyIcon icon="solar:shield-star-broken" className="me-1" />
-                    //                                             Override Authority
-                    //                                         </Badge>
-                    //                                     </div>
-                    //                                 )}
-                    //                             </div>
-                    //                         </Col>
-                    //                     </Row>
-
-                    //                     <div className="mb-4">
-                    //                         <h6 className="mb-3">Leave Request Details</h6>
-                    //                         <div className="bg-light p-4 rounded">
-                    //                             <Row>
-                    //                                 <Col md={6}>
-                    //                                     <div className="mb-3">
-                    //                                         <strong>Leave Type:</strong>
-                    //                                         <Badge bg="info" className="ms-2">{singleApprovalData.leave_request_details?.leave_type}</Badge>
-                    //                                     </div>
-                    //                                     <div className="mb-3">
-                    //                                         <strong>Duration:</strong> {singleApprovalData.leave_request_details?.days} days
-                    //                                     </div>
-                    //                                     <div className="mb-3">
-                    //                                         <strong>Request Status:</strong>
-                    //                                         <Badge bg={getStatusBadge(singleApprovalData.leave_request_details?.status)} className="ms-2">
-                    //                                             {singleApprovalData.leave_request_details?.status}
-                    //                                         </Badge>
-                    //                                     </div>
-                    //                                 </Col>
-                    //                                 <Col md={6}>
-                    //                                     <div className="mb-3">
-                    //                                         <strong>Start Date:</strong> {new Date(singleApprovalData.leave_request_details?.start_date).toLocaleDateString()}
-                    //                                     </div>
-                    //                                     <div className="mb-3">
-                    //                                         <strong>End Date:</strong> {new Date(singleApprovalData.leave_request_details?.end_date).toLocaleDateString()}
-                    //                                     </div>
-                    //                                     <div className="mb-3">
-                    //                                         <strong>Request #:</strong> {singleApprovalData.leave_request_details?.id}
-                    //                                     </div>
-                    //                                 </Col>
-                    //                                 <Col md={12}>
-                    //                                     <div>
-                    //                                         <strong>Reason:</strong>
-                    //                                         <p className="mb-0 mt-2">{singleApprovalData.leave_request_details?.reason}</p>
-                    //                                     </div>
-                    //                                 </Col>
-                    //                             </Row>
-                    //                         </div>
-                    //                     </div>
-
-                    //                     {singleApprovalData.comments && (
-                    //                         <div className="mb-4">
-                    //                             <h6 className="mb-3">Approval Comments</h6>
-                    //                             <Alert variant="light" className="mb-0">
-                    //                                 {singleApprovalData.comments}
-                    //                             </Alert>
-                    //                         </div>
-                    //                     )}
-
-                    //                     {detailedApprovalData && detailedApprovalData.approvals && detailedApprovalData.approvals.length > 0 && (
-                    //                         <div className="mb-4">
-                    //                             <h6 className="mb-3">All Layer Status</h6>
-                    //                             <div className="table-responsive">
-                    //                                 <Table>
-                    //                                     <thead className="bg-light-subtle">
-                    //                                         <tr>
-                    //                                             <th>Layer</th>
-                    //                                             <th>Approver</th>
-                    //                                             <th>Status</th>
-                    //                                             <th>Comments</th>
-                    //                                             <th>Date</th>
-                    //                                         </tr>
-                    //                                     </thead>
-                    //                                     <tbody>
-                    //                                         {detailedApprovalData.approvals.map((approvalItem, idx) => (
-                    //                                             <tr key={idx}>
-                    //                                                 <td>
-                    //                                                     {approvalItem.signatory_layer_number === "Department Head" ?
-                    //                                                         "Dept Head" :
-                    //                                                         `Layer ${approvalItem.signatory_layer_number}`
-                    //                                                     }
-                    //                                                 </td>
-                    //                                                 <td>{approvalItem.signatory_name || 'Not Assigned'}</td>
-                    //                                                 <td>
-                    //                                                     <Badge bg={getStatusBadge(approvalItem.status)}>
-                    //                                                         {approvalItem.status}
-                    //                                                     </Badge>
-                    //                                                 </td>
-                    //                                                 <td>
-                    //                                                     <small>{approvalItem.comments || '-'}</small>
-                    //                                                 </td>
-                    //                                                 <td>
-                    //                                                     <small>
-                    //                                                         {approvalItem.updated_at ?
-                    //                                                             new Date(approvalItem.updated_at).toLocaleDateString() :
-                    //                                                             '-'
-                    //                                                         }
-                    //                                                     </small>
-                    //                                                 </td>
-                    //                                             </tr>
-                    //                                         ))}
-                    //                                     </tbody>
-                    //                                 </Table>
-                    //                             </div>
-                    //                         </div>
-                    //                     )}
-
-                    //                     {/* Action Buttons */}
-                    //                     {singleApprovalData.leave_request_details?.status !== 'Cancelled' && (
-                    //                         <div className="d-flex gap-2 justify-content-end mt-4">
-                    //                             {uiPermissions.canApprove && 
-                    //                                 (singleApprovalData.status === 'Pending' ||
-                    //                                     (singleApprovalData.can_override && singleApprovalData.status === 'Rejected')) && (
-                    //                                 <Button
-                    //                                     variant="success"
-                    //                                     onClick={() => handleShowApprovalModal('approve', singleApprovalData)}
-                    //                                     disabled={submitting}
-                    //                                 >
-                    //                                     <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                    //                                     {singleApprovalData.can_override && singleApprovalData.status === 'Rejected' 
-                    //                                         ? 'Override and Approve' 
-                    //                                         : 'Approve Request'}
-                    //                                 </Button>
-                    //                             )}
-
-                    //                             {uiPermissions.canReject && 
-                    //                                 (singleApprovalData.status === 'Pending' ||
-                    //                                     (singleApprovalData.can_override && singleApprovalData.status === 'Approved')) && (
-                    //                                 <Button
-                    //                                     variant="danger"
-                    //                                     onClick={() => handleShowApprovalModal('reject', singleApprovalData)}
-                    //                                     disabled={submitting}
-                    //                                 >
-                    //                                     <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
-                    //                                     {singleApprovalData.can_override && singleApprovalData.status === 'Approved' 
-                    //                                         ? 'Override and Reject' 
-                    //                                         : 'Reject Request'}
-                    //                                 </Button>
-                    //                             )}
-
-                    //                             {singleApprovalData.can_override &&
-                    //                                 singleApprovalData.leave_request_details?.status === 'Approved' && (
-                    //                                 <Button
-                    //                                     variant="warning"
-                    //                                     onClick={() => handleShowCancelModal(singleApprovalData)}
-                    //                                     disabled={submitting}
-                    //                                 >
-                    //                                     <IconifyIcon icon="solar:forbidden-circle-broken" className="me-2" />
-                    //                                     Cancel Leave Request
-                    //                                 </Button>
-                    //                             )}
-                    //                         </div>
-                    //                     )}
-                    //                 </CardBody>
-                    //             </Card>
-                    //         ) : null}
-                    //     </Col>
-                    // </Row>
                 ) : (
                     <Row>
                         <Col xl={12}>
@@ -1738,7 +1525,7 @@ const LeaveApprovalsPage = () => {
 
                                     {/* Filters */}
                                     <Row className="g-3">
-                                        <Col md={6}>
+                                        <Col md={3}>
                                             <Form.Group>
                                                 <Form.Label className="small">Search</Form.Label>
                                                 <InputGroup>
@@ -1756,17 +1543,49 @@ const LeaveApprovalsPage = () => {
                                         </Col>
                                         <Col md={2}>
                                             <Form.Group>
-                                                <Form.Label className="small">&nbsp;</Form.Label>
-                                                <Button
-                                                    variant="outline-secondary"
-                                                    className="w-100"
-                                                    onClick={clearFilters}
-                                                    disabled={!searchTerm && !selectedStatus}
+                                                <Form.Label className="small">Status</Form.Label>
+                                                <Form.Select
+                                                    value={selectedStatus}
+                                                    onChange={(e) => setSelectedStatus(e.target.value)}
                                                 >
-                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                    Clear
-                                                </Button>
+                                                    {statusOptions.map(option => (
+                                                        <option key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
                                             </Form.Group>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Label className="small">Start Date</Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    value={startDate}
+                                                    onChange={(e) => setStartDate(e.target.value)}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Label className="small">End Date</Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    value={endDate}
+                                                    min={startDate}
+                                                    onChange={(e) => setEndDate(e.target.value)}
+                                                    disabled={!startDate}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={2} className="d-flex align-items-end">
+                                            <Button
+                                                variant="outline-secondary"
+                                                onClick={clearFilters}
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear All Filters
+                                            </Button>
                                         </Col>
                                     </Row>
 
@@ -1796,12 +1615,14 @@ const LeaveApprovalsPage = () => {
                                     )}
 
                                     {/* Filter Summary */}
-                                    {(searchTerm || selectedStatus) && (
+                                    {(searchTerm || selectedStatus || startDate || endDate) && (
                                         <div className="mt-3">
                                             <small className="text-muted">
                                                 Showing {filteredApprovals.length} of {allApprovals.length} approvals
                                                 {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                                 {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
+                                                {startDate && <span className="ms-1">• From: {new Date(startDate).toLocaleDateString()}</span>}
+                                                {endDate && <span className="ms-1">• To: {new Date(endDate).toLocaleDateString()}</span>}
                                             </small>
                                         </div>
                                     )}
@@ -1878,18 +1699,15 @@ const LeaveApprovalsPage = () => {
                                                                     <Badge bg="info" className="mb-1">
                                                                         {approval.leave_request_details?.leave_type}
                                                                     </Badge>
-                                                                    <div className="small text-muted">
-                                                                        Request #{approval.leave_request_details?.id}
-                                                                    </div>
                                                                 </div>
                                                             </td>
                                                             <td>
                                                                 <div className="small">
                                                                     <div>
-                                                                        {new Date(approval.leave_request_details?.start_date).toLocaleDateString()}
+                                                                        {formatDate(approval.leave_request_details?.start_date)}
                                                                     </div>
                                                                     <div className="text-muted">
-                                                                        to {new Date(approval.leave_request_details?.end_date).toLocaleDateString()}
+                                                                        to {formatDate(approval.leave_request_details?.end_date)}
                                                                     </div>
                                                                     <Badge bg="secondary" className="mt-1">
                                                                         {approval.leave_request_details?.days} days
@@ -2139,9 +1957,9 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Designation:</strong> {selectedApproval.leave_request_details?.employee_designation}</div>
                                         <div><strong>Leave Type:</strong> {selectedApproval.leave_request_details?.leave_type}</div>
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
-                                        <div><strong>Period:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()} to {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
+                                        <div><strong>Period:</strong> {formatDate(selectedApproval.leave_request_details?.start_date)} to {formatDate(selectedApproval.leave_request_details?.end_date)}</div>
                                         <div><strong>Current Status:</strong>
-                                            <Badge bg="success" className="ms-2">
+                                            <Badge bg={selectedApproval.leave_request_details?.status === 'Rejected' ? 'success' : 'soft-success'} className="ms-2">
                                                 {selectedApproval.leave_request_details?.status}
                                             </Badge>
                                         </div>
@@ -2320,9 +2138,9 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Designation:</strong> {selectedApproval.leave_request_details?.employee_designation}</div>
                                         <div><strong>Leave Type:</strong> {selectedApproval.leave_request_details?.leave_type}</div>
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
-                                        <div><strong>Period:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()} to {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
+                                        <div><strong>Period:</strong> {formatDate(selectedApproval.leave_request_details?.start_date)} to {formatDate(selectedApproval.leave_request_details?.end_date)}</div>
                                         <div><strong>Current Status:</strong>
-                                            <Badge bg="success" className="ms-2">
+                                            <Badge bg={selectedApproval.leave_request_details?.status === 'Rejected' ? 'success' : 'soft-success'} className="ms-2">
                                                 {selectedApproval.leave_request_details?.status}
                                             </Badge>
                                         </div>
@@ -2473,9 +2291,9 @@ const LeaveApprovalsPage = () => {
                                         <div className="mt-2">
                                             <small className="text-muted d-block">Period</small>
                                             <span>
-                                                {new Date(pendingOverrideAction.approval.leave_request_details?.start_date).toLocaleDateString()}
+                                                {formatDate(pendingOverrideAction.approval.leave_request_details?.start_date)}
                                                 {' to '}
-                                                {new Date(pendingOverrideAction.approval.leave_request_details?.end_date).toLocaleDateString()}
+                                                {formatDate(pendingOverrideAction.approval.leave_request_details?.end_date)}
                                             </span>
                                         </div>
                                         {/* Document Section */}
@@ -2654,9 +2472,9 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Designation:</strong> {selectedApproval.leave_request_details?.employee_designation}</div>
                                         <div><strong>Leave Type:</strong> {selectedApproval.leave_request_details?.leave_type}</div>
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
-                                        <div><strong>Period:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()} to {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
+                                        <div><strong>Period:</strong> {formatDate(selectedApproval.leave_request_details?.start_date)} to {formatDate(selectedApproval.leave_request_details?.end_date)}</div>
                                         <div><strong>Current Status:</strong>
-                                            <Badge bg="success" className="ms-2">
+                                            <Badge bg={selectedApproval.leave_request_details?.status === 'Rejected' ? 'success' : 'soft-success'} className="ms-2">
                                                 {selectedApproval.leave_request_details?.status}
                                             </Badge>
                                         </div>

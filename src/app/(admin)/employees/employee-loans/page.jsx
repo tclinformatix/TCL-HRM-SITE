@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, ProgressBar } from 'react-bootstrap';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -22,7 +22,7 @@ const EmployeeLoanPage = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [employeeFilter, setEmployeeFilter] = useState('');
-    const [statusFilter, setStatusFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState('Pending');
     const [companyFilter, setCompanyFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
@@ -119,6 +119,15 @@ const EmployeeLoanPage = () => {
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
     }, []);
 
+    const formatDate = (dateString) => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        return `${day}-${month}-${year}`;
+    };
+
     // ==================== API FUNCTIONS ====================
 
     const fetchLoanTypes = useCallback(async (companyId) => {
@@ -143,7 +152,13 @@ const EmployeeLoanPage = () => {
     const fetchLoans = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/`, {
+            // Build URL with status filter if present
+            let url = `${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/`;
+            if (statusFilter) {
+                url += `?status=${statusFilter}`;
+            }
+
+            const response = await fetch(url, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -163,7 +178,7 @@ const EmployeeLoanPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, statusFilter]);
 
     const fetchRelatedData = useCallback(async () => {
         try {
@@ -284,18 +299,25 @@ const EmployeeLoanPage = () => {
         }
     };
 
+    // Track initial load
+    const isInitialLoad = useRef(true);
+
+    // Initial data load - runs ONCE on mount
     useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
+        if (!isInitialLoad.current && statusFilter) {
+            fetchLoans();
+        } else if (!permissionsLoading && uiPermissions.canView) {
             const loadData = async () => {
                 await fetchRelatedData();
-                await fetchLoans();
                 await fetchSummary();
+                await fetchLoans();
+                isInitialLoad.current = false; // Mark initial load as complete
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchRelatedData, fetchLoans, fetchSummary]);
+    }, [permissionsLoading, uiPermissions.canView, fetchRelatedData, fetchSummary, fetchLoans, statusFilter]);
 
     useEffect(() => {
         if (companyFilter) {
@@ -973,7 +995,6 @@ const EmployeeLoanPage = () => {
                 loan.loan_type_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
             const matchesEmployee = employeeFilter === '' || loan.employee.toString() === employeeFilter;
-            const matchesStatus = statusFilter === '' || loan.status === statusFilter;
 
             // Fix company filtering - check employee's company
             let matchesCompany = true;
@@ -982,9 +1003,9 @@ const EmployeeLoanPage = () => {
                 matchesCompany = employee ? employee.employee_company?.toString() === companyFilter : false;
             }
 
-            return matchesSearch && matchesEmployee && matchesStatus && matchesCompany;
+            return matchesSearch && matchesEmployee && matchesCompany;
         });
-    }, [loans, searchTerm, employeeFilter, statusFilter, companyFilter, employees]);
+    }, [loans, searchTerm, employeeFilter, companyFilter, employees]);
 
     const getFilteredEmployeesForPage = (searchTerm) => {
         let filteredEmps = employees;
@@ -1016,7 +1037,6 @@ const EmployeeLoanPage = () => {
     const clearFilters = () => {
         setSearchTerm('');
         setEmployeeFilter('');
-        setStatusFilter('');
         setCurrentPage(1);
     };
 
@@ -1193,69 +1213,8 @@ const EmployeeLoanPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label>Company</Form.Label>
-                                            <Form.Select
-                                                value={companyFilter}
-                                                onChange={(e) => setCompanyFilter(e.target.value)}
-                                            >
-                                                <option value="">All Companies</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Employee</Form.Label>
-                                            <div className="position-relative">
-                                                <InputGroup>
-                                                    <Form.Control
-                                                        type="text"
-                                                        placeholder="Search and select employee..."
-                                                        value={employeeFilter ? getEmployeeName(employeeFilter) : employeeSearchTerm}
-                                                        onChange={(e) => {
-                                                            setEmployeeSearchTerm(e.target.value);
-                                                            if (employeeFilter) {
-                                                                setEmployeeFilter('');
-                                                            }
-                                                        }}
-                                                        onFocus={() => setShowEmployeeDropdown(true)}
-                                                        onBlur={() => setTimeout(() => setShowEmployeeDropdown(false), 200)}
-                                                    />
-                                                    <InputGroup.Text>
-                                                        <IconifyIcon icon="solar:magnifer-broken" />
-                                                    </InputGroup.Text>
-                                                </InputGroup>
-                                                {showEmployeeDropdown && (
-                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                        <div className="p-2">
-                                                            <div
-                                                                className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                                onClick={() => handleEmployeeSelect('', 'filter')}
-                                                            >
-                                                                <em>All Employees</em>
-                                                            </div>
-                                                            {getFilteredEmployeesForPage(employeeSearchTerm).map(employee => (
-                                                                <div
-                                                                    key={employee.employee_id}
-                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                                    onClick={() => handleEmployeeSelect(employee.employee_id, 'filter')}
-                                                                >
-                                                                    {employee.employee_full_name} ({employee.employee_id})
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
+
+                                    <Col md={4}>
                                         <Form.Group>
                                             <Form.Label>Search</Form.Label>
                                             <InputGroup>
@@ -1271,14 +1230,31 @@ const EmployeeLoanPage = () => {
                                             </InputGroup>
                                         </Form.Group>
                                     </Col>
+                                    <Col md={4}>
+                                        <Form.Group>
+                                            <Form.Label>Company</Form.Label>
+                                            <Form.Select
+                                                value={companyFilter}
+                                                onChange={(e) => setCompanyFilter(e.target.value)}
+                                            >
+                                                <option value="">All Companies</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
                                     <Col md={2}>
                                         <Form.Group>
                                             <Form.Label>Status</Form.Label>
                                             <Form.Select
                                                 value={statusFilter}
-                                                onChange={(e) => setStatusFilter(e.target.value)}
+                                                onChange={(e) => {
+                                                    setStatusFilter(e.target.value);
+                                                }}
                                             >
-                                                <option value="">All Status</option>
                                                 <option value="PENDING">Pending</option>
                                                 <option value="APPROVED">Approved</option>
                                                 <option value="ACTIVE">Active</option>
@@ -1298,7 +1274,7 @@ const EmployeeLoanPage = () => {
                                                 disabled={!searchTerm && !employeeFilter && !statusFilter}
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear
+                                                Clear Search
                                             </Button>
                                         </Form.Group>
                                     </Col>
@@ -1328,7 +1304,7 @@ const EmployeeLoanPage = () => {
                                         {filteredLoans.length === 0 && (
                                             <Button variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear Filters
+                                                Clear Search
                                             </Button>
                                         )}
                                     </div>
@@ -1372,11 +1348,11 @@ const EmployeeLoanPage = () => {
                                                                 </span>
                                                                 <br />
                                                                 <small className="text-muted">
-                                                                    Loan Date: {new Date(loan.loan_date).toLocaleDateString()}
+                                                                    Loan Date: {formatDate(loan.loan_date)}
                                                                 </small>
                                                                 <br />
                                                                 <small className="text-muted">
-                                                                    Repayment Start: {new Date(loan.repayment_start_date).toLocaleDateString()}
+                                                                    Repayment Start: {formatDate(loan.repayment_start_date)}
                                                                 </small>
                                                                 <br />
                                                                 <small className="text-info">
@@ -2067,7 +2043,7 @@ const EmployeeLoanPage = () => {
                                                 <strong>Number of Installments:</strong> {selectedLoan.total_installments}
                                             </div>
                                             <div className="mb-2">
-                                                <strong>Start Date:</strong> {new Date(selectedLoan.repayment_start_date).toLocaleDateString()}
+                                                <strong>Start Date:</strong> {formatDate(selectedLoan.repayment_start_date)}
                                             </div>
                                         </CardBody>
                                     </Card>
@@ -2749,7 +2725,7 @@ const EmployeeLoanPage = () => {
                                     <div><strong>Amount:</strong> ৳{formatCurrency(selectedLoan.loan_amount)}</div>
                                     <div><strong>Installment:</strong> ৳{formatCurrency(selectedLoan.installment_amount)}</div>
                                     <div><strong>Total Installments:</strong> {selectedLoan.total_installments}</div>
-                                    <div><strong>Repayment Start:</strong> {new Date(selectedLoan.repayment_start_date).toLocaleDateString()}</div>
+                                    <div><strong>Repayment Start:</strong> {formatDate(selectedLoan.repayment_start_date)}</div>
                                 </div>
                             </div>
                         )}
