@@ -6,7 +6,7 @@ import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
     InputGroup, Alert, Badge, Table, Spinner, Modal, ProgressBar
 } from 'react-bootstrap';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
@@ -16,7 +16,133 @@ const LeaveBalancesPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
-    //  PERMISSIONS: Hook for leave-balance permissions
+    // Searchable Employee Dropdown Component
+    const SearchableEmployeeDropdown = ({
+        employees,
+        value,
+        onChange,
+        placeholder = "Select Employee",
+        isInvalid = false,
+        name = "employee",
+        disabled = false
+    }) => {
+        const [isOpen, setIsOpen] = useState(false);
+        const [searchTerm, setSearchTerm] = useState('');
+        const [selectedEmployee, setSelectedEmployee] = useState(null);
+        const dropdownRef = useRef(null);
+
+        useEffect(() => {
+            if (value) {
+                const employee = employees.find(emp => emp.employee_id.toString() === value.toString());
+                setSelectedEmployee(employee);
+            } else {
+                setSelectedEmployee(null);
+            }
+        }, [value, employees]);
+
+        useEffect(() => {
+            const handleClickOutside = (event) => {
+                if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                    setIsOpen(false);
+                }
+            };
+
+            document.addEventListener('mousedown', handleClickOutside);
+            return () => document.removeEventListener('mousedown', handleClickOutside);
+        }, []);
+
+        const filteredEmployees = useMemo(() => {
+            if (!searchTerm) return employees;
+            return employees.filter(employee =>
+                `${employee.employee_full_name}`
+                    .toLowerCase().includes(searchTerm.toLowerCase()) ||
+                employee.employee_id?.toString().includes(searchTerm)
+            );
+        }, [employees, searchTerm]);
+
+        const handleSelect = (employee) => {
+            setSelectedEmployee(employee);
+            onChange({
+                target: {
+                    name: name,
+                    value: employee.employee_id
+                }
+            });
+            setIsOpen(false);
+            setSearchTerm('');
+        };
+
+        return (
+            <div className="position-relative" ref={dropdownRef}>
+                <div
+                    className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+                    style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                    onClick={() => !disabled && setIsOpen(!isOpen)}
+                >
+                    <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                        {selectedEmployee ?
+                            `${selectedEmployee.employee_full_name} (ID: ${selectedEmployee.employee_id})` :
+                            placeholder
+                        }
+                    </span>
+                    <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                </div>
+                {isOpen && !disabled && (
+                    <div
+                        className="dropdown-menu show w-100 shadow-lg"
+                        style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            right: 0,
+                            zIndex: 1050,
+                            maxHeight: '350px',
+                            overflow: 'auto'
+                        }}
+                    >
+                        <div className="p-2 sticky-top bg-white">
+                            <input
+                                type="text"
+                                className="form-control form-control-sm"
+                                placeholder="Search employees by name or ID..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                autoFocus
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                        </div>
+                        {filteredEmployees.length === 0 ? (
+                            <div className="dropdown-item-text text-muted text-center py-3">
+                                No employees found
+                            </div>
+                        ) : (
+                            filteredEmployees.map(employee => (
+                                <button
+                                    key={employee.employee_id}
+                                    type="button"
+                                    className="dropdown-item d-flex align-items-center"
+                                    onClick={() => handleSelect(employee)}
+                                >
+                                    <div className="me-2">
+                                        <div className="avatar-xs bg-light rounded-circle d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:user-broken" className="text-muted fs-12" />
+                                        </div>
+                                    </div>
+                                    <div className="flex-grow-1">
+                                        <div className="fw-medium">
+                                            {employee.employee_full_name}
+                                        </div>
+                                        <small className="text-muted">ID: {employee.employee_id}</small>
+                                    </div>
+                                </button>
+                            ))
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     const {
         permissions,
         loading: permissionsLoading,
@@ -65,6 +191,10 @@ const LeaveBalancesPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
+
+    // Individual Carry Forward Modal State
+    const [showIndividualCarryForwardModal, setShowIndividualCarryForwardModal] = useState(false);
+    const [carryForwardItem, setCarryForwardItem] = useState(null);
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -166,9 +296,14 @@ const LeaveBalancesPage = () => {
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     //  FIXED: Fetch all balances without filtering
-    const fetchAllBalances = useCallback(async () => {
+    const fetchAllBalances = useCallback(async (year = null) => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/fetch-all/`, {
+            const yearParam = year || selectedYear;
+            const url = yearParam
+                ? `${API_BASE_URL}/api/service_leave_management/balances/fetch-all/?year=${yearParam}`
+                : `${API_BASE_URL}/api/service_leave_management/balances/fetch-all/`;
+
+            const response = await fetch(url, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -185,7 +320,7 @@ const LeaveBalancesPage = () => {
             showAlert('Failed to load leave balances', 'danger');
             setAllBalances([]);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, selectedYear]);
 
     const createBalance = async () => {
         if (!uiPermissions.canCreate) {
@@ -206,7 +341,7 @@ const LeaveBalancesPage = () => {
 
             if (response.ok) {
                 showAlert('Leave balance created successfully', 'success');
-                fetchAllBalances();
+                fetchAllBalances(selectedYear);
                 handleCloseModal();
             } else {
                 const error = await response.json();
@@ -239,7 +374,7 @@ const LeaveBalancesPage = () => {
 
             if (response.ok) {
                 showAlert('Leave balance updated successfully', 'success');
-                fetchAllBalances();
+                fetchAllBalances(selectedYear);
                 handleCloseModal();
             } else {
                 const error = await response.json();
@@ -253,32 +388,51 @@ const LeaveBalancesPage = () => {
         }
     };
 
-    const carryForwardBalance = async (balanceId) => {
-        if (!uiPermissions.canUpdate) {
-            showAlert('You do not have permission to carry forward balances', 'warning');
-            return;
-        }
+    // Open Individual Carry Forward Modal
+    const handleOpenCarryForwardModal = (balance) => {
+        const policy = leavePolicies.find(p => p.id === balance.leave_policy);
+        const allocatedDays = policy ? policy.leave_days_per_year : 0;
+        const usedDays = balance.total_used_days || 0;
+        const carryForward = balance.carry_forward_balance || 0;
+        const availableDays = allocatedDays + carryForward - usedDays;
 
+        setCarryForwardItem({
+            ...balance,
+            availableDays: Math.max(0, availableDays),
+            allocatedDays,
+            usedDays
+        });
+        setShowIndividualCarryForwardModal(true);
+    };
+
+    // Carry Forward Individual Balance
+    const carryForwardBalance = async () => {
+        if (!carryForwardItem) return;
+
+        setSubmitting(true);
         try {
-            setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/${balanceId}/carry-forward/`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_leave_management/balances/${carryForwardItem.id}/carry-forward/`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                }
+            );
 
             if (response.ok) {
                 showAlert('Balance carried forward successfully', 'success');
-                fetchAllBalances();
+                await fetchAllBalances(selectedYear);
+                setShowIndividualCarryForwardModal(false);
+                setCarryForwardItem(null);
             } else {
-                const error = await response.json();
-                showAlert(`Failed to carry forward: ${error.detail || 'Unknown error'}`, 'danger');
+                const errorData = await response.json();
+                showAlert(errorData.error || 'Failed to carry forward balance', 'danger');
             }
         } catch (error) {
-            // console.error('Error carrying forward balance:', error);
-            showAlert('Failed to carry forward balance', 'danger');
+            showAlert('Error carrying forward balance', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -312,7 +466,7 @@ const LeaveBalancesPage = () => {
             if (response.ok) {
                 const result = await response.json();
                 showAlert(`${result.message}`, 'success');
-                fetchAllBalances();
+                fetchAllBalances(selectedYear);
                 setShowCarryForwardModal(false);
             } else {
                 const error = await response.json();
@@ -552,7 +706,7 @@ const LeaveBalancesPage = () => {
                 });
 
                 // Refresh the leave balances
-                fetchAllBalances();
+                fetchAllBalances(selectedYear);
 
                 showAlert(result.message || 'Bulk upload completed successfully', 'success');
             } else {
@@ -692,6 +846,12 @@ const LeaveBalancesPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchLeavePolicies, fetchAllBalances]);
 
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView && selectedYear) {
+            fetchAllBalances(selectedYear);
+        }
+    }, [selectedYear, permissionsLoading, uiPermissions.canView, fetchAllBalances]);
+
     //  PERMISSIONS: Permission loading check
     if (permissionsLoading) {
         return (
@@ -817,7 +977,6 @@ const LeaveBalancesPage = () => {
                                                 value={selectedYear}
                                                 onChange={(e) => setSelectedYear(e.target.value)}
                                             >
-                                                <option value="">All Years</option>
                                                 {yearOptions.map(year => (
                                                     <option key={year.value} value={year.value}>
                                                         {year.label}
@@ -829,18 +988,14 @@ const LeaveBalancesPage = () => {
                                     <Col md={3}>
                                         <Form.Group>
                                             <Form.Label className="small">Employee</Form.Label>
-                                            <Form.Select
+                                            <SearchableEmployeeDropdown
+                                                employees={companyEmployees}
                                                 value={selectedEmployee}
                                                 onChange={(e) => setSelectedEmployee(e.target.value)}
+                                                placeholder="All Employees"
                                                 disabled={!selectedCompany}
-                                            >
-                                                <option value="">All Employees</option>
-                                                {companyEmployees.map(emp => (
-                                                    <option key={emp.employee_id} value={emp.employee_id}>
-                                                        {emp.employee_full_name} ({emp.employee_id})
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
+                                                name="selectedEmployee"
+                                            />
                                         </Form.Group>
                                     </Col>
                                     <Col md={2}>
@@ -1043,7 +1198,7 @@ const LeaveBalancesPage = () => {
                                                                     {uiPermissions.canUpdate && availableDays > 0 && (
                                                                         <Button
                                                                             variant="soft-warning"
-                                                                            onClick={() => carryForwardBalance(balance.id)}
+                                                                            onClick={() => handleOpenCarryForwardModal(balance)}
                                                                             disabled={submitting}
                                                                             title="Carry Forward to Next Year"
                                                                         >
@@ -1174,25 +1329,26 @@ const LeaveBalancesPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
+                                        <SearchableEmployeeDropdown
+                                            employees={modalMode === 'create' ? companyEmployees : employees.filter(emp =>
+                                                modalMode === 'edit' || emp.employee_company?.toString() === selectedCompany
+                                            )}
                                             value={formData.employee}
                                             onChange={(e) => setFormData({ ...formData, employee: e.target.value })}
-                                            disabled={submitting || (modalMode === 'create' && !selectedCompany)}
-                                            required
-                                        >
-                                            <option value="">
-                                                {modalMode === 'create' && !selectedCompany
+                                            placeholder={
+                                                modalMode === 'create' && !selectedCompany
                                                     ? 'Select Company First'
-                                                    : 'Select Employee'}
-                                            </option>
-                                            {(modalMode === 'create' ? companyEmployees : employees
-                                                .filter(emp => modalMode === 'edit' || emp.employee_company?.toString() === selectedCompany)
-                                            ).map(emp => (
-                                                <option key={emp.employee_id} value={emp.employee_id}>
-                                                    {emp.employee_full_name} ({emp.employee_id})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
+                                                    : 'Select Employee'
+                                            }
+                                            disabled={submitting || (modalMode === 'create' && !selectedCompany) || modalMode === 'edit'}
+                                            name="employee"
+                                            isInvalid={false}
+                                        />
+                                        {modalMode === 'edit' && (
+                                            <Form.Text className="text-muted">
+                                                Employee cannot be changed in edit mode
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
@@ -1810,6 +1966,127 @@ const LeaveBalancesPage = () => {
                                 <>
                                     <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
                                     Carry Forward All
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                {/* Individual Carry Forward Confirmation Modal */}
+                <Modal
+                    show={showIndividualCarryForwardModal}
+                    onHide={() => {
+                        setShowIndividualCarryForwardModal(false);
+                        setCarryForwardItem(null);
+                    }}
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:arrow-right-broken" className="me-2" />
+                            Confirm Carry Forward
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {carryForwardItem && (
+                            <>
+                                <Alert variant="info">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    This will carry forward the available balance to the next year.
+                                </Alert>
+
+                                <div className="mb-3">
+                                    <h6 className="fw-semibold">Employee Details</h6>
+                                    <div className="d-flex align-items-center mb-2">
+                                        <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                                            <IconifyIcon icon="solar:user-broken" className="text-muted" />
+                                        </div>
+                                        <div>
+                                            <div className="fw-medium">{carryForwardItem.employee_name}</div>
+                                            <small className="text-muted">ID: {carryForwardItem.employee}</small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="mb-3">
+                                    <h6 className="fw-semibold">Leave Information</h6>
+                                    <div className="row g-2">
+                                        <div className="col-6">
+                                            <div className="p-2 bg-light rounded">
+                                                <small className="text-muted d-block">Leave Type</small>
+                                                <Badge bg="info">{carryForwardItem.leave_type}</Badge>
+                                            </div>
+                                        </div>
+                                        <div className="col-6">
+                                            <div className="p-2 bg-light rounded">
+                                                <small className="text-muted d-block">Current Year</small>
+                                                <Badge bg="secondary">{carryForwardItem.year}</Badge>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="mb-3">
+                                    <h6 className="fw-semibold">Balance Summary</h6>
+                                    <div className="row g-2">
+                                        <div className="col-6">
+                                            <div className="p-2 bg-light rounded text-center">
+                                                <small className="text-muted d-block">Allocated</small>
+                                                <div className="fw-bold text-primary">{carryForwardItem.allocatedDays} days</div>
+                                            </div>
+                                        </div>
+                                        <div className="col-6">
+                                            <div className="p-2 bg-light rounded text-center">
+                                                <small className="text-muted d-block">Used</small>
+                                                <div className="fw-bold text-danger">{carryForwardItem.usedDays} days</div>
+                                            </div>
+                                        </div>
+                                        <div className="col-6">
+                                            <div className="p-2 bg-light rounded text-center">
+                                                <small className="text-muted d-block">Current Carry Forward</small>
+                                                <div className="fw-bold text-info">{carryForwardItem.carry_forward_balance || 0} days</div>
+                                            </div>
+                                        </div>
+                                        <div className="col-6">
+                                            <div className="p-2 bg-success bg-opacity-10 rounded text-center">
+                                                <small className="text-muted d-block">Available to Carry</small>
+                                                <div className="fw-bold text-success">{carryForwardItem.availableDays} days</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <Alert variant="warning" className="mb-0">
+                                    <IconifyIcon icon="solar:danger-broken" className="me-2" />
+                                    <strong>Note:</strong> {carryForwardItem.availableDays} days will be carried forward from {carryForwardItem.year} to {parseInt(carryForwardItem.year) + 1}.
+                                </Alert>
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setShowIndividualCarryForwardModal(false);
+                                setCarryForwardItem(null);
+                            }}
+                            disabled={submitting}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="warning"
+                            onClick={carryForwardBalance}
+                            disabled={submitting || !carryForwardItem}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
+                                    Carry Forward
                                 </>
                             )}
                         </Button>
