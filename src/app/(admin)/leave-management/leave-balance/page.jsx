@@ -72,6 +72,18 @@ const LeaveBalancesPage = () => {
             setSearchTerm('');
         };
 
+        const handleClear = (e) => {
+            e.stopPropagation();
+            setSelectedEmployee(null);
+            onChange({
+                target: {
+                    name: name,
+                    value: ''
+                }
+            });
+            setSearchTerm('');
+        };
+
         return (
             <div className="position-relative" ref={dropdownRef}>
                 <div
@@ -85,7 +97,19 @@ const LeaveBalancesPage = () => {
                             placeholder
                         }
                     </span>
-                    <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                    <div className="d-flex align-items-center gap-1">
+                        {selectedEmployee && !disabled && (
+                            <span
+                                onClick={handleClear}
+                                style={{ cursor: 'pointer', padding: '2px' }}
+                                className="text-muted"
+                                title="Clear selection"
+                            >
+                                <IconifyIcon icon="solar:close-circle-bold" className="fs-16" />
+                            </span>
+                        )}
+                        <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                    </div>
                 </div>
                 {isOpen && !disabled && (
                     <div
@@ -100,7 +124,7 @@ const LeaveBalancesPage = () => {
                             overflow: 'auto'
                         }}
                     >
-                        <div className="p-2 sticky-top bg-white">
+                        <div className="p-2 sticky-top">
                             <input
                                 type="text"
                                 className="form-control form-control-sm"
