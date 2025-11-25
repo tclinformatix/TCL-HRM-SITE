@@ -179,7 +179,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
     const [canApproveOrRejectMap, setCanApproveOrRejectMap] = useState({});
     const [isCheckingPermissions, setIsCheckingPermissions] = useState({});
     const [showOverrideActionModal, setShowOverrideActionModal] = useState(false);
-    const [overrideDecision, setOverrideDecision] = useState('approve'); // 'approve' or 'reject'
+    const [overrideDecision, setOverrideDecision] = useState('Approved');
 
     const [detailedApprovalData, setDetailedApprovalData] = useState(null);
     const [loadingDetailedData, setLoadingDetailedData] = useState(false);
@@ -433,7 +433,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
     // Handle override action
     const handleOverride = (approval) => {
         setSelectedApproval(approval);
-        setOverrideDecision('approve'); // Default to approve
+        setOverrideDecision('Approved');
         setComments('');
         setModalError('');
         setShowOverrideActionModal(true);
@@ -456,6 +456,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
             setModalError('');
 
             const endpoint = `${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-approval-layer/${selectedApproval.id}/override/`;
+
             const payload = {
                 status: overrideDecision,
                 comments: comments
@@ -476,7 +477,6 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                 throw new Error(data.error || `Failed to override request`);
             }
 
-            // Success - refresh data and close modal
             setShowOverrideActionModal(false);
             setSelectedApproval(null);
             setComments('');
@@ -627,7 +627,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
         if (selectedStatus !== 'pending') {
             approvals = approvals.filter(approval => {
                 if (selectedStatus === 'all') return true;
-                return approval.status_display?.toLowerCase() === selectedStatus.toLowerCase();
+                return approval.status?.toLowerCase() === selectedStatus.toLowerCase();
             });
         }
 
@@ -1243,8 +1243,8 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                             <strong>Approve</strong>
                                                                         </span>
                                                                     }
-                                                                    checked={overrideDecision === 'approve'}
-                                                                    onChange={() => handleOverrideDecisionChange('approve')}
+                                                                    checked={overrideDecision === 'Approved'}
+                                                                    onChange={() => handleOverrideDecisionChange('Approved')}
                                                                     disabled={submitting}
                                                                     className="p-3"
                                                                     style={{ flex: 1 }}
@@ -1259,8 +1259,8 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                             <strong>Reject</strong>
                                                                         </span>
                                                                     }
-                                                                    checked={overrideDecision === 'reject'}
-                                                                    onChange={() => handleOverrideDecisionChange('reject')}
+                                                                    checked={overrideDecision === 'Rejected'}
+                                                                    onChange={() => handleOverrideDecisionChange('Rejected')}
                                                                     disabled={submitting}
                                                                     className="p-3"
                                                                     style={{ flex: 1 }}
@@ -1301,7 +1301,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                 <ul className="mb-0 ps-3">
                                                                     <li className="mb-2">Bypass all pending approval layers</li>
                                                                     <li className="mb-2">
-                                                                        {overrideDecision === 'approve'
+                                                                        {overrideDecision === 'Approved'
                                                                             ? 'Immediately approve the entire transfer request'
                                                                             : 'Immediately reject the transfer request'}
                                                                     </li>
@@ -1324,7 +1324,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     Cancel
                                                 </Button>
                                                 <Button
-                                                    variant={overrideDecision === 'approve' ? "success" : "danger"}
+                                                    variant={overrideDecision === 'Approved' ? "success" : "danger"}
                                                     onClick={handleOverrideSubmit}
                                                     disabled={submitting || !comments.trim()}
                                                     className="px-4"
@@ -1337,10 +1337,10 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     ) : (
                                                         <>
                                                             <IconifyIcon
-                                                                icon={overrideDecision === 'approve' ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                                                icon={overrideDecision === 'Approved' ? "solar:check-circle-broken" : "solar:close-circle-broken"}
                                                                 className="me-2"
                                                             />
-                                                            Confirm Override & {overrideDecision === 'approve' ? 'Approve' : 'Reject'}
+                                                            Confirm Override & {overrideDecision === 'Approved' ? 'Approve' : 'Reject'}
                                                         </>
                                                     )}
                                                 </Button>
@@ -2125,8 +2125,8 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     <strong>Approve</strong>
                                                 </span>
                                             }
-                                            checked={overrideDecision === 'approve'}
-                                            onChange={() => handleOverrideDecisionChange('approve')}
+                                            checked={overrideDecision === 'Approved'}
+                                            onChange={() => handleOverrideDecisionChange('Approved')}
                                             disabled={submitting}
                                             className="p-3"
                                             style={{ flex: 1 }}
@@ -2141,8 +2141,8 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     <strong>Reject</strong>
                                                 </span>
                                             }
-                                            checked={overrideDecision === 'reject'}
-                                            onChange={() => handleOverrideDecisionChange('reject')}
+                                            checked={overrideDecision === 'Rejected'}
+                                            onChange={() => handleOverrideDecisionChange('Rejected')}
                                             disabled={submitting}
                                             className="p-3"
                                             style={{ flex: 1 }}
@@ -2183,7 +2183,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                         <ul className="mb-0 ps-3">
                                             <li className="mb-2">Bypass all pending approval layers</li>
                                             <li className="mb-2">
-                                                {overrideDecision === 'approve'
+                                                {overrideDecision === 'Approved'
                                                     ? 'Immediately approve the entire transfer request'
                                                     : 'Immediately reject the transfer request'}
                                             </li>
@@ -2206,7 +2206,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                             Cancel
                         </Button>
                         <Button
-                            variant={overrideDecision === 'approve' ? "success" : "danger"}
+                            variant={overrideDecision === 'Approved' ? "success" : "danger"}
                             onClick={handleOverrideSubmit}
                             disabled={submitting || !comments.trim()}
                             className="px-4"
@@ -2219,10 +2219,10 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                             ) : (
                                 <>
                                     <IconifyIcon
-                                        icon={overrideDecision === 'approve' ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                        icon={overrideDecision === 'Approved' ? "solar:check-circle-broken" : "solar:close-circle-broken"}
                                         className="me-2"
                                     />
-                                    Confirm Override & {overrideDecision === 'approve' ? 'Approve' : 'Reject'}
+                                    Confirm Override & {overrideDecision === 'Approved' ? 'Approve' : 'Reject'}
                                 </>
                             )}
                         </Button>
