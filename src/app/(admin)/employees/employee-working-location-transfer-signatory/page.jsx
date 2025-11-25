@@ -11,6 +11,7 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import formatDate from '@/utils/formatDate';
 
 const EmployeeWorkingLocationTransferSignatoryPage = () => {
     const API_BASE_URL = BaseURL;
@@ -66,6 +67,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [modalError, setModalError] = useState(null);
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
@@ -81,6 +83,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
         });
         setEmployeeSearch('');
         setEditEmployeeSearch('');
+        setModalError(null);
     };
 
     const prepareEmployeeList = (employees, selectedIds, assignedIds) => {
@@ -124,6 +127,40 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
         formData.signatory,
         editAssignedIds
     );
+
+    // Helper function to parse error responses
+    const parseErrorResponse = (error, defaultMessage = 'An error occurred') => {
+        let errorMessage = '';
+
+        // Check for field-specific errors
+        const fieldErrors = ['signatory_layer', 'company', 'signatory', 'non_field_errors'];
+        for (const field of fieldErrors) {
+            if (error[field]) {
+                errorMessage = Array.isArray(error[field]) ? error[field][0] : error[field];
+                break;
+            }
+        }
+
+        // Check for common error keys
+        if (!errorMessage) {
+            if (error.detail) errorMessage = error.detail;
+            else if (error.error) errorMessage = error.error;
+            else if (error.message) errorMessage = error.message;
+            else if (typeof error === 'string') errorMessage = error;
+        }
+
+        // If still no error message, combine all fields
+        if (!errorMessage && typeof error === 'object') {
+            errorMessage = Object.entries(error)
+                .map(([key, value]) => {
+                    const msg = Array.isArray(value) ? value[0] : value;
+                    return key === 'error' || key === 'detail' ? msg : `${key}: ${msg}`;
+                })
+                .join(', ');
+        }
+
+        return errorMessage || defaultMessage;
+    };
 
     // API Functions
     const fetchSignatoryLayers = useCallback(async () => {
@@ -206,10 +243,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                 resetForm();
             } else {
                 const error = await response.json();
-                showAlert(error.error || 'Failed to create signatory layer', 'danger');
+                setModalError(parseErrorResponse(error, 'Failed to create signatory layer'));
             }
         } catch (error) {
-            showAlert('An error occurred while creating the signatory layer', 'danger');
+            setModalError(parseErrorResponse(error, 'Failed to create signatory layer'));
         } finally {
             setSubmitting(false);
         }
@@ -244,10 +281,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                 setSelectedLayer(null);
             } else {
                 const error = await response.json();
-                showAlert(error.error || 'Failed to update signatory layer', 'danger');
+                setModalError(parseErrorResponse(error, 'Failed to update signatory layer'));
             }
         } catch (error) {
-            showAlert('An error occurred while updating the signatory layer', 'danger');
+            setModalError(parseErrorResponse(error, 'Failed to update signatory layer'));
         } finally {
             setSubmitting(false);
         }
@@ -384,7 +421,6 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                 {uiPermissions.canCreate && (
                                     <Button
                                         variant="primary"
-                                        size="sm"
                                         onClick={handleOpenCreateModal}
                                     >
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
@@ -398,7 +434,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                         {/* Filters */}
                         <Row className="mb-3">
                             <Col md={6}>
-                                <InputGroup size="sm">
+                                <InputGroup>
                                     <InputGroup.Text>
                                         <IconifyIcon icon="solar:magnifer-broken" />
                                     </InputGroup.Text>
@@ -414,7 +450,6 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Select
-                                    size="sm"
                                     value={selectedCompany}
                                     onChange={(e) => {
                                         setSelectedCompany(e.target.value);
@@ -424,7 +459,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                     <option value="">All Companies</option>
                                     {companies.map(company => (
                                         <option key={company.id} value={company.id}>
-                                            {company.company_name}
+                                            {company.name}
                                         </option>
                                     ))}
                                 </Form.Select>
@@ -458,7 +493,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                             <th>Signatories</th>
                                             <th>Created At</th>
                                             <th>Updated At</th>
-                                            <th className="text-end">Actions</th>
+                                            <th>Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -473,27 +508,25 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                                 </td>
                                                 <td>
                                                     <small className="text-muted">
-                                                        {new Date(layer.created_at).toLocaleDateString()}
+                                                        {formatDate(layer.created_at)}
                                                     </small>
                                                 </td>
                                                 <td>
                                                     <small className="text-muted">
-                                                        {new Date(layer.updated_at).toLocaleDateString()}
+                                                        {formatDate(layer.updated_at)}
                                                     </small>
                                                 </td>
                                                 <td>
-                                                    <div className="d-flex gap-1 justify-content-end">
+                                                    <div className="d-flex gap-1">
                                                         <Button
-                                                            variant="info"
-                                                            size="sm"
+                                                            variant="soft-info"
                                                             onClick={() => handleOpenDetailsModal(layer)}
                                                         >
                                                             <IconifyIcon icon="solar:eye-broken" />
                                                         </Button>
                                                         {uiPermissions.canUpdate && (
                                                             <Button
-                                                                variant="warning"
-                                                                size="sm"
+                                                                variant="soft-warning"
                                                                 onClick={() => handleOpenEditModal(layer)}
                                                             >
                                                                 <IconifyIcon icon="solar:pen-broken" />
@@ -501,8 +534,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                                         )}
                                                         {uiPermissions.canDelete && (
                                                             <Button
-                                                                variant="danger"
-                                                                size="sm"
+                                                                variant="soft-danger"
                                                                 onClick={() => handleOpenDeleteModal(layer)}
                                                             >
                                                                 <IconifyIcon icon="solar:trash-bin-trash-broken" />
@@ -563,7 +595,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                 </Card>
 
                 {/* Create Modal */}
-                <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
+                <Modal show={showCreateModal} onHide={() => { setShowCreateModal(false); setModalError(null); }} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
@@ -571,6 +603,12 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" dismissible onClose={() => setModalError(null)} className="mb-3">
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
                         <Form>
                             <Form.Group className="mb-3">
                                 <Form.Label>Company <span className="text-danger">*</span></Form.Label>
@@ -604,6 +642,77 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                             </Form.Group>
 
                             <Form.Group className="mb-3">
+                                <Form.Label>
+                                    Signatories <span className="text-danger">*</span>
+                                </Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Search employees by name or ID..."
+                                    value={employeeSearch}
+                                    onChange={(e) => setEmployeeSearch(e.target.value)}
+                                    className="mb-2"
+                                    disabled={!formData.company}
+                                />
+                                {!formData.company ? (
+                                    <Alert variant="info">
+                                        <small>Please select a company first</small>
+                                    </Alert>
+                                ) : loadingEmployees ? (
+                                    <div className="text-center py-3">
+                                        <Spinner animation="border" size="sm" />
+                                        <span className="ms-2">Loading employees...</span>
+                                    </div>
+                                ) : (
+                                    <div style={{ maxHeight: '200px', overflowY: 'auto' }} className="border rounded p-2">
+                                        {availableEmployees.length === 0 && formData.company_id && (
+                                            <small className="text-muted">No available employees found for selected company</small>
+                                        )}
+                                        {filteredCreateEmployees.map(employee => (
+                                            <Form.Check
+                                                key={employee.employee_id}
+                                                type="checkbox"
+                                                id={`emp-create-${employee.employee_id}`}
+                                                label={
+                                                    <div>
+                                                        <div className="fw-medium">{employee.employee_full_name}</div>
+                                                        <small className="text-muted">
+                                                            ID: {employee.employee_id} • {employee.employee_designation?.title || employee.employee_designation_name || 'No Designation'}
+                                                        </small>
+                                                    </div>
+                                                }
+                                                checked={formData.signatory.includes(employee.employee_id)}
+                                                disabled={employee.isDisabled || submitting}
+                                                onChange={(e) => {
+                                                    if (employee.isDisabled) {
+                                                        showAlert(
+                                                            `Employee ${employee.employee_id} is already assigned to another signatory layer for this company.`,
+                                                            'warning'
+                                                        );
+                                                        return;
+                                                    }
+                                                    if (e.target.checked) {
+                                                        setFormData(prev => ({
+                                                            ...prev,
+                                                            signatory: [...prev.signatory, employee.employee_id]
+                                                        }));
+                                                    } else {
+                                                        setFormData(prev => ({
+                                                            ...prev,
+                                                            signatory: prev.signatory.filter(id => id !== employee.employee_id)
+                                                        }));
+                                                    }
+                                                }}
+                                                className="mb-2"
+                                            />
+                                        ))}
+                                    </div>
+                                )}
+                                <Form.Text className="text-muted">
+                                    Selected: {formData.signatory.length} employees
+                                </Form.Text>
+                            </Form.Group>
+
+                            {/* <Form.Group className="mb-3">
                                 <Form.Label>Select Signatories <span className="text-danger">*</span></Form.Label>
                                 <InputGroup className="mb-2">
                                     <InputGroup.Text>
@@ -653,7 +762,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                 <Form.Text className="text-muted">
                                     Selected: {formData.signatory.length} employees
                                 </Form.Text>
-                            </Form.Group>
+                            </Form.Group> */}
 
                             <Alert variant="warning" className="mb-0">
                                 <small>
@@ -688,7 +797,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                 </Modal>
 
                 {/* Edit Modal */}
-                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+                <Modal show={showEditModal} onHide={() => { setShowEditModal(false); setModalError(null); }} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:pen-broken" className="me-2" />
@@ -698,6 +807,12 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                     <Modal.Body>
                         {selectedLayer && (
                             <Form>
+                                {modalError && (
+                                    <Alert variant="danger" dismissible onClose={() => setModalError(null)} className="mb-3">
+                                        <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                        {modalError}
+                                    </Alert>
+                                )}
                                 <Alert variant="info" className="mb-3">
                                     <small>
                                         <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
@@ -717,6 +832,74 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                 </Form.Group>
 
                                 <Form.Group className="mb-3">
+                                    <Form.Label>
+                                        Signatories <span className="text-danger">*</span>
+                                    </Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        placeholder="Search employees by name or ID..."
+                                        value={editEmployeeSearch}
+                                        onChange={(e) => setEditEmployeeSearch(e.target.value)}
+                                        className="mb-2"
+                                        disabled={!formData.company}
+                                    />
+                                    {!formData.company ? (
+                                        <Alert variant="info">
+                                            <small>Please select a company first</small>
+                                        </Alert>
+                                    ) : loadingEmployees ? (
+                                        <div className="text-center py-3">
+                                            <Spinner animation="border" size="sm" />
+                                            <span className="ms-2">Loading employees...</span>
+                                        </div>
+                                    ) : (
+                                        <div style={{ maxHeight: '200px', overflowY: 'auto' }} className="border rounded p-2">
+                                            {filteredEditEmployees.map(employee => (
+                                                <Form.Check
+                                                    key={employee.employee_id}
+                                                    type="checkbox"
+                                                    id={`emp-create-${employee.employee_id}`}
+                                                    label={
+                                                        <div>
+                                                            <div className="fw-medium">{employee.employee_full_name}</div>
+                                                            <small className="text-muted">
+                                                                ID: {employee.employee_id} • {employee.employee_designation?.title || employee.employee_designation_name || 'No Designation'}
+                                                            </small>
+                                                        </div>
+                                                    }
+                                                    checked={formData.signatory.includes(employee.employee_id)}
+                                                    disabled={employee.isDisabled || submitting}
+                                                    onChange={(e) => {
+                                                        if (employee.isDisabled) {
+                                                            showAlert(
+                                                                `Employee ${employee.employee_id} is already assigned to another signatory layer for this company.`,
+                                                                'warning'
+                                                            );
+                                                            return;
+                                                        }
+                                                        if (e.target.checked) {
+                                                            setFormData(prev => ({
+                                                                ...prev,
+                                                                signatory: [...prev.signatory, employee.employee_id]
+                                                            }));
+                                                        } else {
+                                                            setFormData(prev => ({
+                                                                ...prev,
+                                                                signatory: prev.signatory.filter(id => id !== employee.employee_id)
+                                                            }));
+                                                        }
+                                                    }}
+                                                    className="mb-2"
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
+                                    <Form.Text className="text-muted">
+                                        Selected: {formData.signatory.length} employees
+                                    </Form.Text>
+                                </Form.Group>
+
+                                {/* <Form.Group className="mb-3">
                                     <Form.Label>Select Signatories <span className="text-danger">*</span></Form.Label>
                                     <InputGroup className="mb-2">
                                         <InputGroup.Text>
@@ -761,7 +944,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                     <Form.Text className="text-muted">
                                         Selected: {formData.signatory.length} employees
                                     </Form.Text>
-                                </Form.Group>
+                                </Form.Group> */}
 
                                 <Alert variant="warning" className="mb-0">
                                     <small>
@@ -850,8 +1033,8 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
 
                                 <div className="mt-3">
                                     <small className="text-muted">
-                                        <strong>Created:</strong> {new Date(selectedLayer.created_at).toLocaleString()}<br />
-                                        <strong>Last Updated:</strong> {new Date(selectedLayer.updated_at).toLocaleString()}
+                                        <strong>Created:</strong> {formatDate(selectedLayer.created_at)}<br />
+                                        <strong>Last Updated:</strong> {formatDate(selectedLayer.updated_at)}
                                     </small>
                                 </div>
                             </div>

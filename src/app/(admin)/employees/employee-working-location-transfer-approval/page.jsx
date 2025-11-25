@@ -12,6 +12,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import formatDate from '@/utils/formatDate';
 
 // Approval Details Section Component
 const ApprovalDetailsSection = ({ approvals, showApprovalDetails, toggleApprovalDetails }) => {
@@ -179,7 +180,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
     const [canApproveOrRejectMap, setCanApproveOrRejectMap] = useState({});
     const [isCheckingPermissions, setIsCheckingPermissions] = useState({});
     const [showOverrideActionModal, setShowOverrideActionModal] = useState(false);
-    const [overrideDecision, setOverrideDecision] = useState('Approved');
+    const [overrideDecision, setOverrideDecision] = useState('');
 
     const [detailedApprovalData, setDetailedApprovalData] = useState(null);
     const [loadingDetailedData, setLoadingDetailedData] = useState(false);
@@ -433,7 +434,13 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
     // Handle override action
     const handleOverride = (approval) => {
         setSelectedApproval(approval);
-        setOverrideDecision('Approved');
+        if (approval.status === 'Approved') {
+            setOverrideDecision('Rejected');
+        } else if (approval.status === 'Rejected') {
+            setOverrideDecision('Approved');
+        } else {
+            setOverrideDecision('');
+        }
         setComments('');
         setModalError('');
         setShowOverrideActionModal(true);
@@ -570,17 +577,6 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
     // Toggle approval details
     const toggleApprovalDetails = () => {
         setShowApprovalDetails(!showApprovalDetails);
-    };
-
-    // Format date helper
-    const formatDate = (dateString) => {
-        if (!dateString) return 'N/A';
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-        });
     };
 
     // Get status badge variant
@@ -757,7 +753,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                         </Badge>
                                                     </td>
                                                     <td className="px-3 py-3">
-                                                        {singleApprovalData.transfer_request_details?.transfer_date}
+                                                        {formatDate(singleApprovalData.transfer_request_details?.transfer_date)}
                                                     </td>
                                                     <td className="px-3 py-3">
                                                         <Badge bg={getStatusBadgeVariant(singleApprovalData.status)}>
@@ -886,7 +882,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                         <div className="mb-3">
                                                                             <label className="small text-muted d-block mb-1">Transfer Date</label>
                                                                             <div className="fw-semibold">
-                                                                                {selectedApproval.transfer_request_details?.transfer_date}
+                                                                                {formatDate(selectedApproval.transfer_request_details?.transfer_date)}
                                                                             </div>
                                                                         </div>
                                                                     </Col>
@@ -936,10 +932,10 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                             <CardBody className="bg-light">
                                                                 <Row className="small">
                                                                     <Col md={6}>
-                                                                        <div className="text-muted">Created: {new Date(selectedApproval.created_at).toLocaleString()}</div>
+                                                                        <div className="text-muted">Created: {formatDate(selectedApproval.created_at)}</div>
                                                                     </Col>
                                                                     <Col md={6} className="text-md-end">
-                                                                        <div className="text-muted">Last Updated: {new Date(selectedApproval.updated_at).toLocaleString()}</div>
+                                                                        <div className="text-muted">Last Updated: {formatDate(selectedApproval.updated_at)}</div>
                                                                     </Col>
                                                                 </Row>
                                                             </CardBody>
@@ -1243,9 +1239,9 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                             <strong>Approve</strong>
                                                                         </span>
                                                                     }
-                                                                    checked={overrideDecision === 'Approved'}
+                                                                    checked={overrideDecision === 'Approved' && selectedApproval.status !== 'Approved'}
                                                                     onChange={() => handleOverrideDecisionChange('Approved')}
-                                                                    disabled={submitting}
+                                                                    disabled={submitting || selectedApproval.status === 'Approved'}
                                                                     className="p-3"
                                                                     style={{ flex: 1 }}
                                                                 />
@@ -1259,9 +1255,9 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                             <strong>Reject</strong>
                                                                         </span>
                                                                     }
-                                                                    checked={overrideDecision === 'Rejected'}
+                                                                    checked={overrideDecision === 'Rejected' && selectedApproval.status !== 'Rejected'}
                                                                     onChange={() => handleOverrideDecisionChange('Rejected')}
-                                                                    disabled={submitting}
+                                                                    disabled={submitting || selectedApproval.status === 'Rejected'}
                                                                     className="p-3"
                                                                     style={{ flex: 1 }}
                                                                 />
@@ -1554,7 +1550,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                             </Badge>
                                                         </td>
                                                         <td className="px-3 py-3">
-                                                            {approval.transfer_request_details?.transfer_date}
+                                                            {formatDate(approval.transfer_request_details?.transfer_date)}
                                                         </td>
                                                         <td className="px-3 py-3">
                                                             <Badge bg={getStatusBadgeVariant(approval.status)}>
@@ -1745,7 +1741,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                 <div className="mb-3">
                                                     <label className="small text-muted d-block mb-1">Transfer Date</label>
                                                     <div className="fw-semibold">
-                                                        {selectedApproval.transfer_request_details?.transfer_date}
+                                                        {formatDate(selectedApproval.transfer_request_details?.transfer_date)}
                                                     </div>
                                                 </div>
                                             </Col>
@@ -1795,10 +1791,10 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                     <CardBody className="bg-light">
                                         <Row className="small">
                                             <Col md={6}>
-                                                <div className="text-muted">Created: {new Date(selectedApproval.created_at).toLocaleString()}</div>
+                                                <div className="text-muted">Created: {formatDate(selectedApproval.created_at)}</div>
                                             </Col>
                                             <Col md={6} className="text-md-end">
-                                                <div className="text-muted">Last Updated: {new Date(selectedApproval.updated_at).toLocaleString()}</div>
+                                                <div className="text-muted">Last Updated: {formatDate(selectedApproval.updated_at)}</div>
                                             </Col>
                                         </Row>
                                     </CardBody>
@@ -2125,9 +2121,9 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     <strong>Approve</strong>
                                                 </span>
                                             }
-                                            checked={overrideDecision === 'Approved'}
+                                            checked={overrideDecision === 'Approved' && selectedApproval.status !== 'Approved'}
                                             onChange={() => handleOverrideDecisionChange('Approved')}
-                                            disabled={submitting}
+                                            disabled={submitting || selectedApproval.status === 'Approved'}
                                             className="p-3"
                                             style={{ flex: 1 }}
                                         />
@@ -2141,9 +2137,9 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     <strong>Reject</strong>
                                                 </span>
                                             }
-                                            checked={overrideDecision === 'Rejected'}
+                                            checked={overrideDecision === 'Rejected' && selectedApproval.status !== 'Rejected'}
                                             onChange={() => handleOverrideDecisionChange('Rejected')}
-                                            disabled={submitting}
+                                            disabled={submitting || selectedApproval.status === 'Rejected'}
                                             className="p-3"
                                             style={{ flex: 1 }}
                                         />
