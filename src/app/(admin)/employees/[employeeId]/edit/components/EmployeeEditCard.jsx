@@ -78,6 +78,15 @@ const EmployeeEditCard = ({
         return 'Not assigned';
     };
 
+    const getSalaryLocationName = () => {
+        const locationId = formData?.employee_salary_location || originalEmployee?.employee_salary_location
+        if (locationId && Array.isArray(locations) && locations.length > 0) {
+            const location = locations.find(l => l.id && l.id.toString() === locationId.toString());
+            return location ? `${location.name} - ${location.location_type}` : 'Location assigned';
+        }
+        return 'Not assigned';
+    };
+
     const formatDate = (dateString) => {
         if (!dateString) return 'Not Set';
         return new Date(dateString).toLocaleDateString('en-US', {
@@ -431,6 +440,11 @@ const EmployeeEditCard = ({
                                 <p className="text-muted fw-medium fs-14 mb-1">
                                     <span className="text-dark me-1">Working : </span> {getWorkingLocationName()}
                                 </p>
+                                {getSalaryLocationName() && (
+                                    <p className="text-muted fw-medium fs-14 mb-1">
+                                        <span className="text-dark me-1">Salary : </span> {getSalaryLocationName()}
+                                    </p>
+                                )}
                             </div>
                         </div>
 

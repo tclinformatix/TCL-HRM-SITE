@@ -137,6 +137,19 @@ const EmployeeProfileCard = ({
         return 'Not Set';
     };
 
+    const getSalaryLocation = () => {
+        // Try direct name first
+        if (employee.employee_salary_location_name) {
+            return employee.employee_salary_location_name;
+        }
+        // Try lookup by ID if locations array is provided
+        if (employee.employee_salary_location && Array.isArray(locations) && locations.length > 0) {
+            const location = locations.find(l => l.id && l.id.toString() === employee.employee_salary_location.toString());
+            return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
+        }
+        return 'Not Set';
+    };
+
     // Get appointment location name with proper lookup
     const getAppointmentLocation = () => {
         // Try direct name first
@@ -327,6 +340,12 @@ const EmployeeProfileCard = ({
                             <p className="text-dark fw-semibold fs-16 mb-1">Appointment Location:</p>
                             <p className="mb-0">{getAppointmentLocation()}</p>
                         </Col>
+                        {getSalaryLocation() && (
+                            <Col lg={3} className="mt-4">
+                                <p className="text-dark fw-semibold fs-16 mb-1">Salary Location:</p>
+                                <p className="mb-0">{getSalaryLocation()}</p>
+                            </Col>
+                        )}
                     </Row>
 
                     {/* Additional Personal Information */}
