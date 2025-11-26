@@ -128,7 +128,7 @@ const CompanyDepartmentManagementPage = () => {
                             overflow: 'auto'
                         }}
                     >
-                        <div className="p-2 sticky-top bg-white">
+                        <div className="p-2 sticky-top">
                             <input
                                 type="text"
                                 className="form-control form-control-sm"
