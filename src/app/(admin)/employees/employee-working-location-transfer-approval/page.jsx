@@ -219,81 +219,8 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
         }
     }, [searchParams]);
 
-    // Fetch data on mount and when singleViewMode changes
-    useEffect(() => {
-        if (!permissionsLoading) {
-            if (singleViewMode && singleApprovalId) {
-                fetchSingleApproval(singleApprovalId);
-            } else {
-                fetchApprovals();
-                if (uiPermissions.canOverride) {
-                    fetchCanOverride();
-                }
-            }
-        }
-    }, [permissionsLoading, singleViewMode, singleApprovalId, uiPermissions.canOverride]);
-
-    // Fetch all approvals
-    const fetchApprovals = async () => {
-        try {
-            setLoading(true);
-            const response = await fetch(
-                `${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-approval-layer/fetch-signatory-request/`,
-                {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                    },
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error('Failed to fetch approvals');
-            }
-
-            const data = await response.json();
-            setAllApprovals(data || []);
-            setPendingApprovals(data?.filter(item => item.status === 'Pending') || []);
-
-            // Check permissions for all approvals if user has manage permission
-            if (data && data.length > 0 && uiPermissions.canManage && (uiPermissions.canApprove || uiPermissions.canReject)) {
-                await checkCanApproveOrRejectBatch(data);
-            }
-        } catch (error) {
-            console.error('Error fetching approvals:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    // Fetch can override status
-    const fetchCanOverride = async () => {
-        try {
-            const response = await fetch(
-                `${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-approval-layer/can-override/`,
-                {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                    },
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error('Failed to fetch override status');
-            }
-
-            const data = await response.json();
-            setCanOverride(data.can_override === 'true');
-        } catch (error) {
-            console.error('Error fetching override status:', error);
-        }
-    };
-
     // Batch check if user can approve or reject multiple approvals
-    const checkCanApproveOrRejectBatch = async (approvals) => {
+    const checkCanApproveOrRejectBatch = useCallback(async (approvals) => {
         const results = {};
 
         await Promise.all(
@@ -327,10 +254,71 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
         );
 
         setCanApproveOrRejectMap(results);
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    // Fetch all approvals
+    const fetchApprovals = useCallback(async () => {
+        try {
+            setLoading(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-approval-layer/fetch-signatory-request/`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch approvals');
+            }
+
+            const data = await response.json();
+            setAllApprovals(data || []);
+            setPendingApprovals(data?.filter(item => item.status === 'Pending') || []);
+
+            // Check permissions for all approvals if user has manage permission
+            if (data && data.length > 0 && uiPermissions.canManage && (uiPermissions.canApprove || uiPermissions.canReject)) {
+                await checkCanApproveOrRejectBatch(data);
+            }
+        } catch (error) {
+            console.error('Error fetching approvals:', error);
+        } finally {
+            setLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, checkCanApproveOrRejectBatch, uiPermissions.canApprove, uiPermissions.canManage, uiPermissions.canReject]);
+
+    // Fetch can override status
+    const fetchCanOverride = useCallback(async () => {
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-approval-layer/can-override/`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch override status');
+            }
+
+            const data = await response.json();
+            setCanOverride(data.can_override === 'true');
+        } catch (error) {
+            console.error('Error fetching override status:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+
 
     // Fetch single approval for direct link access
-    const fetchSingleApproval = async (approvalId) => {
+    const fetchSingleApproval = useCallback(async (approvalId) => {
         try {
             setLoading(true);
             const response = await fetch(
@@ -371,7 +359,21 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, checkCanApproveOrRejectBatch, fetchCanOverride, uiPermissions.canApprove, uiPermissions.canManage, uiPermissions.canOverride, uiPermissions.canReject]);
+
+    // Fetch data on mount and when singleViewMode changes
+    useEffect(() => {
+        if (!permissionsLoading) {
+            if (singleViewMode && singleApprovalId) {
+                fetchSingleApproval(singleApprovalId);
+            } else {
+                fetchApprovals();
+                if (uiPermissions.canOverride) {
+                    fetchCanOverride();
+                }
+            }
+        }
+    }, [permissionsLoading, singleViewMode, singleApprovalId, uiPermissions.canOverride, fetchApprovals, fetchSingleApproval, fetchCanOverride]);
 
     // Check if user can approve or reject
     const checkCanApproveOrReject = async (approvalId) => {

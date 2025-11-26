@@ -709,9 +709,9 @@ const EmployeeWorkingLocationTransferPage = () => {
     };
 
     // Filtering Logic
-    const getActiveRequests = () => {
+    const getActiveRequests = useCallback(() => {
         return activeTab === 'my-requests' ? myRequests : locationHistory;
-    };
+    }, [activeTab, myRequests, locationHistory]);
 
     const filteredRequests = useMemo(() => {
         const requests = getActiveRequests();
@@ -727,7 +727,7 @@ const EmployeeWorkingLocationTransferPage = () => {
 
             return matchesStatus && matchesYear && matchesSearch;
         });
-    }, [activeTab, myRequests, locationHistory, selectedStatus, selectedYear, searchTerm]);
+    }, [selectedStatus, selectedYear, searchTerm, getActiveRequests]);
 
     // Pagination
     const indexOfLastItem = currentPage * itemsPerPage;
