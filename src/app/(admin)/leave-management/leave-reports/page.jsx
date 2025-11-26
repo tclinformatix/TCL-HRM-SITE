@@ -6,11 +6,12 @@ import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
     InputGroup, Alert, Badge, Table, Spinner, Modal, Nav, ProgressBar
 } from 'react-bootstrap';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import formatDate from '@/utils/formatDate';
 
 const LeaveReportsPage = () => {
     const API_BASE_URL = BaseURL;
@@ -34,6 +35,157 @@ const LeaveReportsPage = () => {
         isReadOnly: hasPermission('view') && !hasAnyPermission(['export', 'generate']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
+
+    // Searchable Employee Dropdown Component
+    const SearchableEmployeeDropdown = ({
+        employees,
+        value,
+        onChange,
+        placeholder = "Select Employee",
+        isInvalid = false,
+        name = "employee",
+        disabled = false
+    }) => {
+        const [isOpen, setIsOpen] = useState(false);
+        const [searchTerm, setSearchTerm] = useState('');
+        const [selectedEmployee, setSelectedEmployee] = useState(null);
+        const dropdownRef = useRef(null);
+
+        useEffect(() => {
+            if (value) {
+                const employee = employees.find(emp => emp.employee_id.toString() === value.toString());
+                setSelectedEmployee(employee);
+            } else {
+                setSelectedEmployee(null);
+            }
+        }, [value, employees]);
+
+        useEffect(() => {
+            const handleClickOutside = (event) => {
+                if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                    setIsOpen(false);
+                }
+            };
+
+            document.addEventListener('mousedown', handleClickOutside);
+            return () => document.removeEventListener('mousedown', handleClickOutside);
+        }, []);
+
+        const filteredEmployees = useMemo(() => {
+            if (!searchTerm) return employees;
+            return employees.filter(employee =>
+                `${employee.employee_full_name}`
+                    .toLowerCase().includes(searchTerm.toLowerCase()) ||
+                employee.employee_id?.toString().includes(searchTerm)
+            );
+        }, [employees, searchTerm]);
+
+        const handleSelect = (employee) => {
+            setSelectedEmployee(employee);
+            onChange({
+                target: {
+                    name: name,
+                    value: employee.employee_id
+                }
+            });
+            setIsOpen(false);
+            setSearchTerm('');
+        };
+
+        const handleClear = (e) => {
+            e.stopPropagation();
+            setSelectedEmployee(null);
+            onChange({
+                target: {
+                    name: name,
+                    value: ''
+                }
+            });
+            setSearchTerm('');
+        };
+
+        return (
+            <div className="position-relative" ref={dropdownRef}>
+                <div
+                    className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+                    style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                    onClick={() => !disabled && setIsOpen(!isOpen)}
+                >
+                    <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                        {selectedEmployee ?
+                            `${selectedEmployee.employee_full_name} (ID: ${selectedEmployee.employee_id})` :
+                            placeholder
+                        }
+                    </span>
+                    <div className="d-flex align-items-center gap-1">
+                        {selectedEmployee && !disabled && (
+                            <span
+                                onClick={handleClear}
+                                style={{ cursor: 'pointer', padding: '2px' }}
+                                className="text-muted"
+                                title="Clear selection"
+                            >
+                                <IconifyIcon icon="solar:close-circle-bold" className="fs-16" />
+                            </span>
+                        )}
+                        <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                    </div>
+                </div>
+                {isOpen && !disabled && (
+                    <div
+                        className="dropdown-menu show w-100 shadow-lg"
+                        style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            right: 0,
+                            zIndex: 1050,
+                            maxHeight: '350px',
+                            overflow: 'auto'
+                        }}
+                    >
+                        <div className="p-2 sticky-top">
+                            <input
+                                type="text"
+                                className="form-control form-control-sm"
+                                placeholder="Search employees by name or ID..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                autoFocus
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                        </div>
+                        {filteredEmployees.length === 0 ? (
+                            <div className="dropdown-item-text text-muted text-center py-3">
+                                No employees found
+                            </div>
+                        ) : (
+                            filteredEmployees.map(employee => (
+                                <button
+                                    key={employee.employee_id}
+                                    type="button"
+                                    className="dropdown-item d-flex align-items-center"
+                                    onClick={() => handleSelect(employee)}
+                                >
+                                    <div className="me-2">
+                                        <div className="avatar-xs bg-light rounded-circle d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:user-broken" className="text-muted fs-12" />
+                                        </div>
+                                    </div>
+                                    <div className="flex-grow-1">
+                                        <div className="fw-medium">
+                                            {employee.employee_full_name}
+                                        </div>
+                                        <small className="text-muted">ID: {employee.employee_id}</small>
+                                    </div>
+                                </button>
+                            ))
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    };
 
     // State Management
     const [activeTab, setActiveTab] = useState('employee');
@@ -622,19 +774,14 @@ const LeaveReportsPage = () => {
                                             <Col md={6}>
                                                 <Form.Group>
                                                     <Form.Label className="small">Employee <span className="text-danger">*</span></Form.Label>
-                                                    <Form.Select
+                                                    <SearchableEmployeeDropdown
+                                                        employees={employees.filter(emp => !selectedCompany || emp.employee_company?.toString() === selectedCompany)}
                                                         value={selectedEmployee}
                                                         onChange={(e) => setSelectedEmployee(e.target.value)}
-                                                    >
-                                                        <option value="">Select Employee</option>
-                                                        {employees
-                                                            .filter(emp => !selectedCompany || emp.employee_company?.toString() === selectedCompany)
-                                                            .map(emp => (
-                                                                <option key={emp.employee_id} value={emp.employee_id}>
-                                                                    {emp.employee_full_name} ({emp.employee_id})
-                                                                </option>
-                                                            ))}
-                                                    </Form.Select>
+                                                        placeholder="Select Employee"
+                                                        disabled={false}
+                                                        name="selectedEmployee"
+                                                    />
                                                 </Form.Group>
                                             </Col>
                                         )}
@@ -738,8 +885,8 @@ const LeaveReportsPage = () => {
                                                                     {reportData.requests.slice(0, 10).map((request, idx) => (
                                                                         <tr key={idx}>
                                                                             <td>{request.leave_type}</td>
-                                                                            <td>{new Date(request.leave_start_date).toLocaleDateString()}</td>
-                                                                            <td>{new Date(request.leave_end_date).toLocaleDateString()}</td>
+                                                                            <td>{formatDate(request.leave_start_date)}</td>
+                                                                            <td>{formatDate(request.leave_end_date)}</td>
                                                                             <td>{request.leave_days}</td>
                                                                             <td>
                                                                                 <Badge bg={getStatusColor(request.status)}>
