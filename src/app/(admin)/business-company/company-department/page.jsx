@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -13,6 +13,153 @@ import { secureTokenManager } from '@/utils/secureTokenManager';
 const CompanyDepartmentManagementPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
+
+    // Searchable Dropdown Component (Generic)
+    const SearchableDropdown = ({
+        options,
+        value,
+        onChange,
+        placeholder = "Select Option",
+        isInvalid = false,
+        name = "dropdown",
+        disabled = false,
+        displayField = "name",
+        valueField = "id",
+        renderOption = null
+    }) => {
+        const [isOpen, setIsOpen] = useState(false);
+        const [searchTerm, setSearchTerm] = useState('');
+        const [selectedOption, setSelectedOption] = useState(null);
+        const dropdownRef = useRef(null);
+
+        useEffect(() => {
+            if (value) {
+                const option = options.find(opt => opt[valueField]?.toString() === value.toString());
+                setSelectedOption(option);
+            } else {
+                setSelectedOption(null);
+            }
+        }, [value, options, valueField]);
+
+        useEffect(() => {
+            const handleClickOutside = (event) => {
+                if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                    setIsOpen(false);
+                }
+            };
+
+            document.addEventListener('mousedown', handleClickOutside);
+            return () => document.removeEventListener('mousedown', handleClickOutside);
+        }, []);
+
+        const filteredOptions = useMemo(() => {
+            if (!searchTerm) return options;
+            return options.filter(option =>
+                option[displayField]?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                option[valueField]?.toString().includes(searchTerm)
+            );
+        }, [options, searchTerm, displayField, valueField]);
+
+        const handleSelect = (option) => {
+            setSelectedOption(option);
+            onChange({
+                target: {
+                    name: name,
+                    value: option[valueField]
+                }
+            });
+            setIsOpen(false);
+            setSearchTerm('');
+        };
+
+        const handleClear = (e) => {
+            e.stopPropagation();
+            setSelectedOption(null);
+            onChange({
+                target: {
+                    name: name,
+                    value: ''
+                }
+            });
+            setSearchTerm('');
+        };
+
+        const getDisplayText = (option) => {
+            if (renderOption) {
+                return renderOption(option);
+            }
+            return option[displayField];
+        };
+
+        return (
+            <div className="position-relative" ref={dropdownRef}>
+                <div
+                    className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+                    style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                    onClick={() => !disabled && setIsOpen(!isOpen)}
+                >
+                    <span className={selectedOption ? 'text-dark' : 'text-muted'}>
+                        {selectedOption ? getDisplayText(selectedOption) : placeholder}
+                    </span>
+                    <div className="d-flex align-items-center gap-1">
+                        {selectedOption && !disabled && (
+                            <span
+                                onClick={handleClear}
+                                style={{ cursor: 'pointer', padding: '2px' }}
+                                className="text-muted"
+                                title="Clear selection"
+                            >
+                                <IconifyIcon icon="solar:close-circle-bold" className="fs-16" />
+                            </span>
+                        )}
+                        <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                    </div>
+                </div>
+                {isOpen && !disabled && (
+                    <div
+                        className="dropdown-menu show w-100 shadow-lg"
+                        style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            right: 0,
+                            zIndex: 1050,
+                            maxHeight: '350px',
+                            overflow: 'auto'
+                        }}
+                    >
+                        <div className="p-2 sticky-top bg-white">
+                            <input
+                                type="text"
+                                className="form-control form-control-sm"
+                                placeholder={`Search ${placeholder.toLowerCase()}...`}
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                autoFocus
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                        </div>
+                        {filteredOptions.length === 0 ? (
+                            <div className="dropdown-item-text text-muted text-center py-3">
+                                No options found
+                            </div>
+                        ) : (
+                            filteredOptions.map(option => (
+                                <button
+                                    key={option[valueField]}
+                                    type="button"
+                                    className="dropdown-item"
+                                    onClick={() => handleSelect(option)}
+                                >
+                                    {renderOption ? renderOption(option) : option[displayField]}
+                                </button>
+                            ))
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    };
 
     // Basic States
     const [departments, setDepartments] = useState([]);
@@ -453,7 +600,7 @@ const CompanyDepartmentManagementPage = () => {
 
     const fetchManagerEmployee = async (designationId) => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/${designationId}/get-employees-desgignation/`, {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/${designationId}/get-employees-designation/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -3862,19 +4009,17 @@ const CompanyDepartmentManagementPage = () => {
 
                             <Form.Group className="mb-3">
                                 <Form.Label>Parent Department</Form.Label>
-                                <Form.Select
-                                    name="parent_department"
+                                <SearchableDropdown
+                                    options={getParentDepartmentOptions()}
                                     value={formData.parent_department}
                                     onChange={handleInputChange}
+                                    placeholder="Select Parent Department (Optional)"
                                     disabled={!formData.company}
-                                >
-                                    <option value="">Select Parent Department (Optional)</option>
-                                    {getParentDepartmentOptions().map(dept => (
-                                        <option key={dept.id} value={dept.id}>
-                                            {dept.name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                    name="parent_department"
+                                    displayField="name"
+                                    valueField="id"
+                                    renderOption={(dept) => `${dept.name} (Location: ${dept.location_name})`}
+                                />
                                 <Form.Text className="text-muted">
                                     {!formData.company ? 'Select a company first' : 'Optional - Creates department hierarchy'}
                                 </Form.Text>
@@ -4040,19 +4185,17 @@ const CompanyDepartmentManagementPage = () => {
 
                             <Form.Group className="mb-3">
                                 <Form.Label>Parent Department</Form.Label>
-                                <Form.Select
-                                    name="parent_department"
+                                <SearchableDropdown
+                                    options={getParentDepartmentOptions()}
                                     value={formData.parent_department}
                                     onChange={handleInputChange}
+                                    placeholder="Select Parent Department (Optional)"
                                     disabled={!formData.company}
-                                >
-                                    <option value="">Select Parent Department (Optional)</option>
-                                    {getParentDepartmentOptions().map(dept => (
-                                        <option key={dept.id} value={dept.id}>
-                                            {dept.name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                    name="parent_department"
+                                    displayField="name"
+                                    valueField="id"
+                                    renderOption={(dept) => `${dept.name}`}
+                                />
                                 <Form.Text className="text-muted">
                                     {!formData.company ? 'Select a company first' : 'Optional - Creates department hierarchy'}
                                 </Form.Text>
@@ -4371,22 +4514,17 @@ const CompanyDepartmentManagementPage = () => {
                                                                 </Badge>
                                                             </td>
                                                             <td>
-                                                                <Form.Select
-                                                                    size="sm"
+                                                                <SearchableDropdown
+                                                                    options={departments.filter(dept => dept.company == selectedCompanyForBulk)}
                                                                     value={assignedDeptId || ''}
                                                                     onChange={(e) => handleBulkDepartmentAssignment(employeeId, e.target.value)}
+                                                                    placeholder="Select Department"
                                                                     disabled={!isSelected}
-                                                                >
-                                                                    <option value="">Select Department</option>
-                                                                    {departments
-                                                                        .filter(dept => dept.company == selectedCompanyForBulk)
-                                                                        .map(dept => (
-                                                                            <option key={dept.id} value={dept.id}>
-                                                                                {dept.name} ({dept.location_name || 'No location'})
-                                                                            </option>
-                                                                        ))
-                                                                    }
-                                                                </Form.Select>
+                                                                    name={`dept-${employeeId}`}
+                                                                    displayField="name"
+                                                                    valueField="id"
+                                                                    renderOption={(dept) => `${dept.name} (${dept.location_name || 'No location'})`}
+                                                                />
                                                             </td>
                                                         </tr>
                                                     );
@@ -4785,25 +4923,31 @@ const CompanyDepartmentManagementPage = () => {
                                                                     <Col md={6}>
                                                                         <Form.Group className="mb-3">
                                                                             <Form.Label>Parent Department</Form.Label>
-                                                                            <Form.Select
+                                                                            <SearchableDropdown
+                                                                                options={[
+                                                                                    ...getBulkParentDepartmentOptions(),
+                                                                                    ...bulkDepartments.slice(0, index)
+                                                                                        .filter(prevDept => prevDept.name.trim())
+                                                                                        .map((prevDept, prevIndex) => ({
+                                                                                            id: prevDept.name,
+                                                                                            name: prevDept.name,
+                                                                                            location_name: '(from this batch)'
+                                                                                        }))
+                                                                                ]}
                                                                                 value={dept.parent_department}
                                                                                 onChange={(e) => handleDepartmentChange(index, 'parent_department', e.target.value)}
-                                                                            >
-                                                                                <option value="">Select Parent Department (Optional)</option>
-                                                                                {getBulkParentDepartmentOptions().map(parentDept => (
-                                                                                    <option key={parentDept.id} value={parentDept.id}>
-                                                                                        {parentDept.name} {parentDept.location_name ? `(${parentDept.location_name})` : ''}
-                                                                                    </option>
-                                                                                ))}
-                                                                                {/* Also include departments from current batch (created above this row) */}
-                                                                                {bulkDepartments.slice(0, index).map((prevDept, prevIndex) => (
-                                                                                    prevDept.name.trim() && (
-                                                                                        <option key={`batch-${prevIndex}`} value={prevDept.name}>
-                                                                                            {prevDept.name} (from this batch)
-                                                                                        </option>
-                                                                                    )
-                                                                                ))}
-                                                                            </Form.Select>
+                                                                                placeholder="Select Parent Department (Optional)"
+                                                                                disabled={false}
+                                                                                name={`parent_department_${index}`}
+                                                                                displayField="name"
+                                                                                valueField="id"
+                                                                                renderOption={(parentDept) => {
+                                                                                    if (parentDept.location_name === '(from this batch)') {
+                                                                                        return `${parentDept.name} (from this batch)`;
+                                                                                    }
+                                                                                    return `${parentDept.name} ${parentDept.location_name ? `(${parentDept.location_name})` : ''}`;
+                                                                                }}
+                                                                            />
                                                                             <Form.Text className="text-muted">
                                                                                 Choose from existing departments or departments created above
                                                                             </Form.Text>
