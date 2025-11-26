@@ -98,7 +98,9 @@ const AddEmployee = ({
     employee_designation: yup.string(),
     employee_appointment_location: yup.string(),
     employee_working_location: yup.string(),
-    employee_salary_location: yup.string(),
+    employee_salary_location: yup.string().transform((value) => {
+      return value === '' || value === null || value === undefined ? '' : value;
+    }),
     employee_status: yup.string().required('Employee status is required'),
     employee_hiring_date: yup.date().nullable().transform((value, originalValue) => {
       return originalValue === '' ? null : value;
@@ -1392,6 +1394,11 @@ const AddEmployee = ({
                 className="form-control"
                 id="employee_salary_location"
                 disabled={uiPermissions.isReadOnly}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  field.onChange(value === '' ? '' : value);
+                }}
+                value={field.value || ''}
               >
                 <option value="">Select Location</option>
                 {filteredLocations.map(location => (
