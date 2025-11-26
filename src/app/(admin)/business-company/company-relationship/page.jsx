@@ -8,6 +8,7 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import formatDate from '@/utils/formatDate';
 
 const CompanyRelationshipManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -691,21 +692,13 @@ const CompanyRelationshipManagementPage = () => {
                                                             <div className="d-flex flex-column">
                                                                 <span className="fs-13 text-dark">
                                                                     {relationship.start_date ?
-                                                                        new Date(relationship.start_date).toLocaleDateString('en-US', {
-                                                                            day: '2-digit',
-                                                                            month: 'short',
-                                                                            year: 'numeric'
-                                                                        }) :
+                                                                        formatDate(relationship.start_date) :
                                                                         'Not set'
                                                                     }
                                                                 </span>
                                                                 {relationship.end_date && (
                                                                     <span className="fs-12 text-muted">
-                                                                        to {new Date(relationship.end_date).toLocaleDateString('en-US', {
-                                                                            day: '2-digit',
-                                                                            month: 'short',
-                                                                            year: 'numeric'
-                                                                        })}
+                                                                        to {formatDate(relationship.end_date)}
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -1258,11 +1251,7 @@ const CompanyRelationshipManagementPage = () => {
                                             <label className="form-label fw-semibold">Start Date</label>
                                             <p className="text-muted mb-0">
                                                 {selectedRelationship.start_date ?
-                                                    new Date(selectedRelationship.start_date).toLocaleDateString('en-US', {
-                                                        day: '2-digit',
-                                                        month: 'long',
-                                                        year: 'numeric'
-                                                    }) :
+                                                    formatDate(selectedRelationship.start_date) :
                                                     'Not specified'
                                                 }
                                             </p>
@@ -1273,11 +1262,7 @@ const CompanyRelationshipManagementPage = () => {
                                             <label className="form-label fw-semibold">End Date</label>
                                             <p className="text-muted mb-0">
                                                 {selectedRelationship.end_date ?
-                                                    new Date(selectedRelationship.end_date).toLocaleDateString('en-US', {
-                                                        day: '2-digit',
-                                                        month: 'long',
-                                                        year: 'numeric'
-                                                    }) :
+                                                    formatDate(selectedRelationship.end_date) :
                                                     'Ongoing'
                                                 }
                                             </p>
