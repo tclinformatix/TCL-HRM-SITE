@@ -98,6 +98,9 @@ const AddEmployee = ({
     employee_designation: yup.string(),
     employee_appointment_location: yup.string(),
     employee_working_location: yup.string(),
+    employee_salary_location: yup.string().transform((value) => {
+      return value === '' || value === null || value === undefined ? '' : value;
+    }),
     employee_status: yup.string().required('Employee status is required'),
     employee_hiring_date: yup.date().nullable().transform((value, originalValue) => {
       return originalValue === '' ? null : value;
@@ -581,6 +584,7 @@ const AddEmployee = ({
       setValue('employee_working_location', '');
       setValue('employee_department', '');
       setValue('employee_designation', '');
+      setValue('employee_salary_location', '');
 
       // Reset employee ID generation state when company changes
       setIsIdManuallyChanged(false);
@@ -766,10 +770,11 @@ const AddEmployee = ({
         employee_middle_name: data.employee_middle_name || '',
         employee_last_name: data.employee_last_name,
         employee_company: data.employee_company,
-        employee_department: data.employee_department,
-        employee_designation: data.employee_designation,
-        employee_appointment_location: data.employee_appointment_location,
-        employee_working_location: data.employee_working_location,
+        employee_department: data.employee_department || '',
+        employee_designation: data.employee_designation || '',
+        employee_appointment_location: data.employee_appointment_location || '',
+        employee_working_location: data.employee_working_location || '',
+        employee_salary_location: data.employee_salary_location || '',
         employee_status: data.employee_status,
         employee_hiring_date: formatDate(data.employee_hiring_date),
         employee_joining_date: formatDate(data.employee_joining_date),
@@ -1376,6 +1381,39 @@ const AddEmployee = ({
           </div>
         </Col>
       )}
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <label htmlFor="employee_salary_location" className="form-label">Salary Location (Optional)</label>
+          <Controller
+            name="employee_salary_location"
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_salary_location"
+                disabled={uiPermissions.isReadOnly}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  field.onChange(value === '' ? '' : value);
+                }}
+                value={field.value || ''}
+              >
+                <option value="">Select Location</option>
+                {filteredLocations.map(location => (
+                  <option key={location.id} value={location.id}>
+                    {location.name} - {location.location_type}
+                  </option>
+                ))}
+              </Form.Select>
+            )}
+          />
+          {!selectedCompany && (
+            <Form.Text className="text-muted">Please select a company first</Form.Text>
+          )}
+        </div>
+      </Col>
 
       {/* ✅ PERMISSIONS: Photo Upload with permission check */}
       <Col lg={12}>

@@ -184,6 +184,7 @@ const EditEmployee = ({
         employee_designation: yup.string(),
         employee_appointment_location: yup.string(),
         employee_working_location: yup.string(),
+        employee_salary_location: yup.string(),
         employee_status: yup.string().required('Employee status is required'),
         employee_hiring_date: yup.date().nullable().transform((value, originalValue) => {
             return originalValue === '' ? null : value;
@@ -480,6 +481,7 @@ const EditEmployee = ({
                 employee_designation: originalEmployee.employee_designation ? originalEmployee.employee_designation.toString() : '',
                 employee_appointment_location: originalEmployee.employee_appointment_location ? originalEmployee.employee_appointment_location.toString() : '',
                 employee_working_location: originalEmployee.employee_working_location ? originalEmployee.employee_working_location.toString() : '',
+                employee_salary_location: originalEmployee.employee_salary_location ? originalEmployee.employee_salary_location.toString() : '',
                 employee_status: originalEmployee.employee_status || 'Active',
                 employee_hiring_date: originalEmployee.employee_hiring_date || '',
                 employee_joining_date: originalEmployee.employee_joining_date || '',
@@ -639,9 +641,16 @@ const EditEmployee = ({
     }, [originalEmployee, currentSalaryAssignment, currentWorkSchedule, reset, locations, departments, designations]);
 
     // Company selection handler - filters locations only
+    // Company selection handler - filters locations and resets dependent fields
     useEffect(() => {
         // Only process if we have actual data and it's not the initial load
         if (!selectedCompany || !originalEmployee) return;
+
+        // Get the original company value to compare
+        const originalCompany = originalEmployee.employee_company ? originalEmployee.employee_company.toString() : '';
+
+        // Check if company has actually changed from original
+        const companyChanged = selectedCompany !== originalCompany;
 
         // Filter locations based on selected company
         if (locations.length > 0) {
@@ -663,7 +672,7 @@ const EditEmployee = ({
             setFilteredSalaryStructures(allSalaryStructures);
         }
 
-        // ✅ ADD: Filter work shifts based on selected company (handle array format)
+        // Filter work shifts based on selected company
         if (selectedCompany && workShifts.length > 0) {
             const filteredShifts = workShifts.filter(shift =>
                 shift.company && Array.isArray(shift.company) &&
@@ -674,18 +683,18 @@ const EditEmployee = ({
             setFilteredWorkShifts(workShifts);
         }
 
-        // Only reset dependent fields if company actually changed from original
-        const originalCompany = originalEmployee.employee_company ? originalEmployee.employee_company.toString() : '';
-        if (selectedCompany !== originalCompany && originalEmployee.employee_company) {
+        // ✅ UPDATED: Reset ALL dependent fields when company changes (not just on initial load)
+        if (companyChanged && originalEmployee.employee_company) {
             setValue('employee_appointment_location', '');
             setValue('employee_working_location', '');
+            setValue('employee_salary_location', '');
             setValue('employee_department', '');
             setValue('employee_designation', '');
-        }
 
-        // Reset filtered departments and designations when company changes
-        setFilteredDepartments([]);
-        setFilteredDesignations([]);
+            // Also clear filtered departments and designations
+            setFilteredDepartments([]);
+            setFilteredDesignations([]);
+        }
     }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, originalEmployee]);
 
     // Working location selection handler - filters departments
@@ -912,10 +921,11 @@ const EditEmployee = ({
                 employee_middle_name: data.employee_middle_name || '',
                 employee_last_name: data.employee_last_name,
                 employee_company: data.employee_company,
-                employee_department: data.employee_department,
-                employee_designation: data.employee_designation,
-                employee_appointment_location: data.employee_appointment_location,
-                employee_working_location: data.employee_working_location,
+                employee_department: data.employee_department || '',
+                employee_designation: data.employee_designation || '',
+                employee_appointment_location: data.employee_appointment_location || '',
+                employee_working_location: data.employee_working_location || '',
+                employee_salary_location: data.employee_salary_location || '',
                 employee_status: data.employee_status,
                 employee_hiring_date: formatDate(data.employee_hiring_date),
                 employee_joining_date: formatDate(data.employee_joining_date),
@@ -1445,6 +1455,33 @@ const EditEmployee = ({
                                 {...field}
                                 className="form-control"
                                 id="employee_working_location"
+                            >
+                                <option value="">Select Location</option>
+                                {filteredLocations.map(location => (
+                                    <option key={location.id} value={location.id}>
+                                        {location.name} - {location.location_type}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        )}
+                    />
+                    {!selectedCompany && (
+                        <Form.Text className="text-muted">Please select a company first</Form.Text>
+                    )}
+                </div>
+            </Col>
+
+            <Col lg={6}>
+                <div className="mb-3">
+                    <label htmlFor="employee_salary_location" className="form-label">Salary Location (Optional)</label>
+                    <Controller
+                        name="employee_salary_location"
+                        control={control}
+                        render={({ field }) => (
+                            <Form.Select
+                                {...field}
+                                className="form-control"
+                                id="employee_salary_location"
                             >
                                 <option value="">Select Location</option>
                                 {filteredLocations.map(location => (
