@@ -184,9 +184,7 @@ const EditEmployee = ({
         employee_designation: yup.string(),
         employee_appointment_location: yup.string(),
         employee_working_location: yup.string(),
-        employee_salary_location: yup.string().transform((value) => {
-            return value === '' || value === null || value === undefined ? '' : value;
-        }),
+        employee_salary_location: yup.string(),
         employee_status: yup.string().required('Employee status is required'),
         employee_hiring_date: yup.date().nullable().transform((value, originalValue) => {
             return originalValue === '' ? null : value;
@@ -1484,12 +1482,6 @@ const EditEmployee = ({
                                 {...field}
                                 className="form-control"
                                 id="employee_salary_location"
-                                onChange={(e) => {
-                                    // ✅ FIXED: Explicitly set empty string when "Select Location" is chosen
-                                    const value = e.target.value;
-                                    field.onChange(value === '' ? '' : value);
-                                }}
-                                value={field.value || ''}
                             >
                                 <option value="">Select Location</option>
                                 {filteredLocations.map(location => (
