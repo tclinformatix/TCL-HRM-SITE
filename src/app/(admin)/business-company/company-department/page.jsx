@@ -4331,7 +4331,7 @@ const CompanyDepartmentManagementPage = () => {
                             Bulk Employee Assignment
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{ height: '70vh', maxHeight: '70vh', overflowY: 'auto' }}>
                         {/* Company Selection */}
                         <Row className="mb-3">
                             <Col md={12}>
@@ -4455,7 +4455,7 @@ const CompanyDepartmentManagementPage = () => {
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="table-responsive">
+                                    <div className="table-responsive" style={{ height: '50vh', maxHeight: '50vh', overflowY: 'auto' }}>
                                         <table className="table table-hover table-sm align-middle">
                                             <thead className="table-light">
                                                 <tr>

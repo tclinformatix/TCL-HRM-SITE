@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -13,6 +13,153 @@ import { secureTokenManager } from '@/utils/secureTokenManager';
 const DesignationManagementPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
+
+    // Searchable Dropdown Component (Generic)
+    const SearchableDropdown = ({
+        options,
+        value,
+        onChange,
+        placeholder = "Select Option",
+        isInvalid = false,
+        name = "dropdown",
+        disabled = false,
+        displayField = "name",
+        valueField = "id",
+        renderOption = null
+    }) => {
+        const [isOpen, setIsOpen] = useState(false);
+        const [searchTerm, setSearchTerm] = useState('');
+        const [selectedOption, setSelectedOption] = useState(null);
+        const dropdownRef = useRef(null);
+
+        useEffect(() => {
+            if (value) {
+                const option = options.find(opt => opt[valueField]?.toString() === value.toString());
+                setSelectedOption(option);
+            } else {
+                setSelectedOption(null);
+            }
+        }, [value, options, valueField]);
+
+        useEffect(() => {
+            const handleClickOutside = (event) => {
+                if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                    setIsOpen(false);
+                }
+            };
+
+            document.addEventListener('mousedown', handleClickOutside);
+            return () => document.removeEventListener('mousedown', handleClickOutside);
+        }, []);
+
+        const filteredOptions = useMemo(() => {
+            if (!searchTerm) return options;
+            return options.filter(option =>
+                option[displayField]?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                option[valueField]?.toString().includes(searchTerm)
+            );
+        }, [options, searchTerm, displayField, valueField]);
+
+        const handleSelect = (option) => {
+            setSelectedOption(option);
+            onChange({
+                target: {
+                    name: name,
+                    value: option[valueField]
+                }
+            });
+            setIsOpen(false);
+            setSearchTerm('');
+        };
+
+        const handleClear = (e) => {
+            e.stopPropagation();
+            setSelectedOption(null);
+            onChange({
+                target: {
+                    name: name,
+                    value: ''
+                }
+            });
+            setSearchTerm('');
+        };
+
+        const getDisplayText = (option) => {
+            if (renderOption) {
+                return renderOption(option);
+            }
+            return option[displayField];
+        };
+
+        return (
+            <div className="position-relative" ref={dropdownRef}>
+                <div
+                    className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+                    style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                    onClick={() => !disabled && setIsOpen(!isOpen)}
+                >
+                    <span className={selectedOption ? 'text-dark' : 'text-muted'}>
+                        {selectedOption ? getDisplayText(selectedOption) : placeholder}
+                    </span>
+                    <div className="d-flex align-items-center gap-1">
+                        {selectedOption && !disabled && (
+                            <span
+                                onClick={handleClear}
+                                style={{ cursor: 'pointer', padding: '2px' }}
+                                className="text-muted"
+                                title="Clear selection"
+                            >
+                                <IconifyIcon icon="solar:close-circle-bold" className="fs-16" />
+                            </span>
+                        )}
+                        <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                    </div>
+                </div>
+                {isOpen && !disabled && (
+                    <div
+                        className="dropdown-menu show w-100 shadow-lg"
+                        style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            right: 0,
+                            zIndex: 1050,
+                            maxHeight: '350px',
+                            overflow: 'auto'
+                        }}
+                    >
+                        <div className="p-2 sticky-top bg-white">
+                            <input
+                                type="text"
+                                className="form-control form-control-sm"
+                                placeholder={`Search ${placeholder.toLowerCase()}...`}
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                autoFocus
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                        </div>
+                        {filteredOptions.length === 0 ? (
+                            <div className="dropdown-item-text text-muted text-center py-3">
+                                No options found
+                            </div>
+                        ) : (
+                            filteredOptions.map(option => (
+                                <button
+                                    key={option[valueField]}
+                                    type="button"
+                                    className="dropdown-item"
+                                    onClick={() => handleSelect(option)}
+                                >
+                                    {renderOption ? renderOption(option) : option[displayField]}
+                                </button>
+                            ))
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    };
 
     const [designations, setDesignations] = useState([]);
     const [companies, setCompanies] = useState([]);
@@ -2780,7 +2927,7 @@ const DesignationManagementPage = () => {
                             Bulk Employee Designation Assignment
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{ height: '70vh', maxHeight: '70vh', overflowY: 'auto' }}>
                         {/* Company Selection */}
                         <Row className="mb-3">
                             <Col md={12}>
@@ -2904,9 +3051,9 @@ const DesignationManagementPage = () => {
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="table-responsive">
+                                    <div className="table-responsive" style={{ height: '50vh', maxHeight: '50vh', overflowY: 'auto' }}>
                                         <table className="table table-hover table-sm align-middle">
-                                            <thead className="table-light">
+                                            <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#f8f9fa' }}>
                                                 <tr>
                                                     <th style={{ width: '40px' }}>Select</th>
                                                     <th>Employee ID</th>
@@ -2972,22 +3119,17 @@ const DesignationManagementPage = () => {
                                                                 </Badge>
                                                             </td>
                                                             <td>
-                                                                <Form.Select
-                                                                    size="sm"
+                                                                <SearchableDropdown
+                                                                    options={designations.filter(desig => desig.company == selectedCompanyForBulk)}
                                                                     value={assignedDesignationId || ''}
                                                                     onChange={(e) => handleBulkDesignationAssignment(employeeId, e.target.value)}
+                                                                    placeholder="Select Designation"
                                                                     disabled={!isSelected}
-                                                                >
-                                                                    <option value="">Select Designation</option>
-                                                                    {designations
-                                                                        .filter(desig => desig.company == selectedCompanyForBulk)
-                                                                        .map(desig => (
-                                                                            <option key={desig.id} value={desig.id}>
-                                                                                {desig.title} ({desig.department_name || 'Company-wide'})
-                                                                            </option>
-                                                                        ))
-                                                                    }
-                                                                </Form.Select>
+                                                                    name={`designation-${employeeId}`}
+                                                                    displayField="title"
+                                                                    valueField="id"
+                                                                    renderOption={(desig) => `${desig.title} (${desig.department_name || 'Company-wide'})`}
+                                                                />
                                                             </td>
                                                         </tr>
                                                     );
