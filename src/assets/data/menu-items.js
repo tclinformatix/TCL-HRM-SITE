@@ -443,7 +443,27 @@ export const MENU_ITEMS = [
       url: '/loan/loan-types',
       parentKey: 'loan'
     }]
-  }, {
+  },
+  {
+    key:'accounting',
+    label:'Accounting',
+    icon: 'ri-wallet-2-line',
+    children: [
+    {
+      key: 'accounting-configuration',
+      label: "Accounting Configuration",
+      url: "/accounting/accounting-configuration",
+      parentKey: "accounting"
+    },
+    {
+      key: 'journal',
+      label: "Journal",
+      url: "/accounting/journal",
+      parentKey: "accounting"
+    }]
+  } ,
+  
+  {
     key: 'permissions',
     label: 'Permissions',
     icon: 'ri:lock-line',
