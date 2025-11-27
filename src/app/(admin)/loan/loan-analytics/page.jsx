@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -38,6 +38,162 @@ const LoanAnalyticsPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
+    // Searchable Employee Dropdown Component
+    const SearchableEmployeeDropdown = ({
+        employees,
+        value,
+        onChange,
+        placeholder = "Select Employee",
+        disabled = false,
+        name = "employeeId",
+        companyId = null
+    }) => {
+        const [isOpen, setIsOpen] = useState(false);
+        const [searchTerm, setSearchTerm] = useState('');
+        const [selectedEmployee, setSelectedEmployee] = useState(null);
+        const dropdownRef = useRef(null);
+
+        // Filter employees based on company
+        const filteredEmployees = useMemo(() => {
+            if (!companyId) return employees;
+            return employees.filter(emp => emp.employee_company?.toString() === companyId.toString());
+        }, [employees, companyId]);
+
+        useEffect(() => {
+            if (value) {
+                const employee = filteredEmployees.find(emp => emp.employee_id === value);
+                setSelectedEmployee(employee);
+            } else {
+                setSelectedEmployee(null);
+            }
+        }, [value, filteredEmployees]);
+
+        useEffect(() => {
+            const handleClickOutside = (event) => {
+                if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                    setIsOpen(false);
+                }
+            };
+
+            document.addEventListener('mousedown', handleClickOutside);
+            return () => document.removeEventListener('mousedown', handleClickOutside);
+        }, []);
+
+        const searchFilteredEmployees = useMemo(() => {
+            if (!searchTerm) return filteredEmployees;
+            const searchLower = searchTerm.toLowerCase();
+            return filteredEmployees.filter(employee =>
+                employee.employee_full_name?.toLowerCase().includes(searchLower) ||
+                employee.employee_id?.toLowerCase().includes(searchLower) ||
+                employee.employee_first_name?.toLowerCase().includes(searchLower) ||
+                employee.employee_last_name?.toLowerCase().includes(searchLower)
+            );
+        }, [filteredEmployees, searchTerm]);
+
+        const handleSelect = (employee) => {
+            setSelectedEmployee(employee);
+            onChange({
+                target: {
+                    name: name,
+                    value: employee.employee_id
+                }
+            });
+            setIsOpen(false);
+            setSearchTerm('');
+        };
+
+        const handleClear = (e) => {
+            e.stopPropagation();
+            setSelectedEmployee(null);
+            onChange({
+                target: {
+                    name: name,
+                    value: ''
+                }
+            });
+            setSearchTerm('');
+        };
+
+        return (
+            <div className="position-relative" ref={dropdownRef}>
+                <div
+                    className={`form-control d-flex align-items-center justify-content-between ${disabled ? 'bg-light' : ''}`}
+                    style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                    onClick={() => !disabled && setIsOpen(!isOpen)}
+                >
+                    <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                        {selectedEmployee
+                            ? `${selectedEmployee.employee_full_name} (${selectedEmployee.employee_id})`
+                            : placeholder
+                        }
+                    </span>
+                    <div className="d-flex align-items-center gap-1">
+                        {selectedEmployee && !disabled && (
+                            <span
+                                onClick={handleClear}
+                                style={{ cursor: 'pointer', padding: '2px' }}
+                                className="text-muted"
+                                title="Clear selection"
+                            >
+                                <IconifyIcon icon="solar:close-circle-bold" className="fs-16" />
+                            </span>
+                        )}
+                        <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                    </div>
+                </div>
+                {isOpen && !disabled && (
+                    <div
+                        className="dropdown-menu show w-100 shadow-lg"
+                        style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            right: 0,
+                            zIndex: 1050,
+                            maxHeight: '300px',
+                            overflow: 'auto'
+                        }}
+                    >
+                        <div className="p-2 sticky-top">
+                            <input
+                                type="text"
+                                className="form-control form-control-sm"
+                                placeholder="Search by name or ID..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                autoFocus
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                        </div>
+                        {!companyId ? (
+                            <div className="dropdown-item-text text-muted text-center py-3">
+                                <em>Please select a company first</em>
+                            </div>
+                        ) : searchFilteredEmployees.length === 0 ? (
+                            <div className="dropdown-item-text text-muted text-center py-3">
+                                No employees found
+                            </div>
+                        ) : (
+                            searchFilteredEmployees.map(employee => (
+                                <button
+                                    key={employee.employee_id}
+                                    type="button"
+                                    className="dropdown-item"
+                                    onClick={() => handleSelect(employee)}
+                                >
+                                    <div className="fw-medium">{employee.employee_full_name}</div>
+                                    <small className="text-muted">
+                                        ID: {employee.employee_id} • {employee.employee_company_name}
+                                    </small>
+                                </button>
+                            ))
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     // States
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState('portfolio');
@@ -51,12 +207,10 @@ const LoanAnalyticsPage = () => {
     });
     const [companies, setCompanies] = useState([]);
     const [employees, setEmployees] = useState([]);
-    const [showEmployeeFilterDropdown, setShowEmployeeFilterDropdown] = useState(false);
     const [employeeLoanSummary, setEmployeeLoanSummary] = useState(null);
     const [isViewingIndividualEmployee, setIsViewingIndividualEmployee] = useState(false);
     const [individualEmployeeData, setIndividualEmployeeData] = useState(null);
 
-    const [employeeFilterSearchTerm, setEmployeeFilterSearchTerm] = useState('');
     const [filters, setFilters] = useState({
         companyId: '',
         months: 12,
@@ -354,19 +508,6 @@ const LoanAnalyticsPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchAllAnalytics]);
 
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (!event.target.closest('.position-relative')) {
-                setShowEmployeeFilterDropdown(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-        };
-    }, []);
-
     const filteredEmployees = useMemo(() => {
         if (!filters.companyId) {
             return employees; // Show all employees if no company selected
@@ -377,7 +518,6 @@ const LoanAnalyticsPage = () => {
 
     const clearEmployeeFilter = () => {
         setFilters(prev => ({ ...prev, employeeId: '' }));
-        setEmployeeFilterSearchTerm('');
         fetchEmployeeLoanSummary();
     };
 
@@ -403,7 +543,6 @@ const LoanAnalyticsPage = () => {
                 setIndividualEmployeeData(data);
                 setIsViewingIndividualEmployee(true);
                 setFilters(prev => ({ ...prev, employeeId }));
-                setEmployeeFilterSearchTerm('');
             }
         } catch (error) {
             console.error('Error fetching individual employee data:', error);
@@ -416,7 +555,7 @@ const LoanAnalyticsPage = () => {
         setIsViewingIndividualEmployee(false);
         setIndividualEmployeeData(null);
         setFilters(prev => ({ ...prev, employeeId: '' }));
-        setEmployeeFilterSearchTerm('');
+        fetchEmployeeLoanSummary();
     };
 
 
@@ -427,34 +566,11 @@ const LoanAnalyticsPage = () => {
             const employeeInCompany = filteredEmployees.find(emp => emp.employee_id === filters.employeeId);
             if (!employeeInCompany) {
                 setFilters(prev => ({ ...prev, employeeId: '' }));
-                setEmployeeFilterSearchTerm('');
             }
         }
     }, [filters.companyId, filteredEmployees, filters.employeeId]);
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const getEmployeeNameForFilter = (employeeId) => {
-        const employee = filteredEmployees.find(emp => emp.employee_id === employeeId);
-        return employee ? `${employee.employee_full_name} (${employee.employee_id})` : '';
-    };
-
-    const handleEmployeeSelectForFilter = (employeeId) => {
-        setFilters(prev => ({ ...prev, employeeId }));
-        setEmployeeFilterSearchTerm('');
-        setShowEmployeeFilterDropdown(false);
-    };
-
-    const getFilteredEmployeesForFilter = (searchTerm) => {
-        if (!searchTerm.trim()) return filteredEmployees;
-        const searchLower = searchTerm.toLowerCase();
-        return filteredEmployees.filter(employee =>
-            employee.employee_full_name?.toLowerCase().includes(searchLower) ||
-            employee.employee_id?.toLowerCase().includes(searchLower) ||
-            employee.employee_first_name?.toLowerCase().includes(searchLower) ||
-            employee.employee_last_name?.toLowerCase().includes(searchLower)
-        );
-    };
 
     const formatCurrency = (amount) => {
         if (!amount) return '0';
@@ -478,7 +594,9 @@ const LoanAnalyticsPage = () => {
                 [name]: value,
                 employeeId: '' // Reset employee when company changes
             }));
-            setEmployeeFilterSearchTerm(''); // Clear search term
+            // Reset employee view
+            setIsViewingIndividualEmployee(false);
+            setIndividualEmployeeData(null);
         } else {
             setFilters(prev => ({
                 ...prev,
@@ -498,7 +616,8 @@ const LoanAnalyticsPage = () => {
             daysOverdue: 30,
             employeeId: ''
         });
-        setEmployeeFilterSearchTerm('');
+        setIsViewingIndividualEmployee(false);
+        setIndividualEmployeeData(null);
         fetchAllAnalytics();
     };
 
@@ -650,7 +769,7 @@ const LoanAnalyticsPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label>Months</Form.Label>
                                             <Form.Select
@@ -664,7 +783,7 @@ const LoanAnalyticsPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label>Days Overdue</Form.Label>
                                             <Form.Select
@@ -682,56 +801,26 @@ const LoanAnalyticsPage = () => {
                                     <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Employee</Form.Label>
-                                            <div className="position-relative">
-                                                <InputGroup>
-                                                    <Form.Control
-                                                        type="text"
-                                                        placeholder={filters.companyId ? "Search employee..." : "Select company first..."}
-                                                        value={filters.employeeId ? getEmployeeNameForFilter(filters.employeeId) : employeeFilterSearchTerm}
-                                                        onChange={(e) => {
-                                                            setEmployeeFilterSearchTerm(e.target.value);
-                                                            if (filters.employeeId) {
-                                                                setFilters(prev => ({ ...prev, employeeId: '' }));
-                                                            }
-                                                        }}
-                                                        onFocus={() => setShowEmployeeFilterDropdown(true)}
-                                                        onBlur={() => setTimeout(() => setShowEmployeeFilterDropdown(false), 200)}
-                                                        disabled={!filters.companyId} // Disable if no company selected
-                                                    />
-                                                    <InputGroup.Text>
-                                                        <IconifyIcon icon="solar:magnifer-broken" />
-                                                    </InputGroup.Text>
-                                                </InputGroup>
-                                                {showEmployeeFilterDropdown && (
-                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                        <div className="p-2">
-                                                            {!filters.companyId ? (
-                                                                <div className="py-2 px-3 text-muted">
-                                                                    <em>Please select a company first</em>
-                                                                </div>
-                                                            ) : (
-                                                                <>
-                                                                    {getFilteredEmployeesForFilter(employeeFilterSearchTerm).map(employee => (
-                                                                        <div
-                                                                            key={employee.employee_id}
-                                                                            className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                                            onClick={() => handleEmployeeSelectForFilter(employee.employee_id)}
-                                                                        >
-                                                                            <div className="fw-medium">{employee.employee_full_name}</div>
-                                                                            <small className="text-muted">ID: {employee.employee_id} • {employee.employee_company_name}</small>
-                                                                        </div>
-                                                                    ))}
-                                                                    {getFilteredEmployeesForFilter(employeeFilterSearchTerm).length === 0 && (
-                                                                        <div className="py-2 px-3 text-muted">
-                                                                            <em>No employees found in selected company</em>
-                                                                        </div>
-                                                                    )}
-                                                                </>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
+                                            <SearchableEmployeeDropdown
+                                                employees={employees}
+                                                value={filters.employeeId}
+                                                onChange={(e) => {
+                                                    const employeeId = e.target.value;
+                                                    setFilters(prev => ({ ...prev, employeeId }));
+
+                                                    // If employee is selected, view individual employee
+                                                    if (employeeId) {
+                                                        viewIndividualEmployee(employeeId);
+                                                    } else {
+                                                        // If cleared, go back to all employees
+                                                        goBackToAllEmployees();
+                                                    }
+                                                }}
+                                                placeholder={filters.companyId ? "Search employee..." : "Select company first..."}
+                                                disabled={!filters.companyId}
+                                                name="employeeId"
+                                                companyId={filters.companyId}
+                                            />
                                             {filters.companyId && filteredEmployees.length === 0 && (
                                                 <Form.Text className="text-muted">
                                                     No employees found for the selected company.
@@ -744,21 +833,17 @@ const LoanAnalyticsPage = () => {
                                             )}
                                         </Form.Group>
                                     </Col>
+                                    <Col md={2} className='d-flex flex-wrap align-content-center justify-content-start'>
+                                        <Button
+                                            variant="outline-secondary"
+                                            onClick={clearFilters}
+                                            disabled={!filters.companyId && !filters.employeeId && filters.months === 12 && filters.daysOverdue === 30}
+                                        >
+                                            <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                                            Clear Filters
+                                        </Button>
+                                    </Col>
                                 </Row>
-                                <div className="mt-3 d-flex gap-2">
-                                    <Button variant="primary" onClick={applyFilters}>
-                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                        Apply Filters
-                                    </Button>
-                                    <Button
-                                        variant="outline-secondary"
-                                        onClick={clearFilters}
-                                        disabled={!filters.companyId && !filters.employeeId && filters.months === 12 && filters.daysOverdue === 30}
-                                    >
-                                        <IconifyIcon icon="solar:restart-broken" className="me-1" />
-                                        Clear Filters
-                                    </Button>
-                                </div>
                             </CardBody>
                         </Card>
                     </Col>
@@ -1326,7 +1411,6 @@ const LoanAnalyticsPage = () => {
                                                                             <td>
                                                                                 <Button
                                                                                     variant="soft-primary"
-                                                                                    size="sm"
                                                                                     onClick={() => viewIndividualEmployee(employee.employee_id)}
                                                                                     title="View employee details"
                                                                                 >
