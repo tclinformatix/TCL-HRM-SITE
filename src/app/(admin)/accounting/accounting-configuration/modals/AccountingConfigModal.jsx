@@ -3,7 +3,16 @@ import { Modal, Button, Form, Row, Col, Spinner, Alert, Accordion } from 'react-
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { currencyApi } from '../utils/accountingConfigApi';
 
-const AccountingConfigModal = ({ show, mode, config, onHide, onSave, submitting }) => {
+const AccountingConfigModal = ({
+    show,
+    mode,
+    config,
+    onHide,
+    onSave,
+    submitting,
+    error,
+    onClearError
+}) => {
     // Form State
     const [formData, setFormData] = useState({
         coa_type: 'SINGLE',
@@ -154,9 +163,9 @@ const AccountingConfigModal = ({ show, mode, config, onHide, onSave, submitting 
         <Modal show={show} onHide={onHide} size="xl" centered scrollable>
             <Modal.Header closeButton>
                 <Modal.Title>
-                    <IconifyIcon 
-                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'} 
-                        className="me-2" 
+                    <IconifyIcon
+                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
+                        className="me-2"
                     />
                     {modalTitle}
                 </Modal.Title>
@@ -164,9 +173,15 @@ const AccountingConfigModal = ({ show, mode, config, onHide, onSave, submitting 
 
             <Form onSubmit={handleSubmit}>
                 <Modal.Body>
-                    {modalError && (
+                    {/* {modalError && (
                         <Alert variant="danger" dismissible onClose={() => setModalError('')}>
                             {modalError}
+                        </Alert>
+                    )} */}
+                    {error && (
+                        <Alert variant="danger" dismissible onClose={onClearError} className="mb-3">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                            {error}
                         </Alert>
                     )}
 

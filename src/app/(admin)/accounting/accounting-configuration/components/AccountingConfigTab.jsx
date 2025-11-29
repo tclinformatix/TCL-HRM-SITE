@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-    Button, Card, CardHeader, CardBody, CardFooter, Spinner, Row, Col, Badge, Alert
+    Button, Card, CardHeader, CardBody, CardFooter, Spinner, Row, Col, Badge, Alert, Modal
 } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { accountingConfigApi } from '../utils/accountingConfigApi';
@@ -15,6 +15,8 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
     // Modal States
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [modalError, setModalError] = useState('');
 
     // Fetch configuration
     const fetchConfig = async () => {
@@ -58,22 +60,31 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
     const handleCloseModal = () => {
         setShowModal(false);
         setModalMode('create');
+        setModalError('');
+    };
+
+    const handleCloseDeleteModal = () => {
+        setShowDeleteModal(false);
+        setModalError(''); // Clear errors when closing
     };
 
     const handleSave = async (formData) => {
         try {
             setSubmitting(true);
+            setModalError('');
             if (modalMode === 'create') {
                 await accountingConfigApi.createConfig(formData);
                 showAlert('Configuration created successfully', 'success');
+                await fetchConfig();
+                handleCloseModal();
             } else if (modalMode === 'edit') {
                 await accountingConfigApi.updateConfig(config.company, formData);
                 showAlert('Configuration updated successfully', 'success');
+                await fetchConfig();
+                handleCloseModal();
             }
-            await fetchConfig();
-            handleCloseModal();
         } catch (error) {
-            showAlert(`Failed to save configuration: ${error.message}`, 'danger');
+            setModalError(error.message || 'Failed to save configuration');
         } finally {
             setSubmitting(false);
         }
@@ -84,18 +95,19 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
             showAlert('You do not have permission to delete configuration', 'warning');
             return;
         }
+        setShowDeleteModal(true);
+    };
 
-        if (!window.confirm('Are you sure you want to delete this configuration?')) {
-            return;
-        }
-
+    const handleConfirmDelete = async () => {
         try {
             setSubmitting(true);
+            setModalError('');
             await accountingConfigApi.deleteConfig(config.company);
             showAlert('Configuration deleted successfully', 'success');
             setConfig(null);
+            setShowDeleteModal(false);
         } catch (error) {
-            showAlert(`Failed to delete configuration: ${error.message}`, 'danger');
+            setModalError(error.message || 'Failed to delete configuration');
         } finally {
             setSubmitting(false);
         }
@@ -127,6 +139,17 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
                         </Button>
                     )}
                 </div>
+                {/* Configuration Modal */}
+                <AccountingConfigModal
+                    show={showModal}
+                    mode={modalMode}
+                    config={config}
+                    onHide={handleCloseModal}
+                    onSave={handleSave}
+                    submitting={submitting}
+                    error={modalError}
+                    onClearError={() => setModalError('')}
+                />
             </div>
         );
     }
@@ -326,7 +349,61 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
                 onHide={handleCloseModal}
                 onSave={handleSave}
                 submitting={submitting}
+                error={modalError}
+                onClearError={() => setModalError('')}
             />
+
+            {/* Delete Confirmation Modal */}
+            <Modal show={showDeleteModal} onHide={handleCloseDeleteModal} centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-2 text-danger" />
+                        Confirm Delete
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    {modalError && (
+                        <Alert variant="danger" dismissible onClose={() => setModalError('')} className="mb-3">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                            {modalError}
+                        </Alert>
+                    )}
+                    <Alert variant="warning" className="mb-3">
+                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                        This action cannot be undone!
+                    </Alert>
+                    <p className="mb-0">
+                        Are you sure you want to delete this accounting configuration?
+                        All settings will be permanently removed.
+                    </p>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button
+                        variant="secondary"
+                        onClick={handleCloseDeleteModal}
+                        disabled={submitting}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        variant="danger"
+                        onClick={handleConfirmDelete}
+                        disabled={submitting}
+                    >
+                        {submitting ? (
+                            <>
+                                <Spinner size="sm" className="me-2" />
+                                Deleting...
+                            </>
+                        ) : (
+                            <>
+                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                                Delete Configuration
+                            </>
+                        )}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
         </>
     );
 };
