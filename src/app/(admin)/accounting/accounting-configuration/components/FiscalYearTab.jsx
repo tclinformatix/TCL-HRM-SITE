@@ -3,11 +3,12 @@ import {
     Button, Table, Spinner, InputGroup, Form, Col, Row, Badge
 } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { fiscalYearApi } from '../utils/accountingConfigApi';
+import { accountingUtilityApi, fiscalYearApi } from '../utils/accountingConfigApi';
 import FiscalYearModal from '../modals/FiscalYearModal';
+import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import formatDate from '@/utils/formatDate';
 
-const FiscalYearTab = ({ uiPermissions, showAlert }) => {
+const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
     const [loading, setLoading] = useState(true);
     const [fiscalYears, setFiscalYears] = useState([]);
@@ -16,16 +17,21 @@ const FiscalYearTab = ({ uiPermissions, showAlert }) => {
     const [filterStatus, setFilterStatus] = useState(''); // '', 'active', 'closed'
     const [submitting, setSubmitting] = useState(false);
     const [utilityData, setUtilityData] = useState(null);
+    const [modalError, setModalError] = useState('');
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
     const [selectedFiscalYear, setSelectedFiscalYear] = useState(null);
 
+    // Delete Modal States
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [fiscalYearToDelete, setFiscalYearToDelete] = useState(null);
+
     // Fetch utility data (companies, etc.)
     const fetchUtilityData = async () => {
         try {
-            const data = await fiscalYearApi.getUtils();
+            const data = await accountingUtilityApi.getUtils();
             setUtilityData(data);
         } catch (error) {
             console.error('Failed to fetch utility data:', error);
@@ -34,9 +40,11 @@ const FiscalYearTab = ({ uiPermissions, showAlert }) => {
 
     // Fetch fiscal years
     const fetchFiscalYears = async () => {
+        if (!companyId) return;
+
         try {
             setLoading(true);
-            const data = await fiscalYearApi.getAll();
+            const data = await fiscalYearApi.getAll(companyId);
             setFiscalYears(data);
         } catch (error) {
             showAlert(`Failed to load fiscal years: ${error.message}`, 'danger');
@@ -48,9 +56,14 @@ const FiscalYearTab = ({ uiPermissions, showAlert }) => {
     useEffect(() => {
         if (uiPermissions.canView) {
             fetchUtilityData();
-            fetchFiscalYears();
         }
     }, [uiPermissions.canView]);
+
+    useEffect(() => {
+        if (uiPermissions.canView && companyId) {
+            fetchFiscalYears();
+        }
+    }, [uiPermissions.canView, companyId]);
 
     // Filter fiscal years
     useEffect(() => {
@@ -89,6 +102,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert }) => {
 
         setModalMode(mode);
         setSelectedFiscalYear(fiscalYear);
+        setModalError('');
         setShowModal(true);
     };
 
@@ -96,28 +110,38 @@ const FiscalYearTab = ({ uiPermissions, showAlert }) => {
         setShowModal(false);
         setSelectedFiscalYear(null);
         setModalMode('create');
+        setModalError('');
     };
 
     const handleSave = async (formData) => {
         try {
             setSubmitting(true);
+            setModalError('');
+
+            // Add company_id to formData
+            const dataWithCompany = {
+                ...formData,
+                company: companyId
+            };
+
             if (modalMode === 'create') {
-                await fiscalYearApi.create(formData);
+                await fiscalYearApi.create(dataWithCompany);
                 showAlert('Fiscal year created successfully', 'success');
             } else if (modalMode === 'edit') {
-                await fiscalYearApi.update(selectedFiscalYear.id, formData);
+                await fiscalYearApi.update(selectedFiscalYear.id, dataWithCompany);
                 showAlert('Fiscal year updated successfully', 'success');
             }
             await fetchFiscalYears();
             handleCloseModal();
         } catch (error) {
-            showAlert(`Failed to save fiscal year: ${error.message}`, 'danger');
+            setModalError(error.message);
         } finally {
             setSubmitting(false);
         }
     };
 
-    const handleDelete = async (fiscalYear) => {
+    // Delete Modal Handlers
+    const handleShowDeleteModal = (fiscalYear) => {
         if (!uiPermissions.canDelete) {
             showAlert('You do not have permission to delete fiscal years', 'warning');
             return;
@@ -128,15 +152,22 @@ const FiscalYearTab = ({ uiPermissions, showAlert }) => {
             return;
         }
 
-        if (!window.confirm(`Are you sure you want to delete fiscal year "${formatDate(fiscalYear.start_date)} to ${formatDate(fiscalYear.end_date)}"?`)) {
-            return;
-        }
+        setFiscalYearToDelete(fiscalYear);
+        setShowDeleteModal(true);
+    };
 
+    const handleCloseDeleteModal = () => {
+        setShowDeleteModal(false);
+        setFiscalYearToDelete(null);
+    };
+
+    const handleConfirmDelete = async () => {
         try {
             setSubmitting(true);
-            await fiscalYearApi.delete(fiscalYear.id);
+            await fiscalYearApi.delete(fiscalYearToDelete.id);
             showAlert('Fiscal year deleted successfully', 'success');
             await fetchFiscalYears();
+            handleCloseDeleteModal();
         } catch (error) {
             showAlert(`Failed to delete fiscal year: ${error.message}`, 'danger');
         } finally {
@@ -247,7 +278,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert }) => {
                                 const startDate = new Date(fy.start_date);
                                 const endDate = new Date(fy.end_date);
                                 const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
-                                
+
                                 return (
                                     <tr key={fy.id}>
                                         <td>{idx + 1}</td>
@@ -282,7 +313,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert }) => {
                                                 {uiPermissions.canDelete && !fy.is_active && !fy.is_closed && (
                                                     <Button
                                                         variant="soft-danger"
-                                                        onClick={() => handleDelete(fy)}
+                                                        onClick={() => handleShowDeleteModal(fy)}
                                                         disabled={submitting}
                                                         title="Delete Fiscal Year"
                                                     >
@@ -314,6 +345,18 @@ const FiscalYearTab = ({ uiPermissions, showAlert }) => {
                 utilityData={utilityData}
                 onHide={handleCloseModal}
                 onSave={handleSave}
+                submitting={submitting}
+                error={modalError}
+            />
+
+            {/* Delete Confirmation Modal */}
+            <DeleteConfirmModal
+                show={showDeleteModal}
+                onHide={handleCloseDeleteModal}
+                onConfirm={handleConfirmDelete}
+                title="Delete Fiscal Year"
+                message="Are you sure you want to delete this fiscal year?"
+                itemName={fiscalYearToDelete ? `${formatDate(fiscalYearToDelete.start_date)} to ${formatDate(fiscalYearToDelete.end_date)}` : ''}
                 submitting={submitting}
             />
         </>

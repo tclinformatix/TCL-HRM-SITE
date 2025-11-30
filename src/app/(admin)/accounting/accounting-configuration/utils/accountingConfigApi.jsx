@@ -1,4 +1,4 @@
-import { ERP_BASE_URL, BaseURL }  from '@/components/BaseURL';
+import { ERP_BASE_URL, BaseURL } from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = ERP_BASE_URL;
@@ -25,14 +25,31 @@ const handleApiError = async (response) => {
     return response.json();
 };
 
+// ==================== UTILITY ====================
+
+export const accountingUtilityApi = {
+    /**
+     * Get utility information (companies, etc.)
+     */
+    getUtils: async () => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/utils/`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+};
+
 // ==================== ACCOUNTING CONFIGURATION ====================
 
 export const accountingConfigApi = {
     /**
      * Get all accounting configurations
      */
-    getConfigs: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/configuration/get-configs/`, {
+    getConfigs: async (companyId = null) => {
+        const url = companyId
+            ? `${API_BASE_URL}/api/accounting/configuration/get-configs/?company_id=${companyId}`
+            : `${API_BASE_URL}/api/accounting/configuration/get-configs/`;
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);
@@ -90,8 +107,11 @@ export const currencyApi = {
     /**
      * Get all currencies
      */
-    getAll: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/currencies/`, {
+    getAll: async (companyId = null) => {
+        const url = companyId
+            ? `${API_BASE_URL}/api/accounting/currencies/?company_id=${companyId}`
+            : `${API_BASE_URL}/api/accounting/currencies/`;
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);
@@ -149,8 +169,11 @@ export const fxRateApi = {
     /**
      * Get all FX rates
      */
-    getAll: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/fx-rate/get-fxrates/`, {
+    getAll: async (companyId = null) => {
+        const url = companyId
+            ? `${API_BASE_URL}/api/accounting/fx-rate/get-fxrates/?company_id=${companyId}`
+            : `${API_BASE_URL}/api/accounting/fx-rate/get-fxrates/`;
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);
@@ -208,8 +231,11 @@ export const fiscalYearApi = {
     /**
      * Get all fiscal years
      */
-    getAll: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-year/`, {
+    getAll: async (companyId = null) => {
+        const url = companyId
+            ? `${API_BASE_URL}/api/accounting/fiscal-year/?company_id=${companyId}`
+            : `${API_BASE_URL}/api/accounting/fiscal-year/`;
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);
@@ -287,8 +313,11 @@ export const fiscalPeriodApi = {
     /**
      * Get all fiscal periods
      */
-    getAll: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-period/`, {
+    getAll: async (companyId = null) => {
+        const url = companyId
+            ? `${API_BASE_URL}/api/accounting/fiscal-period/?company_id=${companyId}`
+            : `${API_BASE_URL}/api/accounting/fiscal-period/`;
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);

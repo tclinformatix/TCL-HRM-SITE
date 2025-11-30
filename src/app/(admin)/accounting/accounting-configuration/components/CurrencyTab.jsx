@@ -1,30 +1,38 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-    Button, Table, Spinner, InputGroup, Form, Col, Row, Badge
+    Button, Table, Spinner, InputGroup, Form, Col, Row, Badge, Alert
 } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
+import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import formatDate from '@/utils/formatDate';
 
-const CurrencyTab = ({ uiPermissions, showAlert }) => {
+const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
     const [loading, setLoading] = useState(true);
     const [currencies, setCurrencies] = useState([]);
     const [filteredCurrencies, setFilteredCurrencies] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [modalError, setModalError] = useState('');
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
     const [selectedCurrency, setSelectedCurrency] = useState(null);
 
+    // Delete Modal States
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [currencyToDelete, setCurrencyToDelete] = useState(null);
+
     // Fetch currencies
     const fetchCurrencies = async () => {
+        if (!companyId) return;
+
         try {
             setLoading(true);
-            const data = await currencyApi.getAll();
+            const data = await currencyApi.getAll(companyId);
             setCurrencies(data);
         } catch (error) {
             showAlert(`Failed to load currencies: ${error.message}`, 'danger');
@@ -34,10 +42,10 @@ const CurrencyTab = ({ uiPermissions, showAlert }) => {
     };
 
     useEffect(() => {
-        if (uiPermissions.canView) {
+        if (uiPermissions.canView && companyId) {
             fetchCurrencies();
         }
-    }, [uiPermissions.canView]);
+    }, [uiPermissions.canView, companyId]);
 
     // Filter currencies based on search
     useEffect(() => {
@@ -69,6 +77,7 @@ const CurrencyTab = ({ uiPermissions, showAlert }) => {
 
         setModalMode(mode);
         setSelectedCurrency(currency);
+        setModalError('');
         setShowModal(true);
     };
 
@@ -76,42 +85,58 @@ const CurrencyTab = ({ uiPermissions, showAlert }) => {
         setShowModal(false);
         setSelectedCurrency(null);
         setModalMode('create');
+        setModalError('');
     };
 
     const handleSave = async (formData) => {
         try {
             setSubmitting(true);
+            setModalError('');
+
+            // Add company_id to formData
+            const dataWithCompany = {
+                ...formData,
+                company: companyId
+            };
+
             if (modalMode === 'create') {
-                await currencyApi.create(formData);
+                await currencyApi.create(dataWithCompany);
                 showAlert('Currency created successfully', 'success');
             } else if (modalMode === 'edit') {
-                await currencyApi.update(selectedCurrency.id, formData);
+                await currencyApi.update(selectedCurrency.id, dataWithCompany);
                 showAlert('Currency updated successfully', 'success');
             }
             await fetchCurrencies();
             handleCloseModal();
         } catch (error) {
-            showAlert(`Failed to save currency: ${error.message}`, 'danger');
+            setModalError(error.message);
         } finally {
             setSubmitting(false);
         }
     };
 
-    const handleDelete = async (currency) => {
+    // Delete Modal Handlers
+    const handleShowDeleteModal = (currency) => {
         if (!uiPermissions.canDelete) {
             showAlert('You do not have permission to delete currencies', 'warning');
             return;
         }
+        setCurrencyToDelete(currency);
+        setShowDeleteModal(true);
+    };
 
-        if (!window.confirm(`Are you sure you want to delete currency "${currency.code} - ${currency.name}"?`)) {
-            return;
-        }
+    const handleCloseDeleteModal = () => {
+        setShowDeleteModal(false);
+        setCurrencyToDelete(null);
+    };
 
+    const handleConfirmDelete = async () => {
         try {
             setSubmitting(true);
-            await currencyApi.delete(currency.id);
+            await currencyApi.delete(currencyToDelete.id);
             showAlert('Currency deleted successfully', 'success');
             await fetchCurrencies();
+            handleCloseDeleteModal();
         } catch (error) {
             showAlert(`Failed to delete currency: ${error.message}`, 'danger');
         } finally {
@@ -232,7 +257,7 @@ const CurrencyTab = ({ uiPermissions, showAlert }) => {
                                             {uiPermissions.canDelete && (
                                                 <Button
                                                     variant="soft-danger"
-                                                    onClick={() => handleDelete(currency)}
+                                                    onClick={() => handleShowDeleteModal(currency)}
                                                     disabled={submitting}
                                                     title="Delete Currency"
                                                 >
@@ -262,6 +287,18 @@ const CurrencyTab = ({ uiPermissions, showAlert }) => {
                 currency={selectedCurrency}
                 onHide={handleCloseModal}
                 onSave={handleSave}
+                submitting={submitting}
+                error={modalError}
+            />
+
+            {/* Delete Confirmation Modal */}
+            <DeleteConfirmModal
+                show={showDeleteModal}
+                onHide={handleCloseDeleteModal}
+                onConfirm={handleConfirmDelete}
+                title="Delete Currency"
+                message="Are you sure you want to delete this currency?"
+                itemName={currencyToDelete ? `${currencyToDelete.code} - ${currencyToDelete.name}` : ''}
                 submitting={submitting}
             />
         </>

@@ -1,59 +1,66 @@
 import { useState, useEffect } from 'react';
 import {
-    Button, Card, CardHeader, CardBody, CardFooter, Spinner, Row, Col, Badge, Alert, Modal
+    Button, Spinner, Col, Row, Badge, Card, CardHeader, CardBody, Alert
 } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { accountingConfigApi } from '../utils/accountingConfigApi';
 import AccountingConfigModal from '../modals/AccountingConfigModal';
+import DeleteConfirmModal from '../modals/DeleteConfirmModal';
+import formatDate from '@/utils/formatDate';
 
-const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
+const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
     const [loading, setLoading] = useState(true);
     const [config, setConfig] = useState(null);
     const [submitting, setSubmitting] = useState(false);
+    const [modalError, setModalError] = useState('');
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
-    const [showDeleteModal, setShowDeleteModal] = useState(false);
-    const [modalError, setModalError] = useState('');
 
-    // Fetch configuration
+    // Delete Modal States
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+    // Fetch accounting configuration
     const fetchConfig = async () => {
+        if (!companyId) return;
+
         try {
             setLoading(true);
-            const data = await accountingConfigApi.getConfigs();
-            // Usually one config per company
-            if (data && data.length > 0) {
-                setConfig(data[0]);
-            } else {
-                setConfig(null);
-            }
+            const data = await accountingConfigApi.getConfigs(companyId);
+            setConfig(data && data.length > 0 ? data[0] : null);
         } catch (error) {
-            showAlert(`Failed to load configuration: ${error.message}`, 'danger');
+            showAlert(`Failed to load accounting configuration: ${error.message}`, 'danger');
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        if (uiPermissions.canView) {
+        if (uiPermissions.canView && companyId) {
             fetchConfig();
         }
-    }, [uiPermissions.canView]);
+    }, [uiPermissions.canView, companyId]);
 
     // Modal Handlers
     const handleShowModal = (mode) => {
         if (mode === 'create' && !uiPermissions.canCreate) {
-            showAlert('You do not have permission to create configuration', 'warning');
+            showAlert('You do not have permission to create accounting configurations', 'warning');
             return;
         }
         if (mode === 'edit' && !uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update configuration', 'warning');
+            showAlert('You do not have permission to update accounting configurations', 'warning');
+            return;
+        }
+
+        if (mode === 'create' && config) {
+            showAlert('Accounting configuration already exists for this company. Each company can have only one accounting configuration.', 'warning');
             return;
         }
 
         setModalMode(mode);
+        setModalError('');
         setShowModal(true);
     };
 
@@ -63,51 +70,53 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
         setModalError('');
     };
 
-    const handleCloseDeleteModal = () => {
-        setShowDeleteModal(false);
-        setModalError(''); // Clear errors when closing
-    };
-
     const handleSave = async (formData) => {
         try {
             setSubmitting(true);
             setModalError('');
+
+            const dataWithCompany = {
+                ...formData,
+                company: companyId
+            };
+
             if (modalMode === 'create') {
-                await accountingConfigApi.createConfig(formData);
-                showAlert('Configuration created successfully', 'success');
-                await fetchConfig();
-                handleCloseModal();
+                await accountingConfigApi.createConfig(dataWithCompany);
+                showAlert('Accounting configuration created successfully', 'success');
             } else if (modalMode === 'edit') {
-                await accountingConfigApi.updateConfig(config.company, formData);
-                showAlert('Configuration updated successfully', 'success');
-                await fetchConfig();
-                handleCloseModal();
+                await accountingConfigApi.updateConfig(config.id, dataWithCompany);
+                showAlert('Accounting configuration updated successfully', 'success');
             }
+            await fetchConfig();
+            handleCloseModal();
         } catch (error) {
-            setModalError(error.message || 'Failed to save configuration');
+            setModalError(error.message);
         } finally {
             setSubmitting(false);
         }
     };
 
-    const handleDelete = async () => {
+    const handleDelete = () => {
         if (!uiPermissions.canDelete) {
-            showAlert('You do not have permission to delete configuration', 'warning');
+            showAlert('You do not have permission to delete accounting configurations', 'warning');
             return;
         }
         setShowDeleteModal(true);
     };
 
+    const handleCloseDeleteModal = () => {
+        setShowDeleteModal(false);
+    };
+
     const handleConfirmDelete = async () => {
         try {
             setSubmitting(true);
-            setModalError('');
-            await accountingConfigApi.deleteConfig(config.company);
-            showAlert('Configuration deleted successfully', 'success');
-            setConfig(null);
-            setShowDeleteModal(false);
+            await accountingConfigApi.deleteConfig(config.id);
+            showAlert('Accounting configuration deleted successfully', 'success');
+            await fetchConfig();
+            handleCloseDeleteModal();
         } catch (error) {
-            setModalError(error.message || 'Failed to delete configuration');
+            showAlert(`Failed to delete accounting configuration: ${error.message}`, 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -117,7 +126,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
         return (
             <div className="text-center py-5">
                 <Spinner animation="border" variant="primary" />
-                <p className="mt-2">Loading configuration...</p>
+                <p className="mt-2">Loading accounting configuration...</p>
             </div>
         );
     }
@@ -125,36 +134,39 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
     // No configuration exists
     if (!config) {
         return (
-            <div className="p-4">
+            <>
                 <div className="text-center py-5">
                     <IconifyIcon icon="solar:settings-broken" className="fs-48 text-muted mb-3" />
-                    <h5 className="text-muted">No Configuration Found</h5>
+                    <h5 className="text-muted">No Accounting Configuration</h5>
                     <p className="text-muted">
-                        Accounting configuration has not been set up for this company yet.
+                        This company doesn't have an accounting configuration yet.
                     </p>
                     {uiPermissions.canCreate && (
-                        <Button variant="primary" onClick={() => handleShowModal('create')}>
+                        <Button
+                            variant="primary"
+                            onClick={() => handleShowModal('create')}
+                            disabled={submitting}
+                        >
                             <IconifyIcon icon="solar:plus-broken" className="me-1" />
                             Create Configuration
                         </Button>
                     )}
                 </div>
-                {/* Configuration Modal */}
+
                 <AccountingConfigModal
                     show={showModal}
                     mode={modalMode}
-                    config={config}
+                    config={null}
                     onHide={handleCloseModal}
                     onSave={handleSave}
                     submitting={submitting}
                     error={modalError}
-                    onClearError={() => setModalError('')}
                 />
-            </div>
+            </>
         );
     }
 
-    // Configuration exists - display in cards
+    // Configuration exists - show details
     return (
         <>
             <div className="p-4">
@@ -197,7 +209,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
                                     <small className="text-muted">COA Type</small>
                                     <div>
                                         <Badge bg={config.coa_type === 'SINGLE' ? 'success' : 'info'}>
-                                            {config.coa_type}
+                                            {config.coa_type || 'Not set'}
                                         </Badge>
                                     </div>
                                 </div>
@@ -229,15 +241,21 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
                             <CardBody>
                                 <div className="mb-3">
                                     <small className="text-muted">Code Format</small>
-                                    <div>{config.code_format}</div>
+                                    <div>
+                                        <Badge bg="info">
+                                            {config.code_format || 'Not set'}
+                                        </Badge>
+                                    </div>
                                 </div>
                                 <div className="mb-3">
                                     <small className="text-muted">Spacing Strategy</small>
-                                    <div>{config.get_spacicing_strategy_display}</div>
+                                    <div>{config.get_spacicing_strategy_display || config.spacing_strategy || 'N/A'}</div>
                                 </div>
-                                <div className="mb-3">
+                                <div className="mb-0">
                                     <small className="text-muted">Max Hierarchy Depth</small>
-                                    <div>{config.max_hierarchy_depth} levels</div>
+                                    <div>
+                                        <strong>{config.max_hierarchy_depth || 0}</strong> levels
+                                    </div>
                                 </div>
                             </CardBody>
                         </Card>
@@ -261,7 +279,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
                                         </Badge>
                                     </div>
                                 </div>
-                                <div className="mb-3">
+                                <div className="mb-0">
                                     <small className="text-muted">Enforce Parent Type Match</small>
                                     <div>
                                         <Badge bg={config.enforce_parent_type_match ? 'success' : 'secondary'}>
@@ -283,10 +301,12 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
                                 </h6>
                             </CardHeader>
                             <CardBody>
-                                <div className="mb-3">
+                                <div className="mb-0">
                                     <small className="text-muted">Fiscal Year Start</small>
-                                    <div>
-                                        {config.fiscal_year_start_month}/{config.fiscal_year_start_day}
+                                    <div className="mt-1">
+                                        <strong>
+                                            {config.fiscal_year_start_month || 'N/A'}/{config.fiscal_year_start_day || 'N/A'}
+                                        </strong>
                                         {' '}
                                         <small className="text-muted">
                                             (Month/Day)
@@ -311,7 +331,13 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
                                     <Col md={6}>
                                         <div className="mb-3">
                                             <small className="text-muted">Base Currency</small>
-                                            <div>{config.currency_code || 'Not set'}</div>
+                                            <div>
+                                                {config.currency ? (
+                                                    <Badge bg="primary">{config.currency}</Badge>
+                                                ) : (
+                                                    <span className="text-muted">Not set</span>
+                                                )}
+                                            </div>
                                         </div>
                                     </Col>
                                     <Col md={6}>
@@ -329,11 +355,45 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
                         </Card>
                     </Col>
 
-                    {/* Template Info Card */}
+                    {/* System Information Card */}
+                    <Col md={12} className="mb-4">
+                        <Card>
+                            <CardHeader className="bg-dark text-white">
+                                <h6 className="mb-0">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    System Information
+                                </h6>
+                            </CardHeader>
+                            <CardBody>
+                                <Row>
+                                    <Col md={4}>
+                                        <div className="mb-2">
+                                            <small className="text-muted d-block">Company</small>
+                                            <span>{config.company_name || 'N/A'}</span>
+                                        </div>
+                                    </Col>
+                                    <Col md={4}>
+                                        <div className="mb-2">
+                                            <small className="text-muted d-block">Created At</small>
+                                            <span>{formatDate(config.created_at)}</span>
+                                        </div>
+                                    </Col>
+                                    <Col md={4}>
+                                        <div className="mb-2">
+                                            <small className="text-muted d-block">Last Updated</small>
+                                            <span>{formatDate(config.updated_at)}</span>
+                                        </div>
+                                    </Col>
+                                </Row>
+                            </CardBody>
+                        </Card>
+                    </Col>
+
+                    {/* Industry Template Info */}
                     {config.industry_template && (
                         <Col md={12}>
                             <Alert variant="info" className="mb-0">
-                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                <IconifyIcon icon="solar:folder-with-files-broken" className="me-2" />
                                 <strong>Industry Template:</strong> {config.industry_template}
                             </Alert>
                         </Col>
@@ -341,7 +401,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
                 </Row>
             </div>
 
-            {/* Configuration Modal */}
+            {/* Modal */}
             <AccountingConfigModal
                 show={showModal}
                 mode={modalMode}
@@ -350,60 +410,18 @@ const AccountingConfigTab = ({ uiPermissions, showAlert }) => {
                 onSave={handleSave}
                 submitting={submitting}
                 error={modalError}
-                onClearError={() => setModalError('')}
             />
 
             {/* Delete Confirmation Modal */}
-            <Modal show={showDeleteModal} onHide={handleCloseDeleteModal} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-2 text-danger" />
-                        Confirm Delete
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {modalError && (
-                        <Alert variant="danger" dismissible onClose={() => setModalError('')} className="mb-3">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                            {modalError}
-                        </Alert>
-                    )}
-                    <Alert variant="warning" className="mb-3">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                        This action cannot be undone!
-                    </Alert>
-                    <p className="mb-0">
-                        Are you sure you want to delete this accounting configuration?
-                        All settings will be permanently removed.
-                    </p>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button
-                        variant="secondary"
-                        onClick={handleCloseDeleteModal}
-                        disabled={submitting}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="danger"
-                        onClick={handleConfirmDelete}
-                        disabled={submitting}
-                    >
-                        {submitting ? (
-                            <>
-                                <Spinner size="sm" className="me-2" />
-                                Deleting...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
-                                Delete Configuration
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+            <DeleteConfirmModal
+                show={showDeleteModal}
+                onHide={handleCloseDeleteModal}
+                onConfirm={handleConfirmDelete}
+                title="Delete Accounting Configuration"
+                message="Are you sure you want to delete this accounting configuration? This action will remove all accounting settings for this company."
+                itemName={config.company_name}
+                submitting={submitting}
+            />
         </>
     );
 };

@@ -5,9 +5,10 @@ import {
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { fxRateApi, currencyApi } from '../utils/accountingConfigApi';
 import FxRateModal from '../modals/FxRateModal';
+import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import formatDate from '@/utils/formatDate';
 
-const FxRateTab = ({ uiPermissions, showAlert }) => {
+const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
     const [loading, setLoading] = useState(true);
     const [fxRates, setFxRates] = useState([]);
@@ -16,16 +17,23 @@ const FxRateTab = ({ uiPermissions, showAlert }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterCurrency, setFilterCurrency] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [modalError, setModalError] = useState('');
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
     const [selectedFxRate, setSelectedFxRate] = useState(null);
 
+    // Delete Modal States
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [fxRateToDelete, setFxRateToDelete] = useState(null);
+
     // Fetch currencies for dropdown
     const fetchCurrencies = async () => {
+        if (!companyId) return;
+
         try {
-            const data = await currencyApi.getAll();
+            const data = await currencyApi.getAll(companyId);
             setCurrencies(data);
         } catch (error) {
             console.error('Failed to fetch currencies:', error);
@@ -34,9 +42,11 @@ const FxRateTab = ({ uiPermissions, showAlert }) => {
 
     // Fetch FX rates
     const fetchFxRates = async () => {
+        if (!companyId) return;
+
         try {
             setLoading(true);
-            const data = await fxRateApi.getAll();
+            const data = await fxRateApi.getAll(companyId);
             setFxRates(data);
         } catch (error) {
             showAlert(`Failed to load FX rates: ${error.message}`, 'danger');
@@ -46,11 +56,11 @@ const FxRateTab = ({ uiPermissions, showAlert }) => {
     };
 
     useEffect(() => {
-        if (uiPermissions.canView) {
+        if (uiPermissions.canView && companyId) {
             fetchCurrencies();
             fetchFxRates();
         }
-    }, [uiPermissions.canView]);
+    }, [uiPermissions.canView, companyId]);
 
     // Filter FX rates
     useEffect(() => {
@@ -91,6 +101,7 @@ const FxRateTab = ({ uiPermissions, showAlert }) => {
 
         setModalMode(mode);
         setSelectedFxRate(fxRate);
+        setModalError('');
         setShowModal(true);
     };
 
@@ -98,42 +109,58 @@ const FxRateTab = ({ uiPermissions, showAlert }) => {
         setShowModal(false);
         setSelectedFxRate(null);
         setModalMode('create');
+        setModalError('');
     };
 
     const handleSave = async (formData) => {
         try {
             setSubmitting(true);
+            setModalError('');
+
+            // Add company_id to formData
+            const dataWithCompany = {
+                ...formData,
+                company: companyId
+            };
+
             if (modalMode === 'create') {
-                await fxRateApi.create(formData);
+                await fxRateApi.create(dataWithCompany);
                 showAlert('FX rate created successfully', 'success');
             } else if (modalMode === 'edit') {
-                await fxRateApi.update(selectedFxRate.id, formData);
+                await fxRateApi.update(selectedFxRate.id, dataWithCompany);
                 showAlert('FX rate updated successfully', 'success');
             }
             await fetchFxRates();
             handleCloseModal();
         } catch (error) {
-            showAlert(`Failed to save FX rate: ${error.message}`, 'danger');
+            setModalError(error.message);
         } finally {
             setSubmitting(false);
         }
     };
 
-    const handleDelete = async (fxRate) => {
+    // Delete Modal Handlers
+    const handleShowDeleteModal = (fxRate) => {
         if (!uiPermissions.canDelete) {
             showAlert('You do not have permission to delete FX rates', 'warning');
             return;
         }
+        setFxRateToDelete(fxRate);
+        setShowDeleteModal(true);
+    };
 
-        if (!window.confirm(`Are you sure you want to delete this FX rate (${fxRate.from_currency_code}/${fxRate.to_currency_code})?`)) {
-            return;
-        }
+    const handleCloseDeleteModal = () => {
+        setShowDeleteModal(false);
+        setFxRateToDelete(null);
+    };
 
+    const handleConfirmDelete = async () => {
         try {
             setSubmitting(true);
-            await fxRateApi.delete(fxRate.id);
+            await fxRateApi.delete(fxRateToDelete.id);
             showAlert('FX rate deleted successfully', 'success');
             await fetchFxRates();
+            handleCloseDeleteModal();
         } catch (error) {
             showAlert(`Failed to delete FX rate: ${error.message}`, 'danger');
         } finally {
@@ -279,7 +306,7 @@ const FxRateTab = ({ uiPermissions, showAlert }) => {
                                             {uiPermissions.canDelete && (
                                                 <Button
                                                     variant="soft-danger"
-                                                    onClick={() => handleDelete(rate)}
+                                                    onClick={() => handleShowDeleteModal(rate)}
                                                     disabled={submitting}
                                                     title="Delete FX Rate"
                                                 >
@@ -310,6 +337,18 @@ const FxRateTab = ({ uiPermissions, showAlert }) => {
                 currencies={currencies}
                 onHide={handleCloseModal}
                 onSave={handleSave}
+                submitting={submitting}
+                error={modalError}
+            />
+
+            {/* Delete Confirmation Modal */}
+            <DeleteConfirmModal
+                show={showDeleteModal}
+                onHide={handleCloseDeleteModal}
+                onConfirm={handleConfirmDelete}
+                title="Delete FX Rate"
+                message="Are you sure you want to delete this FX rate?"
+                itemName={fxRateToDelete ? `${fxRateToDelete.from_currency_code}/${fxRateToDelete.to_currency_code}` : ''}
                 submitting={submitting}
             />
         </>
