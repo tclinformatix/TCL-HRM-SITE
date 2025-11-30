@@ -247,9 +247,6 @@ const LeaveApprovalsPage = () => {
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
-                setTimeout(() => {
-                    window.location.reload();
-                }, 1000);
             } else {
                 const errorData = await response.json(); // ADD THIS LINE
                 setModalError(errorData.error); // ADD THIS LINE
@@ -291,9 +288,6 @@ const LeaveApprovalsPage = () => {
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
-                setTimeout(() => {
-                    window.location.reload();
-                }, 2000);
             } else {
                 const errorData = await response.json(); // ADD THIS LINE
                 setModalError(errorData.error); // ADD THIS LINE
@@ -330,9 +324,6 @@ const LeaveApprovalsPage = () => {
                 setShowCancelModal(false);
                 setCancelReason('');
                 setSelectedApproval(null);
-                setTimeout(() => {
-                    window.location.reload();
-                }, 2000);
             } else {
                 const error = await response.json();
                 setModalError(error.error);
