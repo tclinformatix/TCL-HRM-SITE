@@ -47,7 +47,7 @@ export const accountingConfigApi = {
      */
     getConfigs: async (companyId = null) => {
         const url = companyId
-            ? `${API_BASE_URL}/api/accounting/configuration/get-configs/?company_id=${companyId}`
+            ? `${API_BASE_URL}/api/accounting/configuration/get-configs/?company_uuid=${companyId}`
             : `${API_BASE_URL}/api/accounting/configuration/get-configs/`;
         const response = await fetch(url, {
             headers: getHeaders(),
@@ -109,7 +109,7 @@ export const currencyApi = {
      */
     getAll: async (companyId = null) => {
         const url = companyId
-            ? `${API_BASE_URL}/api/accounting/currencies/?company_id=${companyId}`
+            ? `${API_BASE_URL}/api/accounting/currencies/?company_uuid=${companyId}`
             : `${API_BASE_URL}/api/accounting/currencies/`;
         const response = await fetch(url, {
             headers: getHeaders(),
@@ -171,7 +171,7 @@ export const fxRateApi = {
      */
     getAll: async (companyId = null) => {
         const url = companyId
-            ? `${API_BASE_URL}/api/accounting/fx-rate/get-fxrates/?company_id=${companyId}`
+            ? `${API_BASE_URL}/api/accounting/fx-rate/get-fxrates/?company_uuid=${companyId}`
             : `${API_BASE_URL}/api/accounting/fx-rate/get-fxrates/`;
         const response = await fetch(url, {
             headers: getHeaders(),
@@ -233,7 +233,7 @@ export const fiscalYearApi = {
      */
     getAll: async (companyId = null) => {
         const url = companyId
-            ? `${API_BASE_URL}/api/accounting/fiscal-year/?company_id=${companyId}`
+            ? `${API_BASE_URL}/api/accounting/fiscal-year/?company_uuid=${companyId}`
             : `${API_BASE_URL}/api/accounting/fiscal-year/`;
         const response = await fetch(url, {
             headers: getHeaders(),
@@ -315,7 +315,7 @@ export const fiscalPeriodApi = {
      */
     getAll: async (companyId = null) => {
         const url = companyId
-            ? `${API_BASE_URL}/api/accounting/fiscal-period/?company_id=${companyId}`
+            ? `${API_BASE_URL}/api/accounting/fiscal-period/?company_uuid=${companyId}`
             : `${API_BASE_URL}/api/accounting/fiscal-period/`;
         const response = await fetch(url, {
             headers: getHeaders(),

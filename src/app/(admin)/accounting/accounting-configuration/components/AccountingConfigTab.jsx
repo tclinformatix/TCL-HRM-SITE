@@ -84,7 +84,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                 await accountingConfigApi.createConfig(dataWithCompany);
                 showAlert('Accounting configuration created successfully', 'success');
             } else if (modalMode === 'edit') {
-                await accountingConfigApi.updateConfig(config.id, dataWithCompany);
+                await accountingConfigApi.updateConfig(config.pk, dataWithCompany);
                 showAlert('Accounting configuration updated successfully', 'success');
             }
             await fetchConfig();
@@ -111,7 +111,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
     const handleConfirmDelete = async () => {
         try {
             setSubmitting(true);
-            await accountingConfigApi.deleteConfig(config.id);
+            await accountingConfigApi.deleteConfig(config.pk);
             showAlert('Accounting configuration deleted successfully', 'success');
             await fetchConfig();
             handleCloseDeleteModal();
@@ -161,6 +161,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                     onSave={handleSave}
                     submitting={submitting}
                     error={modalError}
+                    companyId={companyId}
                 />
             </>
         );
@@ -332,8 +333,8 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                                         <div className="mb-3">
                                             <small className="text-muted">Base Currency</small>
                                             <div>
-                                                {config.currency ? (
-                                                    <Badge bg="primary">{config.currency}</Badge>
+                                                {config.currency_code ? (
+                                                    <Badge bg="primary">{config.currency_code}</Badge>
                                                 ) : (
                                                     <span className="text-muted">Not set</span>
                                                 )}
@@ -410,6 +411,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                 onSave={handleSave}
                 submitting={submitting}
                 error={modalError}
+                companyId={companyId}
             />
 
             {/* Delete Confirmation Modal */}

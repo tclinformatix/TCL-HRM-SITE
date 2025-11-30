@@ -11,13 +11,14 @@ const AccountingConfigModal = ({
     onSave,
     submitting,
     error,
-    onClearError
+    onClearError,
+    companyId
 }) => {
     // Form State
     const [formData, setFormData] = useState({
         coa_type: 'SINGLE',
         coa_entity_type: '',
-        sync_depth: 2,
+        sync_depth: 0,
         code_format: 'HIERARCHICAL',
         spacing_strategy: 'INTELLIGENT',
         max_hierarchy_depth: 5,
@@ -38,7 +39,7 @@ const AccountingConfigModal = ({
     useEffect(() => {
         const fetchCurrencies = async () => {
             try {
-                const data = await currencyApi.getAll();
+                const data = await currencyApi.getAll(companyId);
                 setCurrencies(data);
             } catch (error) {
                 console.error('Failed to fetch currencies:', error);
@@ -56,7 +57,7 @@ const AccountingConfigModal = ({
                 setFormData({
                     coa_type: 'SINGLE',
                     coa_entity_type: '',
-                    sync_depth: 2,
+                    sync_depth: 0,
                     code_format: 'HIERARCHICAL',
                     spacing_strategy: 'INTELLIGENT',
                     max_hierarchy_depth: 5,
@@ -72,7 +73,7 @@ const AccountingConfigModal = ({
                 setFormData({
                     coa_type: config.coa_type || 'SINGLE',
                     coa_entity_type: config.coa_entity_type || '',
-                    sync_depth: config.sync_depth || 2,
+                    sync_depth: config.sync_depth || 0,
                     code_format: config.code_format || 'HIERARCHICAL',
                     spacing_strategy: config.spacing_strategy || 'INTELLIGENT',
                     max_hierarchy_depth: config.max_hierarchy_depth || 5,
