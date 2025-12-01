@@ -1,0 +1,727 @@
+'use client';
+
+import PageTitle from '@/components/PageTitle';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+    Card, CardBody, CardHeader, Col, Row, Alert, Spinner, Form, Button, InputGroup, Table, Badge, ButtonGroup
+} from 'react-bootstrap';
+import { useState, useEffect, useMemo } from 'react';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
+import { accountingUtilityApi } from '../accounting-configuration/utils/accountingConfigApi';
+import { accountApi } from './utils/accountApi';
+import AccountModal from './modals/AccountModal';
+import AccountTreeNode from './components/AccountTreeNode';
+import DeleteConfirmModal from '../accounting-configuration/modals/DeleteConfirmModal';
+
+const ChartOfAccountsPage = () => {
+    // Permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        isSuperUser
+    } = usePagePermissions('accounting-configuration', ['view', 'create', 'update', 'delete']);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        isSuperUser: isSuperUser
+    }), [hasPermission, isSuperUser]);
+
+    // State Management
+    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [companies, setCompanies] = useState([]);
+    const [selectedCompany, setSelectedCompany] = useState('');
+    const [loadingUtils, setLoadingUtils] = useState(true);
+    const [loading, setLoading] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [expandAll, setExpandAll] = useState(undefined);
+
+    // Account State
+    const [accounts, setAccounts] = useState([]);
+    const [accountTree, setAccountTree] = useState([]);
+    const [utilityData, setUtilityData] = useState(null);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [filterAccountType, setFilterAccountType] = useState('');
+    const [showInactive, setShowInactive] = useState(false);
+    const [viewMode, setViewMode] = useState('tree'); // 'tree' or 'list'
+
+    // Modal States
+    const [showModal, setShowModal] = useState(false);
+    const [modalMode, setModalMode] = useState('create');
+    const [selectedAccount, setSelectedAccount] = useState(null);
+    const [parentAccount, setParentAccount] = useState(null);
+    const [modalError, setModalError] = useState('');
+
+    // Delete Modal States
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [accountToDelete, setAccountToDelete] = useState(null);
+    const [deleteError, setDeleteError] = useState('');
+
+    // Account Type Colors
+    const accountTypeColors = {
+        'ASSET': 'primary',
+        'LIABILITY': 'danger',
+        'EQUITY': 'success',
+        'REVENUE': 'info',
+        'EXPENSE': 'warning',
+    };
+
+    // Helper function to show alerts
+    const showAlert = (message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    };
+
+    // Fetch utility data (companies)
+    const fetchUtilities = async () => {
+        try {
+            setLoadingUtils(true);
+            const data = await accountingUtilityApi.getUtils();
+            setCompanies(data.companies || []);
+
+            // Auto-select first company if available
+            if (data.companies && data.companies.length > 0) {
+                setSelectedCompany(data.companies[0].id.toString());
+            }
+        } catch (error) {
+            showAlert(`Failed to load companies: ${error.message}`, 'danger');
+        } finally {
+            setLoadingUtils(false);
+        }
+    };
+
+    // Fetch account utility data (account types, etc.)
+    const fetchAccountUtils = async () => {
+        try {
+            const data = await accountApi.getUtils();
+            setUtilityData(data);
+        } catch (error) {
+            console.error('Failed to fetch account utility data:', error);
+        }
+    };
+
+    // Fetch accounts
+    const fetchAccounts = async () => {
+        if (!selectedCompany) return;
+
+        try {
+            setLoading(true);
+            const data = await accountApi.getAll(selectedCompany);
+            setAccounts(data);
+            buildAccountTree(data);
+        } catch (error) {
+            showAlert(`Failed to load accounts: ${error.message}`, 'danger');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Build hierarchical tree structure
+    const buildAccountTree = (accountList) => {
+        const accountMap = {};
+        const tree = [];
+
+        // Create a map of all accounts
+        accountList.forEach(account => {
+            accountMap[account.id] = { ...account, children: [] };
+        });
+
+        // Build the tree
+        accountList.forEach(account => {
+            if (account.parent) {
+                // Add to parent's children
+                if (accountMap[account.parent]) {
+                    accountMap[account.parent].children.push(accountMap[account.id]);
+                }
+            } else {
+                // Root level account
+                tree.push(accountMap[account.id]);
+            }
+        });
+
+        // Sort tree by code
+        const sortByCode = (a, b) => {
+            const codeA = a.code || '';
+            const codeB = b.code || '';
+            return codeA.localeCompare(codeB, undefined, { numeric: true });
+        };
+
+        const sortTreeRecursive = (nodes) => {
+            nodes.sort(sortByCode);
+            nodes.forEach(node => {
+                if (node.children && node.children.length > 0) {
+                    sortTreeRecursive(node.children);
+                }
+            });
+        };
+
+        sortTreeRecursive(tree);
+        setAccountTree(tree);
+    };
+
+    // Filter accounts based on search and filters
+    const getFilteredAccounts = () => {
+        let filtered = accounts;
+
+        // Filter by active status
+        if (!showInactive) {
+            filtered = filtered.filter(acc => acc.is_active);
+        }
+
+        // Filter by account type
+        if (filterAccountType) {
+            filtered = filtered.filter(acc => acc.account_type === filterAccountType);
+        }
+
+        // Filter by search term
+        if (searchTerm.trim()) {
+            const searchLower = searchTerm.toLowerCase();
+            filtered = filtered.filter(acc =>
+                acc.code?.toLowerCase().includes(searchLower) ||
+                acc.name?.toLowerCase().includes(searchLower) ||
+                acc.description?.toLowerCase().includes(searchLower)
+            );
+        }
+
+        return filtered;
+    };
+
+    // Get filtered tree
+    const getFilteredTree = () => {
+        const filtered = getFilteredAccounts();
+        buildAccountTree(filtered);
+        return accountTree;
+    };
+
+    useEffect(() => {
+        if (uiPermissions.canView) {
+            fetchUtilities();
+            fetchAccountUtils();
+        }
+    }, [uiPermissions.canView]);
+
+    useEffect(() => {
+        if (uiPermissions.canView && selectedCompany) {
+            fetchAccounts();
+        }
+    }, [uiPermissions.canView, selectedCompany]);
+
+    // Modal Handlers
+    const handleShowModal = (mode, account = null, parent = null) => {
+        if (mode === 'create' && !uiPermissions.canCreate) {
+            showAlert('You do not have permission to create accounts', 'warning');
+            return;
+        }
+        if (mode === 'edit' && !uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update accounts', 'warning');
+            return;
+        }
+
+        setModalMode(mode);
+        setSelectedAccount(account);
+        setParentAccount(parent);
+        setModalError('');
+        setShowModal(true);
+    };
+
+    const handleCloseModal = () => {
+        setShowModal(false);
+        setSelectedAccount(null);
+        setParentAccount(null);
+        setModalMode('create');
+        setModalError('');
+    };
+
+    const handleSave = async (formData) => {
+        try {
+            setSubmitting(true);
+            setModalError('');
+
+            if (modalMode === 'create') {
+                await accountApi.create(formData);
+                showAlert('Account created successfully', 'success');
+            } else if (modalMode === 'edit') {
+                await accountApi.update(selectedAccount.id, formData);
+                showAlert('Account updated successfully', 'success');
+            }
+            await fetchAccounts();
+            handleCloseModal();
+        } catch (error) {
+            setModalError(error.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Delete Modal Handlers
+    const handleShowDeleteModal = (account) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete accounts', 'warning');
+            return;
+        }
+
+        // Check if account has children
+        const hasChildren = accounts.some(acc => acc.parent === account.id);
+        if (hasChildren) {
+            showAlert('Cannot delete account with child accounts', 'warning');
+            return;
+        }
+
+        setAccountToDelete(account);
+        setShowDeleteModal(true);
+    };
+
+    const handleCloseDeleteModal = () => {
+        setShowDeleteModal(false);
+        setAccountToDelete(null);
+        setDeleteError('');
+    };
+
+    const handleConfirmDelete = async () => {
+        try {
+            setSubmitting(true);
+            setDeleteError('');
+            await accountApi.delete(accountToDelete.id);
+            showAlert('Account deleted successfully', 'success');
+            await fetchAccounts();
+            handleCloseDeleteModal();
+        } catch (error) {
+            setDeleteError(error.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Expand/Collapse All handlers
+    const handleExpandAll = () => {
+        setExpandAll(true);
+    };
+
+    const handleCollapseAll = () => {
+        setExpandAll(false);
+    };
+
+    if (permissionsLoading || loadingUtils) {
+        return (
+            <>
+                <PageTitle subName="Accounting" title="Chart of Accounts" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2">
+                                    {permissionsLoading ? 'Checking permissions...' : 'Loading companies...'}
+                                </p>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+    if (companies.length === 0) {
+        return (
+            <PageAccessGuard featureName="accounting-configuration" requiredAction="view">
+                <>
+                    <PageTitle subName="Accounting" title="Chart of Accounts" />
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardBody className="text-center py-5">
+                                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
+                                    <h5 className="text-muted">No Companies Available</h5>
+                                    <p className="text-muted">
+                                        Please create a company first to configure chart of accounts.
+                                    </p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                </>
+            </PageAccessGuard>
+        );
+    }
+
+    return (
+        <PageAccessGuard featureName="accounting-configuration" requiredAction="view">
+            <>
+                <PageTitle subName="Accounting" title="Chart of Accounts" />
+
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Company Selector */}
+                <Row className="mb-3">
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody>
+                                <Row className="align-items-center">
+                                    <Col md={3}>
+                                        <label className="form-label fw-semibold mb-0">
+                                            <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
+                                            Select Company
+                                        </label>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Select
+                                            value={selectedCompany}
+                                            onChange={(e) => setSelectedCompany(e.target.value)}
+                                            className="form-select-lg"
+                                        >
+                                            <option value="">-- Select a Company --</option>
+                                            {companies.map((company) => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.company_name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                </Row>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Main Content */}
+                {selectedCompany ? (
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardHeader className="border-bottom">
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <h5 className="mb-0">
+                                            <IconifyIcon icon="solar:list-bold-duotone" className="me-2" />
+                                            Chart of Accounts
+                                        </h5>
+                                        <div className="d-flex gap-2">
+                                            <ButtonGroup>
+                                                <Button
+                                                    variant={viewMode === 'tree' ? 'primary' : 'outline-primary'}
+                                                    size="sm"
+                                                    onClick={() => setViewMode('tree')}
+                                                >
+                                                    <IconifyIcon icon="solar:hierarchy-square-2-bold" className="me-1" />
+                                                    Tree View
+                                                </Button>
+                                                <Button
+                                                    variant={viewMode === 'list' ? 'primary' : 'outline-primary'}
+                                                    size="sm"
+                                                    onClick={() => setViewMode('list')}
+                                                >
+                                                    <IconifyIcon icon="solar:list-bold" className="me-1" />
+                                                    List View
+                                                </Button>
+                                            </ButtonGroup>
+                                        </div>
+                                    </div>
+                                </CardHeader>
+
+                                {/* Filters and Actions */}
+                                <div className="p-3 border-bottom">
+                                    <Row className="g-3 align-items-center">
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Select
+                                                    value={filterAccountType}
+                                                    onChange={(e) => setFilterAccountType(e.target.value)}
+                                                >
+                                                    <option value="">All Account Types</option>
+                                                    {utilityData?.account_types?.map(type => (
+                                                        <option key={type.key} value={type.value}>
+                                                            {type.value}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Form.Group>
+                                                <InputGroup >
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search by code, name..."
+                                                        value={searchTerm}
+                                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                                    />
+                                                </InputGroup>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={2}>
+                                            <ButtonGroup className="w-100">
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    onClick={handleExpandAll}
+                                                    title="Expand All"
+                                                >
+                                                    Expand All
+                                                </Button>
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    onClick={handleCollapseAll}
+                                                    title="Collapse All"
+                                                >
+                                                    Collapse All
+                                                </Button>
+                                            </ButtonGroup>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Check
+                                                type="checkbox"
+                                                label="Show Inactive"
+                                                checked={showInactive}
+                                                onChange={(e) => setShowInactive(e.target.checked)}
+                                            />
+                                        </Col>
+                                        <Col md={3} className="text-end">
+                                            {uiPermissions.canCreate && (
+                                                <Button
+                                                    variant="primary"
+
+                                                    onClick={() => handleShowModal('create')}
+                                                    disabled={submitting}
+                                                >
+                                                    <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                                    Add Root Account
+                                                </Button>
+                                            )}
+                                        </Col>
+                                    </Row>
+                                </div>
+
+                                <CardBody className="p-0">
+                                    {loading ? (
+                                        <div className="text-center py-5">
+                                            <Spinner animation="border" variant="primary" />
+                                            <p className="mt-2">Loading accounts...</p>
+                                        </div>
+                                    ) : accountTree.length === 0 && accounts.length === 0 ? (
+                                        <div className="text-center py-5">
+                                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                            <h5 className="text-muted">No Accounts Found</h5>
+                                            <p className="text-muted">
+                                                No accounts have been configured yet. Start by adding your first account.
+                                            </p>
+                                            {uiPermissions.canCreate && (
+                                                <Button variant="primary" onClick={() => handleShowModal('create')}>
+                                                    <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                                    Add First Account
+                                                </Button>
+                                            )}
+                                        </div>
+                                    ) : viewMode === 'tree' ? (
+                                        <div className="table-responsive">
+                                            <Table className="align-middle mb-0 account-tree-table">
+                                                <thead className="bg-light-subtle">
+                                                    <tr>
+                                                        <th style={{ width: '35%' }}>Account Name</th>
+                                                        <th style={{ width: '12%' }}>Code</th>
+                                                        <th style={{ width: '12%' }}>Type</th>
+                                                        <th style={{ width: '10%' }}>Balance</th>
+                                                        <th style={{ width: '20%' }}>Description</th>
+                                                        <th style={{ width: '11%' }}>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {accountTree.map((account) => (
+                                                        <AccountTreeNode
+                                                            key={account.id}
+                                                            account={account}
+                                                            level={0}
+                                                            uiPermissions={uiPermissions}
+                                                            onAddChild={(acc) => handleShowModal('create', null, acc)}
+                                                            onEdit={(acc) => handleShowModal('edit', acc)}
+                                                            onView={(acc) => handleShowModal('view', acc)}
+                                                            onDelete={handleShowDeleteModal}
+                                                            accountTypeColors={accountTypeColors}
+                                                            expandAll={expandAll}
+                                                        />
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    ) : (
+                                        <div className="table-responsive">
+                                            <Table className="align-middle table-hover mb-0">
+                                                <thead className="bg-light-subtle">
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th>Code</th>
+                                                        <th>Name</th>
+                                                        <th>Type</th>
+                                                        <th>Balance</th>
+                                                        <th>Parent</th>
+                                                        <th>Status</th>
+                                                        <th>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {getFilteredAccounts().map((account, idx) => (
+                                                        <tr key={account.id}>
+                                                            <td>{idx + 1}</td>
+                                                            <td><code className="text-primary">{account.code}</code></td>
+                                                            <td>{account.name}</td>
+                                                            <td>
+                                                                <Badge bg={accountTypeColors[account.account_type] || 'secondary'}>
+                                                                    {account.account_type?.replace('_', ' ')}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <Badge bg={account.balance_type === 'DEBIT' ? 'info' : 'warning'}>
+                                                                    {account.balance_type === 'DEBIT' ? 'DR' : 'CR'}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                {account.parent_name ? (
+                                                                    <small className="text-muted">{account.parent_name}</small>
+                                                                ) : (
+                                                                    <span className="text-muted">-</span>
+                                                                )}
+                                                            </td>
+                                                            <td>
+                                                                {account.is_active ? (
+                                                                    <Badge bg="success">Active</Badge>
+                                                                ) : (
+                                                                    <Badge bg="danger">Inactive</Badge>
+                                                                )}
+                                                            </td>
+                                                            <td>
+                                                                <div className="d-flex gap-1">
+                                                                    {uiPermissions.canCreate && (
+                                                                        <Button
+                                                                            variant="soft-success"
+                                                                            size="sm"
+                                                                            onClick={() => handleShowModal('create', null, account)}
+                                                                            title="Add Child"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:add-folder-bold" />
+                                                                        </Button>
+                                                                    )}
+                                                                    <Button
+                                                                        variant="soft-info"
+                                                                        size="sm"
+                                                                        onClick={() => handleShowModal('view', account)}
+                                                                        title="View"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:eye-broken" />
+                                                                    </Button>
+                                                                    {uiPermissions.canUpdate && (
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            size="sm"
+                                                                            onClick={() => handleShowModal('edit', account)}
+                                                                            disabled={submitting}
+                                                                            title="Edit"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
+                                                                    )}
+                                                                    {uiPermissions.canDelete && (
+                                                                        <Button
+                                                                            variant="soft-danger"
+                                                                            size="sm"
+                                                                            onClick={() => handleShowDeleteModal(account)}
+                                                                            disabled={submitting}
+                                                                            title="Delete"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    )}
+                                </CardBody>
+
+                                {/* Footer */}
+                                <div className="p-3 border-top">
+                                    <Row>
+                                        <Col md={6}>
+                                            <span className="text-muted">
+                                                Total Accounts: {accounts.length}
+                                                {!showInactive && ` (${accounts.filter(a => !a.is_active).length} inactive hidden)`}
+                                            </span>
+                                        </Col>
+                                        <Col md={6} className="text-end">
+                                            {utilityData?.account_types?.map(type => (
+                                                <Badge
+                                                    key={type.value}
+                                                    bg={accountTypeColors[type.value] || 'secondary'}
+                                                    className="me-1"
+                                                >
+                                                    {type.label}: {accounts.filter(a => a.account_type === type.value).length}
+                                                </Badge>
+                                            ))}
+                                        </Col>
+                                    </Row>
+                                </div>
+                            </Card>
+                        </Col>
+                    </Row>
+                ) : (
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardBody className="text-center py-5">
+                                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
+                                    <h5 className="text-muted">Please Select a Company</h5>
+                                    <p className="text-muted">
+                                        Select a company from the dropdown above to view and manage chart of accounts.
+                                    </p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Account Modal */}
+                <AccountModal
+                    show={showModal}
+                    mode={modalMode}
+                    account={selectedAccount}
+                    parentAccount={parentAccount}
+                    utilityData={utilityData}
+                    companyId={selectedCompany}
+                    onHide={handleCloseModal}
+                    onSave={handleSave}
+                    submitting={submitting}
+                    error={modalError}
+                />
+
+                {/* Delete Confirmation Modal */}
+                <DeleteConfirmModal
+                    show={showDeleteModal}
+                    onHide={handleCloseDeleteModal}
+                    onConfirm={handleConfirmDelete}
+                    title="Delete Account"
+                    message="Are you sure you want to delete this account? This action cannot be undone."
+                    itemName={accountToDelete ? `${accountToDelete.code} - ${accountToDelete.name}` : ''}
+                    submitting={submitting}
+                    error={deleteError}
+                />
+            </>
+        </PageAccessGuard>
+    );
+};
+
+export default ChartOfAccountsPage;

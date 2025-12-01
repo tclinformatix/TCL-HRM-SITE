@@ -33,8 +33,8 @@ export const accountingUtilityApi = {
      */
     getUtils: async (companyId = null) => {
         const url = companyId
-            ? `${API_BASE_URL}/api/accounting/accounting-utils/utils/?company_uuid=${companyId}`
-            : `${API_BASE_URL}/api/accounting/accounting-utils/utils/`;
+            ? `${API_BASE_URL}/api/accounting/accounting-utils/accounting-configuration/utils/?company_uuid=${companyId}`
+            : `${API_BASE_URL}/api/accounting/accounting-utils/accounting-configuration/utils/`;
         const response = await fetch(url, {
             headers: getHeaders(),
         });

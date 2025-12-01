@@ -460,24 +460,30 @@ export const MENU_ITEMS = [
     }]
   },
   {
-    key:'accounting',
-    label:'Accounting',
+    key: 'accounting',
+    label: 'Accounting',
     icon: 'ri-wallet-2-line',
     children: [
-    {
-      key: 'accounting-configuration',
-      label: "Accounting Configuration",
-      url: "/accounting/accounting-configuration",
-      parentKey: "accounting"
-    },
-    {
-      key: 'journal',
-      label: "Journal",
-      url: "/accounting/journal",
-      parentKey: "accounting"
-    }]
-  } ,
-  
+      {
+        key: 'accounting-configuration',
+        label: "Accounting Configuration",
+        url: "/accounting/accounting-configuration",
+        parentKey: "accounting"
+      },
+      {
+        key: 'chart-of-accounts',
+        label: 'Chart of Accounts',
+        url: "/accounting/chart-of-accounts",
+        parentKey: "accounting"
+      },
+      {
+        key: 'journal',
+        label: "Journal",
+        url: "/accounting/journal",
+        parentKey: "accounting"
+      }]
+  },
+
   {
     key: 'permissions',
     label: 'Permissions',

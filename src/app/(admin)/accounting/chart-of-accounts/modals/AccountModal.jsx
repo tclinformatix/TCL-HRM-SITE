@@ -1,0 +1,354 @@
+import { useState, useEffect } from 'react';
+import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { accountApi } from '../utils/accountApi';
+
+
+const AccountModal = ({ show, mode, account, parentAccount, utilityData, companyId, onHide, onSave, submitting }) => {
+    // Form State
+    const [formData, setFormData] = useState({
+        code: '',
+        name: '',
+        account_type: '',
+        balance_type: 'DEBIT',
+        parent: '',
+        description: '',
+        is_active: true,
+        company: '',
+    });
+
+    const [loadingCode, setLoadingCode] = useState(false);
+
+    const [validationErrors, setValidationErrors] = useState({});
+    const [modalError, setModalError] = useState('');
+
+    // Reset form when modal opens/closes
+    useEffect(() => {
+        if (show) {
+            if (mode === 'create') {
+                // Fetch auto-generated code
+                const fetchCode = async () => {
+                    try {
+                        setLoadingCode(true);
+                        const parentId = parentAccount?.id || null;
+                        const response = await accountApi.getGeneratedCode(companyId, parentId);
+                        setFormData({
+                            code: response.code || '',
+                            name: '',
+                            account_type: '',
+                            balance_type: 'DEBIT',
+                            parent: parentAccount?.id || '',
+                            description: '',
+                            is_active: true,
+                            company: companyId || '',
+                        });
+                    } catch (error) {
+                        console.error('Failed to fetch generated code:', error);
+                        setFormData({
+                            code: '',
+                            name: '',
+                            account_type: '',
+                            balance_type: 'DEBIT',
+                            parent: parentAccount?.id || '',
+                            description: '',
+                            is_active: true,
+                            company: companyId || '',
+                        });
+                    } finally {
+                        setLoadingCode(false);
+                    }
+                };
+                fetchCode();
+            } else if (account) {
+                setFormData({
+                    code: account.code || '',
+                    name: account.name || '',
+                    account_type: account.account_type || '',
+                    balance_type: account.balance_type || 'DEBIT',
+                    parent: account.parent || '',
+                    description: account.description || '',
+                    is_active: account.is_active !== undefined ? account.is_active : true,
+                    company: account.company || companyId || '',
+                });
+            }
+            setValidationErrors({});
+            setModalError('');
+        }
+    }, [show, mode, account, parentAccount, companyId]);
+
+    // Validation
+    const validateForm = () => {
+        const errors = {};
+
+        if (!formData.code.trim()) {
+            errors.code = 'Account code is required';
+        } else if (formData.code.length > 20) {
+            errors.code = 'Code must be 20 characters or less';
+        }
+
+        if (!formData.name.trim()) {
+            errors.name = 'Account name is required';
+        } else if (formData.name.length > 255) {
+            errors.name = 'Name must be 255 characters or less';
+        }
+
+        if (!formData.account_type) {
+            errors.account_type = 'Account type is required';
+        }
+
+        if (!formData.balance_type) {
+            errors.balance_type = 'Balance type is required';
+        }
+
+        if (!formData.company) {
+            errors.company = 'Company is required';
+        }
+
+        setValidationErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
+
+    const handleChange = (field, value) => {
+        setFormData(prev => ({ ...prev, [field]: value }));
+        // Clear error for this field
+        if (validationErrors[field]) {
+            setValidationErrors(prev => {
+                const newErrors = { ...prev };
+                delete newErrors[field];
+                return newErrors;
+            });
+        }
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        setModalError('');
+
+        if (!validateForm()) {
+            return;
+        }
+
+        // Prepare data - remove parent if empty string
+        const submitData = {
+            ...formData,
+            parent: formData.parent || null,
+        };
+
+        onSave(submitData);
+    };
+
+    const isReadOnly = mode === 'view';
+    const modalTitle = mode === 'create'
+        ? (parentAccount ? `Add Child Account under "${parentAccount.name}"` : 'Add Account')
+        : mode === 'edit' ? 'Edit Account' : 'Account Details';
+
+    return (
+        <Modal show={show} onHide={onHide} size="lg" centered>
+            <Modal.Header closeButton>
+                <Modal.Title>
+                    <IconifyIcon
+                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
+                        className="me-2"
+                    />
+                    {modalTitle}
+                </Modal.Title>
+            </Modal.Header>
+
+            <Form onSubmit={handleSubmit}>
+                <Modal.Body>
+                    {modalError && (
+                        <Alert variant="danger" dismissible onClose={() => setModalError('')}>
+                            {modalError}
+                        </Alert>
+                    )}
+
+                    {loadingCode && (
+                        <Alert variant="info">
+                            <Spinner animation="border" size="sm" className="me-2" />
+                            Generating account code...
+                        </Alert>
+                    )}
+
+                    {parentAccount && mode === 'create' && (
+                        <Alert variant="info" className="mb-3">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            <strong>Parent Account:</strong> {parentAccount.code} - {parentAccount.name}
+                        </Alert>
+                    )}
+
+                    <Row>
+                        <Col md={4}>
+                            <Form.Group className="mb-3">
+                                <Form.Label>
+                                    Account Code <span className="text-danger">*</span>
+                                </Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Auto-generated code"
+                                    value={formData.code}
+                                    onChange={(e) => handleChange('code', e.target.value)}
+                                    isInvalid={!!validationErrors.code}
+                                    disabled={true}
+                                    maxLength={20}
+                                    required
+                                />
+                                <Form.Control.Feedback type="invalid">
+                                    {validationErrors.code}
+                                </Form.Control.Feedback>
+                                <Form.Text className="text-muted">
+                                    Account code is auto-generated and cannot be changed
+                                </Form.Text>
+                            </Form.Group>
+                        </Col>
+
+                        <Col md={8}>
+                            <Form.Group className="mb-3">
+                                <Form.Label>
+                                    Account Name <span className="text-danger">*</span>
+                                </Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="e.g., Cash in Hand, Accounts Payable"
+                                    value={formData.name}
+                                    onChange={(e) => handleChange('name', e.target.value)}
+                                    isInvalid={!!validationErrors.name}
+                                    disabled={isReadOnly}
+                                    maxLength={255}
+                                    required
+                                />
+                                <Form.Control.Feedback type="invalid">
+                                    {validationErrors.name}
+                                </Form.Control.Feedback>
+                            </Form.Group>
+                        </Col>
+                    </Row>
+
+                    <Row>
+                        <Col md={6}>
+                            <Form.Group className="mb-3">
+                                <Form.Label>
+                                    Account Type <span className="text-danger">*</span>
+                                </Form.Label>
+                                <Form.Select
+                                    value={formData.account_type}
+                                    onChange={(e) => handleChange('account_type', e.target.value)}
+                                    isInvalid={!!validationErrors.account_type}
+                                    disabled={isReadOnly}
+                                    required
+                                >
+                                    <option value="">Select Account Type</option>
+                                    {utilityData?.account_types?.map(type => (
+                                        <option key={type.value} value={type.value}>
+                                            {type.label}
+                                        </option>
+                                    ))}
+                                </Form.Select>
+                                <Form.Control.Feedback type="invalid">
+                                    {validationErrors.account_type}
+                                </Form.Control.Feedback>
+                            </Form.Group>
+                        </Col>
+
+                        <Col md={6}>
+                            <Form.Group className="mb-3">
+                                <Form.Label>
+                                    Balance Type <span className="text-danger">*</span>
+                                </Form.Label>
+                                <Form.Select
+                                    value={formData.balance_type}
+                                    onChange={(e) => handleChange('balance_type', e.target.value)}
+                                    isInvalid={!!validationErrors.balance_type}
+                                    disabled={isReadOnly}
+                                    required
+                                >
+                                    <option value="DEBIT">Debit</option>
+                                    <option value="CREDIT">Credit</option>
+                                </Form.Select>
+                                <Form.Control.Feedback type="invalid">
+                                    {validationErrors.balance_type}
+                                </Form.Control.Feedback>
+                            </Form.Group>
+                        </Col>
+                    </Row>
+
+                    <Row>
+                        <Col md={12}>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Description</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={3}
+                                    placeholder="Optional description for this account"
+                                    value={formData.description}
+                                    onChange={(e) => handleChange('description', e.target.value)}
+                                    disabled={isReadOnly}
+                                />
+                            </Form.Group>
+                        </Col>
+                    </Row>
+
+                    <Row>
+                        <Col md={12}>
+                            <Form.Group className="mb-3">
+                                <Form.Check
+                                    type="checkbox"
+                                    label="Active Account"
+                                    checked={formData.is_active}
+                                    onChange={(e) => handleChange('is_active', e.target.checked)}
+                                    disabled={isReadOnly}
+                                />
+                                <Form.Text className="text-muted">
+                                    Inactive accounts cannot be used in transactions
+                                </Form.Text>
+                            </Form.Group>
+                        </Col>
+                    </Row>
+
+                    {/* Info Box */}
+                    <Alert variant="info" className="mb-0">
+                        <div className="d-flex align-items-start">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
+                            <div>
+                                <strong>Guidelines:</strong>
+                                <ul className="mb-0 mt-1">
+                                    <li>Account codes should be unique within the company</li>
+                                    <li>Use a hierarchical numbering system (e.g., 1000, 1100, 1110)</li>
+                                    <li>Asset and Expense accounts typically have DEBIT balance</li>
+                                    <li>Liability, Equity, and Revenue accounts typically have CREDIT balance</li>
+                                    <li>Child accounts inherit properties from parent accounts</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </Alert>
+                </Modal.Body>
+
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                        {isReadOnly ? 'Close' : 'Cancel'}
+                    </Button>
+                    {!isReadOnly && (
+                        <Button
+                            variant="primary"
+                            type="submit"
+                            disabled={submitting || Object.keys(validationErrors).length > 0}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    {mode === 'create' ? 'Creating...' : 'Updating...'}
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    {mode === 'create' ? 'Create Account' : 'Update Account'}
+                                </>
+                            )}
+                        </Button>
+                    )}
+                </Modal.Footer>
+            </Form>
+        </Modal>
+    );
+};
+
+export default AccountModal;
