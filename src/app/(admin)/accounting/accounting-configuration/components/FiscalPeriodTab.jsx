@@ -29,9 +29,9 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
     const [fiscalPeriodToDelete, setFiscalPeriodToDelete] = useState(null);
 
     // Fetch utility data
-    const fetchUtilityData = async () => {
+    const fetchUtilityData = async (companyId) => {
         try {
-            const data = await accountingUtilityApi.getUtils();
+            const data = await accountingUtilityApi.getUtils(companyId);
             setUtilityData(data);
         } catch (error) {
             console.error('Failed to fetch utility data:', error);
@@ -54,14 +54,9 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
     };
 
     useEffect(() => {
-        if (uiPermissions.canView) {
-            fetchUtilityData();
-        }
-    }, [uiPermissions.canView]);
-
-    useEffect(() => {
         if (uiPermissions.canView && companyId) {
             fetchFiscalPeriods();
+            fetchUtilityData(companyId);
         }
     }, [uiPermissions.canView, companyId]);
 
@@ -119,11 +114,17 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
             setSubmitting(true);
             setModalError('');
 
+            // Add company_id to formData
+            const dataWithCompany = {
+                ...formData,
+                company: companyId
+            };
+
             if (modalMode === 'create') {
-                await fiscalPeriodApi.create(formData);
+                await fiscalPeriodApi.create(dataWithCompany);
                 showAlert('Fiscal period created successfully', 'success');
             } else if (modalMode === 'edit') {
-                await fiscalPeriodApi.update(selectedFiscalPeriod.id, formData);
+                await fiscalPeriodApi.update(selectedFiscalPeriod.id, dataWithCompany);
                 showAlert('Fiscal period updated successfully', 'success');
             }
             await fetchFiscalPeriods();
@@ -287,7 +288,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
                             {filteredFiscalPeriods.map((fp, idx) => {
                                 const startDate = new Date(fp.start_date);
                                 const endDate = new Date(fp.end_date);
-                                const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+                                const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
 
                                 return (
                                     <tr key={fp.id}>
@@ -296,7 +297,10 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
                                             <strong>{fp.name || fp.period_name}</strong>
                                         </td>
                                         <td>
-                                            <small className="text-muted">{fp.fiscal_year_name || 'N/A'}</small>
+                                            {(() => {
+                                                const fy = utilityData?.fiscal_years.find(e => e.id === fp.fiscal_year);
+                                                return fy ? `${formatDate(fy.start_date)} to ${formatDate(fy.end_date)}` : "N/A";
+                                            })()}
                                         </td>
                                         <td>{formatDate(fp.start_date)}</td>
                                         <td>{formatDate(fp.end_date)}</td>

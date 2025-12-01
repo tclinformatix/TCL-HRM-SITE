@@ -28,16 +28,6 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [fiscalYearToDelete, setFiscalYearToDelete] = useState(null);
 
-    // Fetch utility data (companies, etc.)
-    const fetchUtilityData = async () => {
-        try {
-            const data = await accountingUtilityApi.getUtils();
-            setUtilityData(data);
-        } catch (error) {
-            console.error('Failed to fetch utility data:', error);
-        }
-    };
-
     // Fetch fiscal years
     const fetchFiscalYears = async () => {
         if (!companyId) return;
@@ -52,12 +42,6 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
             setLoading(false);
         }
     };
-
-    useEffect(() => {
-        if (uiPermissions.canView) {
-            fetchUtilityData();
-        }
-    }, [uiPermissions.canView]);
 
     useEffect(() => {
         if (uiPermissions.canView && companyId) {
@@ -159,17 +143,19 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
     const handleCloseDeleteModal = () => {
         setShowDeleteModal(false);
         setFiscalYearToDelete(null);
+        setModalError("");
     };
 
     const handleConfirmDelete = async () => {
         try {
             setSubmitting(true);
+            setModalError('');
             await fiscalYearApi.delete(fiscalYearToDelete.id);
             showAlert('Fiscal year deleted successfully', 'success');
             await fetchFiscalYears();
             handleCloseDeleteModal();
         } catch (error) {
-            showAlert(`Failed to delete fiscal year: ${error.message}`, 'danger');
+            setModalError(`${error.message}`);
         } finally {
             setSubmitting(false);
         }
@@ -265,7 +251,6 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                         <thead className="bg-light-subtle">
                             <tr>
                                 <th>#</th>
-                                <th>Company</th>
                                 <th>Start Date</th>
                                 <th>End Date</th>
                                 <th>Duration</th>
@@ -277,14 +262,11 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                             {filteredFiscalYears.map((fy, idx) => {
                                 const startDate = new Date(fy.start_date);
                                 const endDate = new Date(fy.end_date);
-                                const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+                                const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
 
                                 return (
                                     <tr key={fy.id}>
                                         <td>{idx + 1}</td>
-                                        <td>
-                                            <small className="text-muted">{fy.company_name || 'N/A'}</small>
-                                        </td>
                                         <td>{formatDate(fy.start_date)}</td>
                                         <td>{formatDate(fy.end_date)}</td>
                                         <td>
@@ -343,6 +325,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                 mode={modalMode}
                 fiscalYear={selectedFiscalYear}
                 utilityData={utilityData}
+                companyId={companyId}
                 onHide={handleCloseModal}
                 onSave={handleSave}
                 submitting={submitting}
@@ -358,6 +341,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                 message="Are you sure you want to delete this fiscal year?"
                 itemName={fiscalYearToDelete ? `${formatDate(fiscalYearToDelete.start_date)} to ${formatDate(fiscalYearToDelete.end_date)}` : ''}
                 submitting={submitting}
+                error={modalError}
             />
         </>
     );

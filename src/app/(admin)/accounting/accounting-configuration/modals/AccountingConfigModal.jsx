@@ -10,8 +10,6 @@ const AccountingConfigModal = ({
     onHide,
     onSave,
     submitting,
-    error,
-    onClearError,
     companyId
 }) => {
     // Form State
@@ -146,7 +144,7 @@ const AccountingConfigModal = ({
         }
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         setModalError('');
 
@@ -154,7 +152,11 @@ const AccountingConfigModal = ({
             return;
         }
 
-        onSave(formData);
+        try {
+            await onSave(formData);
+        } catch (error) {
+            setModalError(error.message || 'An error occurred while saving the configuration');
+        }
     };
 
     const isReadOnly = mode === 'view';
@@ -174,15 +176,9 @@ const AccountingConfigModal = ({
 
             <Form onSubmit={handleSubmit}>
                 <Modal.Body>
-                    {/* {modalError && (
+                    {modalError && (
                         <Alert variant="danger" dismissible onClose={() => setModalError('')}>
                             {modalError}
-                        </Alert>
-                    )} */}
-                    {error && (
-                        <Alert variant="danger" dismissible onClose={onClearError} className="mb-3">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                            {error}
                         </Alert>
                     )}
 

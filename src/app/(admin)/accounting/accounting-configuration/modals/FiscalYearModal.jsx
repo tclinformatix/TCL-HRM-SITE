@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
-const FiscalYearModal = ({ show, mode, fiscalYear, utilityData, onHide, onSave, submitting }) => {
+const FiscalYearModal = ({ show, mode, fiscalYear, companyId, onHide, onSave, submitting }) => {
     // Form State
     const [formData, setFormData] = useState({
         company: '',
@@ -16,11 +16,12 @@ const FiscalYearModal = ({ show, mode, fiscalYear, utilityData, onHide, onSave, 
     const [modalError, setModalError] = useState('');
 
     // Reset form when modal opens/closes
+    // Reset form when modal opens/closes
     useEffect(() => {
         if (show) {
             if (mode === 'create') {
                 setFormData({
-                    company: '',
+                    company: companyId || '', // Change this line
                     start_date: '',
                     end_date: '',
                     is_active: false,
@@ -38,7 +39,7 @@ const FiscalYearModal = ({ show, mode, fiscalYear, utilityData, onHide, onSave, 
             setValidationErrors({});
             setModalError('');
         }
-    }, [show, mode, fiscalYear]);
+    }, [show, mode, fiscalYear, companyId]);
 
     // Validation
     const validateForm = () => {
@@ -66,7 +67,7 @@ const FiscalYearModal = ({ show, mode, fiscalYear, utilityData, onHide, onSave, 
             }
 
             // Check if duration is reasonable (typically a fiscal year should be 365 days)
-            const durationDays = (end - start) / (1000 * 60 * 60 * 24);
+            const durationDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
             if (durationDays < 28) {
                 errors.end_date = 'Fiscal year must be at least 28 days';
             }
@@ -115,7 +116,7 @@ const FiscalYearModal = ({ show, mode, fiscalYear, utilityData, onHide, onSave, 
         if (formData.start_date && formData.end_date) {
             const start = new Date(formData.start_date);
             const end = new Date(formData.end_date);
-            const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+            const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
             return days > 0 ? `${days} days` : '';
         }
         return '';
@@ -125,9 +126,9 @@ const FiscalYearModal = ({ show, mode, fiscalYear, utilityData, onHide, onSave, 
         <Modal show={show} onHide={onHide} size="lg" centered>
             <Modal.Header closeButton>
                 <Modal.Title>
-                    <IconifyIcon 
-                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'} 
-                        className="me-2" 
+                    <IconifyIcon
+                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
+                        className="me-2"
                     />
                     {modalTitle}
                 </Modal.Title>
@@ -140,38 +141,6 @@ const FiscalYearModal = ({ show, mode, fiscalYear, utilityData, onHide, onSave, 
                             {modalError}
                         </Alert>
                     )}
-
-                    <Row>
-                        <Col md={12}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Company <span className="text-danger">*</span>
-                                </Form.Label>
-                                <Form.Select
-                                    value={formData.company}
-                                    onChange={(e) => handleChange('company', e.target.value)}
-                                    isInvalid={!!validationErrors.company}
-                                    disabled={isReadOnly || mode === 'edit'}
-                                    required
-                                >
-                                    <option value="">Select Company</option>
-                                    {utilityData?.companies?.map(company => (
-                                        <option key={company.id} value={company.id}>
-                                            {company.company_name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
-                                <Form.Control.Feedback type="invalid">
-                                    {validationErrors.company}
-                                </Form.Control.Feedback>
-                                {mode === 'edit' && (
-                                    <Form.Text className="text-muted">
-                                        Company cannot be changed after creation
-                                    </Form.Text>
-                                )}
-                            </Form.Group>
-                        </Col>
-                    </Row>
 
                     <Row>
                         <Col md={6}>

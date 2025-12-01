@@ -13,7 +13,6 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
     const [loading, setLoading] = useState(true);
     const [config, setConfig] = useState(null);
     const [submitting, setSubmitting] = useState(false);
-    const [modalError, setModalError] = useState('');
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -21,6 +20,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
 
     // Delete Modal States
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [deleteError, setDeleteError] = useState(''); // Add this
 
     // Fetch accounting configuration
     const fetchConfig = async () => {
@@ -60,20 +60,17 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
         }
 
         setModalMode(mode);
-        setModalError('');
         setShowModal(true);
     };
 
     const handleCloseModal = () => {
         setShowModal(false);
         setModalMode('create');
-        setModalError('');
     };
 
     const handleSave = async (formData) => {
         try {
             setSubmitting(true);
-            setModalError('');
 
             const dataWithCompany = {
                 ...formData,
@@ -90,7 +87,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
             await fetchConfig();
             handleCloseModal();
         } catch (error) {
-            setModalError(error.message);
+            throw error;
         } finally {
             setSubmitting(false);
         }
@@ -106,17 +103,19 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
 
     const handleCloseDeleteModal = () => {
         setShowDeleteModal(false);
+        setDeleteError(''); // Add this
     };
 
     const handleConfirmDelete = async () => {
         try {
             setSubmitting(true);
+            setDeleteError(''); // Clear any previous errors
             await accountingConfigApi.deleteConfig(config.pk);
             showAlert('Accounting configuration deleted successfully', 'success');
             await fetchConfig();
             handleCloseDeleteModal();
         } catch (error) {
-            showAlert(`Failed to delete accounting configuration: ${error.message}`, 'danger');
+            setDeleteError(error.message); // Set error instead of showing alert
         } finally {
             setSubmitting(false);
         }
@@ -160,7 +159,6 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                     onHide={handleCloseModal}
                     onSave={handleSave}
                     submitting={submitting}
-                    error={modalError}
                     companyId={companyId}
                 />
             </>
@@ -410,7 +408,6 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                 onHide={handleCloseModal}
                 onSave={handleSave}
                 submitting={submitting}
-                error={modalError}
                 companyId={companyId}
             />
 
@@ -423,6 +420,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                 message="Are you sure you want to delete this accounting configuration? This action will remove all accounting settings for this company."
                 itemName={config.company_name}
                 submitting={submitting}
+                error={deleteError} // Add this
             />
         </>
     );

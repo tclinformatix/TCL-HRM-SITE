@@ -31,8 +31,11 @@ export const accountingUtilityApi = {
     /**
      * Get utility information (companies, etc.)
      */
-    getUtils: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/utils/`, {
+    getUtils: async (companyId = null) => {
+        const url = companyId
+            ? `${API_BASE_URL}/api/accounting/accounting-utils/utils/?company_uuid=${companyId}`
+            : `${API_BASE_URL}/api/accounting/accounting-utils/utils/`;
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);
@@ -327,7 +330,7 @@ export const fiscalPeriodApi = {
      * Get utility information
      */
     getUtils: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-period/utils/`, {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-year-model-history/`, {
             headers: getHeaders(),
         });
         return handleApiError(response);

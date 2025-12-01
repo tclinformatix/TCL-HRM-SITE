@@ -265,7 +265,6 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
                                 <th>To Currency</th>
                                 <th>Exchange Rate</th>
                                 <th>Date</th>
-                                <th>Company</th>
                                 <th style={{ width: '120px' }}>Actions</th>
                             </tr>
                         </thead>
@@ -281,9 +280,6 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
                                     </td>
                                     <td className="fw-bold">{parseFloat(rate.rate).toFixed(6)}</td>
                                     <td>{formatDate(rate.date)}</td>
-                                    <td>
-                                        <small className="text-muted">{rate.company_name || 'N/A'}</small>
-                                    </td>
                                     <td>
                                         <div className="d-flex gap-1">
                                             <Button

@@ -3,7 +3,7 @@ import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDate from '@/utils/formatDate';
 
-const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData, onHide, onSave, submitting }) => {
+const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData, onHide, onSave, submitting, error }) => {
     // Form State
     const [formData, setFormData] = useState({
         fiscal_year: '',
@@ -148,9 +148,9 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
         <Modal show={show} onHide={onHide} size="lg" centered>
             <Modal.Header closeButton>
                 <Modal.Title>
-                    <IconifyIcon 
-                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'} 
-                        className="me-2" 
+                    <IconifyIcon
+                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
+                        className="me-2"
                     />
                     {modalTitle}
                 </Modal.Title>
@@ -158,9 +158,9 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
 
             <Form onSubmit={handleSubmit}>
                 <Modal.Body>
-                    {modalError && (
-                        <Alert variant="danger" dismissible onClose={() => setModalError('')}>
-                            {modalError}
+                    {error && (
+                        <Alert variant="danger" dismissible >
+                            {error}
                         </Alert>
                     )}
 

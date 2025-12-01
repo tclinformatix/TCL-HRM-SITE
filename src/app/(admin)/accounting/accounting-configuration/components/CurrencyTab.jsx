@@ -25,6 +25,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     // Delete Modal States
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [currencyToDelete, setCurrencyToDelete] = useState(null);
+    const [deleteError, setDeleteError] = useState(''); // Add this line
 
     // Fetch currencies
     const fetchCurrencies = async () => {
@@ -128,17 +129,19 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     const handleCloseDeleteModal = () => {
         setShowDeleteModal(false);
         setCurrencyToDelete(null);
+        setDeleteError('');
     };
 
     const handleConfirmDelete = async () => {
         try {
             setSubmitting(true);
+            setDeleteError('');
             await currencyApi.delete(currencyToDelete.id);
             showAlert('Currency deleted successfully', 'success');
             await fetchCurrencies();
             handleCloseDeleteModal();
         } catch (error) {
-            showAlert(`Failed to delete currency: ${error.message}`, 'danger');
+            setDeleteError(error.message);
         } finally {
             setSubmitting(false);
         }
@@ -216,7 +219,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                                 <th>Name</th>
                                 <th>Symbol</th>
                                 <th>Precision</th>
-                                <th>Company</th>
                                 <th style={{ width: '120px' }}>Actions</th>
                             </tr>
                         </thead>
@@ -232,9 +234,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                                         <span className="fw-bold">{currency.symbol}</span>
                                     </td>
                                     <td>{currency.precision} decimals</td>
-                                    <td>
-                                        <small className="text-muted">{currency.company_name || 'N/A'}</small>
-                                    </td>
                                     <td>
                                         <div className="d-flex gap-1">
                                             <Button
@@ -300,6 +299,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                 message="Are you sure you want to delete this currency?"
                 itemName={currencyToDelete ? `${currencyToDelete.code} - ${currencyToDelete.name}` : ''}
                 submitting={submitting}
+                error={deleteError} // Add this line
             />
         </>
     );

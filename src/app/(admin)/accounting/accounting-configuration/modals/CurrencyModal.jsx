@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
-const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting }) => {
+const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting, error = "" }) => {
     // Form State
     const [formData, setFormData] = useState({
         code: '',
@@ -99,9 +99,9 @@ const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting }) => 
         <Modal show={show} onHide={onHide} size="lg" centered>
             <Modal.Header closeButton>
                 <Modal.Title>
-                    <IconifyIcon 
-                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'} 
-                        className="me-2" 
+                    <IconifyIcon
+                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
+                        className="me-2"
                     />
                     {modalTitle}
                 </Modal.Title>
@@ -112,6 +112,13 @@ const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting }) => 
                     {modalError && (
                         <Alert variant="danger" dismissible onClose={() => setModalError('')}>
                             {modalError}
+                        </Alert>
+                    )}
+                    {/* Add error alert */}
+                    {error && (
+                        <Alert variant="danger" dismissible onClose={() => { }} className="mb-3">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                            {error}
                         </Alert>
                     )}
 
