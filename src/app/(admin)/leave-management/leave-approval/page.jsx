@@ -131,6 +131,7 @@ const LeaveApprovalsPage = () => {
 
     // Filter States
     const [selectedStatus, setSelectedStatus] = useState('pending');
+    const [selectedFinalStatus, setSelectedFinalStatus] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -212,6 +213,18 @@ const LeaveApprovalsPage = () => {
                 params.append('status', 'Cancelled');
             }
 
+            if (selectedFinalStatus) {
+                if (selectedFinalStatus === 'pending') {
+                    params.append('final_status', "Pending");
+                } else if (selectedFinalStatus === 'approved') {
+                    params.append('final_status', 'Approved');
+                } else if (selectedFinalStatus === 'rejected') {
+                    params.append('final_status', 'Rejected');
+                } else if (selectedFinalStatus === 'cancelled') {
+                    params.append('final_status', 'Cancelled');
+                }
+            }
+
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/fetch-all/?${params}`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -228,7 +241,7 @@ const LeaveApprovalsPage = () => {
             showAlert('Failed to load all approvals', 'danger');
             setAllApprovals([]);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert, selectedStatus]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, selectedStatus, selectedFinalStatus]);
 
     const approveRequest = async (approvalId, approvalComments) => {
         if (!uiPermissions.canApprove) {
@@ -648,6 +661,7 @@ const LeaveApprovalsPage = () => {
     const clearFilters = () => {
         setSearchTerm('');
         setSelectedStatus('pending');
+        setSelectedFinalStatus('');
         setStartDate('');
         setEndDate('');
         setSelectedLocation('');
@@ -1635,13 +1649,29 @@ const LeaveApprovalsPage = () => {
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
-                                        <Col md={2}>
+                                        <Col md={1}>
                                             <Form.Group>
                                                 <Form.Label className="small">Approval Status</Form.Label>
                                                 <Form.Select
                                                     value={selectedStatus}
                                                     onChange={(e) => setSelectedStatus(e.target.value)}
                                                 >
+                                                    {statusOptions.map(option => (
+                                                        <option key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={1}>
+                                            <Form.Group>
+                                                <Form.Label className="small">Final Status</Form.Label>
+                                                <Form.Select
+                                                    value={selectedFinalStatus}
+                                                    onChange={(e) => setSelectedFinalStatus(e.target.value)}
+                                                >
+                                                    <option value="">All Final Status</option>
                                                     {statusOptions.map(option => (
                                                         <option key={option.value} value={option.value}>
                                                             {option.label}
@@ -1710,15 +1740,16 @@ const LeaveApprovalsPage = () => {
                                     )}
 
                                     {/* Filter Summary */}
-                                    {(searchTerm || selectedStatus || startDate || endDate || selectedLocation) && (
+                                    {(searchTerm || selectedStatus || startDate || endDate || selectedLocation || selectedFinalStatus) && ( // ADD selectedFinalStatus
                                         <div className="mt-3">
                                             <small className="text-muted">
                                                 Showing {filteredApprovals.length} of {allApprovals.length} approvals
                                                 {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                                 {selectedStatus && <span className="ms-1">• Approval Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
+                                                {selectedFinalStatus && <span className="ms-1">• Final Status: {statusOptions.find(s => s.value === selectedFinalStatus)?.label}</span>} {/* ADD THIS LINE */}
                                                 {startDate && <span className="ms-1">• From: {new Date(startDate).toLocaleDateString()}</span>}
                                                 {endDate && <span className="ms-1">• To: {new Date(endDate).toLocaleDateString()}</span>}
-                                                {selectedLocation && <span className="ms-1">• Location: {selectedLocation}</span>} {/* ADD THIS LINE */}
+                                                {selectedLocation && <span className="ms-1">• Location: {selectedLocation}</span>}
                                             </small>
                                         </div>
                                     )}
