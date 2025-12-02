@@ -131,6 +131,7 @@ const LeaveApprovalsPage = () => {
 
     // Filter States
     const [selectedStatus, setSelectedStatus] = useState('pending');
+    const [selectedFinalStatus, setSelectedFinalStatus] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -153,6 +154,14 @@ const LeaveApprovalsPage = () => {
     // Override Confirmation Modal States
     const [showOverrideModal, setShowOverrideModal] = useState(false);
     const [pendingOverrideAction, setPendingOverrideAction] = useState(null);
+
+    const [selectedApprovals, setSelectedApprovals] = useState(new Set());
+    const [showBulkActionModal, setShowBulkActionModal] = useState(false);
+    const [bulkAction, setBulkAction] = useState(''); // 'approve' or 'reject'
+    const [bulkComments, setBulkComments] = useState('');
+    const [bulkActionResults, setBulkActionResults] = useState([]);
+    const [showBulkResultsModal, setShowBulkResultsModal] = useState(false);
+    const [recentlyFailedIds, setRecentlyFailedIds] = useState(new Set());
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -205,6 +214,18 @@ const LeaveApprovalsPage = () => {
                 params.append('status', 'Cancelled');
             }
 
+            if (selectedFinalStatus) {
+                if (selectedFinalStatus === 'pending') {
+                    params.append('final_status', "Pending");
+                } else if (selectedFinalStatus === 'approved') {
+                    params.append('final_status', 'Approved');
+                } else if (selectedFinalStatus === 'rejected') {
+                    params.append('final_status', 'Rejected');
+                } else if (selectedFinalStatus === 'cancelled') {
+                    params.append('final_status', 'Cancelled');
+                }
+            }
+
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/fetch-all/?${params}`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -221,7 +242,7 @@ const LeaveApprovalsPage = () => {
             showAlert('Failed to load all approvals', 'danger');
             setAllApprovals([]);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert, selectedStatus]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, selectedStatus, selectedFinalStatus]);
 
     const approveRequest = async (approvalId, approvalComments) => {
         if (!uiPermissions.canApprove) {
@@ -363,6 +384,125 @@ const LeaveApprovalsPage = () => {
         }
     };
 
+    const handleSelectAll = (e) => {
+        if (e.target.checked) {
+            const newSelected = new Set(
+                currentApprovals
+                    .filter(approval => approval.leave_request_details?.status !== 'Cancelled')
+                    .map(approval => approval.id)
+            );
+            setSelectedApprovals(newSelected);
+        } else {
+            setSelectedApprovals(new Set());
+        }
+    };
+
+    const handleSelectApproval = (approvalId) => {
+        const newSelected = new Set(selectedApprovals);
+        if (newSelected.has(approvalId)) {
+            newSelected.delete(approvalId);
+        } else {
+            newSelected.add(approvalId);
+        }
+        setSelectedApprovals(newSelected);
+    };
+
+    const handleShowBulkActionModal = (action) => {
+        if (selectedApprovals.size === 0) {
+            showAlert('Please select at least one approval', 'warning');
+            return;
+        }
+
+        if (action === 'approve' && !uiPermissions.canApprove) {
+            showAlert('You do not have permission to approve leave requests', 'warning');
+            return;
+        }
+
+        if (action === 'reject' && !uiPermissions.canReject) {
+            showAlert('You do not have permission to reject leave requests', 'warning');
+            return;
+        }
+
+        setBulkAction(action);
+        setBulkComments('');
+        setShowBulkActionModal(true);
+    };
+
+    const handleCloseBulkActionModal = () => {
+        setShowBulkActionModal(false);
+        setBulkAction('');
+        setBulkComments('');
+        setModalError('');
+    };
+
+    const handleCloseBulkResultsModal = () => {
+        setShowBulkResultsModal(false);
+        setBulkActionResults([]);
+    };
+
+    const handleSubmitBulkAction = async () => {
+        if (bulkAction === 'reject' && !bulkComments.trim()) {
+            setModalError('Rejection reason is required');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const endpoint = bulkAction === 'approve'
+                ? `${API_BASE_URL}/api/service_leave_management/approvals/bulk-approve/`
+                : `${API_BASE_URL}/api/service_leave_management/approvals/bulk-reject/`;
+
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    [bulkAction === 'approve' ? 'approve_pk_list' : 'reject_pk_list']: Array.from(selectedApprovals),
+                    comments: bulkComments || (bulkAction === 'approve' ? 'Approved' : 'Rejected')
+                })
+            });
+
+            if (response.ok) {
+                const results = await response.json();
+                setBulkActionResults(results);
+
+                // Extract failed approval IDs and APPEND to existing failed IDs
+                const newFailedIds = new Set(recentlyFailedIds); // Start with existing failed IDs
+                const selectedArray = Array.from(selectedApprovals);
+                results.forEach((result, index) => {
+                    const [response, statusCode] = result;
+                    if (statusCode !== 200) {
+                        // Match the failed result to the original approval ID
+                        newFailedIds.add(selectedArray[index]); // Add new failed ID
+                    }
+                });
+                setRecentlyFailedIds(newFailedIds); // Set the combined Set
+
+                setShowBulkActionModal(false);
+                setShowBulkResultsModal(true);
+
+                // Refresh data
+                await fetchAllApprovals();
+
+                // Clear selection
+                setSelectedApprovals(new Set());
+            } else {
+                const errorData = await response.json();
+                setModalError(errorData.error || 'Failed to process bulk action');
+            }
+        } catch (error) {
+            setModalError('Failed to process bulk action');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const getSelectedApprovalDetails = () => {
+        return currentApprovals.filter(approval => selectedApprovals.has(approval.id));
+    };
+
 
     const handleShowCancelModal = async (approval) => {
         // Check if user can cancel this request
@@ -468,7 +608,7 @@ const LeaveApprovalsPage = () => {
                 data.can_override = calculateCanOverride(data);
                 setSelectedApproval(data);
 
-                // ADDITIONALLY fetch detailed request data for approval status
+                // ADDITIONALLY fetch detailed request data for My Approval Status
                 await fetchDetailedRequestData(data.leave_request_details?.id);
 
                 setShowDetailsModal(true);
@@ -538,6 +678,7 @@ const LeaveApprovalsPage = () => {
     const clearFilters = () => {
         setSearchTerm('');
         setSelectedStatus('pending');
+        setSelectedFinalStatus('');
         setStartDate('');
         setEndDate('');
         setSelectedLocation('');
@@ -665,15 +806,28 @@ const LeaveApprovalsPage = () => {
             can_override: calculateCanOverride(approval)
         }));
 
+        // UPDATED SORTING LOGIC
         filtered.sort((a, b) => {
             const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2, 'cancelled': 3 };
             const aOrder = statusOrder[a.status?.toLowerCase()] ?? 3;
             const bOrder = statusOrder[b.status?.toLowerCase()] ?? 3;
+
+            // If same status, check if recently failed
+            if (aOrder === bOrder) {
+                const aFailed = recentlyFailedIds.has(a.id);
+                const bFailed = recentlyFailedIds.has(b.id);
+
+                // Push failed items to the end
+                if (aFailed && !bFailed) return 1;
+                if (!aFailed && bFailed) return -1;
+                return 0;
+            }
+
             return aOrder - bOrder;
         });
 
         return filtered;
-    }, [allApprovals, searchTerm, startDate, endDate, selectedLocation, calculateCanOverride, singleViewMode, singleApprovalData]);
+    }, [allApprovals, searchTerm, startDate, endDate, selectedLocation, calculateCanOverride, singleViewMode, singleApprovalData, recentlyFailedIds]); // ADD recentlyFailedIds to dependencies
 
     const fetchSingleApproval = useCallback(async (approvalId) => {
         try {
@@ -1027,7 +1181,10 @@ const LeaveApprovalsPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, selectedStatus, startDate, endDate, selectedLocation]);
+        setSelectedApprovals(new Set());
+        // REMOVE THIS LINE: setRecentlyFailedIds(new Set()); 
+        // Keep recentlyFailedIds so failed items stay at the end even after filter changes
+    }, [searchTerm, selectedStatus, startDate, endDate, selectedLocation, selectedFinalStatus]);
 
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
@@ -1252,8 +1409,8 @@ const LeaveApprovalsPage = () => {
                                                         <th>Leave Details</th>
                                                         <th>Duration</th>
                                                         <th>Layer</th>
-                                                        <th>Status</th>
-                                                        <th>Request Status</th>
+                                                        <th>My Approval Status</th>
+                                                        <th>Final Status</th>
                                                         <th style={{ width: '180px' }}>Actions</th>
                                                     </tr>
                                                 </thead>
@@ -1524,13 +1681,29 @@ const LeaveApprovalsPage = () => {
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
-                                        <Col md={2}>
+                                        <Col md={1}>
                                             <Form.Group>
-                                                <Form.Label className="small">Status</Form.Label>
+                                                <Form.Label className="small">My Approval Status</Form.Label>
                                                 <Form.Select
                                                     value={selectedStatus}
                                                     onChange={(e) => setSelectedStatus(e.target.value)}
                                                 >
+                                                    {statusOptions.map(option => (
+                                                        <option key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={1}>
+                                            <Form.Group>
+                                                <Form.Label className="small">Final Status</Form.Label>
+                                                <Form.Select
+                                                    value={selectedFinalStatus}
+                                                    onChange={(e) => setSelectedFinalStatus(e.target.value)}
+                                                >
+                                                    <option value="">All Final Status</option>
                                                     {statusOptions.map(option => (
                                                         <option key={option.value} value={option.value}>
                                                             {option.label}
@@ -1599,16 +1772,19 @@ const LeaveApprovalsPage = () => {
                                     )}
 
                                     {/* Filter Summary */}
-                                    {(searchTerm || selectedStatus || startDate || endDate || selectedLocation) && (
+                                    {(searchTerm || selectedStatus || startDate || endDate || selectedLocation || selectedFinalStatus || recentlyFailedIds.size > 0) && ( // ADD recentlyFailedIds.size > 0
                                         <div className="mt-3">
-                                            <small className="text-muted">
-                                                Showing {filteredApprovals.length} of {allApprovals.length} approvals
-                                                {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                                {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
-                                                {startDate && <span className="ms-1">• From: {new Date(startDate).toLocaleDateString()}</span>}
-                                                {endDate && <span className="ms-1">• To: {new Date(endDate).toLocaleDateString()}</span>}
-                                                {selectedLocation && <span className="ms-1">• Location: {selectedLocation}</span>} {/* ADD THIS LINE */}
-                                            </small>
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <small className="text-muted">
+                                                    Showing {filteredApprovals.length} of {allApprovals.length} approvals
+                                                    {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                                    {selectedStatus && <span className="ms-1">• My Approval Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
+                                                    {selectedFinalStatus && <span className="ms-1">• Final Status: {statusOptions.find(s => s.value === selectedFinalStatus)?.label}</span>}
+                                                    {startDate && <span className="ms-1">• From: {new Date(startDate).toLocaleDateString()}</span>}
+                                                    {endDate && <span className="ms-1">• To: {new Date(endDate).toLocaleDateString()}</span>}
+                                                    {selectedLocation && <span className="ms-1">• Location: {selectedLocation}</span>}
+                                                </small>
+                                            </div>
                                         </div>
                                     )}
 
@@ -1626,6 +1802,47 @@ const LeaveApprovalsPage = () => {
                                         </div>
                                     )} */}
                                 </CardHeader>
+
+                                {/* Add this section after CardHeader and before CardBody */}
+                                {!singleViewMode && selectedApprovals.size > 0 && (
+                                    <div className="border-bottom bg-light p-3">
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <IconifyIcon icon="solar:checklist-broken" className="me-2" />
+                                                <strong>{selectedApprovals.size}</strong> approval{selectedApprovals.size > 1 ? 's' : ''} selected
+                                            </div>
+                                            <div className="d-flex gap-2">
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    size="sm"
+                                                    onClick={() => setSelectedApprovals(new Set())}
+                                                >
+                                                    Clear Selection
+                                                </Button>
+                                                {uiPermissions.canApprove && (
+                                                    <Button
+                                                        variant="success"
+                                                        size="sm"
+                                                        onClick={() => handleShowBulkActionModal('approve')}
+                                                    >
+                                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                        Bulk Approve
+                                                    </Button>
+                                                )}
+                                                {uiPermissions.canReject && (
+                                                    <Button
+                                                        variant="danger"
+                                                        size="sm"
+                                                        onClick={() => handleShowBulkActionModal('reject')}
+                                                    >
+                                                        <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                                        Bulk Reject
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
 
                                 <CardBody className="p-0">
                                     {currentApprovals.length === 0 ? (
@@ -1650,19 +1867,45 @@ const LeaveApprovalsPage = () => {
                                             <Table className="align-middle text-nowrap table-hover mb-0">
                                                 <thead className="bg-light-subtle">
                                                     <tr>
+                                                        {!singleViewMode && (
+                                                            <th style={{ width: '50px' }}>
+                                                                <Form.Check
+                                                                    type="checkbox"
+                                                                    checked={
+                                                                        currentApprovals.filter(a => a.leave_request_details?.status !== 'Cancelled').length > 0 &&
+                                                                        currentApprovals
+                                                                            .filter(a => a.leave_request_details?.status !== 'Cancelled')
+                                                                            .every(a => selectedApprovals.has(a.id))
+                                                                    }
+                                                                    onChange={handleSelectAll}
+                                                                    disabled={currentApprovals.filter(a => a.leave_request_details?.status !== 'Cancelled').length === 0}
+                                                                />
+                                                            </th>
+                                                        )}
                                                         <th>#</th>
                                                         <th>Employee</th>
                                                         <th>Leave Details</th>
                                                         <th>Duration</th>
                                                         <th>Layer</th>
-                                                        <th>Status</th>
-                                                        <th>Request Status</th>
+                                                        <th>My Approval Status</th>
+                                                        <th>Final Status</th>
                                                         <th style={{ width: '180px' }}>Actions</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     {currentApprovals.map((approval, idx) => (
                                                         <tr key={approval.id}>
+                                                            {!singleViewMode && (
+                                                                <td>
+                                                                    {approval.leave_request_details?.status !== 'Cancelled' && (
+                                                                        <Form.Check
+                                                                            type="checkbox"
+                                                                            checked={selectedApprovals.has(approval.id)}
+                                                                            onChange={() => handleSelectApproval(approval.id)}
+                                                                        />
+                                                                    )}
+                                                                </td>
+                                                            )}
                                                             <td>{startIndex + idx + 1}</td>
                                                             <td>
                                                                 <div className="d-flex align-items-center">
@@ -1944,7 +2187,7 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
                                         <div><strong>Period:</strong> {formatDate(selectedApproval.leave_request_details?.start_date)} to {formatDate(selectedApproval.leave_request_details?.end_date)}</div>
                                         <div><strong>Current Status:</strong>
-                                            <Badge bg={selectedApproval.leave_request_details?.status === 'Rejected' ? 'success' : 'soft-success'} className="ms-2">
+                                            <Badge bg={getStatusBadge(selectedApproval.leave_request_details?.status)} className="ms-2">
                                                 {selectedApproval.leave_request_details?.status}
                                             </Badge>
                                         </div>
@@ -2125,7 +2368,7 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
                                         <div><strong>Period:</strong> {formatDate(selectedApproval.leave_request_details?.start_date)} to {formatDate(selectedApproval.leave_request_details?.end_date)}</div>
                                         <div><strong>Current Status:</strong>
-                                            <Badge bg={selectedApproval.leave_request_details?.status === 'Rejected' ? 'success' : 'soft-success'} className="ms-2">
+                                            <Badge bg={getStatusBadge(selectedApproval.leave_request_details?.status)} className="ms-2">
                                                 {selectedApproval.leave_request_details?.status}
                                             </Badge>
                                         </div>
@@ -2459,7 +2702,7 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
                                         <div><strong>Period:</strong> {formatDate(selectedApproval.leave_request_details?.start_date)} to {formatDate(selectedApproval.leave_request_details?.end_date)}</div>
                                         <div><strong>Current Status:</strong>
-                                            <Badge bg={selectedApproval.leave_request_details?.status === 'Rejected' ? 'success' : 'soft-success'} className="ms-2">
+                                            <Badge bg={getStatusBadge(selectedApproval.leave_request_details?.status)} className="ms-2">
                                                 {selectedApproval.leave_request_details?.status}
                                             </Badge>
                                         </div>
@@ -2533,6 +2776,257 @@ const LeaveApprovalsPage = () => {
                                     Cancel Leave Request
                                 </>
                             )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                {/* Bulk Action Modal */}
+                <Modal show={showBulkActionModal} onHide={handleCloseBulkActionModal} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon
+                                icon={bulkAction === 'approve' ? 'solar:check-circle-broken' : 'solar:close-circle-broken'}
+                                className="me-2"
+                            />
+                            Bulk {bulkAction === 'approve' ? 'Approve' : 'Reject'} Leave Requests
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" onClose={() => setModalError('')} dismissible className="mb-3">
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
+
+                        <Alert variant="info" className="mb-3">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            You are about to {bulkAction} <strong>{selectedApprovals.size}</strong> leave request{selectedApprovals.size > 1 ? 's' : ''}
+                        </Alert>
+
+                        <div className="mb-3">
+                            <h6 className="mb-3">Selected Leave Requests:</h6>
+                            <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                <Table striped bordered size="sm">
+                                    <thead className="sticky-top bg-light">
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Employee</th>
+                                            <th>Leave Type</th>
+                                            <th>Duration</th>
+                                            <th>Days</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {getSelectedApprovalDetails().map((approval, idx) => (
+                                            <tr key={approval.id}>
+                                                <td>{idx + 1}</td>
+                                                <td>
+                                                    <div>{approval.leave_request_details?.employee_name}</div>
+                                                    <small className="text-muted">
+                                                        {approval.leave_request_details?.employee_id}
+                                                    </small>
+                                                </td>
+                                                <td>{approval.leave_request_details?.leave_type}</td>
+                                                <td>
+                                                    <small>
+                                                        {formatDate(approval.leave_request_details?.start_date)} to{' '}
+                                                        {formatDate(approval.leave_request_details?.end_date)}
+                                                    </small>
+                                                </td>
+                                                <td>
+                                                    <Badge bg="secondary">
+                                                        {approval.leave_request_details?.days} days
+                                                    </Badge>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </Table>
+                            </div>
+                        </div>
+
+                        <Form.Group className="mb-3">
+                            <Form.Label>
+                                {bulkAction === 'approve' ? 'Comments' : 'Rejection Reason'}
+                                {bulkAction === 'reject' && <span className="text-danger">*</span>}
+                            </Form.Label>
+                            <Form.Control
+                                as="textarea"
+                                rows={4}
+                                value={bulkComments}
+                                onChange={(e) => setBulkComments(e.target.value)}
+                                placeholder={
+                                    bulkAction === 'approve'
+                                        ? 'Enter any comments for bulk approval...'
+                                        : 'Please provide a reason for bulk rejection...'
+                                }
+                                disabled={submitting}
+                            />
+                        </Form.Group>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleCloseBulkActionModal} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={bulkAction === 'approve' ? 'success' : 'danger'}
+                            onClick={handleSubmitBulkAction}
+                            disabled={submitting || (bulkAction === 'reject' && !bulkComments.trim())}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon
+                                        icon={bulkAction === 'approve' ? 'solar:check-circle-broken' : 'solar:close-circle-broken'}
+                                        className="me-1"
+                                    />
+                                    {bulkAction === 'approve' ? 'Approve All' : 'Reject All'}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Action Results Modal */}
+                <Modal show={showBulkResultsModal} onHide={handleCloseBulkResultsModal} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:clipboard-check-broken" className="me-2" />
+                            Bulk Action Results
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Alert variant="info" className="mb-3">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            Processed {bulkActionResults.length} leave request{bulkActionResults.length > 1 ? 's' : ''}
+                        </Alert>
+
+                        <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                            <Table striped bordered size="sm">
+                                <thead className="sticky-top bg-light">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Employee</th>
+                                        <th>Employee ID</th>
+                                        <th>Leave Period</th>
+                                        <th>Status</th>
+                                        <th>Message</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {bulkActionResults.map((result, idx) => {
+                                        const [response, statusCode] = result;
+                                        const isSuccess = statusCode === 200;
+
+                                        // Extract employee details from response
+                                        const employeeName = isSuccess
+                                            ? response.employee_name
+                                            : response.leave_request_data?.employee_name;
+
+                                        const employeeId = isSuccess
+                                            ? response.employee_id
+                                            : response.leave_request_data?.employee_id;
+
+                                        const startDate = isSuccess
+                                            ? response.start_date
+                                            : response.leave_request_data?.start_date;
+
+                                        const endDate = isSuccess
+                                            ? response.end_date
+                                            : response.leave_request_data?.end_date;
+
+                                        return (
+                                            <tr key={idx}>
+                                                <td>{idx + 1}</td>
+                                                <td>
+                                                    <div className="fw-medium">{employeeName || 'N/A'}</div>
+                                                </td>
+                                                <td>
+                                                    <small className="text-muted">{employeeId || 'N/A'}</small>
+                                                </td>
+                                                <td>
+                                                    <small>
+                                                        {startDate ? formatDate(startDate) : 'N/A'}
+                                                        {' to '}
+                                                        {endDate ? formatDate(endDate) : 'N/A'}
+                                                    </small>
+                                                </td>
+                                                <td>
+                                                    <Badge bg={isSuccess ? 'success' : 'danger'}>
+                                                        {isSuccess ? 'Success' : 'Failed'}
+                                                    </Badge>
+                                                </td>
+                                                <td>
+                                                    {isSuccess ? (
+                                                        <div>
+                                                            <div className="text-success mb-1">
+                                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                                <strong>{response.message || ''}</strong>
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="text-danger">
+                                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                                            {response.error || 'Processing failed'}
+                                                        </div>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </Table>
+                        </div>
+
+                        <div className="mt-3 p-3 bg-light rounded">
+                            <Row>
+                                <Col md={6}>
+                                    <div className="d-flex align-items-center mb-2">
+                                        <div className="me-3">
+                                            <Badge bg="success" style={{ fontSize: '16px', padding: '8px 12px' }}>
+                                                {bulkActionResults.filter(r => r[1] === 200).length}
+                                            </Badge>
+                                        </div>
+                                        <div>
+                                            <div className="fw-medium">Successful</div>
+                                            <small className="text-muted">Requests processed successfully</small>
+                                        </div>
+                                    </div>
+                                </Col>
+                                <Col md={6}>
+                                    <div className="d-flex align-items-center mb-2">
+                                        <div className="me-3">
+                                            <Badge bg="danger" style={{ fontSize: '16px', padding: '8px 12px' }}>
+                                                {bulkActionResults.filter(r => r[1] !== 200).length}
+                                            </Badge>
+                                        </div>
+                                        <div>
+                                            <div className="fw-medium">Failed</div>
+                                            <small className="text-muted">Requests that could not be processed</small>
+                                        </div>
+                                    </div>
+                                </Col>
+                            </Row>
+                        </div>
+
+                        {bulkActionResults.filter(r => r[1] !== 200).length > 0 && (
+                            <Alert variant="warning" className="mt-3 mb-0">
+                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                <small>
+                                    Some requests could not be processed. This may be due to workflow restrictions,
+                                    previous approvals/rejections, or permission issues. Please review the error messages above.
+                                </small>
+                            </Alert>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="primary" onClick={handleCloseBulkResultsModal}>
+                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                            Close
                         </Button>
                     </Modal.Footer>
                 </Modal>

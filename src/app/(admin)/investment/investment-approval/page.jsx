@@ -8,6 +8,7 @@ import {
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
+import { useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
@@ -54,6 +55,11 @@ const InvestmentApprovalPage = () => {
     const [approvalAction, setApprovalAction] = useState('');
     const [comments, setComments] = useState('');
 
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const [singleApprovalMode, setSingleApprovalMode] = useState(false);
+    const [approvalId, setApprovalId] = useState(null);
+
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
@@ -81,6 +87,27 @@ const InvestmentApprovalPage = () => {
     };
 
     // API Functions
+    const fetchSingleApproval = useCallback(async (id) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/investments/${id}/fetch-approval/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setAllApprovals([data]); // Set as single item array
+                setSingleApprovalMode(true);
+            } else {
+                throw new Error('Failed to fetch approval');
+            }
+        } catch (error) {
+            showAlert('Failed to load investment approval', 'danger');
+            setAllApprovals([]);
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
     const fetchAllApprovals = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/investments/fetch-all-approval-layer/`, {
@@ -330,14 +357,26 @@ const InvestmentApprovalPage = () => {
         if (!permissionsLoading && uiPermissions.canView) {
             const loadData = async () => {
                 setLoading(true);
-                await fetchAllApprovals();
+
+                // Check for id parameter
+                const id = searchParams.get('id');
+
+                if (id) {
+                    setApprovalId(id);
+                    await fetchSingleApproval(id);
+                } else {
+                    setSingleApprovalMode(false);
+                    setApprovalId(null);
+                    await fetchAllApprovals();
+                }
+
                 setLoading(false);
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals]);
+    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals, fetchSingleApproval, searchParams]);
 
     if (permissionsLoading) {
         return (
@@ -399,60 +438,76 @@ const InvestmentApprovalPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Investment Approvals Management
+                                        {singleApprovalMode && (
+                                            <Badge bg="info" className="ms-2">
+                                                Viewing Single Request
+                                            </Badge>
+                                        )}
                                     </CardTitle>
+                                    {singleApprovalMode && (
+                                        <Button
+                                            variant="outline-primary"
+                                            onClick={() => router.push('/investment/investment-approval')}
+                                        >
+                                            <IconifyIcon icon="solar:list-broken" className="me-1" />
+                                            See All Requests
+                                        </Button>
+                                    )}
                                 </div>
 
                                 {/* Filters */}
-                                <Row className="g-3">
-                                    <Col md={4}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Search</Form.Label>
-                                            <InputGroup>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search by employee, investment type..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                                />
-                                            </InputGroup>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Status</Form.Label>
-                                            <Form.Select
-                                                value={selectedStatus}
-                                                onChange={(e) => setSelectedStatus(e.target.value)}
-                                            >
-                                                {statusOptions.map(option => (
-                                                    <option key={option.value} value={option.value}>
-                                                        {option.label}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">&nbsp;</Form.Label>
-                                            <Button
-                                                variant="outline-secondary"
-                                                className="w-100"
-                                                onClick={clearFilters}
-                                                disabled={!searchTerm && !selectedStatus}
-                                            >
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Clear
-                                            </Button>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
+                                {!singleApprovalMode && (
+                                    <Row className="g-3">
+                                        <Col md={4}>
+                                            <Form.Group>
+                                                <Form.Label className="small">Search</Form.Label>
+                                                <InputGroup>
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search by employee, investment type..."
+                                                        value={searchTerm}
+                                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                                    />
+                                                </InputGroup>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Form.Group>
+                                                <Form.Label className="small">Status</Form.Label>
+                                                <Form.Select
+                                                    value={selectedStatus}
+                                                    onChange={(e) => setSelectedStatus(e.target.value)}
+                                                >
+                                                    {statusOptions.map(option => (
+                                                        <option key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Label className="small">&nbsp;</Form.Label>
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    className="w-100"
+                                                    onClick={clearFilters}
+                                                    disabled={!searchTerm && !selectedStatus}
+                                                >
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    Clear
+                                                </Button>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+                                )}
 
                                 {/* Filter Summary */}
-                                {(searchTerm || selectedStatus) && (
+                                {!singleApprovalMode && (searchTerm || selectedStatus) && (
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredApprovals.length} of {allApprovals.length} approvals
@@ -469,9 +524,11 @@ const InvestmentApprovalPage = () => {
                                         <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Approvals Found</h5>
                                         <p className="text-muted mb-3">
-                                            {filteredApprovals.length === 0 && allApprovals.length > 0
-                                                ? 'Try adjusting your search or filter criteria'
-                                                : 'No investment approvals found in the system.'
+                                            {singleApprovalMode
+                                                ? 'The requested approval was not found or you do not have permission to view it.'
+                                                : filteredApprovals.length === 0 && allApprovals.length > 0
+                                                    ? 'Try adjusting your search or filter criteria'
+                                                    : 'No investment approvals found in the system.'
                                             }
                                         </p>
                                         {filteredApprovals.length === 0 && allApprovals.length > 0 && (
@@ -578,7 +635,7 @@ const InvestmentApprovalPage = () => {
                             </CardBody>
 
                             {/* Pagination */}
-                            {totalPages > 1 && (
+                            {!singleApprovalMode && totalPages > 1 && (
                                 <CardFooter>
                                     <div className="d-flex justify-content-between align-items-center">
                                         <div className="text-muted">

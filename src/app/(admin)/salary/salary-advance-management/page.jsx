@@ -72,7 +72,7 @@ const SalaryAdvanceManagementPage = () => {
 
     // Filter states
     const [filters, setFilters] = useState({
-        status: '',
+        status: 'PENDING',
         employeeId: '',
         advanceDate: '',
         companyId: ''

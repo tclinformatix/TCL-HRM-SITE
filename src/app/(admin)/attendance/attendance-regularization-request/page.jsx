@@ -10,6 +10,7 @@ import {
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { useSearchParams, useRouter } from 'next/navigation';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
@@ -51,6 +52,11 @@ const AttendanceRegularizationPage = () => {
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'approve', 'reject', 'pending_request']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
+
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const [singleRequestId, setSingleRequestId] = useState(null);
+    const [isSingleRequestView, setIsSingleRequestView] = useState(false);
 
     // State Management
     const [pendingRequests, setPendingRequests] = useState([]);
@@ -186,6 +192,42 @@ const AttendanceRegularizationPage = () => {
     }, [API_BASE_URL, API_TOKEN]);
 
     const fetchPendingRequests = useCallback(async () => {
+        if (isSingleRequestView && singleRequestId) {
+            try {
+                const response = await fetch(
+                    `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/${singleRequestId}/pending-request/`,
+                    {
+                        headers: {
+                            'Authorization': `Bearer ${API_TOKEN}`,
+                            'Content-Type': 'application/json',
+                        },
+                    }
+                );
+
+                if (response.ok) {
+                    const data = await response.json();
+                    // Convert single object to array for consistency
+                    setPendingRequests(data.pending_request ? [data.pending_request] : []);
+                    setSummaryData(prev => ({
+                        ...prev,
+                        total_pending: data.pending_request ? 1 : 0
+                    }));
+                } else {
+                    // Handle 404 or other errors
+                    setPendingRequests([]);
+                    setSummaryData(prev => ({
+                        ...prev,
+                        total_pending: 0
+                    }));
+                }
+            } catch (error) {
+                showAlert('Failed to fetch request details', 'danger');
+                setPendingRequests([]);
+            }
+            return;
+        }
+
+        // Keep existing code for normal view
         if (!selectedCompany) return;
 
         try {
@@ -218,7 +260,7 @@ const AttendanceRegularizationPage = () => {
         } catch (error) {
             showAlert('Failed to fetch pending requests', 'danger');
         }
-    }, [selectedCompany, selectedDepartment, dateFrom, dateTo, API_BASE_URL, API_TOKEN]);
+    }, [isSingleRequestView, singleRequestId, selectedCompany, selectedDepartment, dateFrom, dateTo, API_BASE_URL, API_TOKEN]);
 
     const fetchRequestHistory = useCallback(async () => {
         try {
@@ -382,13 +424,45 @@ const AttendanceRegularizationPage = () => {
     }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
     useEffect(() => {
-        if (selectedCompany && uiPermissions.canView) {
-            if (uiPermissions.canManagePendingRequests) {
+        const id = searchParams.get('id');
+        if (id) {
+            setSingleRequestId(id);
+            setIsSingleRequestView(true);
+            setActiveTab('pending');
+        } else {
+            setSingleRequestId(null);
+            setIsSingleRequestView(false);
+        }
+    }, [searchParams]);
+
+    useEffect(() => {
+        if (uiPermissions.canView) {
+            if (isSingleRequestView && singleRequestId) {
+                // Fetch single request
+                fetchPendingRequests();
+            } else if (selectedCompany && uiPermissions.canManagePendingRequests) {
+                // Fetch all pending requests
                 fetchPendingRequests();
             }
-            fetchRequestHistory();
+
+            // Always fetch request history when not in single view
+            if (!isSingleRequestView) {
+                fetchRequestHistory();
+            }
         }
-    }, [selectedCompany, selectedLocation, selectedDepartment, dateFrom, dateTo, uiPermissions.canView, uiPermissions.canManagePendingRequests, fetchPendingRequests, fetchRequestHistory]);
+    }, [
+        isSingleRequestView,
+        singleRequestId,
+        selectedCompany,
+        selectedLocation,
+        selectedDepartment,
+        dateFrom,
+        dateTo,
+        uiPermissions.canView,
+        uiPermissions.canManagePendingRequests,
+        fetchPendingRequests,
+        fetchRequestHistory
+    ]);
 
     useEffect(() => {
         if (activeTab === 'create' && selectedCompany && uiPermissions.canCreate) {
@@ -1132,68 +1206,70 @@ const AttendanceRegularizationPage = () => {
                 )}
 
                 {/* Summary Cards */}
-                <Row className="mb-4">
-                    <Col xl={3} md={6}>
-                        <Card className="bg-warning bg-opacity-10 border-warning">
-                            <CardBody>
-                                <div className="d-flex align-items-center">
-                                    <div className="avatar-sm bg-warning rounded-circle d-flex align-items-center justify-content-center me-3">
-                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                {!isSingleRequestView && (
+                    <Row className="mb-4">
+                        <Col xl={3} md={6}>
+                            <Card className="bg-warning bg-opacity-10 border-warning">
+                                <CardBody>
+                                    <div className="d-flex align-items-center">
+                                        <div className="avatar-sm bg-warning rounded-circle d-flex align-items-center justify-content-center me-3">
+                                            <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                                        </div>
+                                        <div>
+                                            <h4 className="mb-0">{summaryData.total_pending}</h4>
+                                            <p className="text-muted mb-0">Pending Requests</p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <h4 className="mb-0">{summaryData.total_pending}</h4>
-                                        <p className="text-muted mb-0">Pending Requests</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col xl={3} md={6}>
+                            <Card className="bg-success bg-opacity-10 border-success">
+                                <CardBody>
+                                    <div className="d-flex align-items-center">
+                                        <div className="avatar-sm bg-success rounded-circle d-flex align-items-center justify-content-center me-3">
+                                            <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
+                                        </div>
+                                        <div>
+                                            <h4 className="mb-0">{summaryData.total_approved}</h4>
+                                            <p className="text-muted mb-0">Approved</p>
+                                        </div>
                                     </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col xl={3} md={6}>
-                        <Card className="bg-success bg-opacity-10 border-success">
-                            <CardBody>
-                                <div className="d-flex align-items-center">
-                                    <div className="avatar-sm bg-success rounded-circle d-flex align-items-center justify-content-center me-3">
-                                        <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col xl={3} md={6}>
+                            <Card className="bg-danger bg-opacity-10 border-danger">
+                                <CardBody>
+                                    <div className="d-flex align-items-center">
+                                        <div className="avatar-sm bg-danger rounded-circle d-flex align-items-center justify-content-center me-3">
+                                            <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
+                                        </div>
+                                        <div>
+                                            <h4 className="mb-0">{summaryData.total_rejected}</h4>
+                                            <p className="text-muted mb-0">Rejected</p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <h4 className="mb-0">{summaryData.total_approved}</h4>
-                                        <p className="text-muted mb-0">Approved</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col xl={3} md={6}>
+                            <Card className="bg-info bg-opacity-10 border-info">
+                                <CardBody>
+                                    <div className="d-flex align-items-center">
+                                        <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
+                                            <IconifyIcon icon="solar:document-text-broken" className="text-white fs-18" />
+                                        </div>
+                                        <div>
+                                            <h4 className="mb-0">{summaryData.total_pending + summaryData.total_approved + summaryData.total_rejected}</h4>
+                                            <p className="text-muted mb-0">Total Requests</p>
+                                        </div>
                                     </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col xl={3} md={6}>
-                        <Card className="bg-danger bg-opacity-10 border-danger">
-                            <CardBody>
-                                <div className="d-flex align-items-center">
-                                    <div className="avatar-sm bg-danger rounded-circle d-flex align-items-center justify-content-center me-3">
-                                        <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
-                                    </div>
-                                    <div>
-                                        <h4 className="mb-0">{summaryData.total_rejected}</h4>
-                                        <p className="text-muted mb-0">Rejected</p>
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col xl={3} md={6}>
-                        <Card className="bg-info bg-opacity-10 border-info">
-                            <CardBody>
-                                <div className="d-flex align-items-center">
-                                    <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
-                                        <IconifyIcon icon="solar:document-text-broken" className="text-white fs-18" />
-                                    </div>
-                                    <div>
-                                        <h4 className="mb-0">{summaryData.total_pending + summaryData.total_approved + summaryData.total_rejected}</h4>
-                                        <p className="text-muted mb-0">Total Requests</p>
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
 
                 {/* Main Content */}
                 <Row>
@@ -1207,168 +1283,191 @@ const AttendanceRegularizationPage = () => {
                                 </div>
 
                                 {/* Filters */}
-                                <Row className="g-3 mb-3">
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Company</Form.Label>
-                                            <Form.Select
-                                                value={selectedCompany}
-                                                onChange={(e) => {
-                                                    setSelectedCompany(e.target.value);
-                                                    setSelectedLocation('');
-                                                    setSelectedDepartment('');
-                                                }}
-                                            >
-                                                <option value="">Select Company</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Location</Form.Label>
-                                            <Form.Select
-                                                value={selectedLocation}
-                                                onChange={(e) => setSelectedLocation(e.target.value)}
-                                                disabled={!selectedCompany}
-                                            >
-                                                <option value="">All Locations</option>
-                                                {locations
-                                                    .filter(location => !selectedCompany || safeCompare(location.company, selectedCompany))
-                                                    .map(location => (
-                                                        <option key={location.id} value={location.id}>
-                                                            {location.name}
+                                {!isSingleRequestView && (
+                                    <Row className="g-3 mb-3">
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Label className="small">Company</Form.Label>
+                                                <Form.Select
+                                                    value={selectedCompany}
+                                                    onChange={(e) => {
+                                                        setSelectedCompany(e.target.value);
+                                                        setSelectedLocation('');
+                                                        setSelectedDepartment('');
+                                                    }}
+                                                >
+                                                    <option value="">Select Company</option>
+                                                    {companies.map(company => (
+                                                        <option key={company.id} value={company.id}>
+                                                            {company.name}
                                                         </option>
                                                     ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Department</Form.Label>
-                                            <Form.Select
-                                                value={selectedDepartment}
-                                                onChange={(e) => setSelectedDepartment(e.target.value)}
-                                                disabled={!selectedCompany && !selectedLocation}
-                                            >
-                                                <option value="">All Departments</option>
-                                                {departments
-                                                    .filter(dept => {
-                                                        if (!selectedCompany && !selectedLocation) return false;
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Label className="small">Location</Form.Label>
+                                                <Form.Select
+                                                    value={selectedLocation}
+                                                    onChange={(e) => setSelectedLocation(e.target.value)}
+                                                    disabled={!selectedCompany}
+                                                >
+                                                    <option value="">All Locations</option>
+                                                    {locations
+                                                        .filter(location => !selectedCompany || safeCompare(location.company, selectedCompany))
+                                                        .map(location => (
+                                                            <option key={location.id} value={location.id}>
+                                                                {location.name}
+                                                            </option>
+                                                        ))}
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Label className="small">Department</Form.Label>
+                                                <Form.Select
+                                                    value={selectedDepartment}
+                                                    onChange={(e) => setSelectedDepartment(e.target.value)}
+                                                    disabled={!selectedCompany && !selectedLocation}
+                                                >
+                                                    <option value="">All Departments</option>
+                                                    {departments
+                                                        .filter(dept => {
+                                                            if (!selectedCompany && !selectedLocation) return false;
 
-                                                        const belongsToCompany = safeCompare(dept.company, selectedCompany);
+                                                            const belongsToCompany = safeCompare(dept.company, selectedCompany);
 
-                                                        if (selectedLocation) {
-                                                            const belongsToLocation = safeCompare(dept.location, selectedLocation);
-                                                            return belongsToCompany && belongsToLocation;
-                                                        }
+                                                            if (selectedLocation) {
+                                                                const belongsToLocation = safeCompare(dept.location, selectedLocation);
+                                                                return belongsToCompany && belongsToLocation;
+                                                            }
 
-                                                        return belongsToCompany;
-                                                    })
-                                                    .map(dept => (
-                                                        <option key={dept.id} value={dept.id}>
-                                                            {dept.name}
-                                                        </option>
-                                                    ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">From Date</Form.Label>
-                                            <Form.Control
-                                                type="date"
-                                                value={dateFrom}
-                                                onChange={(e) => setDateFrom(e.target.value)}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">To Date</Form.Label>
-                                            <Form.Control
-                                                type="date"
-                                                value={dateTo}
-                                                onChange={(e) => setDateTo(e.target.value)}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Search</Form.Label>
-                                            <InputGroup>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
+                                                            return belongsToCompany;
+                                                        })
+                                                        .map(dept => (
+                                                            <option key={dept.id} value={dept.id}>
+                                                                {dept.name}
+                                                            </option>
+                                                        ))}
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Label className="small">From Date</Form.Label>
                                                 <Form.Control
-                                                    type="text"
-                                                    placeholder="Search by name or ID..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                    type="date"
+                                                    value={dateFrom}
+                                                    onChange={(e) => setDateFrom(e.target.value)}
                                                 />
-                                            </InputGroup>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Label className="small">To Date</Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    value={dateTo}
+                                                    onChange={(e) => setDateTo(e.target.value)}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={2}>
+                                            <Form.Group>
+                                                <Form.Label className="small">Search</Form.Label>
+                                                <InputGroup>
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search by name or ID..."
+                                                        value={searchTerm}
+                                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                                    />
+                                                </InputGroup>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+                                )}
+
+                                {/* Add this after the Filters Row and before Tabs */}
+                                {isSingleRequestView && (
+                                    <div className="mb-3">
+                                        <Button
+                                            variant="outline-primary"
+                                            onClick={() => router.push('/attendance/attendance-regularization-request')}
+                                        >
+                                            <IconifyIcon icon="solar:list-broken" className="me-1" />
+                                            See All Pending Requests
+                                        </Button>
+                                    </div>
+                                )}
 
                                 {/* Tabs */}
-                                <Tabs
-                                    activeKey={activeTab}
-                                    onSelect={(key) => {
-                                        if (key === 'pending' && !uiPermissions.canManagePendingRequests) {
-                                            setActiveTab('history');
+                                {!isSingleRequestView ? (
+                                    <Tabs
+                                        activeKey={activeTab}
+                                        onSelect={(key) => {
+                                            if (key === 'pending' && !uiPermissions.canManagePendingRequests) {
+                                                setActiveTab('history');
+                                                setCurrentPage(1);
+                                                return;
+                                            }
+                                            if (key === 'create' && !uiPermissions.canCreate) {
+                                                showAlert('You do not have permission to create regularization requests', 'warning');
+                                                return;
+                                            }
+                                            setActiveTab(key);
                                             setCurrentPage(1);
-                                            return;
-                                        }
-                                        if (key === 'create' && !uiPermissions.canCreate) {
-                                            showAlert('You do not have permission to create regularization requests', 'warning');
-                                            return;
-                                        }
-                                        setActiveTab(key);
-                                        setCurrentPage(1);
-                                    }}
-                                    className="mb-3"
-                                >
-                                    {uiPermissions.canManagePendingRequests && (
+                                        }}
+                                        className="mb-3"
+                                    >
+                                        {uiPermissions.canManagePendingRequests && (
+                                            <Tab
+                                                eventKey="pending"
+                                                title={
+                                                    <span>
+                                                        <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
+                                                        Pending Requests ({summaryData.total_pending})
+                                                    </span>
+                                                }
+                                            />
+                                        )}
                                         <Tab
-                                            eventKey="pending"
+                                            eventKey="history"
                                             title={
                                                 <span>
-                                                    <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
-                                                    Pending Requests ({summaryData.total_pending})
+                                                    <IconifyIcon icon="solar:history-broken" className="me-1" />
+                                                    My Request History
                                                 </span>
                                             }
                                         />
-                                    )}
-                                    <Tab
-                                        eventKey="history"
-                                        title={
-                                            <span>
-                                                <IconifyIcon icon="solar:history-broken" className="me-1" />
-                                                My Request History
-                                            </span>
-                                        }
-                                    />
-                                    {uiPermissions.canCreate && (
-                                        <Tab
-                                            eventKey="create"
-                                            title={
-                                                <span>
-                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                    Create Request
-                                                </span>
-                                            }
-                                        />
-                                    )}
-                                </Tabs>
+                                        {uiPermissions.canCreate && (
+                                            <Tab
+                                                eventKey="create"
+                                                title={
+                                                    <span>
+                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                        Create Request
+                                                    </span>
+                                                }
+                                            />
+                                        )}
+                                    </Tabs>
+                                ) : (
+                                    <div className="mb-3">
+                                        <h5>
+                                            <Badge bg="info" className="me-2">Single Request View</Badge>
+                                        </h5>
+                                    </div>
+                                )}
                             </CardHeader>
 
                             <CardBody className="p-0">
-                                {activeTab === 'create' ? (
+                                {activeTab === 'create' && !isSingleRequestView ? (
                                     <div className="p-4">
                                         <div className="mb-4">
                                             <h5>Select Date to Create Regularization Request</h5>
@@ -1491,14 +1590,26 @@ const AttendanceRegularizationPage = () => {
                                             <div className="text-center py-5">
                                                 <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
                                                 <h5 className="text-muted">
-                                                    {activeTab === 'pending' ? 'No Pending Requests' : 'No Request History'}
+                                                    {isSingleRequestView ? 'Request Not Found' : (activeTab === 'pending' ? 'No Pending Requests' : 'No Request History')}
                                                 </h5>
                                                 <p className="text-muted mb-3">
-                                                    {activeTab === 'pending'
-                                                        ? "All requests have been processed"
-                                                        : "No regularization requests found"
+                                                    {isSingleRequestView
+                                                        ? "The request you're looking for doesn't exist or has been processed"
+                                                        : (activeTab === 'pending'
+                                                            ? "All requests have been processed"
+                                                            : "No regularization requests found"
+                                                        )
                                                     }
                                                 </p>
+                                                {isSingleRequestView && (
+                                                    <Button
+                                                        variant="primary"
+                                                        onClick={() => router.push('/attendance/attendance-regularization-request')}
+                                                    >
+                                                        <IconifyIcon icon="solar:list-broken" className="me-1" />
+                                                        View All Requests
+                                                    </Button>
+                                                )}
                                             </div>
                                         ) : (
                                             <div className="table-responsive">
@@ -1598,14 +1709,14 @@ const AttendanceRegularizationPage = () => {
                                                                         >
                                                                             <Button
                                                                                 variant="soft-info"
-                                                                                size="sm"
                                                                                 onClick={() => handleViewDetails(request)}
                                                                             >
                                                                                 <IconifyIcon icon="solar:eye-broken" className="fs-16" />
                                                                             </Button>
                                                                         </OverlayTrigger>
 
-                                                                        {activeTab === 'pending' && request.status === 'pending' && (
+                                                                        {/* Show actions for pending requests in both pending tab and single request view */}
+                                                                        {((activeTab === 'pending' || isSingleRequestView) && request.status === 'pending') && (
                                                                             <>
                                                                                 {uiPermissions.canUpdate && (
                                                                                     <OverlayTrigger
@@ -1614,7 +1725,6 @@ const AttendanceRegularizationPage = () => {
                                                                                     >
                                                                                         <Button
                                                                                             variant="soft-primary"
-                                                                                            size="sm"
                                                                                             onClick={() => handleEditRequest(request)}
                                                                                         >
                                                                                             <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
@@ -1629,7 +1739,6 @@ const AttendanceRegularizationPage = () => {
                                                                                     >
                                                                                         <Button
                                                                                             variant="soft-success"
-                                                                                            size="sm"
                                                                                             onClick={() => handleApprovalAction(request, 'approved')}
                                                                                         >
                                                                                             <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
@@ -1644,7 +1753,6 @@ const AttendanceRegularizationPage = () => {
                                                                                     >
                                                                                         <Button
                                                                                             variant="soft-danger"
-                                                                                            size="sm"
                                                                                             onClick={() => handleApprovalAction(request, 'rejected')}
                                                                                         >
                                                                                             <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
@@ -1662,7 +1770,6 @@ const AttendanceRegularizationPage = () => {
                                                                                 >
                                                                                     <Button
                                                                                         variant="soft-primary"
-                                                                                        size="sm"
                                                                                         onClick={() => handleEditRequest(request)}
                                                                                     >
                                                                                         <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
@@ -1682,7 +1789,7 @@ const AttendanceRegularizationPage = () => {
                             </CardBody>
 
                             {/* Pagination */}
-                            {totalPages > 1 && activeTab !== 'create' && (
+                            {totalPages > 1 && activeTab !== 'create' && !isSingleRequestView && (
                                 <CardFooter>
                                     <div className="d-flex justify-content-between align-items-center">
                                         <div className="text-muted">
