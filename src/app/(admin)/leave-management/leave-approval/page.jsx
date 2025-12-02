@@ -424,7 +424,6 @@ const LeaveApprovalsPage = () => {
     const handleCloseBulkResultsModal = () => {
         setShowBulkResultsModal(false);
         setBulkActionResults([]);
-        setSelectedApprovals(new Set());
     };
 
     const handleSubmitBulkAction = async () => {
