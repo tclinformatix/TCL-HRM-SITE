@@ -1363,8 +1363,8 @@ const LeaveApprovalsPage = () => {
                                                         <th>Leave Details</th>
                                                         <th>Duration</th>
                                                         <th>Layer</th>
-                                                        <th>Status</th>
-                                                        <th>Request Status</th>
+                                                        <th>Approval Status</th>
+                                                        <th>Final Status</th>
                                                         <th style={{ width: '180px' }}>Actions</th>
                                                     </tr>
                                                 </thead>
@@ -1637,7 +1637,7 @@ const LeaveApprovalsPage = () => {
                                         </Col>
                                         <Col md={2}>
                                             <Form.Group>
-                                                <Form.Label className="small">Status</Form.Label>
+                                                <Form.Label className="small">Approval Status</Form.Label>
                                                 <Form.Select
                                                     value={selectedStatus}
                                                     onChange={(e) => setSelectedStatus(e.target.value)}
@@ -1715,7 +1715,7 @@ const LeaveApprovalsPage = () => {
                                             <small className="text-muted">
                                                 Showing {filteredApprovals.length} of {allApprovals.length} approvals
                                                 {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                                {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
+                                                {selectedStatus && <span className="ms-1">• Approval Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
                                                 {startDate && <span className="ms-1">• From: {new Date(startDate).toLocaleDateString()}</span>}
                                                 {endDate && <span className="ms-1">• To: {new Date(endDate).toLocaleDateString()}</span>}
                                                 {selectedLocation && <span className="ms-1">• Location: {selectedLocation}</span>} {/* ADD THIS LINE */}
@@ -1822,8 +1822,8 @@ const LeaveApprovalsPage = () => {
                                                         <th>Leave Details</th>
                                                         <th>Duration</th>
                                                         <th>Layer</th>
-                                                        <th>Status</th>
-                                                        <th>Request Status</th>
+                                                        <th>Approval Status</th>
+                                                        <th>Final Status</th>
                                                         <th style={{ width: '180px' }}>Actions</th>
                                                     </tr>
                                                 </thead>
