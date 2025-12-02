@@ -195,7 +195,7 @@ const AttendanceRegularizationPage = () => {
         if (isSingleRequestView && singleRequestId) {
             try {
                 const response = await fetch(
-                    `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/pending-requests/?id=${singleRequestId}`,
+                    `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/${singleRequestId}/pending-request/`,
                     {
                         headers: {
                             'Authorization': `Bearer ${API_TOKEN}`,
@@ -206,49 +206,59 @@ const AttendanceRegularizationPage = () => {
 
                 if (response.ok) {
                     const data = await response.json();
-                    setPendingRequests(data.pending_requests || []);
+                    // Convert single object to array for consistency
+                    setPendingRequests(data.pending_request ? [data.pending_request] : []);
                     setSummaryData(prev => ({
                         ...prev,
-                        total_pending: data.total_pending_requests || 0
+                        total_pending: data.pending_request ? 1 : 0
+                    }));
+                } else {
+                    // Handle 404 or other errors
+                    setPendingRequests([]);
+                    setSummaryData(prev => ({
+                        ...prev,
+                        total_pending: 0
                     }));
                 }
             } catch (error) {
                 showAlert('Failed to fetch request details', 'danger');
+                setPendingRequests([]);
             }
             return;
-        } else {
-            if (!selectedCompany) return;
+        }
 
-            try {
-                const params = new URLSearchParams({
-                    company_id: selectedCompany,
-                });
+        // Keep existing code for normal view
+        if (!selectedCompany) return;
 
-                if (selectedDepartment) params.append('department_id', selectedDepartment);
-                if (dateFrom) params.append('date_from', dateFrom);
-                if (dateTo) params.append('date_to', dateTo);
+        try {
+            const params = new URLSearchParams({
+                company_id: selectedCompany,
+            });
 
-                const response = await fetch(
-                    `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/pending-requests/?${params}`,
-                    {
-                        headers: {
-                            'Authorization': `Bearer ${API_TOKEN}`,
-                            'Content-Type': 'application/json',
-                        },
-                    }
-                );
+            if (selectedDepartment) params.append('department_id', selectedDepartment);
+            if (dateFrom) params.append('date_from', dateFrom);
+            if (dateTo) params.append('date_to', dateTo);
 
-                if (response.ok) {
-                    const data = await response.json();
-                    setPendingRequests(data.pending_requests || []);
-                    setSummaryData(prev => ({
-                        ...prev,
-                        total_pending: data.total_pending_requests || 0
-                    }));
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/pending-requests/?${params}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
                 }
-            } catch (error) {
-                showAlert('Failed to fetch pending requests', 'danger');
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setPendingRequests(data.pending_requests || []);
+                setSummaryData(prev => ({
+                    ...prev,
+                    total_pending: data.total_pending_requests || 0
+                }));
             }
+        } catch (error) {
+            showAlert('Failed to fetch pending requests', 'danger');
         }
     }, [isSingleRequestView, singleRequestId, selectedCompany, selectedDepartment, dateFrom, dateTo, API_BASE_URL, API_TOKEN]);
 
@@ -426,13 +436,33 @@ const AttendanceRegularizationPage = () => {
     }, [searchParams]);
 
     useEffect(() => {
-        if (selectedCompany && uiPermissions.canView) {
-            if (uiPermissions.canManagePendingRequests) {
+        if (uiPermissions.canView) {
+            if (isSingleRequestView && singleRequestId) {
+                // Fetch single request
+                fetchPendingRequests();
+            } else if (selectedCompany && uiPermissions.canManagePendingRequests) {
+                // Fetch all pending requests
                 fetchPendingRequests();
             }
-            fetchRequestHistory();
+
+            // Always fetch request history when not in single view
+            if (!isSingleRequestView) {
+                fetchRequestHistory();
+            }
         }
-    }, [selectedCompany, selectedLocation, selectedDepartment, dateFrom, dateTo, uiPermissions.canView, uiPermissions.canManagePendingRequests, fetchPendingRequests, fetchRequestHistory]);
+    }, [
+        isSingleRequestView,
+        singleRequestId,
+        selectedCompany,
+        selectedLocation,
+        selectedDepartment,
+        dateFrom,
+        dateTo,
+        uiPermissions.canView,
+        uiPermissions.canManagePendingRequests,
+        fetchPendingRequests,
+        fetchRequestHistory
+    ]);
 
     useEffect(() => {
         if (activeTab === 'create' && selectedCompany && uiPermissions.canCreate) {
@@ -1685,7 +1715,8 @@ const AttendanceRegularizationPage = () => {
                                                                             </Button>
                                                                         </OverlayTrigger>
 
-                                                                        {activeTab === 'pending' && request.status === 'pending' && (
+                                                                        {/* Show actions for pending requests in both pending tab and single request view */}
+                                                                        {((activeTab === 'pending' || isSingleRequestView) && request.status === 'pending') && (
                                                                             <>
                                                                                 {uiPermissions.canUpdate && (
                                                                                     <OverlayTrigger
