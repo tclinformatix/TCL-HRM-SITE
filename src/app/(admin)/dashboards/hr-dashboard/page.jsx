@@ -102,7 +102,10 @@ const HRDashboardPage = () => {
         leave_request: [],
         regularization_requests: [],
         payroll_requests: [],
-        investment_requests: []
+        investment_requests: [],
+        encashment_requests: [],      // ADD THIS
+        change_working_requests: [],   // ADD THIS
+        salary_appraisal_requests: []  // ADD THIS
     });
     const [pendingRequestsLoading, setPendingRequestsLoading] = useState(false);
     const [showPendingRequestsModal, setShowPendingRequestsModal] = useState(false);
@@ -2036,7 +2039,10 @@ const HRDashboardPage = () => {
             (pendingRequests.leave_request?.length || 0) +
             (pendingRequests.regularization_requests?.length || 0) +
             (pendingRequests.payroll_requests?.length || 0) +
-            (pendingRequests.investment_requests?.length || 0);
+            (pendingRequests.investment_requests?.length || 0) +
+            (pendingRequests.encashment_requests?.length || 0) +           // ADD THIS
+            (pendingRequests.change_working_requests?.length || 0) +       // ADD THIS
+            (pendingRequests.salary_appraisal_requests?.length || 0);      // ADD THIS
 
         const requestTypes = [
             {
@@ -2070,6 +2076,30 @@ const HRDashboardPage = () => {
                 color: 'info',
                 count: pendingRequests.investment_requests?.length || 0,
                 data: pendingRequests.investment_requests || []
+            },
+            {
+                type: 'encashment_requests',
+                label: 'Encashment Approvals',
+                icon: 'solar:wallet-broken',
+                color: 'danger',
+                count: pendingRequests.encashment_requests?.length || 0,
+                data: pendingRequests.encashment_requests || []
+            },
+            {
+                type: 'change_working_requests',
+                label: 'Location Transfer Requests',
+                icon: 'solar:map-point-wave-broken',
+                color: 'secondary',
+                count: pendingRequests.change_working_requests?.length || 0,
+                data: pendingRequests.change_working_requests || []
+            },
+            {
+                type: 'salary_appraisal_requests',
+                label: 'Salary Increment Requests',
+                icon: 'solar:dollar-minimalistic-broken',
+                color: 'success',
+                count: pendingRequests.salary_appraisal_requests?.length || 0,
+                data: pendingRequests.salary_appraisal_requests || []
             }
         ];
 
@@ -2125,7 +2155,7 @@ const HRDashboardPage = () => {
                     <Row className="g-3">
                         {requestTypes.map((requestType) => (
                             requestType.count > 0 && (
-                                <Col lg={3} md={6} key={requestType.type}>
+                                <Col xl={3} lg={4} md={6} key={requestType.type}>
                                     <Card
                                         className={`h-100 border-${requestType.color} border-2 cursor-pointer hover-shadow`}
                                         onClick={() => handleViewDetails(requestType.type)}
@@ -2188,6 +2218,24 @@ const HRDashboardPage = () => {
                 icon: 'solar:chart-square-broken',
                 color: 'info',
                 data: pendingRequests.investment_requests || []
+            },
+            encashment_requests: {
+                label: 'Encashment Approval Requests',
+                icon: 'solar:wallet-broken',
+                color: 'danger',
+                data: pendingRequests.encashment_requests || []
+            },
+            change_working_requests: {
+                label: 'Location Transfer Requests',
+                icon: 'solar:map-point-wave-broken',
+                color: 'secondary',
+                data: pendingRequests.change_working_requests || []
+            },
+            salary_appraisal_requests: {
+                label: 'Salary Increment Requests',
+                icon: 'solar:dollar-minimalistic-broken',
+                color: 'success',
+                data: pendingRequests.salary_appraisal_requests || []
             }
         };
 
@@ -2349,6 +2397,96 @@ const HRDashboardPage = () => {
                                             </div>
                                             <div className="text-end">
                                                 <IconifyIcon icon="solar:arrow-right-broken" className="text-info fs-20" />
+                                            </div>
+                                        </div>
+                                    </CardBody>
+                                </Card>
+                            ))}
+
+                            {/* Encashment Requests */}
+                            {selectedRequestType === 'encashment_requests' && config.data.map((request, index) => (
+                                <Card key={index} className="mb-3 border hover-shadow" style={{ cursor: 'pointer' }}>
+                                    <CardBody onClick={() => handleNavigate(request.detailed_url)}>
+                                        <div className="d-flex justify-content-between align-items-start">
+                                            <div className="flex-grow-1">
+                                                <div className="d-flex align-items-center mb-2">
+                                                    <div className="avatar-sm bg-danger bg-opacity-10 rounded-circle me-2 d-flex align-items-center justify-content-center">
+                                                        <IconifyIcon icon="solar:wallet-broken" className="text-danger" />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="mb-0">Encashment Request #{request.encashment_id}</h6>
+                                                        <small className="text-muted">Approval #{request.pk}</small>
+                                                    </div>
+                                                </div>
+                                                <div className="row mt-2">
+                                                    <div className="col-12">
+                                                        <small className="text-muted d-block">Company</small>
+                                                        <Badge bg="danger-subtle" text="danger">{request.company}</Badge>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="text-end">
+                                                <IconifyIcon icon="solar:arrow-right-broken" className="text-danger fs-20" />
+                                            </div>
+                                        </div>
+                                    </CardBody>
+                                </Card>
+                            ))}
+
+                            {/* Change Working Location Requests */}
+                            {selectedRequestType === 'change_working_requests' && config.data.map((request, index) => (
+                                <Card key={index} className="mb-3 border hover-shadow" style={{ cursor: 'pointer' }}>
+                                    <CardBody onClick={() => handleNavigate(request.detailed_url)}>
+                                        <div className="d-flex justify-content-between align-items-start">
+                                            <div className="flex-grow-1">
+                                                <div className="d-flex align-items-center mb-2">
+                                                    <div className="avatar-sm bg-secondary bg-opacity-10 rounded-circle me-2 d-flex align-items-center justify-content-center">
+                                                        <IconifyIcon icon="solar:map-point-wave-broken" className="text-secondary" />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="mb-0">Transfer Request #{request.transfer_request_id}</h6>
+                                                        <small className="text-muted">Approval #{request.pk}</small>
+                                                    </div>
+                                                </div>
+                                                <div className="row mt-2">
+                                                    <div className="col-12">
+                                                        <small className="text-muted d-block">Company</small>
+                                                        <Badge bg="secondary-subtle" text="secondary">{request.company}</Badge>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="text-end">
+                                                <IconifyIcon icon="solar:arrow-right-broken" className="text-secondary fs-20" />
+                                            </div>
+                                        </div>
+                                    </CardBody>
+                                </Card>
+                            ))}
+
+                            {/* Salary Appraisal Requests */}
+                            {selectedRequestType === 'salary_appraisal_requests' && config.data.map((request, index) => (
+                                <Card key={index} className="mb-3 border hover-shadow" style={{ cursor: 'pointer' }}>
+                                    <CardBody onClick={() => handleNavigate(request.detailed_url)}>
+                                        <div className="d-flex justify-content-between align-items-start">
+                                            <div className="flex-grow-1">
+                                                <div className="d-flex align-items-center mb-2">
+                                                    <div className="avatar-sm bg-success bg-opacity-10 rounded-circle me-2 d-flex align-items-center justify-content-center">
+                                                        <IconifyIcon icon="solar:dollar-minimalistic-broken" className="text-success" />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="mb-0">Salary Increment Request #{request.salary_appraisal_request_id}</h6>
+                                                        <small className="text-muted">Approval #{request.pk}</small>
+                                                    </div>
+                                                </div>
+                                                <div className="row mt-2">
+                                                    <div className="col-12">
+                                                        <small className="text-muted d-block">Company</small>
+                                                        <Badge bg="success-subtle" text="success">{request.company}</Badge>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="text-end">
+                                                <IconifyIcon icon="solar:arrow-right-broken" className="text-success fs-20" />
                                             </div>
                                         </div>
                                     </CardBody>
