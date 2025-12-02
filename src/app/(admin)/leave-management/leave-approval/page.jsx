@@ -161,6 +161,7 @@ const LeaveApprovalsPage = () => {
     const [bulkComments, setBulkComments] = useState('');
     const [bulkActionResults, setBulkActionResults] = useState([]);
     const [showBulkResultsModal, setShowBulkResultsModal] = useState(false);
+    const [recentlyFailedIds, setRecentlyFailedIds] = useState(new Set());
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -466,11 +467,27 @@ const LeaveApprovalsPage = () => {
             if (response.ok) {
                 const results = await response.json();
                 setBulkActionResults(results);
+
+                // Extract failed approval IDs and APPEND to existing failed IDs
+                const newFailedIds = new Set(recentlyFailedIds); // Start with existing failed IDs
+                const selectedArray = Array.from(selectedApprovals);
+                results.forEach((result, index) => {
+                    const [response, statusCode] = result;
+                    if (statusCode !== 200) {
+                        // Match the failed result to the original approval ID
+                        newFailedIds.add(selectedArray[index]); // Add new failed ID
+                    }
+                });
+                setRecentlyFailedIds(newFailedIds); // Set the combined Set
+
                 setShowBulkActionModal(false);
                 setShowBulkResultsModal(true);
 
                 // Refresh data
                 await fetchAllApprovals();
+
+                // Clear selection
+                setSelectedApprovals(new Set());
             } else {
                 const errorData = await response.json();
                 setModalError(errorData.error || 'Failed to process bulk action');
@@ -591,7 +608,7 @@ const LeaveApprovalsPage = () => {
                 data.can_override = calculateCanOverride(data);
                 setSelectedApproval(data);
 
-                // ADDITIONALLY fetch detailed request data for approval status
+                // ADDITIONALLY fetch detailed request data for My Approval Status
                 await fetchDetailedRequestData(data.leave_request_details?.id);
 
                 setShowDetailsModal(true);
@@ -789,15 +806,28 @@ const LeaveApprovalsPage = () => {
             can_override: calculateCanOverride(approval)
         }));
 
+        // UPDATED SORTING LOGIC
         filtered.sort((a, b) => {
             const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2, 'cancelled': 3 };
             const aOrder = statusOrder[a.status?.toLowerCase()] ?? 3;
             const bOrder = statusOrder[b.status?.toLowerCase()] ?? 3;
+
+            // If same status, check if recently failed
+            if (aOrder === bOrder) {
+                const aFailed = recentlyFailedIds.has(a.id);
+                const bFailed = recentlyFailedIds.has(b.id);
+
+                // Push failed items to the end
+                if (aFailed && !bFailed) return 1;
+                if (!aFailed && bFailed) return -1;
+                return 0;
+            }
+
             return aOrder - bOrder;
         });
 
         return filtered;
-    }, [allApprovals, searchTerm, startDate, endDate, selectedLocation, calculateCanOverride, singleViewMode, singleApprovalData]);
+    }, [allApprovals, searchTerm, startDate, endDate, selectedLocation, calculateCanOverride, singleViewMode, singleApprovalData, recentlyFailedIds]); // ADD recentlyFailedIds to dependencies
 
     const fetchSingleApproval = useCallback(async (approvalId) => {
         try {
@@ -1152,7 +1182,9 @@ const LeaveApprovalsPage = () => {
     useEffect(() => {
         setCurrentPage(1);
         setSelectedApprovals(new Set());
-    }, [searchTerm, selectedStatus, startDate, endDate, selectedLocation]);
+        // REMOVE THIS LINE: setRecentlyFailedIds(new Set()); 
+        // Keep recentlyFailedIds so failed items stay at the end even after filter changes
+    }, [searchTerm, selectedStatus, startDate, endDate, selectedLocation, selectedFinalStatus]);
 
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
@@ -1377,7 +1409,7 @@ const LeaveApprovalsPage = () => {
                                                         <th>Leave Details</th>
                                                         <th>Duration</th>
                                                         <th>Layer</th>
-                                                        <th>Approval Status</th>
+                                                        <th>My Approval Status</th>
                                                         <th>Final Status</th>
                                                         <th style={{ width: '180px' }}>Actions</th>
                                                     </tr>
@@ -1651,7 +1683,7 @@ const LeaveApprovalsPage = () => {
                                         </Col>
                                         <Col md={1}>
                                             <Form.Group>
-                                                <Form.Label className="small">Approval Status</Form.Label>
+                                                <Form.Label className="small">My Approval Status</Form.Label>
                                                 <Form.Select
                                                     value={selectedStatus}
                                                     onChange={(e) => setSelectedStatus(e.target.value)}
@@ -1740,17 +1772,19 @@ const LeaveApprovalsPage = () => {
                                     )}
 
                                     {/* Filter Summary */}
-                                    {(searchTerm || selectedStatus || startDate || endDate || selectedLocation || selectedFinalStatus) && ( // ADD selectedFinalStatus
+                                    {(searchTerm || selectedStatus || startDate || endDate || selectedLocation || selectedFinalStatus || recentlyFailedIds.size > 0) && ( // ADD recentlyFailedIds.size > 0
                                         <div className="mt-3">
-                                            <small className="text-muted">
-                                                Showing {filteredApprovals.length} of {allApprovals.length} approvals
-                                                {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                                {selectedStatus && <span className="ms-1">• Approval Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
-                                                {selectedFinalStatus && <span className="ms-1">• Final Status: {statusOptions.find(s => s.value === selectedFinalStatus)?.label}</span>} {/* ADD THIS LINE */}
-                                                {startDate && <span className="ms-1">• From: {new Date(startDate).toLocaleDateString()}</span>}
-                                                {endDate && <span className="ms-1">• To: {new Date(endDate).toLocaleDateString()}</span>}
-                                                {selectedLocation && <span className="ms-1">• Location: {selectedLocation}</span>}
-                                            </small>
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <small className="text-muted">
+                                                    Showing {filteredApprovals.length} of {allApprovals.length} approvals
+                                                    {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                                    {selectedStatus && <span className="ms-1">• My Approval Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
+                                                    {selectedFinalStatus && <span className="ms-1">• Final Status: {statusOptions.find(s => s.value === selectedFinalStatus)?.label}</span>}
+                                                    {startDate && <span className="ms-1">• From: {new Date(startDate).toLocaleDateString()}</span>}
+                                                    {endDate && <span className="ms-1">• To: {new Date(endDate).toLocaleDateString()}</span>}
+                                                    {selectedLocation && <span className="ms-1">• Location: {selectedLocation}</span>}
+                                                </small>
+                                            </div>
                                         </div>
                                     )}
 
@@ -1853,7 +1887,7 @@ const LeaveApprovalsPage = () => {
                                                         <th>Leave Details</th>
                                                         <th>Duration</th>
                                                         <th>Layer</th>
-                                                        <th>Approval Status</th>
+                                                        <th>My Approval Status</th>
                                                         <th>Final Status</th>
                                                         <th style={{ width: '180px' }}>Actions</th>
                                                     </tr>
