@@ -1736,11 +1736,13 @@ const LeaveApprovalsPage = () => {
                                                     onChange={(e) => setSelectedFinalStatus(e.target.value)}
                                                 >
                                                     <option value="">All Final Status</option>
-                                                    {statusOptions.map(option => (
-                                                        <option key={option.value} value={option.value}>
-                                                            {option.label}
-                                                        </option>
-                                                    ))}
+                                                    {statusOptions
+                                                        .filter(option => option.value !== "bypassed")
+                                                        .map(option => (
+                                                            <option key={option.value} value={option.value}>
+                                                                {option.label}
+                                                            </option>
+                                                        ))}
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
