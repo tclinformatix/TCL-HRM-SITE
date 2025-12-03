@@ -172,7 +172,8 @@ const LeaveApprovalsPage = () => {
         { value: 'pending', label: 'Pending' },
         { value: 'approved', label: 'Approved' },
         { value: 'rejected', label: 'Rejected' },
-        { value: 'cancelled', label: 'Cancelled' }
+        { value: 'cancelled', label: 'Cancelled' },
+        { value: 'bypassed', label: 'Bypassed' }
     ];
 
     // Date formatting helper - converts YYYY-MM-DD to DD/MM/YYYY
@@ -212,6 +213,8 @@ const LeaveApprovalsPage = () => {
                 params.append('status', 'Rejected');
             } else if (selectedStatus === 'cancelled') {
                 params.append('status', 'Cancelled');
+            } else if (selectedStatus === 'bypassed') {
+                params.append('status', 'Bypassed');
             }
 
             if (selectedFinalStatus) {
@@ -712,6 +715,7 @@ const LeaveApprovalsPage = () => {
             'approved': 'success',
             'rejected': 'danger',
             'cancelled': 'secondary',
+            'bypassed': 'info',
         };
         return statusMap[status?.toLowerCase()] || 'secondary';
     };
@@ -836,7 +840,7 @@ const LeaveApprovalsPage = () => {
 
         // UPDATED SORTING LOGIC
         filtered.sort((a, b) => {
-            const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2, 'cancelled': 3 };
+            const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2, 'cancelled': 3, 'bypassed': 4 };
             const aOrder = statusOrder[a.status?.toLowerCase()] ?? 3;
             const bOrder = statusOrder[b.status?.toLowerCase()] ?? 3;
 
