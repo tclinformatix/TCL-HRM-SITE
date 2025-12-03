@@ -20,13 +20,14 @@ const ChartOfAccountsPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('accounting-configuration', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('accounting-configuration', ['view', 'create', 'update', 'delete', 'account-code-edit']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
+        canEditAccountCode: hasPermission('account-code-edit'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
 
@@ -100,8 +101,13 @@ const ChartOfAccountsPage = () => {
         try {
             setLoading(true);
             const data = await accountApi.getAll(selectedCompany);
-            setAccounts(data);
-            buildAccountTree(data);
+            if (data?.multiple.length === 0) {
+                setAccounts(data?.multiple);
+                buildAccountTree(data?.multiple);
+            } else {
+                setAccounts(data?.single);
+                buildAccountTree(data?.single);
+            }
         } catch (error) {
             showAlert(`Failed to load accounts: ${error.message}`, 'danger');
         } finally {

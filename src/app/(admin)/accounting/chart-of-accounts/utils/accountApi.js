@@ -67,7 +67,7 @@ export const accountApi = {
      * Update account
      */
     update: async (id, data) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/account/update-account/${id}/`, {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/account/${id}/update-account/`, {
             method: 'PUT',
             headers: getHeaders(),
             body: JSON.stringify(data),
@@ -79,7 +79,7 @@ export const accountApi = {
      * Delete account
      */
     delete: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/account/delete-account/${id}/`, {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/account/${id}/delete-account/`, {
             method: 'DELETE',
             headers: getHeaders(),
         });
