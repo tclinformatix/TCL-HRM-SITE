@@ -1531,14 +1531,16 @@ const HRLeaveRequestsPage = () => {
         }
 
         // Filter by date range
-        if (dateRange.start) {
+        if (dateRange.start && dateRange.end) {
+            // Both dates selected: check if leave start date is within range
+            filtered = filtered.filter(request =>
+                new Date(request.leave_start_date) >= new Date(dateRange.start) &&
+                new Date(request.leave_start_date) <= new Date(dateRange.end)
+            );
+        } else if (dateRange.start) {
+            // Only start date selected: check if leave start date is from start date onwards
             filtered = filtered.filter(request =>
                 new Date(request.leave_start_date) >= new Date(dateRange.start)
-            );
-        }
-        if (dateRange.end) {
-            filtered = filtered.filter(request =>
-                new Date(request.leave_end_date) <= new Date(dateRange.end)
             );
         }
 

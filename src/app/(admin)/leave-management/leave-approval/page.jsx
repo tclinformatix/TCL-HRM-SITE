@@ -811,15 +811,22 @@ const LeaveApprovalsPage = () => {
 
             // Date filtering
             const leaveStartDate = approval.leave_request_details?.start_date;
-            const leaveEndDate = approval.leave_request_details?.end_date;
 
-            const matchesStartDate = !startDate || (leaveStartDate && new Date(leaveStartDate) >= new Date(startDate));
-            const matchesEndDate = !endDate || (leaveEndDate && new Date(leaveEndDate) <= new Date(endDate));
+            let matchesDateRange = true;
+            if (startDate && endDate) {
+                // Both dates selected: check if leave start date is within range
+                matchesDateRange = leaveStartDate &&
+                    new Date(leaveStartDate) >= new Date(startDate) &&
+                    new Date(leaveStartDate) <= new Date(endDate);
+            } else if (startDate) {
+                // Only start date selected: check if leave start date is from start date onwards
+                matchesDateRange = leaveStartDate && new Date(leaveStartDate) >= new Date(startDate);
+            }
 
             // Location filtering
             const matchesLocation = !selectedLocation || approval.leave_request_details?.location_name === selectedLocation;
 
-            return matchesSearch && matchesStartDate && matchesEndDate && matchesLocation;
+            return matchesSearch && matchesDateRange && matchesLocation;
         });
 
         filtered = filtered.map(approval => ({
@@ -1702,7 +1709,7 @@ const LeaveApprovalsPage = () => {
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
-                                        <Col md={1}>
+                                        <Col md={2}>
                                             <Form.Group>
                                                 <Form.Label className="small">My Approval Status</Form.Label>
                                                 <Form.Select
@@ -1717,7 +1724,7 @@ const LeaveApprovalsPage = () => {
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
-                                        <Col md={1}>
+                                        <Col md={2}>
                                             <Form.Group>
                                                 <Form.Label className="small">Final Status</Form.Label>
                                                 <Form.Select
@@ -1756,7 +1763,7 @@ const LeaveApprovalsPage = () => {
                                             </Form.Group>
                                         </Col>
 
-                                        <Col md={2} className="d-flex align-items-end">
+                                        <Col md={12} className="d-flex align-items-end justify-content-end">
                                             <Button
                                                 variant="outline-secondary"
                                                 onClick={clearFilters}
