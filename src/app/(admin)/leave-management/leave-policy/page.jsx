@@ -992,6 +992,17 @@ const LeavePoliciesPage = () => {
                                         />
                                     </Form.Group>
                                 </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="include_holidays"
+                                            label="Include Holidays"
+                                            checked={formData.include_holidays}
+                                            onChange={handleInputChange}
+                                        />
+                                    </Form.Group>
+                                </Col>
                             </Row>
 
                             {/* ✅ NEW: Special Leave & Earned Leave Toggles */}
