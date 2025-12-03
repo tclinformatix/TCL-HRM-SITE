@@ -263,8 +263,15 @@ const LeaveApprovalsPage = () => {
 
             if (response.ok) {
                 showAlert('Leave request approved successfully', 'success');
-                setModalError(''); // ADD THIS LINE
-                await Promise.all([fetchAllApprovals()]);
+                setModalError('');
+
+                // Add this conditional check
+                if (singleViewMode && singleApprovalId) {
+                    await fetchSingleApproval(singleApprovalId);
+                } else {
+                    await fetchAllApprovals();
+                }
+
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
@@ -304,8 +311,15 @@ const LeaveApprovalsPage = () => {
 
             if (response.ok) {
                 showAlert('Leave request rejected successfully', 'success');
-                setModalError(''); // ADD THIS LINE
-                await Promise.all([fetchAllApprovals()]);
+                setModalError('');
+
+                // Add this conditional check
+                if (singleViewMode && singleApprovalId) {
+                    await fetchSingleApproval(singleApprovalId);
+                } else {
+                    await fetchAllApprovals();
+                }
+
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
@@ -341,7 +355,14 @@ const LeaveApprovalsPage = () => {
             if (response.ok) {
                 const result = await response.json();
                 showAlert('Leave request cancelled successfully', 'success');
-                await Promise.all([fetchAllApprovals()]);
+
+                // Add this conditional check
+                if (singleViewMode && singleApprovalId) {
+                    await fetchSingleApproval(singleApprovalId);
+                } else {
+                    await fetchAllApprovals();
+                }
+
                 setShowCancelModal(false);
                 setCancelReason('');
                 setSelectedApproval(null);
