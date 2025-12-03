@@ -8,7 +8,6 @@ import {
 import { useState, useEffect, useMemo } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
-import { accountingUtilityApi } from '../accounting-configuration/utils/accountingConfigApi';
 import { accountApi } from './utils/accountApi';
 import AccountModal from './modals/AccountModal';
 import AccountTreeNode from './components/AccountTreeNode';
@@ -76,12 +75,12 @@ const ChartOfAccountsPage = () => {
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
-    // Fetch utility data (companies)
     const fetchUtilities = async () => {
         try {
             setLoadingUtils(true);
-            const data = await accountingUtilityApi.getUtils();
+            const data = await accountApi.getUtils();
             setCompanies(data.companies || []);
+            setUtilityData(data); // Store the utility data here too
 
             // Auto-select first company if available
             if (data.companies && data.companies.length > 0) {
@@ -91,16 +90,6 @@ const ChartOfAccountsPage = () => {
             showAlert(`Failed to load companies: ${error.message}`, 'danger');
         } finally {
             setLoadingUtils(false);
-        }
-    };
-
-    // Fetch account utility data (account types, etc.)
-    const fetchAccountUtils = async () => {
-        try {
-            const data = await accountApi.getUtils();
-            setUtilityData(data);
-        } catch (error) {
-            console.error('Failed to fetch account utility data:', error);
         }
     };
 
@@ -191,16 +180,103 @@ const ChartOfAccountsPage = () => {
     };
 
     // Get filtered tree
+    // Replace the existing getFilteredTree function with this:
     const getFilteredTree = () => {
-        const filtered = getFilteredAccounts();
-        buildAccountTree(filtered);
-        return accountTree;
+        let filtered = accounts;
+
+        // Filter by active status
+        if (!showInactive) {
+            filtered = filtered.filter(acc => acc.is_active);
+        }
+
+        // Filter by account type
+        if (filterAccountType) {
+            filtered = filtered.filter(acc => acc.account_type === filterAccountType);
+        }
+
+        // Filter by search term
+        if (searchTerm.trim()) {
+            const searchLower = searchTerm.toLowerCase();
+            const matchingIds = new Set();
+
+            // Find all matching accounts
+            filtered.forEach(acc => {
+                if (acc.code?.toLowerCase().includes(searchLower) ||
+                    acc.name?.toLowerCase().includes(searchLower) ||
+                    acc.description?.toLowerCase().includes(searchLower)) {
+                    matchingIds.add(acc.id);
+
+                    // Add all parents to show the path
+                    let currentParent = acc.parent;
+                    while (currentParent) {
+                        matchingIds.add(currentParent);
+                        const parentAcc = accounts.find(a => a.id === currentParent);
+                        currentParent = parentAcc?.parent;
+                    }
+
+                    // Add all children to show complete subtree
+                    const addChildren = (parentId) => {
+                        accounts.forEach(child => {
+                            if (child.parent === parentId) {
+                                matchingIds.add(child.id);
+                                addChildren(child.id);
+                            }
+                        });
+                    };
+                    addChildren(acc.id);
+                }
+            });
+
+            filtered = filtered.filter(acc => matchingIds.has(acc.id));
+        }
+
+        return buildFilteredAccountTree(filtered);
+    };
+
+    // Add a new function to build tree from filtered accounts:
+    const buildFilteredAccountTree = (accountList) => {
+        const accountMap = {};
+        const tree = [];
+
+        // Create a map of all accounts
+        accountList.forEach(account => {
+            accountMap[account.id] = { ...account, children: [] };
+        });
+
+        // Build the tree
+        accountList.forEach(account => {
+            if (account.parent && accountMap[account.parent]) {
+                // Add to parent's children
+                accountMap[account.parent].children.push(accountMap[account.id]);
+            } else if (!account.parent) {
+                // Root level account
+                tree.push(accountMap[account.id]);
+            }
+        });
+
+        // Sort tree by code
+        const sortByCode = (a, b) => {
+            const codeA = a.code || '';
+            const codeB = b.code || '';
+            return codeA.localeCompare(codeB, undefined, { numeric: true });
+        };
+
+        const sortTreeRecursive = (nodes) => {
+            nodes.sort(sortByCode);
+            nodes.forEach(node => {
+                if (node.children && node.children.length > 0) {
+                    sortTreeRecursive(node.children);
+                }
+            });
+        };
+
+        sortTreeRecursive(tree);
+        return tree;
     };
 
     useEffect(() => {
         if (uiPermissions.canView) {
             fetchUtilities();
-            fetchAccountUtils();
         }
     }, [uiPermissions.canView]);
 
@@ -441,8 +517,8 @@ const ChartOfAccountsPage = () => {
                                                 >
                                                     <option value="">All Account Types</option>
                                                     {utilityData?.account_types?.map(type => (
-                                                        <option key={type.key} value={type.value}>
-                                                            {type.value}
+                                                        <option key={type} value={type.toUpperCase()}>
+                                                            {type}
                                                         </option>
                                                     ))}
                                                 </Form.Select>
@@ -539,7 +615,7 @@ const ChartOfAccountsPage = () => {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {accountTree.map((account) => (
+                                                    {getFilteredTree().map((account) => (
                                                         <AccountTreeNode
                                                             key={account.id}
                                                             account={account}
@@ -579,7 +655,7 @@ const ChartOfAccountsPage = () => {
                                                             <td>{account.name}</td>
                                                             <td>
                                                                 <Badge bg={accountTypeColors[account.account_type] || 'secondary'}>
-                                                                    {account.account_type?.replace('_', ' ')}
+                                                                    {account.account_type}
                                                                 </Badge>
                                                             </td>
                                                             <td>
@@ -606,7 +682,6 @@ const ChartOfAccountsPage = () => {
                                                                     {uiPermissions.canCreate && (
                                                                         <Button
                                                                             variant="soft-success"
-                                                                            size="sm"
                                                                             onClick={() => handleShowModal('create', null, account)}
                                                                             title="Add Child"
                                                                         >
@@ -615,7 +690,6 @@ const ChartOfAccountsPage = () => {
                                                                     )}
                                                                     <Button
                                                                         variant="soft-info"
-                                                                        size="sm"
                                                                         onClick={() => handleShowModal('view', account)}
                                                                         title="View"
                                                                     >
@@ -624,7 +698,6 @@ const ChartOfAccountsPage = () => {
                                                                     {uiPermissions.canUpdate && (
                                                                         <Button
                                                                             variant="soft-primary"
-                                                                            size="sm"
                                                                             onClick={() => handleShowModal('edit', account)}
                                                                             disabled={submitting}
                                                                             title="Edit"
@@ -635,7 +708,6 @@ const ChartOfAccountsPage = () => {
                                                                     {uiPermissions.canDelete && (
                                                                         <Button
                                                                             variant="soft-danger"
-                                                                            size="sm"
                                                                             onClick={() => handleShowDeleteModal(account)}
                                                                             disabled={submitting}
                                                                             title="Delete"
@@ -658,20 +730,24 @@ const ChartOfAccountsPage = () => {
                                     <Row>
                                         <Col md={6}>
                                             <span className="text-muted">
-                                                Total Accounts: {accounts.length}
-                                                {!showInactive && ` (${accounts.filter(a => !a.is_active).length} inactive hidden)`}
+                                                Total Accounts: {
+                                                    viewMode === 'tree'
+                                                        ? getFilteredTree().reduce((count, acc) => {
+                                                            const countChildren = (node) => {
+                                                                let total = 1;
+                                                                if (node.children) {
+                                                                    node.children.forEach(child => {
+                                                                        total += countChildren(child);
+                                                                    });
+                                                                }
+                                                                return total;
+                                                            };
+                                                            return count + countChildren(acc);
+                                                        }, 0)
+                                                        : getFilteredAccounts().length
+                                                }
+                                                {viewMode === 'list' && !showInactive && ` (${accounts.filter(a => !a.is_active).length} inactive hidden)`}
                                             </span>
-                                        </Col>
-                                        <Col md={6} className="text-end">
-                                            {utilityData?.account_types?.map(type => (
-                                                <Badge
-                                                    key={type.value}
-                                                    bg={accountTypeColors[type.value] || 'secondary'}
-                                                    className="me-1"
-                                                >
-                                                    {type.label}: {accounts.filter(a => a.account_type === type.value).length}
-                                                </Badge>
-                                            ))}
                                         </Col>
                                     </Row>
                                 </div>
@@ -706,6 +782,7 @@ const ChartOfAccountsPage = () => {
                     onSave={handleSave}
                     submitting={submitting}
                     error={modalError}
+                    uiPermissions={uiPermissions}
                 />
 
                 {/* Delete Confirmation Modal */}

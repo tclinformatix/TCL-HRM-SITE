@@ -26,8 +26,7 @@ const AccountTreeNode = ({
 
     const getAccountTypeBadge = (accountType) => {
         const color = accountTypeColors[accountType] || 'secondary';
-        const label = accountType?.replace('_', ' ') || 'N/A';
-        return <Badge bg={color} className="text-uppercase">{label}</Badge>;
+        return <Badge bg={color}>{accountType || 'N/A'}</Badge>;
     };
 
     const getBalanceTypeBadge = (balanceType) => {
@@ -98,7 +97,6 @@ const AccountTreeNode = ({
                         {uiPermissions.canCreate && (
                             <Button
                                 variant="soft-success"
-                                size="sm"
                                 onClick={() => onAddChild(account)}
                                 title="Add Child Account"
                             >
@@ -107,7 +105,6 @@ const AccountTreeNode = ({
                         )}
                         <Button
                             variant="soft-info"
-                            size="sm"
                             onClick={() => onView(account)}
                             title="View Details"
                         >
@@ -116,7 +113,6 @@ const AccountTreeNode = ({
                         {uiPermissions.canUpdate && (
                             <Button
                                 variant="soft-primary"
-                                size="sm"
                                 onClick={() => onEdit(account)}
                                 title="Edit Account"
                             >
@@ -126,7 +122,6 @@ const AccountTreeNode = ({
                         {uiPermissions.canDelete && !hasChildren && (
                             <Button
                                 variant="soft-danger"
-                                size="sm"
                                 onClick={() => onDelete(account)}
                                 title="Delete Account"
                             >

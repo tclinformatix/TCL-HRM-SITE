@@ -117,17 +117,4 @@ export const accountApi = {
         });
         return handleApiError(response);
     },
-
-    /**
-     * Get auto-generated account code
-     */
-    getGeneratedCode: async (companyId, parentId = null) => {
-        const url = parentId
-            ? `${API_BASE_URL}/api/accounting/account/generate-code/?company_uuid=${companyId}&parent_id=${parentId}`
-            : `${API_BASE_URL}/api/accounting/account/generate-code/?company_uuid=${companyId}`;
-        const response = await fetch(url, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
 };

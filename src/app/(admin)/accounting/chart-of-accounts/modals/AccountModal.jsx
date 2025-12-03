@@ -4,7 +4,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { accountApi } from '../utils/accountApi';
 
 
-const AccountModal = ({ show, mode, account, parentAccount, utilityData, companyId, onHide, onSave, submitting }) => {
+const AccountModal = ({ show, mode, account, parentAccount, utilityData, companyId, onHide, onSave, submitting, error, uiPermissions }) => {
     // Form State
     const [formData, setFormData] = useState({
         code: '',
@@ -31,9 +31,8 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                     try {
                         setLoadingCode(true);
                         const parentId = parentAccount?.id || null;
-                        const response = await accountApi.getGeneratedCode(companyId, parentId);
                         setFormData({
-                            code: response.code || '',
+                            code: '',
                             name: '',
                             account_type: '',
                             balance_type: 'DEBIT',
@@ -80,10 +79,13 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
     const validateForm = () => {
         const errors = {};
 
-        if (!formData.code.trim()) {
-            errors.code = 'Account code is required';
-        } else if (formData.code.length > 20) {
-            errors.code = 'Code must be 20 characters or less';
+        // Only validate code if not in create mode
+        if (mode !== 'create') {
+            if (!formData.code.trim()) {
+                errors.code = 'Account code is required';
+            } else if (formData.code.length > 20) {
+                errors.code = 'Code must be 20 characters or less';
+            }
         }
 
         if (!formData.name.trim()) {
@@ -156,9 +158,9 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
 
             <Form onSubmit={handleSubmit}>
                 <Modal.Body>
-                    {modalError && (
-                        <Alert variant="danger" dismissible onClose={() => setModalError('')}>
-                            {modalError}
+                    {error && (
+                        <Alert variant="danger" dismissible closeButton>
+                            {error}
                         </Alert>
                     )}
 
@@ -184,19 +186,24 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                 </Form.Label>
                                 <Form.Control
                                     type="text"
-                                    placeholder="Auto-generated code"
+                                    placeholder={mode === 'create' ? 'Auto-generated' : 'Account code'}
                                     value={formData.code}
                                     onChange={(e) => handleChange('code', e.target.value)}
                                     isInvalid={!!validationErrors.code}
-                                    disabled={true}
+                                    disabled={mode === 'create' || mode === 'view' || (mode === 'edit' && !uiPermissions?.canUpdate)}
                                     maxLength={20}
-                                    required
+                                    required={mode !== 'create'}
                                 />
                                 <Form.Control.Feedback type="invalid">
                                     {validationErrors.code}
                                 </Form.Control.Feedback>
                                 <Form.Text className="text-muted">
-                                    Account code is auto-generated and cannot be changed
+                                    {mode === 'create'
+                                        ? 'Account code will be auto-generated'
+                                        : mode === 'edit' && uiPermissions?.canUpdate
+                                            ? 'You can edit the account code'
+                                            : 'Account code cannot be changed'
+                                    }
                                 </Form.Text>
                             </Form.Group>
                         </Col>
@@ -238,8 +245,8 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                 >
                                     <option value="">Select Account Type</option>
                                     {utilityData?.account_types?.map(type => (
-                                        <option key={type.value} value={type.value}>
-                                            {type.label}
+                                        <option key={type} value={type.toUpperCase()}>
+                                            {type}
                                         </option>
                                     ))}
                                 </Form.Select>
