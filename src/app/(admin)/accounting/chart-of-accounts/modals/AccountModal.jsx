@@ -190,7 +190,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                     value={formData.code}
                                     onChange={(e) => handleChange('code', e.target.value)}
                                     isInvalid={!!validationErrors.code}
-                                    disabled={mode === 'create' || mode === 'view' || (mode === 'edit' && !uiPermissions?.canUpdate)}
+                                    disabled={mode === 'create' || mode === 'view' || (mode === 'edit' && !uiPermissions?.canEditAccountCode)}
                                     maxLength={20}
                                     required={mode !== 'create'}
                                 />
@@ -200,7 +200,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                 <Form.Text className="text-muted">
                                     {mode === 'create'
                                         ? 'Account code will be auto-generated'
-                                        : mode === 'edit' && uiPermissions?.canUpdate
+                                        : mode === 'edit' && uiPermissions?.canEditAccountCode
                                             ? 'You can edit the account code'
                                             : 'Account code cannot be changed'
                                     }
