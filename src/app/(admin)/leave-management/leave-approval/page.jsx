@@ -172,7 +172,8 @@ const LeaveApprovalsPage = () => {
         { value: 'pending', label: 'Pending' },
         { value: 'approved', label: 'Approved' },
         { value: 'rejected', label: 'Rejected' },
-        { value: 'cancelled', label: 'Cancelled' }
+        { value: 'cancelled', label: 'Cancelled' },
+        { value: 'bypassed', label: 'Bypassed' }
     ];
 
     // Date formatting helper - converts YYYY-MM-DD to DD/MM/YYYY
@@ -212,6 +213,8 @@ const LeaveApprovalsPage = () => {
                 params.append('status', 'Rejected');
             } else if (selectedStatus === 'cancelled') {
                 params.append('status', 'Cancelled');
+            } else if (selectedStatus === 'bypassed') {
+                params.append('status', 'Bypassed');
             }
 
             if (selectedFinalStatus) {
@@ -263,8 +266,15 @@ const LeaveApprovalsPage = () => {
 
             if (response.ok) {
                 showAlert('Leave request approved successfully', 'success');
-                setModalError(''); // ADD THIS LINE
-                await Promise.all([fetchAllApprovals()]);
+                setModalError('');
+
+                // Add this conditional check
+                if (singleViewMode && singleApprovalId) {
+                    await fetchSingleApproval(singleApprovalId);
+                } else {
+                    await fetchAllApprovals();
+                }
+
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
@@ -304,8 +314,15 @@ const LeaveApprovalsPage = () => {
 
             if (response.ok) {
                 showAlert('Leave request rejected successfully', 'success');
-                setModalError(''); // ADD THIS LINE
-                await Promise.all([fetchAllApprovals()]);
+                setModalError('');
+
+                // Add this conditional check
+                if (singleViewMode && singleApprovalId) {
+                    await fetchSingleApproval(singleApprovalId);
+                } else {
+                    await fetchAllApprovals();
+                }
+
                 setShowApprovalModal(false);
                 setComments('');
                 setSelectedApproval(null);
@@ -341,7 +358,14 @@ const LeaveApprovalsPage = () => {
             if (response.ok) {
                 const result = await response.json();
                 showAlert('Leave request cancelled successfully', 'success');
-                await Promise.all([fetchAllApprovals()]);
+
+                // Add this conditional check
+                if (singleViewMode && singleApprovalId) {
+                    await fetchSingleApproval(singleApprovalId);
+                } else {
+                    await fetchAllApprovals();
+                }
+
                 setShowCancelModal(false);
                 setCancelReason('');
                 setSelectedApproval(null);
@@ -691,6 +715,7 @@ const LeaveApprovalsPage = () => {
             'approved': 'success',
             'rejected': 'danger',
             'cancelled': 'secondary',
+            'bypassed': 'info',
         };
         return statusMap[status?.toLowerCase()] || 'secondary';
     };
@@ -790,15 +815,22 @@ const LeaveApprovalsPage = () => {
 
             // Date filtering
             const leaveStartDate = approval.leave_request_details?.start_date;
-            const leaveEndDate = approval.leave_request_details?.end_date;
 
-            const matchesStartDate = !startDate || (leaveStartDate && new Date(leaveStartDate) >= new Date(startDate));
-            const matchesEndDate = !endDate || (leaveEndDate && new Date(leaveEndDate) <= new Date(endDate));
+            let matchesDateRange = true;
+            if (startDate && endDate) {
+                // Both dates selected: check if leave start date is within range
+                matchesDateRange = leaveStartDate &&
+                    new Date(leaveStartDate) >= new Date(startDate) &&
+                    new Date(leaveStartDate) <= new Date(endDate);
+            } else if (startDate) {
+                // Only start date selected: check if leave start date is from start date onwards
+                matchesDateRange = leaveStartDate && new Date(leaveStartDate) >= new Date(startDate);
+            }
 
             // Location filtering
             const matchesLocation = !selectedLocation || approval.leave_request_details?.location_name === selectedLocation;
 
-            return matchesSearch && matchesStartDate && matchesEndDate && matchesLocation;
+            return matchesSearch && matchesDateRange && matchesLocation;
         });
 
         filtered = filtered.map(approval => ({
@@ -808,7 +840,7 @@ const LeaveApprovalsPage = () => {
 
         // UPDATED SORTING LOGIC
         filtered.sort((a, b) => {
-            const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2, 'cancelled': 3 };
+            const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2, 'cancelled': 3, 'bypassed': 4 };
             const aOrder = statusOrder[a.status?.toLowerCase()] ?? 3;
             const bOrder = statusOrder[b.status?.toLowerCase()] ?? 3;
 
@@ -1681,7 +1713,7 @@ const LeaveApprovalsPage = () => {
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
-                                        <Col md={1}>
+                                        <Col md={2}>
                                             <Form.Group>
                                                 <Form.Label className="small">My Approval Status</Form.Label>
                                                 <Form.Select
@@ -1696,7 +1728,7 @@ const LeaveApprovalsPage = () => {
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
-                                        <Col md={1}>
+                                        <Col md={2}>
                                             <Form.Group>
                                                 <Form.Label className="small">Final Status</Form.Label>
                                                 <Form.Select
@@ -1704,11 +1736,13 @@ const LeaveApprovalsPage = () => {
                                                     onChange={(e) => setSelectedFinalStatus(e.target.value)}
                                                 >
                                                     <option value="">All Final Status</option>
-                                                    {statusOptions.map(option => (
-                                                        <option key={option.value} value={option.value}>
-                                                            {option.label}
-                                                        </option>
-                                                    ))}
+                                                    {statusOptions
+                                                        .filter(option => option.value !== "bypassed")
+                                                        .map(option => (
+                                                            <option key={option.value} value={option.value}>
+                                                                {option.label}
+                                                            </option>
+                                                        ))}
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
@@ -1735,7 +1769,7 @@ const LeaveApprovalsPage = () => {
                                             </Form.Group>
                                         </Col>
 
-                                        <Col md={2} className="d-flex align-items-end">
+                                        <Col md={12} className="d-flex align-items-end justify-content-end">
                                             <Button
                                                 variant="outline-secondary"
                                                 onClick={clearFilters}
