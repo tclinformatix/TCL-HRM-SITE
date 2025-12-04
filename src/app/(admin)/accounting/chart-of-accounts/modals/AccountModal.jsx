@@ -10,7 +10,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
         code: '',
         name: '',
         account_type: '',
-        balance_type: 'DEBIT',
+        normal_balance: 'DEBIT',
         parent: '',
         description: '',
         is_active: true,
@@ -35,7 +35,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                             code: '',
                             name: '',
                             account_type: '',
-                            balance_type: 'DEBIT',
+                            normal_balance: 'DEBIT',
                             parent: parentAccount?.id || '',
                             description: '',
                             is_active: true,
@@ -47,7 +47,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                             code: '',
                             name: '',
                             account_type: '',
-                            balance_type: 'DEBIT',
+                            normal_balance: 'DEBIT',
                             parent: parentAccount?.id || '',
                             description: '',
                             is_active: true,
@@ -63,7 +63,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                     code: account.code || '',
                     name: account.name || '',
                     account_type: account.account_type || '',
-                    balance_type: account.balance_type || 'DEBIT',
+                    normal_balance: account.normal_balance || 'DEBIT',
                     parent: account.parent || '',
                     description: account.description || '',
                     is_active: account.is_active !== undefined ? account.is_active : true,
@@ -98,8 +98,8 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
             errors.account_type = 'Account type is required';
         }
 
-        if (!formData.balance_type) {
-            errors.balance_type = 'Balance type is required';
+        if (!formData.normal_balance) {
+            errors.normal_balance = 'Balance type is required';
         }
 
         if (!formData.company) {
@@ -262,9 +262,9 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                     Balance Type <span className="text-danger">*</span>
                                 </Form.Label>
                                 <Form.Select
-                                    value={formData.balance_type}
-                                    onChange={(e) => handleChange('balance_type', e.target.value)}
-                                    isInvalid={!!validationErrors.balance_type}
+                                    value={formData.normal_balance}
+                                    onChange={(e) => handleChange('normal_balance', e.target.value)}
+                                    isInvalid={!!validationErrors.normal_balance}
                                     disabled={isReadOnly}
                                     required
                                 >
@@ -272,7 +272,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                     <option value="CREDIT">Credit</option>
                                 </Form.Select>
                                 <Form.Control.Feedback type="invalid">
-                                    {validationErrors.balance_type}
+                                    {validationErrors.normal_balance}
                                 </Form.Control.Feedback>
                             </Form.Group>
                         </Col>

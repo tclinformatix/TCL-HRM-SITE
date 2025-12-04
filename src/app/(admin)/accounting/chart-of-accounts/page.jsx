@@ -665,8 +665,8 @@ const ChartOfAccountsPage = () => {
                                                                 </Badge>
                                                             </td>
                                                             <td>
-                                                                <Badge bg={account.balance_type === 'DEBIT' ? 'info' : 'warning'}>
-                                                                    {account.balance_type === 'DEBIT' ? 'DR' : 'CR'}
+                                                                <Badge bg={account.normal_balance === 'DEBIT' ? 'info' : 'warning'}>
+                                                                    {account.normal_balance === 'DEBIT' ? 'DR' : 'CR'}
                                                                 </Badge>
                                                             </td>
                                                             <td>

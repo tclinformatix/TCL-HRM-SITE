@@ -84,7 +84,7 @@ const AccountTreeNode = ({
                     <code className="text-primary">{account.code}</code>
                 </td>
                 <td>{getAccountTypeBadge(account.account_type)}</td>
-                <td>{getBalanceTypeBadge(account.balance_type)}</td>
+                <td>{getBalanceTypeBadge(account.normal_balance)}</td>
                 <td>
                     {account.description ? (
                         <span className="text-muted small">{account.description.substring(0, 50)}{account.description.length > 50 ? '...' : ''}</span>
