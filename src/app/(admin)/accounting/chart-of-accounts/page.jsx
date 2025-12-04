@@ -20,7 +20,7 @@ const ChartOfAccountsPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('accounting-configuration', ['view', 'create', 'update', 'delete', 'account-code-edit']);
+    } = usePagePermissions('chart-of-accounts', ['view', 'create', 'update', 'delete', 'account-code-edit']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -76,12 +76,12 @@ const ChartOfAccountsPage = () => {
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
-    const fetchUtilities = async () => {
+    // Fetch initial utilities (companies only)
+    const fetchInitialUtilities = async () => {
         try {
             setLoadingUtils(true);
             const data = await accountApi.getUtils();
             setCompanies(data.companies || []);
-            setUtilityData(data); // Store the utility data here too
 
             // Auto-select first company if available
             if (data.companies && data.companies.length > 0) {
@@ -94,22 +94,52 @@ const ChartOfAccountsPage = () => {
         }
     };
 
-    // Fetch accounts
+    // Fetch utilities with company params to get COA type and other info
+    const fetchUtilitiesWithCompany = async (companyId) => {
+        try {
+            const data = await accountApi.getUtils(companyId);
+            setUtilityData({
+                ...data?.accouting_configuration_info,
+                account_types: data?.account_types,
+                coa_entity_types: data?.coa_entity_types
+            });
+        } catch (error) {
+            console.error('Failed to load utility data:', error);
+            showAlert(`Failed to load utility data: ${error.message}`, 'danger');
+        }
+    };
+
     const fetchAccounts = async () => {
         if (!selectedCompany) return;
 
         try {
             setLoading(true);
             const data = await accountApi.getAll(selectedCompany);
-            if (data?.multiple.length === 0) {
-                setAccounts(data?.multiple);
-                buildAccountTree(data?.multiple);
+
+            // Ensure we always work with arrays
+            let accountsData = [];
+
+            if (utilityData?.coa_type === 'MULTIPLE') {
+                accountsData = Array.isArray(data?.multiple) ? data.multiple : [];
             } else {
-                setAccounts(data?.single);
-                buildAccountTree(data?.single);
+                accountsData = Array.isArray(data?.single) ? data.single : [];
             }
+
+            // If no data found, try the other array as fallback
+            if (accountsData.length === 0) {
+                if (Array.isArray(data?.single)) {
+                    accountsData = data.single;
+                } else if (Array.isArray(data?.multiple)) {
+                    accountsData = data.multiple;
+                }
+            }
+
+            setAccounts(accountsData);
+            buildAccountTree(accountsData);
         } catch (error) {
             showAlert(`Failed to load accounts: ${error.message}`, 'danger');
+            setAccounts([]);
+            setAccountTree([]);
         } finally {
             setLoading(false);
         }
@@ -117,6 +147,12 @@ const ChartOfAccountsPage = () => {
 
     // Build hierarchical tree structure
     const buildAccountTree = (accountList) => {
+        // Ensure accountList is an array
+        if (!Array.isArray(accountList)) {
+            setAccountTree([]);
+            return;
+        }
+
         const accountMap = {};
         const tree = [];
 
@@ -160,7 +196,7 @@ const ChartOfAccountsPage = () => {
 
     // Filter accounts based on search and filters
     const getFilteredAccounts = () => {
-        let filtered = accounts;
+        let filtered = Array.isArray(accounts) ? [...accounts] : [];
 
         // Filter by active status
         if (!showInactive) {
@@ -186,9 +222,9 @@ const ChartOfAccountsPage = () => {
     };
 
     // Get filtered tree
-    // Replace the existing getFilteredTree function with this:
     const getFilteredTree = () => {
-        let filtered = accounts;
+        // Ensure accounts is an array
+        let filtered = Array.isArray(accounts) ? [...accounts] : [];
 
         // Filter by active status
         if (!showInactive) {
@@ -236,11 +272,11 @@ const ChartOfAccountsPage = () => {
             filtered = filtered.filter(acc => matchingIds.has(acc.id));
         }
 
-        return buildFilteredAccountTree(filtered);
+        // Rebuild tree with filtered accounts
+        return rebuildTree(filtered);
     };
 
-    // Add a new function to build tree from filtered accounts:
-    const buildFilteredAccountTree = (accountList) => {
+    const rebuildTree = (accountList) => {
         const accountMap = {};
         const tree = [];
 
@@ -252,10 +288,8 @@ const ChartOfAccountsPage = () => {
         // Build the tree
         accountList.forEach(account => {
             if (account.parent && accountMap[account.parent]) {
-                // Add to parent's children
                 accountMap[account.parent].children.push(accountMap[account.id]);
             } else if (!account.parent) {
-                // Root level account
                 tree.push(accountMap[account.id]);
             }
         });
@@ -280,17 +314,26 @@ const ChartOfAccountsPage = () => {
         return tree;
     };
 
+    // Fetch initial utilities on mount
     useEffect(() => {
         if (uiPermissions.canView) {
-            fetchUtilities();
+            fetchInitialUtilities();
         }
     }, [uiPermissions.canView]);
 
+    // Fetch utilities and accounts when company changes
     useEffect(() => {
         if (uiPermissions.canView && selectedCompany) {
-            fetchAccounts();
+            fetchUtilitiesWithCompany(selectedCompany);
         }
     }, [uiPermissions.canView, selectedCompany]);
+
+    // Fetch accounts when utility data is loaded
+    useEffect(() => {
+        if (uiPermissions.canView && selectedCompany && utilityData) {
+            fetchAccounts();
+        }
+    }, [utilityData]);
 
     // Modal Handlers
     const handleShowModal = (mode, account = null, parent = null) => {
@@ -299,7 +342,7 @@ const ChartOfAccountsPage = () => {
             return;
         }
         if (mode === 'edit' && !uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update accounts', 'warning');
+            showAlert('You do not have permission to edit accounts', 'warning');
             return;
         }
 
@@ -314,7 +357,6 @@ const ChartOfAccountsPage = () => {
         setShowModal(false);
         setSelectedAccount(null);
         setParentAccount(null);
-        setModalMode('create');
         setModalError('');
     };
 
@@ -330,30 +372,20 @@ const ChartOfAccountsPage = () => {
                 await accountApi.update(selectedAccount.id, formData);
                 showAlert('Account updated successfully', 'success');
             }
+
             await fetchAccounts();
             handleCloseModal();
         } catch (error) {
-            setModalError(error.message);
+            setModalError(error.message || 'An error occurred');
         } finally {
             setSubmitting(false);
         }
     };
 
-    // Delete Modal Handlers
+    // Delete handlers
     const handleShowDeleteModal = (account) => {
-        if (!uiPermissions.canDelete) {
-            showAlert('You do not have permission to delete accounts', 'warning');
-            return;
-        }
-
-        // Check if account has children
-        const hasChildren = accounts.some(acc => acc.parent === account.id);
-        if (hasChildren) {
-            showAlert('Cannot delete account with child accounts', 'warning');
-            return;
-        }
-
         setAccountToDelete(account);
+        setDeleteError('');
         setShowDeleteModal(true);
     };
 
@@ -372,106 +404,95 @@ const ChartOfAccountsPage = () => {
             await fetchAccounts();
             handleCloseDeleteModal();
         } catch (error) {
-            setDeleteError(error.message);
+            setDeleteError(error.message || 'Failed to delete account');
         } finally {
             setSubmitting(false);
         }
     };
 
-    // Expand/Collapse All handlers
-    const handleExpandAll = () => {
-        setExpandAll(true);
+    // Handle company change
+    const handleCompanyChange = (e) => {
+        setSelectedCompany(e.target.value);
+        setSearchTerm('');
+        setFilterAccountType('');
+        setShowInactive(false);
     };
 
-    const handleCollapseAll = () => {
-        setExpandAll(false);
-    };
-
-    if (permissionsLoading || loadingUtils) {
+    if (permissionsLoading) {
         return (
-            <>
-                <PageTitle subName="Accounting" title="Chart of Accounts" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">
-                                    {permissionsLoading ? 'Checking permissions...' : 'Loading companies...'}
-                                </p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (companies.length === 0) {
-        return (
-            <PageAccessGuard featureName="accounting-configuration" requiredAction="view">
-                <>
-                    <PageTitle subName="Accounting" title="Chart of Accounts" />
-                    <Row>
-                        <Col xl={12}>
-                            <Card>
-                                <CardBody className="text-center py-5">
-                                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
-                                    <h5 className="text-muted">No Companies Available</h5>
-                                    <p className="text-muted">
-                                        Please create a company first to configure chart of accounts.
-                                    </p>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-                </>
-            </PageAccessGuard>
+            <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
+                <Spinner animation="border" role="status">
+                    <span className="visually-hidden">Loading...</span>
+                </Spinner>
+            </div>
         );
     }
 
     return (
-        <PageAccessGuard featureName="accounting-configuration" requiredAction="view">
+        <PageAccessGuard featureName="chart-of-accounts" requiredAction="view">
             <>
-                <PageTitle subName="Accounting" title="Chart of Accounts" />
+                <PageTitle
+                    subName="Accounting"
+                    title="Chart of Accounts"
+                />
 
                 {/* Alert */}
                 {alert.show && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                                {alert.message}
-                            </Alert>
-                        </Col>
-                    </Row>
+                    <Alert
+                        variant={alert.type}
+                        onClose={() => setAlert({ show: false, message: '', type: '' })}
+                        dismissible
+                        className="mb-3"
+                    >
+                        {alert.message}
+                    </Alert>
                 )}
 
-                {/* Company Selector */}
+                {/* Company Selection */}
                 <Row className="mb-3">
                     <Col xl={12}>
                         <Card>
                             <CardBody>
                                 <Row className="align-items-center">
-                                    <Col md={3}>
-                                        <label className="form-label fw-semibold mb-0">
-                                            <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                                            Select Company
-                                        </label>
+                                    <Col md={6} className='mb-3'>
+                                        <Form.Group>
+                                            <Form.Label className="fw-semibold">
+                                                <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
+                                                Select Company
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={handleCompanyChange}
+                                                disabled={loadingUtils}
+                                            >
+                                                {loadingUtils ? (
+                                                    <option>Loading companies...</option>
+                                                ) : companies.length === 0 ? (
+                                                    <option>No companies available</option>
+                                                ) : (
+                                                    <>
+                                                        <option value="">Select a company</option>
+                                                        {companies.map(company => (
+                                                            <option key={company.id} value={company.id}>
+                                                                {company.company_name}
+                                                            </option>
+                                                        ))}
+                                                    </>
+                                                )}
+                                            </Form.Select>
+                                        </Form.Group>
                                     </Col>
-                                    <Col md={6}>
-                                        <Form.Select
-                                            value={selectedCompany}
-                                            onChange={(e) => setSelectedCompany(e.target.value)}
-                                            className="form-select-lg"
-                                        >
-                                            <option value="">-- Select a Company --</option>
-                                            {companies.map((company) => (
-                                                <option key={company.id} value={company.id}>
-                                                    {company.company_name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
+
+                                    {selectedCompany && utilityData && (
+                                        <Col md={12}>
+                                            <div className="d-flex align-items-center gap-2 mt-3 mt-md-0">
+                                                <Badge bg="info" className="px-3 py-2">
+                                                    <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
+                                                    COA Type: {utilityData.coa_type || 'SINGLE'}
+                                                </Badge>
+                                            </div>
+                                        </Col>
+                                    )}
                                 </Row>
                             </CardBody>
                         </Card>
@@ -484,140 +505,141 @@ const ChartOfAccountsPage = () => {
                         <Col xl={12}>
                             <Card>
                                 <CardHeader className="border-bottom">
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <h5 className="mb-0">
-                                            <IconifyIcon icon="solar:list-bold-duotone" className="me-2" />
-                                            Chart of Accounts
-                                        </h5>
-                                        <div className="d-flex gap-2">
-                                            <ButtonGroup>
-                                                <Button
-                                                    variant={viewMode === 'tree' ? 'primary' : 'outline-primary'}
-                                                    size="sm"
-                                                    onClick={() => setViewMode('tree')}
-                                                >
-                                                    <IconifyIcon icon="solar:hierarchy-square-2-bold" className="me-1" />
-                                                    Tree View
-                                                </Button>
-                                                <Button
-                                                    variant={viewMode === 'list' ? 'primary' : 'outline-primary'}
-                                                    size="sm"
-                                                    onClick={() => setViewMode('list')}
-                                                >
-                                                    <IconifyIcon icon="solar:list-bold" className="me-1" />
-                                                    List View
-                                                </Button>
-                                            </ButtonGroup>
-                                        </div>
-                                    </div>
-                                </CardHeader>
+                                    <Row className="align-items-center g-3">
+                                        <Col md={8}>
+                                            <div className="d-flex gap-2 flex-wrap">
+                                                {/* Search */}
+                                                <InputGroup style={{ maxWidth: '300px' }}>
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search accounts..."
+                                                        value={searchTerm}
+                                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                                    />
+                                                </InputGroup>
 
-                                {/* Filters and Actions */}
-                                <div className="p-3 border-bottom">
-                                    <Row className="g-3 align-items-center">
-                                        <Col md={2}>
-                                            <Form.Group>
+                                                {/* Account Type Filter */}
                                                 <Form.Select
                                                     value={filterAccountType}
                                                     onChange={(e) => setFilterAccountType(e.target.value)}
+                                                    style={{ maxWidth: '200px' }}
                                                 >
-                                                    <option value="">All Account Types</option>
+                                                    <option value="">All Types</option>
                                                     {utilityData?.account_types?.map(type => (
                                                         <option key={type} value={type.toUpperCase()}>
                                                             {type}
                                                         </option>
                                                     ))}
                                                 </Form.Select>
-                                            </Form.Group>
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Group>
-                                                <InputGroup >
-                                                    <InputGroup.Text>
-                                                        <IconifyIcon icon="solar:magnifer-broken" />
-                                                    </InputGroup.Text>
-                                                    <Form.Control
-                                                        type="text"
-                                                        placeholder="Search by code, name..."
-                                                        value={searchTerm}
-                                                        onChange={(e) => setSearchTerm(e.target.value)}
-                                                    />
-                                                </InputGroup>
-                                            </Form.Group>
-                                        </Col>
-                                        <Col md={2}>
-                                            <ButtonGroup className="w-100">
-                                                <Button
-                                                    variant="outline-secondary"
-                                                    onClick={handleExpandAll}
-                                                    title="Expand All"
-                                                >
-                                                    Expand All
-                                                </Button>
-                                                <Button
-                                                    variant="outline-secondary"
-                                                    onClick={handleCollapseAll}
-                                                    title="Collapse All"
-                                                >
-                                                    Collapse All
-                                                </Button>
-                                            </ButtonGroup>
-                                        </Col>
-                                        <Col md={2}>
-                                            <Form.Check
-                                                type="checkbox"
-                                                label="Show Inactive"
-                                                checked={showInactive}
-                                                onChange={(e) => setShowInactive(e.target.checked)}
-                                            />
-                                        </Col>
-                                        <Col md={3} className="text-end">
-                                            {uiPermissions.canCreate && (
-                                                <Button
-                                                    variant="primary"
 
-                                                    onClick={() => handleShowModal('create')}
-                                                    disabled={submitting}
-                                                >
-                                                    <IconifyIcon icon="solar:plus-broken" className="me-1" />
-                                                    Add Root Account
-                                                </Button>
-                                            )}
+                                                {/* Show Inactive Toggle */}
+                                                <Form.Check
+                                                    type="switch"
+                                                    id="show-inactive"
+                                                    label="Show Inactive"
+                                                    checked={showInactive}
+                                                    onChange={(e) => setShowInactive(e.target.checked)}
+                                                    className="mt-2"
+                                                />
+                                            </div>
+                                        </Col>
+
+                                        <Col md={4} className="text-md-end">
+                                            <div className="d-flex gap-2 justify-content-md-end flex-wrap">
+                                                {/* View Mode Toggle */}
+                                                <ButtonGroup size="sm">
+                                                    <Button
+                                                        variant={viewMode === 'tree' ? 'primary' : 'outline-primary'}
+                                                        onClick={() => setViewMode('tree')}
+                                                    >
+                                                        <IconifyIcon icon="solar:branching-paths-up-broken" className="me-1" />
+                                                        Tree
+                                                    </Button>
+                                                    <Button
+                                                        variant={viewMode === 'list' ? 'primary' : 'outline-primary'}
+                                                        onClick={() => setViewMode('list')}
+                                                    >
+                                                        <IconifyIcon icon="solar:list-broken" className="me-1" />
+                                                        List
+                                                    </Button>
+                                                </ButtonGroup>
+
+                                                {/* Expand/Collapse Toggle (Tree view only) */}
+                                                {viewMode === 'tree' && (
+                                                    <ButtonGroup size="sm">
+                                                        <Button
+                                                            variant="outline-secondary"
+                                                            onClick={() => setExpandAll(true)}
+                                                        >
+                                                            <IconifyIcon icon="solar:maximize-bold" className="me-1" />
+                                                            Expand All
+                                                        </Button>
+                                                        <Button
+                                                            variant="outline-secondary"
+                                                            onClick={() => setExpandAll(false)}
+                                                        >
+                                                            <IconifyIcon icon="solar:minimize-bold" className="me-1" />
+                                                            Collapse All
+                                                        </Button>
+                                                    </ButtonGroup>
+                                                )}
+
+                                                {/* Add Account Button */}
+                                                {uiPermissions.canCreate && (
+                                                    <Button
+                                                        variant="primary"
+                                                        size="sm"
+                                                        onClick={() => handleShowModal('create')}
+                                                    >
+                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                        Add Account
+                                                    </Button>
+                                                )}
+                                            </div>
                                         </Col>
                                     </Row>
-                                </div>
+                                </CardHeader>
 
                                 <CardBody className="p-0">
                                     {loading ? (
                                         <div className="text-center py-5">
-                                            <Spinner animation="border" variant="primary" />
-                                            <p className="mt-2">Loading accounts...</p>
+                                            <Spinner animation="border" role="status" />
+                                            <p className="text-muted mt-2">Loading accounts...</p>
                                         </div>
-                                    ) : accountTree.length === 0 && accounts.length === 0 ? (
+                                    ) : accounts.length === 0 ? (
                                         <div className="text-center py-5">
-                                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                            <IconifyIcon icon="solar:folder-open-broken" className="fs-48 text-muted mb-3" />
                                             <h5 className="text-muted">No Accounts Found</h5>
                                             <p className="text-muted">
-                                                No accounts have been configured yet. Start by adding your first account.
+                                                {uiPermissions.canCreate
+                                                    ? 'Start by creating your first account.'
+                                                    : 'No accounts have been created yet.'}
                                             </p>
                                             {uiPermissions.canCreate && (
-                                                <Button variant="primary" onClick={() => handleShowModal('create')}>
-                                                    <IconifyIcon icon="solar:plus-broken" className="me-1" />
-                                                    Add First Account
+                                                <Button
+                                                    variant="primary"
+                                                    onClick={() => handleShowModal('create')}
+                                                    className="mt-2"
+                                                >
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Create First Account
                                                 </Button>
                                             )}
                                         </div>
                                     ) : viewMode === 'tree' ? (
                                         <div className="table-responsive">
-                                            <Table className="align-middle mb-0 account-tree-table">
-                                                <thead className="bg-light-subtle">
+                                            <Table className="table-hover account-tree-table mb-0">
+                                                <thead className="table-light">
                                                     <tr>
                                                         <th style={{ width: '35%' }}>Account Name</th>
                                                         <th style={{ width: '12%' }}>Code</th>
-                                                        <th style={{ width: '12%' }}>Type</th>
+                                                        <th style={{ width: '15%' }}>Type</th>
                                                         <th style={{ width: '10%' }}>Balance</th>
-                                                        <th style={{ width: '20%' }}>Description</th>
-                                                        <th style={{ width: '11%' }}>Actions</th>
+                                                        <th style={{ width: '18%' }}>Description</th>
+                                                        <th style={{ width: '10%' }}>Actions</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -640,12 +662,11 @@ const ChartOfAccountsPage = () => {
                                         </div>
                                     ) : (
                                         <div className="table-responsive">
-                                            <Table className="align-middle table-hover mb-0">
-                                                <thead className="bg-light-subtle">
+                                            <Table className="table-hover account-tree-table mb-0">
+                                                <thead className="table-light">
                                                     <tr>
-                                                        <th>#</th>
                                                         <th>Code</th>
-                                                        <th>Name</th>
+                                                        <th>Account Name</th>
                                                         <th>Type</th>
                                                         <th>Balance</th>
                                                         <th>Parent</th>
@@ -654,11 +675,20 @@ const ChartOfAccountsPage = () => {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {getFilteredAccounts().map((account, idx) => (
-                                                        <tr key={account.id}>
-                                                            <td>{idx + 1}</td>
-                                                            <td><code className="text-primary">{account.code}</code></td>
-                                                            <td>{account.name}</td>
+                                                    {getFilteredAccounts().map((account) => (
+                                                        <tr key={account.id} className="account-tree-row">
+                                                            <td>
+                                                                <code className="text-primary">{account.code}</code>
+                                                            </td>
+                                                            <td>
+                                                                <div className="d-flex align-items-center">
+                                                                    <IconifyIcon
+                                                                        icon={account.children?.length > 0 ? 'solar:folder-bold-duotone' : 'solar:document-bold-duotone'}
+                                                                        className={`me-2 ${account.children?.length > 0 ? 'text-warning' : 'text-primary'}`}
+                                                                    />
+                                                                    <span className="fw-semibold">{account.name}</span>
+                                                                </div>
+                                                            </td>
                                                             <td>
                                                                 <Badge bg={accountTypeColors[account.account_type] || 'secondary'}>
                                                                     {account.account_type}
@@ -752,7 +782,7 @@ const ChartOfAccountsPage = () => {
                                                         }, 0)
                                                         : getFilteredAccounts().length
                                                 }
-                                                {viewMode === 'list' && !showInactive && ` (${accounts.filter(a => !a.is_active).length} inactive hidden)`}
+                                                {viewMode === 'list' && !showInactive && ` (${Array.isArray(accounts) ? accounts.filter(a => !a.is_active).length : 0} inactive hidden)`}
                                             </span>
                                         </Col>
                                     </Row>

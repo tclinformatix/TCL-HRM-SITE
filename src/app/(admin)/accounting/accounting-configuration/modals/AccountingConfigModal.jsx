@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Row, Col, Spinner, Alert, Accordion } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { currencyApi } from '../utils/accountingConfigApi';
+import { currencyApi, accountingUtilityApi } from '../utils/accountingConfigApi';
 
 const AccountingConfigModal = ({
     show,
@@ -32,21 +32,26 @@ const AccountingConfigModal = ({
     const [validationErrors, setValidationErrors] = useState({});
     const [modalError, setModalError] = useState('');
     const [currencies, setCurrencies] = useState([]);
+    const [entityTypes, setEntityTypes] = useState([]);
 
     // Fetch currencies
     useEffect(() => {
-        const fetchCurrencies = async () => {
+        const fetchData = async () => {
             try {
-                const data = await currencyApi.getAll(companyId);
-                setCurrencies(data);
+                const [currenciesData, utilsData] = await Promise.all([
+                    currencyApi.getAll(companyId),
+                    accountingUtilityApi.getUtils()
+                ]);
+                setCurrencies(currenciesData);
+                setEntityTypes(utilsData.entity_types || []); // Add this
             } catch (error) {
-                console.error('Failed to fetch currencies:', error);
+                console.error('Failed to fetch data:', error);
             }
         };
         if (show) {
-            fetchCurrencies();
+            fetchData();
         }
-    }, [show]);
+    }, [show, companyId]);
 
     // Reset form when modal opens/closes
     useEffect(() => {
@@ -233,11 +238,11 @@ const AccountingConfigModal = ({
                                                         disabled={isReadOnly}
                                                     >
                                                         <option value="">Select Entity Type</option>
-                                                        <option value="LOCATION">Location/Branch</option>
-                                                        <option value="SISTER_CONCERN">Sister Concern</option>
-                                                        <option value="PROJECT">Project</option>
-                                                        <option value="DEPARTMENT">Department</option>
-                                                        <option value="COST_CENTER">Cost Center</option>
+                                                        {entityTypes.map((type, index) => (
+                                                            <option key={index} value={type}>
+                                                                {type}
+                                                            </option>
+                                                        ))}
                                                     </Form.Select>
                                                     <Form.Control.Feedback type="invalid">
                                                         {validationErrors.coa_entity_type}

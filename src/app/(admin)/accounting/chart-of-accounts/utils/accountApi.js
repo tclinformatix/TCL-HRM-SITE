@@ -43,9 +43,26 @@ export const accountApi = {
 
     /**
      * Get utility information (companies, account types, etc.)
+     * @param {string} companyId - Optional company ID to get COA type info
      */
-    getUtils: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/account/utils/`, {
+    getUtils: async (companyId = null) => {
+        const url = companyId
+            ? `${API_BASE_URL}/api/accounting/accounting-utils/account/utils/?company_uuid=${companyId}`
+            : `${API_BASE_URL}/api/accounting/accounting-utils/account/utils/`;
+        const response = await fetch(url, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    /**
+     * Get COA Entity IDs based on entity type
+     * @param {string} companyId - Company ID
+     * @param {string} entityType - COA Entity Type (e.g., 'branch', 'department', etc.)
+     */
+    getCoaEntityIds: async (companyId, entityType) => {
+        const url = `${API_BASE_URL}/api/accounting/account/get-entity/?company_uuid=${companyId}&entity_type=${entityType}`;
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);

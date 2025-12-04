@@ -15,12 +15,42 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
         description: '',
         is_active: true,
         company: '',
+        coa_entity_type: '',
+        coa_entity_id: '',
     });
 
     const [loadingCode, setLoadingCode] = useState(false);
+    const [loadingEntityIds, setLoadingEntityIds] = useState(false);
+    const [coaEntityIds, setCoaEntityIds] = useState([]);
 
     const [validationErrors, setValidationErrors] = useState({});
     const [modalError, setModalError] = useState('');
+
+    // Check if COA type is multiple
+    const isMultiCOA = utilityData?.coa_type === 'MULTIPLE';
+    const coaEntityType = utilityData?.coa_entity_type; // e.g., "LOCATION"
+
+    // Fetch COA Entity IDs when entity type changes
+    useEffect(() => {
+        const fetchCoaEntityIds = async () => {
+            if (isMultiCOA && coaEntityType && companyId) {
+                try {
+                    setLoadingEntityIds(true);
+                    const data = await accountApi.getCoaEntityIds(companyId, coaEntityType);
+                    setCoaEntityIds(data?.data || []);
+                } catch (error) {
+                    console.error('Failed to fetch COA entity IDs:', error);
+                    setCoaEntityIds([]);
+                } finally {
+                    setLoadingEntityIds(false);
+                }
+            } else {
+                setCoaEntityIds([]);
+            }
+        };
+
+        fetchCoaEntityIds();
+    }, [coaEntityType, isMultiCOA, companyId]);
 
     // Reset form when modal opens/closes
     useEffect(() => {
@@ -40,6 +70,8 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                             description: '',
                             is_active: true,
                             company: companyId || '',
+                            coa_entity_type: coaEntityType || '',
+                            coa_entity_id: '',
                         });
                     } catch (error) {
                         console.error('Failed to fetch generated code:', error);
@@ -52,6 +84,8 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                             description: '',
                             is_active: true,
                             company: companyId || '',
+                            coa_entity_type: '',
+                            coa_entity_id: '',
                         });
                     } finally {
                         setLoadingCode(false);
@@ -68,6 +102,8 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                     description: account.description || '',
                     is_active: account.is_active !== undefined ? account.is_active : true,
                     company: account.company || companyId || '',
+                    coa_entity_type: account.coa_entity_type || '',
+                    coa_entity_id: account.coa_entity_id || '',
                 });
             }
             setValidationErrors({});
@@ -106,12 +142,29 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
             errors.company = 'Company is required';
         }
 
+        // Validate COA Entity fields if COA type is multiple
+        if (isMultiCOA) {
+            if (!formData.coa_entity_id) {
+                errors.coa_entity_id = 'COA entity ID is required';
+            }
+        }
+
         setValidationErrors(errors);
         return Object.keys(errors).length === 0;
     };
 
     const handleChange = (field, value) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
+        setFormData(prev => {
+            const newData = { ...prev, [field]: value };
+
+            // Reset coa_entity_id when coa_entity_type changes
+            if (field === 'coa_entity_type') {
+                newData.coa_entity_id = '';
+            }
+
+            return newData;
+        });
+
         // Clear error for this field
         if (validationErrors[field]) {
             setValidationErrors(prev => {
@@ -135,6 +188,12 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
             ...formData,
             parent: formData.parent || null,
         };
+
+        // Remove COA fields if not multi-COA
+        if (!isMultiCOA) {
+            delete submitData.coa_entity_type;
+            delete submitData.coa_entity_id;
+        }
 
         onSave(submitData);
     };
@@ -174,7 +233,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                     {parentAccount && mode === 'create' && (
                         <Alert variant="info" className="mb-3">
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            <strong>Parent Account:</strong> {parentAccount.code} - {parentAccount.name}
+                            Creating child account under: <strong>{parentAccount.code} - {parentAccount.name}</strong>
                         </Alert>
                     )}
 
@@ -182,7 +241,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                         <Col md={4}>
                             <Form.Group className="mb-3">
                                 <Form.Label>
-                                    Account Code <span className="text-danger">*</span>
+                                    Account Code {mode !== 'create' && <span className="text-danger">*</span>}
                                 </Form.Label>
                                 <Form.Control
                                     type="text"
@@ -278,6 +337,63 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                         </Col>
                     </Row>
 
+                    {/* COA Entity Fields - Only show for Multi-COA */}
+                    {isMultiCOA && (
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>
+                                        COA Entity Type
+                                    </Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={coaEntityType || 'N/A'}
+                                        disabled
+                                        readOnly
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Entity type: {coaEntityType}
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>
+                                        {coaEntityType} <span className="text-danger">*</span>
+                                    </Form.Label>
+                                    <Form.Select
+                                        value={formData.coa_entity_id}
+                                        onChange={(e) => handleChange('coa_entity_id', e.target.value)}
+                                        isInvalid={!!validationErrors.coa_entity_id}
+                                        disabled={isReadOnly || loadingEntityIds}
+                                        required
+                                    >
+                                        <option value="">
+                                            {loadingEntityIds
+                                                ? 'Loading...'
+                                                : `Select ${coaEntityType}`}
+                                        </option>
+                                        {coaEntityIds.map(entity => (
+                                            <option key={entity.id} value={entity.id}>
+                                                {entity.location_name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {validationErrors.coa_entity_id}
+                                    </Form.Control.Feedback>
+                                    {loadingEntityIds && (
+                                        <Form.Text className="text-muted">
+                                            <Spinner animation="border" size="sm" className="me-1" />
+                                            Loading...
+                                        </Form.Text>
+                                    )}
+                                </Form.Group>
+                            </Col>
+                        </Row>
+                    )}
+
                     <Row>
                         <Col md={12}>
                             <Form.Group className="mb-3">
@@ -323,6 +439,9 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                     <li>Asset and Expense accounts typically have DEBIT balance</li>
                                     <li>Liability, Equity, and Revenue accounts typically have CREDIT balance</li>
                                     <li>Child accounts inherit properties from parent accounts</li>
+                                    {isMultiCOA && (
+                                        <li>COA Entity Type and ID are required for multi-COA setup</li>
+                                    )}
                                 </ul>
                             </div>
                         </div>
