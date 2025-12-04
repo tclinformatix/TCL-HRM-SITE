@@ -216,7 +216,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                                     <>
                                         <div className="mb-3">
                                             <small className="text-muted">Entity Type</small>
-                                            <div>{config.coa_entity_type || 'N/A'}</div>
+                                            <div>{config.coa_entity_type_display || 'N/A'}</div>
                                         </div>
                                         <div className="mb-3">
                                             <small className="text-muted">Sync Depth</small>

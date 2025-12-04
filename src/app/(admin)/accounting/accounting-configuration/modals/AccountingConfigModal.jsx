@@ -238,9 +238,9 @@ const AccountingConfigModal = ({
                                                         disabled={isReadOnly}
                                                     >
                                                         <option value="">Select Entity Type</option>
-                                                        {entityTypes.map((type, index) => (
-                                                            <option key={index} value={type}>
-                                                                {type}
+                                                        {entityTypes.map(([value, label]) => (
+                                                            <option key={value} value={value}>
+                                                                {label}
                                                             </option>
                                                         ))}
                                                     </Form.Select>
