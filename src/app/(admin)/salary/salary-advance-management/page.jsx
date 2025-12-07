@@ -12,6 +12,153 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
+const SearchableEmployeeDropdown = ({
+    employees,
+    value,
+    onChange,
+    placeholder = "Select Employee",
+    isInvalid = false,
+    name = "employee",
+    disabled = false
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedEmployee, setSelectedEmployee] = useState(null);
+
+    useEffect(() => {
+        if (value) {
+            const employee = employees.find(emp => emp.employee_id.toString() === value.toString());
+            setSelectedEmployee(employee);
+        } else {
+            setSelectedEmployee(null);
+        }
+    }, [value, employees]);
+
+    const filteredEmployees = useMemo(() => {
+        if (!searchTerm) return employees;
+        return employees.filter(employee =>
+            `${employee.employee_full_name}`
+                .toLowerCase().includes(searchTerm.toLowerCase()) ||
+            employee.employee_id?.toString().includes(searchTerm) ||
+            employee.employee_designation_name?.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+    }, [employees, searchTerm]);
+
+    const handleSelect = (employee) => {
+        setSelectedEmployee(employee);
+        onChange({
+            target: {
+                name: name,
+                value: employee.employee_id
+            }
+        });
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    const handleClear = (e) => {
+        e.stopPropagation();
+        setSelectedEmployee(null);
+        onChange({
+            target: {
+                name: name,
+                value: ''
+            }
+        });
+        setSearchTerm('');
+    };
+
+    return (
+        <div className="position-relative">
+            <div
+                className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+                style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                onClick={() => !disabled && setIsOpen(!isOpen)}
+            >
+                <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                    {selectedEmployee ? (
+                        <div>
+                            <div>{selectedEmployee.employee_full_name} (ID: {selectedEmployee.employee_id})</div>
+                            {selectedEmployee.employee_designation_name && (
+                                <small className="text-muted">{selectedEmployee.employee_designation_name}</small>
+                            )}
+                        </div>
+                    ) : placeholder}
+                </span>
+                <div className="d-flex align-items-center gap-2">
+                    {selectedEmployee && !disabled && (
+                        <IconifyIcon
+                            icon="solar:close-circle-broken"
+                            className="text-danger"
+                            style={{ cursor: 'pointer', fontSize: '18px' }}
+                            onClick={handleClear}
+                        />
+                    )}
+                    <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                </div>
+            </div>
+
+            {isOpen && !disabled && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '350px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2">
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Search by name, ID, or designation..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            autoFocus
+                        />
+                    </div>
+
+                    {filteredEmployees.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            No employees found
+                        </div>
+                    ) : (
+                        filteredEmployees.map(employee => (
+                            <button
+                                key={employee.employee_id}
+                                type="button"
+                                className="dropdown-item d-flex align-items-center"
+                                onClick={() => handleSelect(employee)}
+                            >
+                                <div className="me-2">
+                                    <div className="avatar-xs bg-light rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:user-broken" className="text-muted fs-12" />
+                                    </div>
+                                </div>
+                                <div className="flex-grow-1">
+                                    <div className="fw-medium">
+                                        {employee.employee_full_name}
+                                    </div>
+                                    <small className="text-muted">
+                                        ID: {employee.employee_id}
+                                        {employee.employee_designation_name && (
+                                            <> • {employee.employee_designation_name}</>
+                                        )}
+                                    </small>
+                                </div>
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
 const SalaryAdvanceManagementPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
@@ -1146,53 +1293,18 @@ const SalaryAdvanceManagementPage = () => {
                                         </Form.Group>
                                     </Col>
                                     <Col md={4}>
-                                        <Form.Group>
-                                            <Form.Label>Employee</Form.Label>
-                                            <div className="position-relative">
-                                                <InputGroup>
-                                                    <Form.Control
-                                                        type="text"
-                                                        placeholder="Search and select employee..."
-                                                        value={filters.employeeId ? getEmployeeName(filters.employeeId) : employeeSearchTerm}
-                                                        onChange={(e) => {
-                                                            setEmployeeSearchTerm(e.target.value);   // ✅ update search term while typing
-                                                            if (filters.employeeId) {
-                                                                // ✅ clear employeeId if user starts typing again
-                                                                setFilters(prev => ({ ...prev, employeeId: "" }));
-                                                            }
-                                                        }}
-                                                        onFocus={() => setShowEmployeeDropdown(true)}
-                                                        onBlur={() => setTimeout(() => setShowEmployeeDropdown(false), 200)}
-                                                    />
-
-                                                    <InputGroup.Text>
-                                                        <IconifyIcon icon="solar:magnifer-broken" />
-                                                    </InputGroup.Text>
-                                                </InputGroup>
-                                                {showEmployeeDropdown && (
-                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                        <div className="p-2">
-                                                            <div
-                                                                className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                                onClick={() => handleEmployeeSelect('', 'filter')}
-                                                            >
-                                                                <em>All Employees</em>
-                                                            </div>
-                                                            {getFilteredEmployees(employeeSearchTerm).map(employee => (
-                                                                <div
-                                                                    key={employee.employee_id}
-                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                                    onClick={() => handleEmployeeSelect(employee.employee_id, 'filter')}
-                                                                >
-                                                                    {employee.employee_full_name} ({employee.employee_id})
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label className="small text-muted">Employee</Form.Label>
+                                            <SearchableEmployeeDropdown
+                                                employees={employees}
+                                                value={filters.employeeId}
+                                                onChange={(e) => setFilters(prev => ({ ...prev, employeeId: e.target.value }))}
+                                                placeholder="All Employees"
+                                                name="employeeId"
+                                            />
                                         </Form.Group>
                                     </Col>
+
                                     <Col md={2}>
                                         <Form.Group>
                                             <Form.Label>Advance Date</Form.Label>
@@ -1459,56 +1571,21 @@ const SalaryAdvanceManagementPage = () => {
                         <Form>
                             <Row className="g-3">
                                 <Col md={12}>
-                                    <Form.Group>
+                                    <Form.Group className="mb-3">
                                         <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                        <div className="position-relative">
-                                            <InputGroup>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search and select employee..."
-                                                    value={formData.employee ? getEmployeeName(formData.employee) : createEmployeeSearchTerm}
-                                                    onChange={(e) => {
-                                                        setCreateEmployeeSearchTerm(e.target.value);
-                                                        if (formData.employee) {
-                                                            setFormData(prev => ({ ...prev, employee: '' }));
-                                                        }
-                                                    }}
-                                                    onFocus={() => setShowCreateEmployeeDropdown(true)}
-                                                    onBlur={() => setTimeout(() => setShowCreateEmployeeDropdown(false), 200)}
-                                                    required
-                                                />
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                            </InputGroup>
-                                            {formErrors.employee && (
-                                                <Col md={12}>
-                                                    <Alert variant="danger" className="py-2">
-                                                        <small>{formErrors.employee[0]}</small>
-                                                    </Alert>
-                                                </Col>
-                                            )}
-                                            {showCreateEmployeeDropdown && (
-                                                <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                    <div className="p-2">
-                                                        {getFilteredEmployees(createEmployeeSearchTerm).map(employee => (
-                                                            <div
-                                                                key={employee.employee_id}
-                                                                className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                                onClick={() => handleEmployeeSelect(employee.employee_id, 'create')}
-                                                            >
-                                                                {employee.employee_full_name} ({employee.employee_id})
-                                                            </div>
-                                                        ))}
-                                                        {getFilteredEmployees(createEmployeeSearchTerm).length === 0 && (
-                                                            <div className="py-2 px-3 text-muted">
-                                                                <em>No employees found</em>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
+                                        <SearchableEmployeeDropdown
+                                            employees={employees}
+                                            value={formData.employee}
+                                            onChange={handleFormChange}
+                                            placeholder="Select Employee"
+                                            name="employee"
+                                            isInvalid={!!formErrors.employee}
+                                        />
+                                        {formErrors.employee && (
+                                            <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
+                                                {formErrors.employee}
+                                            </Form.Control.Feedback>
+                                        )}
                                     </Form.Group>
                                 </Col>
 
@@ -1678,30 +1755,22 @@ const SalaryAdvanceManagementPage = () => {
                         <Form>
                             <Row className="g-3">
                                 <Col md={12}>
-                                    <Form.Group>
-                                        <Form.Label>Employee</Form.Label>
-                                        <div className="position-relative">
-                                            <InputGroup>
-                                                <Form.Control
-                                                    type="text"
-                                                    value={formData.employee ? getEmployeeName(formData.employee) : ''}
-                                                    disabled
-                                                />
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:lock-broken" />
-                                                </InputGroup.Text>
-                                            </InputGroup>
-                                            <Form.Text className="text-muted">
-                                                Employee cannot be changed after creation
-                                            </Form.Text>
-                                            {formErrors.employee && (
-                                                <Col md={12}>
-                                                    <Alert variant="danger" className="py-2">
-                                                        <small>{formErrors.employee[0]}</small>
-                                                    </Alert>
-                                                </Col>
-                                            )}
-                                        </div>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+                                        <SearchableEmployeeDropdown
+                                            employees={employees}
+                                            value={formData.employee}
+                                            onChange={handleFormChange}
+                                            placeholder="Select Employee"
+                                            name="employee"
+                                            isInvalid={!!formErrors.employee}
+                                            disabled={true}
+                                        />
+                                        {formErrors.employee && (
+                                            <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
+                                                {formErrors.employee}
+                                            </Form.Control.Feedback>
+                                        )}
                                     </Form.Group>
                                 </Col>
 
@@ -2409,63 +2478,16 @@ const SalaryAdvanceManagementPage = () => {
                                     </Form.Group>
                                 </Col>
 
-                                <Col md={12}>
-                                    <Form.Group>
-                                        <Form.Label>Employee (Optional)</Form.Label>
-                                        <div className="position-relative">
-                                            <InputGroup>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder={!exportFilters.company_id ? "Select company first..." : "Search employee..."}
-                                                    value={exportFilters.employee_id ? getEmployeeName(exportFilters.employee_id) : exportEmployeeSearchTerm}
-                                                    onChange={(e) => {
-                                                        setExportEmployeeSearchTerm(e.target.value);
-                                                        if (exportFilters.employee_id) {
-                                                            setExportFilters(prev => ({ ...prev, employee_id: "" }));
-                                                        }
-                                                    }}
-                                                    onFocus={() => setShowExportEmployeeDropdown(true)}
-                                                    onBlur={() => setTimeout(() => setShowExportEmployeeDropdown(false), 200)}
-                                                    disabled={!exportFilters.company_id}
-                                                />
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                            </InputGroup>
-                                            {showExportEmployeeDropdown && exportFilters.company_id && (
-                                                <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                    <div className="p-2">
-                                                        <div
-                                                            className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                            onClick={() => handleExportEmployeeSelect('')}
-                                                        >
-                                                            <em>All Employees</em>
-                                                        </div>
-                                                        {getFilteredEmployeesForExport(exportEmployeeSearchTerm).length > 0 ? (
-                                                            getFilteredEmployeesForExport(exportEmployeeSearchTerm).map(employee => (
-                                                                <div
-                                                                    key={employee.employee_id}
-                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                                    onClick={() => handleExportEmployeeSelect(employee.employee_id)}
-                                                                >
-                                                                    <div className="fw-medium">{employee.employee_full_name}</div>
-                                                                    <small className="text-muted">{employee.employee_id} | {employee.employee_department_name}</small>
-                                                                </div>
-                                                            ))
-                                                        ) : (
-                                                            <div className="py-2 px-3 text-muted">
-                                                                <em>No employees found{exportFilters.location_id ? ' in selected location' : ''}</em>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                        <Form.Text className="text-muted">
-                                            {exportFilters.location_id
-                                                ? 'Showing employees from selected location only'
-                                                : 'Leave empty to export all employees'}
-                                        </Form.Text>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Employee</Form.Label>
+                                        <SearchableEmployeeDropdown
+                                            employees={employees}
+                                            value={exportFilters.employee_id}
+                                            onChange={(e) => setExportFilters({ ...exportFilters, employee_id: e.target.value })}
+                                            placeholder="All Employees"
+                                            name="employee_id"
+                                        />
                                     </Form.Group>
                                 </Col>
 

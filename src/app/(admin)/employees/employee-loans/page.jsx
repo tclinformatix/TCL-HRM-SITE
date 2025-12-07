@@ -9,6 +9,153 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
+const SearchableEmployeeDropdown = ({
+    employees,
+    value,
+    onChange,
+    placeholder = "Select Employee",
+    isInvalid = false,
+    name = "employee",
+    disabled = false
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedEmployee, setSelectedEmployee] = useState(null);
+
+    useEffect(() => {
+        if (value) {
+            const employee = employees.find(emp => emp.employee_id.toString() === value.toString());
+            setSelectedEmployee(employee);
+        } else {
+            setSelectedEmployee(null);
+        }
+    }, [value, employees]);
+
+    const filteredEmployees = useMemo(() => {
+        if (!searchTerm) return employees;
+        return employees.filter(employee =>
+            `${employee.employee_full_name}`
+                .toLowerCase().includes(searchTerm.toLowerCase()) ||
+            employee.employee_id?.toString().includes(searchTerm) ||
+            employee.employee_designation_name?.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+    }, [employees, searchTerm]);
+
+    const handleSelect = (employee) => {
+        setSelectedEmployee(employee);
+        onChange({
+            target: {
+                name: name,
+                value: employee.employee_id
+            }
+        });
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    const handleClear = (e) => {
+        e.stopPropagation();
+        setSelectedEmployee(null);
+        onChange({
+            target: {
+                name: name,
+                value: ''
+            }
+        });
+        setSearchTerm('');
+    };
+
+    return (
+        <div className="position-relative">
+            <div
+                className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+                style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                onClick={() => !disabled && setIsOpen(!isOpen)}
+            >
+                <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                    {selectedEmployee ? (
+                        <div>
+                            <div>{selectedEmployee.employee_full_name} (ID: {selectedEmployee.employee_id})</div>
+                            {selectedEmployee.employee_designation_name && (
+                                <small className="text-muted">{selectedEmployee.employee_designation_name}</small>
+                            )}
+                        </div>
+                    ) : placeholder}
+                </span>
+                <div className="d-flex align-items-center gap-2">
+                    {selectedEmployee && !disabled && (
+                        <IconifyIcon
+                            icon="solar:close-circle-broken"
+                            className="text-danger"
+                            style={{ cursor: 'pointer', fontSize: '18px' }}
+                            onClick={handleClear}
+                        />
+                    )}
+                    <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                </div>
+            </div>
+
+            {isOpen && !disabled && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '350px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2">
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Search by name, ID, or designation..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            autoFocus
+                        />
+                    </div>
+
+                    {filteredEmployees.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            No employees found
+                        </div>
+                    ) : (
+                        filteredEmployees.map(employee => (
+                            <button
+                                key={employee.employee_id}
+                                type="button"
+                                className="dropdown-item d-flex align-items-center"
+                                onClick={() => handleSelect(employee)}
+                            >
+                                <div className="me-2">
+                                    <div className="avatar-xs bg-light rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:user-broken" className="text-muted fs-12" />
+                                    </div>
+                                </div>
+                                <div className="flex-grow-1">
+                                    <div className="fw-medium">
+                                        {employee.employee_full_name}
+                                    </div>
+                                    <small className="text-muted">
+                                        ID: {employee.employee_id}
+                                        {employee.employee_designation_name && (
+                                            <> • {employee.employee_designation_name}</>
+                                        )}
+                                    </small>
+                                </div>
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
 const EmployeeLoanPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
@@ -29,6 +176,20 @@ const EmployeeLoanPage = () => {
 
     const [employeeSpecificLoanAmounts, setEmployeeSpecificLoanAmounts] = useState({});
 
+    // Export states
+    const [showExportModal, setShowExportModal] = useState(false);
+    const [exportLoading, setExportLoading] = useState(false);
+    const [exportError, setExportError] = useState('');
+    const [exportLoanTypes, setExportLoanTypes] = useState([]);
+    const [exportFilters, setExportFilters] = useState({
+        company: '',
+        status: '',
+        start_date: '',
+        end_date: '',
+        employee_id: '',
+        loan_type_id: '',
+        location_id: ''
+    });
 
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
@@ -97,7 +258,7 @@ const EmployeeLoanPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('employee-loans', [
-        'view', 'approve', 'reject', 'create', 'update', 'delete', 'bulk_upload'
+        'view', 'approve', 'reject', 'create', 'update', 'delete', 'bulk_upload', 'export', 'excel_export'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -107,7 +268,9 @@ const EmployeeLoanPage = () => {
         canDelete: hasPermission('delete'),
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
-        canBulkUpload: hasPermission('bulk_upload'), // Add this line
+        canBulkUpload: hasPermission('bulk_upload'),
+        canExportPDF: hasPermission('export'),
+        canExportExcel: hasPermission('excel_export'),
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         canProcess: hasAnyPermission(['approve', 'reject']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject']),
@@ -332,6 +495,31 @@ const EmployeeLoanPage = () => {
     }, [formData.company, fetchLoanTypes]);
 
     useEffect(() => {
+        if (exportFilters.company && showExportModal) {
+            const fetchExportLoanTypes = async () => {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/fetch-all/`, {
+                        headers: {
+                            'Authorization': `Bearer ${API_TOKEN}`,
+                            'Content-Type': 'application/json',
+                        },
+                    });
+                    if (response.ok) {
+                        const data = await response.json();
+                        const filteredTypes = data.filter(type => type.company?.toString() === exportFilters.company.toString());
+                        setExportLoanTypes(filteredTypes);
+                    }
+                } catch (error) {
+                    console.error('Error fetching loan types:', error);
+                }
+            };
+            fetchExportLoanTypes();
+        } else {
+            setExportLoanTypes([]);
+        }
+    }, [exportFilters.company, showExportModal]);
+
+    useEffect(() => {
         if (formData.employee && formData.company) {
             fetchEmployeeSpecificLoanAmounts(formData.employee);
         }
@@ -459,6 +647,149 @@ const EmployeeLoanPage = () => {
         }
 
         return response.json();
+    };
+
+    // ==================== EXPORT FUNCTIONS ====================
+
+    const handleExportPDF = async () => {
+        if (!exportFilters.company) {
+            setExportError('Please select a company');
+            return;
+        }
+
+        try {
+            setExportLoading(true);
+            setExportError('');
+
+            const params = new URLSearchParams();
+            params.append('company_id', exportFilters.company);
+
+            if (exportFilters.employee_id) params.append('employee_id', exportFilters.employee_id);
+            if (exportFilters.status) params.append('status', exportFilters.status);
+            if (exportFilters.start_date) params.append('start_date', exportFilters.start_date);
+            if (exportFilters.end_date) params.append('end_date', exportFilters.end_date);
+            if (exportFilters.location_id) params.append('location_id', exportFilters.location_id);
+            if (exportFilters.loan_type_id) params.append('loan_type_id', exportFilters.loan_type_id);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/employee-loans/export-pdf/?${params.toString()}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = 'Employee_Loans.pdf';
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/"/g, '');
+                    }
+                }
+                a.download = filename;
+
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                showAlert('PDF exported successfully', 'success');
+                setShowExportModal(false);
+            } else {
+                const errorData = await response.json();
+                setExportError(errorData.error || 'Failed to export PDF');
+            }
+        } catch (error) {
+            setExportError('Error exporting PDF. Please try again.');
+        } finally {
+            setExportLoading(false);
+        }
+    };
+
+    const handleExportExcel = async () => {
+        if (!exportFilters.company) {
+            setExportError('Please select a company');
+            return;
+        }
+
+        try {
+            setExportLoading(true);
+            setExportError('');
+
+            const params = new URLSearchParams();
+            params.append('company_id', exportFilters.company);
+
+            if (exportFilters.employee_id) params.append('employee_id', exportFilters.employee_id);
+            if (exportFilters.status) params.append('status', exportFilters.status);
+            if (exportFilters.start_date) params.append('start_date', exportFilters.start_date);
+            if (exportFilters.end_date) params.append('end_date', exportFilters.end_date);
+            if (exportFilters.location_id) params.append('location_id', exportFilters.location_id);
+            if (exportFilters.loan_type_id) params.append('loan_type_id', exportFilters.loan_type_id);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/employee-loans/export-excel/?${params.toString()}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = 'Employee_Loans.xlsx';
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/"/g, '');
+                    }
+                }
+                a.download = filename;
+
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                showAlert('Excel file exported successfully', 'success');
+                setShowExportModal(false);
+            } else {
+                const errorData = await response.json();
+                setExportError(errorData.error || 'Failed to export Excel');
+            }
+        } catch (error) {
+            setExportError('Error exporting Excel file. Please try again.');
+        } finally {
+            setExportLoading(false);
+        }
+    };
+
+    const handleExportModalClose = () => {
+        setShowExportModal(false);
+        setExportError('');
+        setExportLoanTypes([]);
+        setExportFilters({
+            company: '',
+            status: '',
+            start_date: '',
+            end_date: '',
+            employee_id: '',
+            loan_type_id: '',
+            location_id: ''
+        });
     };
 
     // ==================== HELPER FUNCTIONS ====================
@@ -1192,6 +1523,16 @@ const EmployeeLoanPage = () => {
                                         Employee Loans
                                     </CardTitle>
                                     <div className="d-flex gap-2">
+                                        {(uiPermissions.canExportPDF || uiPermissions.canExportExcel) && (
+                                            <Button
+                                                variant="success"
+                                                onClick={() => setShowExportModal(true)}
+                                                className="ms-2"
+                                            >
+                                                <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
+                                                Export
+                                            </Button>
+                                        )}
                                         {uiPermissions.canBulkUpload && (
                                             <Button variant="info" onClick={() => setShowBulkUploadModal(true)}>
                                                 <IconifyIcon icon="solar:upload-broken" className="me-1" />
@@ -2130,49 +2471,22 @@ const EmployeeLoanPage = () => {
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
-                                    <Form.Group>
+                                    <Form.Group className="mb-3">
                                         <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                        <div className="position-relative">
-                                            <InputGroup>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search and select employee..."
-                                                    value={formData.employee ? getEmployeeName(formData.employee) : createEmployeeSearchTerm}
-                                                    onChange={(e) => {
-                                                        setCreateEmployeeSearchTerm(e.target.value);
-                                                        if (formData.employee) {
-                                                            setFormData(prev => ({ ...prev, employee: '' }));
-                                                        }
-                                                    }}
-                                                    onFocus={() => setShowCreateEmployeeDropdown(true)}
-                                                    onBlur={() => setTimeout(() => setShowCreateEmployeeDropdown(false), 200)}
-                                                    isInvalid={!!formErrors.employee}
-                                                />
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                            </InputGroup>
-                                            {showCreateEmployeeDropdown && formData.company && (
-                                                <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                    <div className="p-2">
-                                                        {getFilteredEmployees(createEmployeeSearchTerm)
-                                                            .filter(emp => emp.employee_company?.toString() === formData.company)
-                                                            .map(employee => (
-                                                                <div
-                                                                    key={employee.employee_id}
-                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                                    onClick={() => handleEmployeeSelect(employee.employee_id, 'create')}
-                                                                >
-                                                                    {employee.employee_full_name} ({employee.employee_id})
-                                                                </div>
-                                                            ))}
-                                                    </div>
-                                                </div>
-                                            )}
-                                            <Form.Control.Feedback type="invalid">
+                                        <SearchableEmployeeDropdown
+                                            employees={employees}
+                                            value={formData.employee}
+                                            onChange={handleInputChange}
+                                            placeholder="Select Employee"
+                                            name="employee"
+                                            isInvalid={!!formErrors.employee}
+                                            disabled={!formData.company}
+                                        />
+                                        {formErrors.employee && (
+                                            <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
                                                 {formErrors.employee}
                                             </Form.Control.Feedback>
-                                        </div>
+                                        )}
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -2332,7 +2646,7 @@ const EmployeeLoanPage = () => {
                                         </Form.Group>
                                     )}
                                 </Col>
-                                <Col md={6}>
+                                <Col md={12}>
                                     <Form.Group>
                                         <Form.Label>Remarks</Form.Label>
                                         <Form.Control
@@ -2405,49 +2719,22 @@ const EmployeeLoanPage = () => {
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
-                                    <Form.Group>
+                                    <Form.Group className="mb-3">
                                         <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                        <div className="position-relative">
-                                            <InputGroup>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search and select employee..."
-                                                    value={formData.employee ? getEmployeeName(formData.employee) : editEmployeeSearchTerm}
-                                                    onChange={(e) => {
-                                                        setEditEmployeeSearchTerm(e.target.value);
-                                                        if (formData.employee) {
-                                                            setFormData(prev => ({ ...prev, employee: '' }));
-                                                        }
-                                                    }}
-                                                    onFocus={() => setShowEditEmployeeDropdown(true)}
-                                                    onBlur={() => setTimeout(() => setShowEditEmployeeDropdown(false), 200)}
-                                                    isInvalid={!!formErrors.employee}
-                                                />
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                            </InputGroup>
-                                            {showEditEmployeeDropdown && formData.company && (
-                                                <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                    <div className="p-2">
-                                                        {getFilteredEmployees(editEmployeeSearchTerm)
-                                                            .filter(emp => emp.employee_company?.toString() === formData.company)
-                                                            .map(employee => (
-                                                                <div
-                                                                    key={employee.employee_id}
-                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                                    onClick={() => handleEmployeeSelect(employee.employee_id, 'edit')}
-                                                                >
-                                                                    {employee.employee_full_name} ({employee.employee_id})
-                                                                </div>
-                                                            ))}
-                                                    </div>
-                                                </div>
-                                            )}
-                                            <Form.Control.Feedback type="invalid">
+                                        <SearchableEmployeeDropdown
+                                            employees={employees}
+                                            value={formData.employee}
+                                            onChange={handleInputChange}
+                                            placeholder="Select Employee"
+                                            name="employee"
+                                            isInvalid={!!formErrors.employee}
+                                            disabled={true}
+                                        />
+                                        {formErrors.employee && (
+                                            <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
                                                 {formErrors.employee}
                                             </Form.Control.Feedback>
-                                        </div>
+                                        )}
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -2606,7 +2893,7 @@ const EmployeeLoanPage = () => {
                                         </Form.Group>
                                     </Col>
                                 )}
-                                <Col md={6}>
+                                <Col md={12}>
                                     <Form.Group>
                                         <Form.Label>Remarks</Form.Label>
                                         <Form.Control
@@ -3023,6 +3310,156 @@ const EmployeeLoanPage = () => {
                             </Button>
                         </Modal.Footer>
                     )}
+                </Modal>
+
+                <Modal show={showExportModal} onHide={handleExportModalClose} centered size="lg">
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2" />
+                            Export Employee Loans
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {exportError && (
+                            <Alert variant="danger" dismissible onClose={() => setExportError('')}>
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                {exportError}
+                            </Alert>
+                        )}
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        value={exportFilters.company}
+                                        onChange={(e) => setExportFilters({
+                                            ...exportFilters,
+                                            company: e.target.value,
+                                            loan_type_id: '' // Reset loan type when company changes
+                                        })}
+                                        required
+                                        isInvalid={!exportFilters.company && exportError}
+                                    >
+                                        <option value="">Select Company</option>
+                                        {companies.map(company => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Status</Form.Label>
+                                    <Form.Select
+                                        value={exportFilters.status}
+                                        onChange={(e) => setExportFilters({ ...exportFilters, status: e.target.value })}
+                                    >
+                                        <option value="">All Status</option>
+                                        <option value="PENDING">Pending</option>
+                                        <option value="APPROVED">Approved</option>
+                                        <option value="REJECTED">Rejected</option>
+                                        <option value="ACTIVE">Active</option>
+                                        <option value="COMPLETED">Completed</option>
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Start Date</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        value={exportFilters.start_date}
+                                        onChange={(e) => setExportFilters({ ...exportFilters, start_date: e.target.value })}
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>End Date</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        value={exportFilters.end_date}
+                                        onChange={(e) => setExportFilters({ ...exportFilters, end_date: e.target.value })}
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Employee</Form.Label>
+                                    <SearchableEmployeeDropdown
+                                        employees={employees}
+                                        value={exportFilters.employee_id}
+                                        onChange={(e) => setExportFilters({ ...exportFilters, employee_id: e.target.value })}
+                                        placeholder="All Employees"
+                                        name="employee_id"
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Loan Type</Form.Label>
+                                    <Form.Select
+                                        value={exportFilters.loan_type_id}
+                                        onChange={(e) => setExportFilters({ ...exportFilters, loan_type_id: e.target.value })}
+                                        disabled={!exportFilters.company}
+                                    >
+                                        <option value="">All Loan Types</option>
+                                        {exportLoanTypes.map(type => (
+                                            <option key={type.id} value={type.id}>
+                                                {type.loan_name} (Max Loan: ৳{type.max_loan_amount})
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleExportModalClose} disabled={exportLoading}>
+                            Cancel
+                        </Button>
+                        {uiPermissions.canExportPDF && (
+                            <Button
+                                variant="danger"
+                                onClick={handleExportPDF}
+                                disabled={exportLoading || !exportFilters.company}
+                            >
+                                {exportLoading ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-2" />
+                                        Exporting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:file-text-broken" className="me-1" />
+                                        Export PDF
+                                    </>
+                                )}
+                            </Button>
+                        )}
+                        {uiPermissions.canExportExcel && (
+                            <Button
+                                variant="success"
+                                onClick={handleExportExcel}
+                                disabled={exportLoading || !exportFilters.company}
+                            >
+                                {exportLoading ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-2" />
+                                        Exporting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:file-check-broken" className="me-1" />
+                                        Export Excel
+                                    </>
+                                )}
+                            </Button>
+                        )}
+                    </Modal.Footer>
                 </Modal>
 
                 <style jsx>{`
