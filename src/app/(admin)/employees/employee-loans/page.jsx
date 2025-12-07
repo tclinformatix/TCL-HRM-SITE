@@ -1929,12 +1929,6 @@ const EmployeeLoanPage = () => {
                                     />
                                     <div>
                                         <strong>Eligibility Status: {eligibilityData.eligible ? 'ELIGIBLE' : 'NOT ELIGIBLE'}</strong>
-                                        {eligibilityData.eligible && eligibilityData.recommended_amount && (
-                                            <div className="mt-1">
-                                                <small>Recommended Amount: ৳{formatCurrency(eligibilityData.recommended_amount)} |
-                                                    Estimated Installment: ৳{formatCurrency(eligibilityData.estimated_installment)}</small>
-                                            </div>
-                                        )}
                                         {!eligibilityData.eligible && eligibilityData.checks && (
                                             <div className="mt-1">
                                                 <small>
@@ -2284,29 +2278,6 @@ const EmployeeLoanPage = () => {
                                         </Card>
                                     </Col>
                                 </Row>
-
-                                {eligibilityData.eligible && (
-                                    <Row className="mt-3">
-                                        <Col md={6}>
-                                            <Card className="border">
-                                                <CardHeader>
-                                                    <h6 className="mb-0">Recommended Terms</h6>
-                                                </CardHeader>
-                                                <CardBody>
-                                                    <div className="mb-2">
-                                                        <strong>Recommended Amount:</strong> ৳{formatCurrency(eligibilityData.recommended_amount)}
-                                                    </div>
-                                                    <div className="mb-2">
-                                                        <strong>Estimated Installment:</strong> ৳{formatCurrency(eligibilityData.estimated_installment)}
-                                                    </div>
-                                                    <div className="mb-2">
-                                                        <strong>Total Monthly Obligations:</strong> ৳{formatCurrency(eligibilityData.total_monthly_obligations)}
-                                                    </div>
-                                                </CardBody>
-                                            </Card>
-                                        </Col>
-                                    </Row>
-                                )}
 
                                 {eligibilityData.checks && eligibilityData.checks.length > 0 && (
                                     <Card className="border mt-3">
