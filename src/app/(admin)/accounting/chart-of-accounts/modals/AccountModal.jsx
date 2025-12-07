@@ -37,7 +37,9 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                 try {
                     setLoadingEntityIds(true);
                     const data = await accountApi.getCoaEntityIds(companyId, coaEntityType);
-                    setCoaEntityIds(data?.data || []);
+                    // Ensure we always set an array
+                    const entityList = Array.isArray(data?.data) ? data.data : [];
+                    setCoaEntityIds(entityList);
                 } catch (error) {
                     console.error('Failed to fetch COA entity IDs:', error);
                     setCoaEntityIds([]);
@@ -375,7 +377,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                                 ? 'Loading...'
                                                 : `Select ${coaEntityType}`}
                                         </option>
-                                        {coaEntityIds.map(entity => (
+                                        {Array.isArray(coaEntityIds) && coaEntityIds.map(entity => (
                                             <option key={entity.id} value={entity.id}>
                                                 {entity.name}
                                             </option>
