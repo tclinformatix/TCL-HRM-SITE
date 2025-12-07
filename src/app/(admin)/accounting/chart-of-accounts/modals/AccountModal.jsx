@@ -70,8 +70,9 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                             description: '',
                             is_active: true,
                             company: companyId || '',
-                            coa_entity_type: coaEntityType || '',
-                            coa_entity_id: '',
+                            // Inherit from parent if creating child account
+                            coa_entity_type: parentAccount?.coa_entity_type || coaEntityType || '',
+                            coa_entity_id: parentAccount?.coa_entity_id || '',
                         });
                     } catch (error) {
                         console.error('Failed to fetch generated code:', error);
@@ -84,8 +85,8 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                             description: '',
                             is_active: true,
                             company: companyId || '',
-                            coa_entity_type: '',
-                            coa_entity_id: '',
+                            coa_entity_type: parentAccount?.coa_entity_type || '',
+                            coa_entity_id: parentAccount?.coa_entity_id || '',
                         });
                     } finally {
                         setLoadingCode(false);
@@ -109,7 +110,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
             setValidationErrors({});
             setModalError('');
         }
-    }, [show, mode, account, parentAccount, companyId]);
+    }, [show, mode, account, parentAccount, companyId, coaEntityType]);
 
     // Validation
     const validateForm = () => {
@@ -366,7 +367,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                         value={formData.coa_entity_id}
                                         onChange={(e) => handleChange('coa_entity_id', e.target.value)}
                                         isInvalid={!!validationErrors.coa_entity_id}
-                                        disabled={isReadOnly || loadingEntityIds}
+                                        disabled={isReadOnly || loadingEntityIds || (mode === 'create' && parentAccount) || (mode === 'edit')}
                                         required
                                     >
                                         <option value="">
@@ -383,6 +384,11 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                     <Form.Control.Feedback type="invalid">
                                         {validationErrors.coa_entity_id}
                                     </Form.Control.Feedback>
+                                    {((mode === 'create' && parentAccount) || (mode === 'edit' && account?.parent)) && (
+                                        <Form.Text className="text-muted">
+                                            Inherited from parent account (cannot be changed)
+                                        </Form.Text>
+                                    )}
                                     {loadingEntityIds && (
                                         <Form.Text className="text-muted">
                                             <Spinner animation="border" size="sm" className="me-1" />
