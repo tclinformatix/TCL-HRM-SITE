@@ -517,7 +517,7 @@ const EmployeeLoanPage = () => {
         } else {
             setExportLoanTypes([]);
         }
-    }, [exportFilters.company, showExportModal]);
+    }, [API_BASE_URL, API_TOKEN, exportFilters.company, showExportModal]);
 
     useEffect(() => {
         if (formData.employee && formData.company) {
