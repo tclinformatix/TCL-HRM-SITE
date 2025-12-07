@@ -231,9 +231,9 @@ const EmployeeProfileCard = ({
                             <span className={`badge ${getStatusBadgeClass(employee.employee_status)} fs-12 px-3 py-2`}>
                                 {employee.employee_status}
                             </span>
-                            {employee.employee_status === 'Resigned' && employee.employee_resignation_date && (
+                            {employee.employee_status === 'Resigned' && employee.employee_resigned_date && (
                                 <p className="text-muted mt-1 mb-0 fs-12">
-                                    Resigned on: {formatDate(employee.employee_resignation_date)}
+                                    Resigned on: {formatDate(employee.employee_resigned_date)}
                                 </p>
                             )}
                             {employee.employee_status === 'Retired' && employee.employee_retired_date && (

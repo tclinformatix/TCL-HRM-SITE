@@ -470,10 +470,10 @@ const EmployeeEditCard = ({
                                         {formatDate(formData?.employee_termination_date || originalEmployee?.employee_termination_date)}
                                     </p>
                                 )}
-                                {(formData?.employee_resignation_date || originalEmployee?.employee_resignation_date) && (
+                                {(formData?.employee_resigned_date || originalEmployee?.employee_resigned_date) && (
                                     <p className="text-muted fw-medium fs-14 mb-1">
                                         <span className="text-dark me-1">Resignation Date: </span>
-                                        {formatDate(formData?.employee_resignation_date || originalEmployee?.employee_resignation_date)}
+                                        {formatDate(formData?.employee_resigned_date || originalEmployee?.employee_resigned_date)}
                                     </p>
                                 )}
                                 {(formData?.employee_retired_date || originalEmployee?.employee_retired_date) && (
