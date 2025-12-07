@@ -376,7 +376,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                         </option>
                                         {coaEntityIds.map(entity => (
                                             <option key={entity.id} value={entity.id}>
-                                                {entity.location_name}
+                                                {entity.name}
                                             </option>
                                         ))}
                                     </Form.Select>
