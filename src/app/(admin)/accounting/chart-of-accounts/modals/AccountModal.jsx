@@ -66,7 +66,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                         setFormData({
                             code: '',
                             name: '',
-                            account_type: '',
+                            account_type: parentAccount?.account_type || '', // Inherit from parent
                             normal_balance: 'DEBIT',
                             parent: parentAccount?.id || '',
                             description: '',
@@ -81,7 +81,7 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                         setFormData({
                             code: '',
                             name: '',
-                            account_type: '',
+                            account_type: parentAccount?.account_type || '', // Inherit from parent
                             normal_balance: 'DEBIT',
                             parent: parentAccount?.id || '',
                             description: '',
@@ -302,10 +302,10 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                     value={formData.account_type}
                                     onChange={(e) => handleChange('account_type', e.target.value)}
                                     isInvalid={!!validationErrors.account_type}
-                                    disabled={isReadOnly}
+                                    disabled={isReadOnly || (mode === 'create' && parentAccount) || (mode === 'edit' && account?.parent)}
                                     required
                                 >
-                                    <option value="">Select Account Type</option>
+                                    <option value="">Select Type</option>
                                     {utilityData?.account_types?.map(type => (
                                         <option key={type} value={type.toUpperCase()}>
                                             {type}
@@ -315,6 +315,11 @@ const AccountModal = ({ show, mode, account, parentAccount, utilityData, company
                                 <Form.Control.Feedback type="invalid">
                                     {validationErrors.account_type}
                                 </Form.Control.Feedback>
+                                {((mode === 'create' && parentAccount) || (mode === 'edit' && account?.parent)) && (
+                                    <Form.Text className="text-muted">
+                                        Inherited from parent account (cannot be changed)
+                                    </Form.Text>
+                                )}
                             </Form.Group>
                         </Col>
 
