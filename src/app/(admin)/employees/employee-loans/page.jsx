@@ -924,27 +924,41 @@ const EmployeeLoanPage = () => {
     };
 
     // Updated edit handler to match backend fields
-    const handleEditClick = (loan) => {
+    const handleEditClick = async (loan) => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update loans', 'warning');
             return;
         }
 
-        const employee = employees.find(emp => emp.employee_id === loan.employee);
+        const employee = employees.find(emp => emp.employee_id.toString() === loan.employee.toString());
+        const companyId = employee?.employee_company?.toString() || '';
 
         setSelectedLoan(loan);
+
+        // First set the form data
         setFormData({
-            company: employee?.employee_company?.toString() || '',
+            company: companyId,
             employee: loan.employee,
             loan_type: loan.loan_type,
             loan_amount: loan.loan_amount,
-            interest_rate: loan.interest_rate,
+            interest_rate: String(loan.interest_rate), // Convert to string
             loan_date: loan.loan_date,
             repayment_start_date: loan.repayment_start_date,
             total_installments: loan.total_installments,
             remarks: loan.remarks || ''
         });
         setFormErrors({});
+
+        // Fetch loan types for the company
+        if (companyId) {
+            await fetchLoanTypes(companyId);
+        }
+
+        // Fetch employee-specific loan amounts
+        if (loan.employee && companyId) {
+            await fetchEmployeeSpecificLoanAmounts(loan.employee);
+        }
+
         setShowEditModal(true);
     };
 
@@ -1189,7 +1203,7 @@ const EmployeeLoanPage = () => {
         setFormData(prev => ({
             ...prev,
             loan_type: loanTypeId,
-            interest_rate: loanType ? loanType.interest_rate : '',
+            interest_rate: loanType ? String(loanType.interest_rate) : '',
             loan_amount: '', // Clear amount when loan type changes
             installment_amount: '' // Clear installment when loan type changes
         }));
@@ -2527,7 +2541,7 @@ const EmployeeLoanPage = () => {
                                         <Form.Label>Interest Rate (%)</Form.Label>
                                         <Form.Control
                                             type="text"
-                                            value={formData.loan_type && formData.interest_rate ? `${formData.interest_rate}%` : 'Select loan type first'}
+                                            value={formData.loan_type && formData.interest_rate !== '' ? `${formData.interest_rate}%` : 'Select loan type first'}
                                             disabled
                                             className="bg-light"
                                         />
@@ -2728,7 +2742,7 @@ const EmployeeLoanPage = () => {
                                             placeholder="Select Employee"
                                             name="employee"
                                             isInvalid={!!formErrors.employee}
-                                            disabled={true}
+                                            disabled={!formData.company}
                                         />
                                         {formErrors.employee && (
                                             <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
@@ -2775,7 +2789,7 @@ const EmployeeLoanPage = () => {
                                         <Form.Label>Interest Rate (%)</Form.Label>
                                         <Form.Control
                                             type="text"
-                                            value={formData.loan_type && formData.interest_rate ? `${formData.interest_rate}%` : 'Select loan type first'}
+                                            value={formData.loan_type && formData.interest_rate !== '' ? `${formData.interest_rate}%` : 'Select loan type first'}
                                             disabled
                                             className="bg-light"
                                         />
