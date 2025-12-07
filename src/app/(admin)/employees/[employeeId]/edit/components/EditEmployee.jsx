@@ -195,7 +195,7 @@ const EditEmployee = ({
         employee_termination_date: yup.date().nullable().transform((value, originalValue) => {
             return originalValue === '' ? null : value;
         }),
-        employee_resignation_date: yup.date().nullable().transform((value, originalValue) => {
+        employee_resigned_date: yup.date().nullable().transform((value, originalValue) => {
             return originalValue === '' ? null : value;
         }),
         employee_retired_date: yup.date().nullable().transform((value, originalValue) => {
@@ -486,7 +486,7 @@ const EditEmployee = ({
                 employee_hiring_date: originalEmployee.employee_hiring_date || '',
                 employee_joining_date: originalEmployee.employee_joining_date || '',
                 employee_termination_date: originalEmployee.employee_termination_date || '',
-                employee_resignation_date: originalEmployee.employee_resignation_date || '',
+                employee_resigned_date: originalEmployee.employee_resigned_date || '',
                 employee_retired_date: originalEmployee.employee_retired_date || '',
 
                 // Personal Information
@@ -930,7 +930,7 @@ const EditEmployee = ({
                 employee_hiring_date: formatDate(data.employee_hiring_date),
                 employee_joining_date: formatDate(data.employee_joining_date),
                 employee_termination_date: formatDate(data.employee_termination_date),
-                employee_resignation_date: formatDate(data.employee_resignation_date),
+                employee_resigned_date: formatDate(data.employee_resigned_date),
                 employee_retired_date: formatDate(data.employee_retired_date),
             };
 
@@ -1317,7 +1317,7 @@ const EditEmployee = ({
                                     field.onChange(e);
 
                                     // reset all three dates
-                                    setValue("employee_resignation_date", null);
+                                    setValue("employee_resigned_date", null);
                                     setValue("employee_termination_date", null);
                                     setValue("employee_retired_date", null);
                                 }}
@@ -1586,7 +1586,7 @@ const EditEmployee = ({
                     <div className="mb-3">
                         <TextFormInput
                             control={control}
-                            name="employee_resignation_date"
+                            name="employee_resigned_date"
                             type="date"
                             label="Resignation Date"
                         />
