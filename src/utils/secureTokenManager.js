@@ -341,10 +341,6 @@ export const secureTokenManager = {
             localStorage.removeItem('access_token');
             localStorage.removeItem('refresh_token');
 
-            // ✅ NEW: Clear any other app-specific keys (add your own here)
-            localStorage.removeItem('__REBACK_NEXT_CONFIG__'); // Theme settings
-            // Add any other keys your app uses
-
             // ✅ Broadcast logout to other tabs
             localStorage.setItem('auth_logout_signal', Date.now().toString());
             setTimeout(() => localStorage.removeItem('auth_logout_signal'), 1000);
