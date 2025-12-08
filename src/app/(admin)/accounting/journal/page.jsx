@@ -20,7 +20,7 @@ const JournalManagementPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('journal-management', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('journal', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -60,7 +60,7 @@ const JournalManagementPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="journal-management" requiredAction="view">
+        <PageAccessGuard featureName="journal" requiredAction="view">
             <>
                 <PageTitle subName="Accounting" title="Journal Management" />
 

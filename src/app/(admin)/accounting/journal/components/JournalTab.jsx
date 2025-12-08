@@ -6,6 +6,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { journalApi } from '../utils/journalApi';
 import JournalModal from '../modals/JournalModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
+import { ERP_BASE_URL } from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 import formatDate from '@/utils/formatDate';
 
 const JournalTab = ({ uiPermissions, showAlert }) => {
@@ -26,12 +28,23 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [journalToDelete, setJournalToDelete] = useState(null);
 
+    const [companies, setCompanies] = useState([]);
+    const [selectedCompany, setSelectedCompany] = useState('');
+
     // Fetch journals
-    const fetchJournals = async () => {
+    const fetchJournals = async (companyId = selectedCompany) => {
+        if (!companyId) {
+            setJournals([]);
+            setLoading(false);
+            return;
+        }
+
         try {
             setLoading(true);
             const data = await journalApi.getAll();
-            setJournals(data);
+            // Filter journals by company
+            const filtered = data.filter(j => j.company === companyId);
+            setJournals(filtered);
         } catch (error) {
             showAlert(`Failed to load journals: ${error.message}`, 'danger');
         } finally {
@@ -39,11 +52,37 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         }
     };
 
+    const fetchCompanies = async () => {
+        try {
+            const token = secureTokenManager.getToken('access_token');
+            const response = await fetch(
+                `${ERP_BASE_URL}/api/accounting/accounting-utils/journal/utils/`,
+                { headers: { 'Authorization': `Bearer ${token}` } }
+            );
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(data.companies || []);
+                // Auto-select first company if available
+                if (data.companies?.length > 0) {
+                    setSelectedCompany(data.companies[0].id);
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+        }
+    };
+
     useEffect(() => {
         if (uiPermissions.canView) {
-            fetchJournals();
+            fetchCompanies();
         }
     }, [uiPermissions.canView]);
+
+    useEffect(() => {
+        if (selectedCompany) {
+            fetchJournals(selectedCompany);
+        }
+    }, [selectedCompany]);
 
     // Filter journals based on search
     useEffect(() => {
@@ -149,8 +188,25 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
             {/* Filters and Actions */}
             <div className="p-3 border-bottom">
                 <Row className="g-3 align-items-center">
-                    <Col md={8}>
+                    <Col md={4}>
                         <Form.Group>
+                            <Form.Label className="mb-1">Company</Form.Label>
+                            <Form.Select
+                                value={selectedCompany}
+                                onChange={(e) => setSelectedCompany(e.target.value)}
+                            >
+                                <option value="">Select Company</option>
+                                {companies.map(company => (
+                                    <option key={company.id} value={company.id}>
+                                        {company.company_short_name} - {company.company_name}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        </Form.Group>
+                    </Col>
+                    <Col md={4}>
+                        <Form.Group>
+                            <Form.Label className="mb-1">Search</Form.Label>
                             <InputGroup>
                                 <InputGroup.Text>
                                     <IconifyIcon icon="solar:magnifer-broken" />
@@ -164,8 +220,8 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                             </InputGroup>
                         </Form.Group>
                     </Col>
-                    <Col md={4} className="text-end">
-                        {uiPermissions.canCreate && (
+                    <Col md={4} className="text-end" style={{ marginTop: '28px' }}>
+                        {uiPermissions.canCreate && selectedCompany && (
                             <Button
                                 variant="primary"
                                 onClick={() => handleShowModal('create')}
@@ -288,6 +344,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 submitting={submitting}
                 error={modalError}
                 uiPermissions={uiPermissions}
+                preselectedCompany={selectedCompany}
             />
 
             {/* Delete Confirmation Modal */}

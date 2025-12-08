@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-    Button, Table, Spinner, InputGroup, Form, Col, Row, Badge, Card
+    Button, Table, Spinner, InputGroup, Form, Col, Row, Badge, Card, Modal
 } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { journalEntryApi, journalLineApi } from '../utils/journalApi';
@@ -18,6 +18,12 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     const [filterStatus, setFilterStatus] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [modalError, setModalError] = useState('');
+
+    const [showPostModal, setShowPostModal] = useState(false);
+    const [showReverseModal, setShowReverseModal] = useState(false);
+    const [entryToPost, setEntryToPost] = useState(null);
+    const [entryToReverse, setEntryToReverse] = useState(null);
+    const [reverseDate, setReverseDate] = useState('');
 
     // Modal States - Entry
     const [showEntryModal, setShowEntryModal] = useState(false);
@@ -38,14 +44,68 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     // Expanded rows for showing lines
     const [expandedRows, setExpandedRows] = useState(new Set());
 
-    // Fetch journal entries
+    const [companies, setCompanies] = useState([]);
+    const [journals, setJournals] = useState([]);
+    const [selectedCompany, setSelectedCompany] = useState('');
+    const [selectedJournal, setSelectedJournal] = useState('');
+
+    const fetchCompanies = async () => {
+        try {
+            const token = secureTokenManager.getToken('access_token');
+            const response = await fetch(
+                `${ERP_BASE_URL}/api/accounting/accounting-utils/journal/utils/`,
+                { headers: { 'Authorization': `Bearer ${token}` } }
+            );
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(data.companies || []);
+                if (data.companies?.length > 0) {
+                    setSelectedCompany(data.companies[0].id);
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+        }
+    };
+
+    const fetchJournalsByCompany = async (companyId) => {
+        if (!companyId) {
+            setJournals([]);
+            return;
+        }
+        try {
+            const data = await journalApi.getAll();
+            const filtered = data.filter(j => j.company === companyId);
+            setJournals(filtered);
+            if (filtered.length > 0) {
+                setSelectedJournal(filtered[0].id);
+            } else {
+                setSelectedJournal('');
+            }
+        } catch (error) {
+            console.error('Error fetching journals:', error);
+        }
+    };
+
     const fetchEntries = async () => {
+        if (!selectedJournal) {
+            setEntries([]);
+            setLoading(false);
+            return;
+        }
+
         try {
             setLoading(true);
-            const data = await journalEntryApi.getAll();
+            const params = {
+                journal_id: selectedJournal,
+                ...(filters.status && { status: filters.status }),
+                ...(filters.dateFrom && { date_from: filters.dateFrom }),
+                ...(filters.dateTo && { date_to: filters.dateTo })
+            };
+            const data = await journalEntryApi.getAll(params);
             setEntries(data);
         } catch (error) {
-            showAlert(`Failed to load journal entries: ${error.message}`, 'danger');
+            showAlert(`Failed to load entries: ${error.message}`, 'danger');
         } finally {
             setLoading(false);
         }
@@ -53,9 +113,21 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
 
     useEffect(() => {
         if (uiPermissions.canView) {
-            fetchEntries();
+            fetchCompanies();
         }
     }, [uiPermissions.canView]);
+
+    useEffect(() => {
+        if (selectedCompany) {
+            fetchJournalsByCompany(selectedCompany);
+        }
+    }, [selectedCompany]);
+
+    useEffect(() => {
+        if (selectedJournal) {
+            fetchEntries();
+        }
+    }, [selectedJournal]);
 
     // Filter entries
     useEffect(() => {
@@ -185,6 +257,70 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         }
     };
 
+    const handleShowPostModal = (entry) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to post entries', 'warning');
+            return;
+        }
+        setEntryToPost(entry);
+        setShowPostModal(true);
+    };
+
+    const handleClosePostModal = () => {
+        setShowPostModal(false);
+        setEntryToPost(null);
+    };
+
+    const handleConfirmPost = async () => {
+        try {
+            setSubmitting(true);
+            await journalEntryApi.post(entryToPost.id);
+            showAlert('Journal entry posted successfully', 'success');
+            await fetchEntries();
+            handleClosePostModal();
+        } catch (error) {
+            showAlert(`Failed to post entry: ${error.message}`, 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Reverse Entry handler
+    const handleShowReverseModal = (entry) => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to reverse entries', 'warning');
+            return;
+        }
+        setEntryToReverse(entry);
+        setReverseDate(new Date().toISOString().split('T')[0]);
+        setShowReverseModal(true);
+    };
+
+    const handleCloseReverseModal = () => {
+        setShowReverseModal(false);
+        setEntryToReverse(null);
+        setReverseDate('');
+    };
+
+    const handleConfirmReverse = async () => {
+        if (!reverseDate) {
+            showAlert('Please select a reversal date', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            await journalEntryApi.reverse(entryToReverse.id, { reversal_date: reverseDate });
+            showAlert('Journal entry reversed successfully', 'success');
+            await fetchEntries();
+            handleCloseReverseModal();
+        } catch (error) {
+            showAlert(`Failed to reverse entry: ${error.message}`, 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     // Delete Handlers
     const handleShowDeleteModal = (type, target) => {
         if (!uiPermissions.canDelete) {
@@ -300,6 +436,39 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             {/* Filters and Actions */}
             <div className="p-3 border-bottom">
                 <Row className="g-3 align-items-center">
+                    <Col md={3}>
+                        <Form.Group>
+                            <Form.Label className="mb-1">Company</Form.Label>
+                            <Form.Select
+                                value={selectedCompany}
+                                onChange={(e) => setSelectedCompany(e.target.value)}
+                            >
+                                <option value="">Select Company</option>
+                                {companies.map(company => (
+                                    <option key={company.id} value={company.id}>
+                                        {company.company_short_name}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        </Form.Group>
+                    </Col>
+                    <Col md={3}>
+                        <Form.Group>
+                            <Form.Label className="mb-1">Journal</Form.Label>
+                            <Form.Select
+                                value={selectedJournal}
+                                onChange={(e) => setSelectedJournal(e.target.value)}
+                                disabled={!selectedCompany}
+                            >
+                                <option value="">Select Journal</option>
+                                {journals.map(journal => (
+                                    <option key={journal.id} value={journal.id}>
+                                        {journal.code} - {journal.name}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        </Form.Group>
+                    </Col>
                     <Col md={3}>
                         <Form.Group>
                             <Form.Select
@@ -435,7 +604,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                                         <Button
                                                             variant="soft-success"
                                                             size="sm"
-                                                            onClick={() => handlePostEntry(entry)}
+                                                            onClick={() => handleShowPostModal(entry)}
                                                             disabled={submitting}
                                                             title="Post Entry"
                                                         >
@@ -447,7 +616,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                                     <Button
                                                         variant="soft-warning"
                                                         size="sm"
-                                                        onClick={() => handleReverseEntry(entry)}
+                                                        onClick={() => handleShowReverseModal(entry)}
                                                         disabled={submitting}
                                                         title="Reverse Entry"
                                                     >
@@ -586,13 +755,17 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
 
             {/* Entry Modal */}
             <JournalEntryModal
-                show={showEntryModal}
-                mode={entryModalMode}
+                show={showModal}
+                mode={modalMode}
                 entry={selectedEntry}
-                onHide={handleCloseEntryModal}
-                onSave={handleSaveEntry}
+                onHide={handleCloseModal}
+                onSave={handleSave}
                 submitting={submitting}
                 error={modalError}
+                uiPermissions={uiPermissions}
+                preselectedJournal={selectedJournal}
+                preselectedCompany={selectedCompany}
+                journals={journals}
             />
 
             {/* Line Modal */}
@@ -622,6 +795,85 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                 }
                 submitting={submitting}
             />
+
+
+            {/* Post Confirmation Modal */}
+            <DeleteConfirmModal
+                show={showPostModal}
+                onHide={handleClosePostModal}
+                onConfirm={handleConfirmPost}
+                title="Post Journal Entry"
+                message="Are you sure you want to post this journal entry? Once posted, it cannot be edited."
+                itemName={entryToPost ? `${entryToPost.doc_no || 'DRAFT'} - ${entryToPost.narration || 'No description'}` : ''}
+                submitting={submitting}
+            />
+
+            {/* Reverse Confirmation Modal */}
+            <Modal show={showReverseModal} onHide={handleCloseReverseModal} centered>
+                <Modal.Header closeButton className="border-0 pb-0">
+                    <Modal.Title className="text-warning">
+                        <IconifyIcon icon="solar:refresh-broken" className="me-2" />
+                        Reverse Journal Entry
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="pt-2">
+                    <p className="mb-2">
+                        Are you sure you want to reverse this journal entry? This will create a reversing entry.
+                    </p>
+                    {entryToReverse && (
+                        <div className="bg-light p-3 rounded mb-3">
+                            <strong>{entryToReverse.doc_no || 'DRAFT'}</strong>
+                            <br />
+                            <small className="text-muted">{entryToReverse.narration || 'No description'}</small>
+                        </div>
+                    )}
+
+                    <Form.Group className="mb-3">
+                        <Form.Label>
+                            Reversal Date <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                            type="date"
+                            value={reverseDate}
+                            onChange={(e) => setReverseDate(e.target.value)}
+                            required
+                        />
+                        <Form.Text className="text-muted">
+                            The date for the reversing entry
+                        </Form.Text>
+                    </Form.Group>
+
+                    <p className="text-muted mb-0">
+                        <small>This action will create a new reversing entry.</small>
+                    </p>
+                </Modal.Body>
+                <Modal.Footer className="border-0">
+                    <Button
+                        variant="secondary"
+                        onClick={handleCloseReverseModal}
+                        disabled={submitting}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        variant="warning"
+                        onClick={handleConfirmReverse}
+                        disabled={submitting || !reverseDate}
+                    >
+                        {submitting ? (
+                            <>
+                                <span className="spinner-border spinner-border-sm me-2" />
+                                Reversing...
+                            </>
+                        ) : (
+                            <>
+                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                Reverse Entry
+                            </>
+                        )}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
         </>
     );
 };

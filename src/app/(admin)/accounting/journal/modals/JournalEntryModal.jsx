@@ -5,7 +5,10 @@ import { ERP_BASE_URL } from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { journalApi } from '../utils/journalApi';
 
-const JournalEntryModal = ({ show, mode, entry, onHide, onSave, submitting, error }) => {
+const JournalEntryModal = ({
+    show, mode, entry, onHide, onSave, submitting, error,
+    preselectedJournal, preselectedCompany, journals: availableJournals
+}) => {
     const [formData, setFormData] = useState({
         company: '',
         journal: '',
@@ -36,6 +39,12 @@ const JournalEntryModal = ({ show, mode, entry, onHide, onSave, submitting, erro
         }
     }, [show]);
 
+    useEffect(() => {
+        if (show && availableJournals) {
+            setJournals(availableJournals);
+        }
+    }, [show, availableJournals]);
+
     // Populate form when editing or viewing
     useEffect(() => {
         if (entry && mode !== 'create') {
@@ -52,16 +61,10 @@ const JournalEntryModal = ({ show, mode, entry, onHide, onSave, submitting, erro
                 coa_entity_id: entry.coa_entity_id || '',
                 reference_id: entry.reference_id || ''
             });
-
-            // If editing/viewing, fetch company's journals and COA config
-            if (entry.company) {
-                fetchJournalsForCompany(entry.company);
-                fetchCoaConfig(entry.company);
-            }
         } else if (mode === 'create') {
             setFormData({
-                company: '',
-                journal: '',
+                company: preselectedCompany || '',
+                journal: preselectedJournal || '',
                 date: new Date().toISOString().split('T')[0],
                 period: '',
                 currency: '',
@@ -73,7 +76,7 @@ const JournalEntryModal = ({ show, mode, entry, onHide, onSave, submitting, erro
                 reference_id: ''
             });
         }
-    }, [entry, mode, show]);
+    }, [entry, mode, show, preselectedJournal, preselectedCompany]);
 
     // Filter journals when company changes
     useEffect(() => {
@@ -120,7 +123,7 @@ const JournalEntryModal = ({ show, mode, entry, onHide, onSave, submitting, erro
             };
 
             // Fetch utilities (companies, currencies, periods)
-            const utilsResponse = await fetch(`${ERP_BASE_URL}/api/accounting/accounting-utils/utils/`, {
+            const utilsResponse = await fetch(`${ERP_BASE_URL}/api/accounting/accounting-utils/journal/utils/`, {
                 headers
             });
 
@@ -274,7 +277,7 @@ const JournalEntryModal = ({ show, mode, entry, onHide, onSave, submitting, erro
                                     value={formData.company}
                                     onChange={handleChange}
                                     required
-                                    disabled={isReadOnly || mode === 'edit'}
+                                    disabled={isReadOnly || mode === 'edit' || !!preselectedCompany}
                                 >
                                     <option value="">Select Company</option>
                                     {companies.map(company => (
@@ -283,6 +286,11 @@ const JournalEntryModal = ({ show, mode, entry, onHide, onSave, submitting, erro
                                         </option>
                                     ))}
                                 </Form.Select>
+                                {(mode === 'edit' || preselectedCompany) && (
+                                    <Form.Text className="text-muted">
+                                        Company cannot be changed
+                                    </Form.Text>
+                                )}
                             </Form.Group>
                         </Col>
 
@@ -511,7 +519,7 @@ const JournalEntryModal = ({ show, mode, entry, onHide, onSave, submitting, erro
                                     <p className="mb-2">
                                         <strong>Status:</strong>{' '}
                                         <span className={`badge bg-${entry.status === 'DRAFT' ? 'secondary' :
-                                                entry.status === 'POSTED' ? 'success' : 'danger'
+                                            entry.status === 'POSTED' ? 'success' : 'danger'
                                             }`}>
                                             {entry.status}
                                         </span>

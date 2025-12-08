@@ -71,7 +71,7 @@ const JournalLineModal = ({ show, mode, line, entry, onHide, onSave, submitting,
             // You may need to adjust this endpoint based on your backend
             try {
                 const costCentersResponse = await fetch(
-                    `${ERP_BASE_URL}/api/accounting/accounting-utils/utils/`,
+                    `${ERP_BASE_URL}/api/accounting/accounting-utils/journal/utils/`,
                     { headers }
                 );
 

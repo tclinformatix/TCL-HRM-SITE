@@ -4,15 +4,16 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { ERP_BASE_URL } from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
-const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error }) => {
+const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error, preselectedCompany }) => {
     const [formData, setFormData] = useState({
         company: '',
         name: '',
         code: '',
-        type: 'GENERAL',
-        default_currency: '',
+        type: 'General',
+        default_currency_code: '',
         sequence_prefix: ''
     });
+    const [journalCategories, setJournalCategories] = useState([]);
 
     const [companies, setCompanies] = useState([]);
     const [currencies, setCurrencies] = useState([]);
@@ -32,21 +33,21 @@ const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error }
                 company: journal.company || '',
                 name: journal.name || '',
                 code: journal.code || '',
-                type: journal.type || 'GENERAL',
-                default_currency: journal.default_currency || '',
+                type: journal.type || 'General',
+                default_currency_code: journal.default_currency_code || '',
                 sequence_prefix: journal.sequence_prefix || ''
             });
         } else if (mode === 'create') {
             setFormData({
-                company: '',
+                company: preselectedCompany || '',
                 name: '',
                 code: '',
-                type: 'GENERAL',
-                default_currency: '',
+                type: 'General',
+                default_currency_code: '',
                 sequence_prefix: ''
             });
         }
-    }, [journal, mode, show]);
+    }, [journal, mode, show, preselectedCompany]);
 
     const fetchDropdownData = async () => {
         setLoading(true);
@@ -57,8 +58,7 @@ const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error }
                 'Content-Type': 'application/json',
             };
 
-            // Fetch companies and currencies from utility endpoint
-            const response = await fetch(`${ERP_BASE_URL}/api/accounting/accounting-utils/utils/`, {
+            const response = await fetch(`${ERP_BASE_URL}/api/accounting/accounting-utils/journal/utils/`, {
                 headers
             });
 
@@ -66,6 +66,7 @@ const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error }
                 const data = await response.json();
                 setCompanies(data.companies || []);
                 setCurrencies(data.currencies || []);
+                setJournalCategories(data.journal_categories || ['General', 'Sales', 'Purchase', 'Cash', 'Bank', 'Payroll']);
             }
         } catch (error) {
             console.error('Error fetching dropdown data:', error);
@@ -195,11 +196,11 @@ const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error }
                                     required
                                     disabled={isReadOnly}
                                 >
-                                    <option value="GENERAL">General</option>
-                                    <option value="SALES">Sales</option>
-                                    <option value="PURCHASE">Purchase</option>
-                                    <option value="BANK">Bank</option>
-                                    <option value="CASH">Cash</option>
+                                    {journalCategories.map(category => (
+                                        <option key={category} value={category}>
+                                            {category}
+                                        </option>
+                                    ))}
                                 </Form.Select>
                             </Form.Group>
                         </Col>
@@ -209,20 +210,32 @@ const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error }
                                 <Form.Label>
                                     Default Currency <span className="text-danger">*</span>
                                 </Form.Label>
-                                <Form.Select
-                                    name="default_currency"
-                                    value={formData.default_currency}
-                                    onChange={handleChange}
-                                    required
-                                    disabled={isReadOnly}
-                                >
-                                    <option value="">Select Currency</option>
-                                    {currencies.map(currency => (
-                                        <option key={currency.id} value={currency.id}>
-                                            {currency.code} - {currency.name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                {currencies.length > 0 ? (
+                                    <Form.Select
+                                        name="default_currency_code"
+                                        value={formData.default_currency_code}
+                                        onChange={handleChange}
+                                        required
+                                        disabled={isReadOnly}
+                                    >
+                                        <option value="">Select Currency</option>
+                                        {currencies.map(currency => (
+                                            <option key={currency.id || currency.code} value={currency.code}>
+                                                {currency.code} - {currency.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                ) : (
+                                    <Form.Control
+                                        type="text"
+                                        name="default_currency_code"
+                                        value={formData.default_currency_code}
+                                        onChange={handleChange}
+                                        required
+                                        disabled={isReadOnly}
+                                        placeholder="Enter currency code (e.g., USD, BDT)"
+                                    />
+                                )}
                             </Form.Group>
                         </Col>
 
