@@ -25,13 +25,18 @@ const ProfileDropdown = () => {
     setLoggingOut(true);
 
     try {
+      // Call the API logout (includes backend call + local clearing)
       await authUtils.logout();
+      // Note: authUtils.logout() already redirects, so code below won't execute
     } catch (error) {
-      // Even if logout API fails, clear local data and redirect
+      console.error('Logout error:', error);
+      // Force clear everything and redirect manually
       authUtils.clearAuthData();
+
+      // Small delay to ensure localStorage clears
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       window.location.href = '/auth/sign-in';
-    } finally {
-      setLoggingOut(false);
     }
   };
 

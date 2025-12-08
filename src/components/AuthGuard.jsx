@@ -17,31 +17,38 @@ const AuthGuard = ({
     const [isAuthenticated, setIsAuthenticated] = useState(false);
 
     useEffect(() => {
-        const checkAuth = () => {
-            const authenticated = authUtils.isAuthenticated();
-            setIsAuthenticated(authenticated);
+        let mounted = true;
 
-            if (!authenticated) {
-                // Determine redirect URL
-                const redirectUrl = redirectTo || `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`;
-                router.push(redirectUrl);
+        const checkAuth = async () => {
+            try {
+                const sessionValid = await authUtils.ensureValidSession();
+
+                if (!mounted) return;
+
+                setIsAuthenticated(sessionValid);
+
+                if (!sessionValid) {
+                    const redirectUrl = redirectTo || `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`;
+                    router.push(redirectUrl);
+                }
+
+                setIsLoading(false);
+            } catch (error) {
+                console.error('Auth check error:', error);
+                if (mounted) {
+                    authUtils.clearAuthData();
+                    const redirectUrl = redirectTo || `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`;
+                    router.push(redirectUrl);
+                    setIsLoading(false);
+                }
             }
-
-            setIsLoading(false);
         };
 
         checkAuth();
 
-        // Set up periodic token validation
-        const validationInterval = setInterval(() => {
-            if (!authUtils.isAuthenticated()) {
-                authUtils.clearAuthData();
-                const redirectUrl = redirectTo || `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`;
-                router.push(redirectUrl);
-            }
-        }, 60000); // Check every minute
-
-        return () => clearInterval(validationInterval);
+        return () => {
+            mounted = false;
+        };
     }, [router, pathname, redirectTo]);
 
     // Custom fallback or default loading spinner

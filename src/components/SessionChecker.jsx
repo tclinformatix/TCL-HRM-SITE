@@ -1,27 +1,30 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { authManager } from '@/utils/secureTokenManager';
+import { authManager, proactiveTokenRefresh } from '@/utils/secureTokenManager';
 
-// Inactivity timeout: 20 minutes (in milliseconds)
-// Defined outside component to avoid dependency issues
-const INACTIVITY_TIMEOUT = 24 * 60 * 60 * 1000; // 1 day (24 hours)
+// Inactivity timeout: 24 hours
+const INACTIVITY_TIMEOUT = 24 * 60 * 60 * 1000;
+
+// Token refresh interval: Check every 2 minutes
+const TOKEN_REFRESH_INTERVAL = 2 * 60 * 1000;
 
 /**
  * SessionChecker Component
- * Monitors authentication state, automatically refreshes tokens,
- * and logs out after 20 minutes of inactivity
- * Place this in your root layout or app wrapper
+ * - Monitors authentication state
+ * - Automatically refreshes tokens when user is active
+ * - Logs out after 24 hours of inactivity
+ * - Syncs across multiple tabs
  */
 const SessionChecker = () => {
     const router = useRouter();
     const pathname = usePathname();
-    const [isChecking, setIsChecking] = useState(true);
-    const checkIntervalRef = useRef(null);
-    const lastCheckRef = useRef(Date.now());
+
     const lastActivityRef = useRef(Date.now());
+    const tokenRefreshIntervalRef = useRef(null);
     const inactivityTimeoutRef = useRef(null);
+    const isRefreshingRef = useRef(false);
 
     // Public routes that don't require authentication
     const publicRoutes = [
@@ -49,123 +52,59 @@ const SessionChecker = () => {
 
         // Set new timeout for inactivity logout
         inactivityTimeoutRef.current = setTimeout(() => {
-            console.warn('User inactive for 1 day - logging out');
-            // Clear all session data and redirect to sign-in
-            authManager.logout(); // This already redirects to /auth/sign-in
+            console.warn('⏰ User inactive for 24 hours - logging out');
+            authManager.logout();
         }, INACTIVITY_TIMEOUT);
-    }, [isPublicRoute]); // INACTIVITY_TIMEOUT is now a constant, router not needed here
+    }, [isPublicRoute]);
 
     /**
-     * Check session status and refresh if needed
+     * Proactive token refresh - keeps tokens fresh while user is active
      */
-    const checkAndRefreshSession = useCallback(async () => {
-        // Skip if on public route
-        if (isPublicRoute) {
-            setIsChecking(false);
-            return;
-        }
+    const refreshTokenIfNeeded = useCallback(async () => {
+        if (isPublicRoute || isRefreshingRef.current) return;
 
         try {
-            // First, ensure we have a valid session (this will auto-refresh if needed)
+            isRefreshingRef.current = true;
+
             const sessionValid = await authManager.ensureValidSession();
 
             if (!sessionValid) {
-                // console.error('❌ Session validation failed - redirecting to login');
-                // Clear all session data and redirect to sign-in
-                authManager.logout(); // This already redirects to /auth/sign-in
+                console.error('❌ Session invalid - redirecting to login');
+                authManager.logout();
                 return;
             }
 
-            // Now check the status for logging purposes
-            const status = authManager.checkSessionStatus();
-
-            // console.log('✅ Session validated:', {
-            //     isAuthenticated: status.isAuthenticated,
-            //     hasAccessToken: status.hasAccessToken,
-            //     hasRefreshToken: status.hasRefreshToken,
-            //     accessTokenExpired: status.accessTokenExpired,
-            //     refreshTokenExpired: status.refreshTokenExpired,
-            //     hasUserData: status.hasUserData
-            // });
-
-            // Check if user data exists in localStorage
-            if (!status.hasUserData && status.isAuthenticated) {
-                // console.warn('⚠️ User data missing from localStorage');
-            }
-
-            setIsChecking(false);
+            // Additional proactive refresh check
+            await proactiveTokenRefresh();
 
         } catch (error) {
-            // console.error('❌ Session check error:', error);
-            setIsChecking(false);
-
-            // On error, logout to be safe (clears all data and redirects)
-            authManager.logout(); // This already redirects to /auth/sign-in
+            console.error('❌ Token refresh error:', error);
+            authManager.logout();
+        } finally {
+            isRefreshingRef.current = false;
         }
-    }, [isPublicRoute]); // pathname and router not needed - logout handles redirect
+    }, [isPublicRoute]);
 
     /**
-     * Periodic session check
+     * Setup periodic token refresh
      */
-    const startPeriodicCheck = useCallback(() => {
-        // Clear any existing interval
-        if (checkIntervalRef.current) {
-            clearInterval(checkIntervalRef.current);
-        }
+    useEffect(() => {
+        if (isPublicRoute) return;
 
-        // Check session every 2 minutes
-        checkIntervalRef.current = setInterval(async () => {
-            const now = Date.now();
-            const timeSinceLastCheck = now - lastCheckRef.current;
+        // Initial check
+        refreshTokenIfNeeded();
 
-            // Only check if it's been at least 1 minute since last check
-            if (timeSinceLastCheck >= 60000) {
-                // console.log('🔄 Performing periodic session check...');
-                lastCheckRef.current = now;
-                await checkAndRefreshSession();
+        // Setup interval to refresh tokens periodically
+        tokenRefreshIntervalRef.current = setInterval(() => {
+            refreshTokenIfNeeded();
+        }, TOKEN_REFRESH_INTERVAL);
+
+        return () => {
+            if (tokenRefreshIntervalRef.current) {
+                clearInterval(tokenRefreshIntervalRef.current);
             }
-        }, 120000); // Every 2 minutes
-    }, [checkAndRefreshSession]);
-
-    /**
-     * Check session on visibility change
-     */
-    const handleVisibilityChange = useCallback(async () => {
-        if (document.visibilityState === 'visible' && !isPublicRoute) {
-            const now = Date.now();
-            const timeSinceLastCheck = now - lastCheckRef.current;
-
-            // If page was hidden for more than 5 minutes, check session
-            if (timeSinceLastCheck >= 300000) {
-                // console.log('👁️ Page visible after long period, checking session...');
-                lastCheckRef.current = now;
-                await checkAndRefreshSession();
-            }
-
-            // Reset activity timer when page becomes visible
-            handleUserActivity();
-        }
-    }, [isPublicRoute, checkAndRefreshSession, handleUserActivity]);
-
-    /**
-     * Check session on focus
-     */
-    const handleFocus = useCallback(async () => {
-        if (!isPublicRoute) {
-            const now = Date.now();
-            const timeSinceLastCheck = now - lastCheckRef.current;
-
-            // If more than 2 minutes since last check, check session
-            if (timeSinceLastCheck >= 120000) {
-                // console.log('🎯 Window focused, checking session...');
-                lastCheckRef.current = now;
-                await checkAndRefreshSession();
-            }
-
-            // Reset activity timer when window gains focus
-            handleUserActivity();
-        }
-    }, [isPublicRoute, checkAndRefreshSession, handleUserActivity]);
+        };
+    }, [isPublicRoute, refreshTokenIfNeeded]);
 
     /**
      * Setup activity listeners
@@ -173,7 +112,6 @@ const SessionChecker = () => {
     useEffect(() => {
         if (isPublicRoute) return;
 
-        // Activity events to monitor
         const activityEvents = [
             'mousedown',
             'mousemove',
@@ -183,14 +121,14 @@ const SessionChecker = () => {
             'click'
         ];
 
-        // Throttle activity handler to prevent excessive calls
+        // Throttle activity handler
         let activityTimeout;
         const throttledActivityHandler = () => {
             if (!activityTimeout) {
                 activityTimeout = setTimeout(() => {
                     handleUserActivity();
                     activityTimeout = null;
-                }, 1000); // Throttle to once per second
+                }, 1000);
             }
         };
 
@@ -202,7 +140,6 @@ const SessionChecker = () => {
         // Initialize activity timer
         handleUserActivity();
 
-        // Cleanup
         return () => {
             activityEvents.forEach(event => {
                 document.removeEventListener(event, throttledActivityHandler);
@@ -217,43 +154,55 @@ const SessionChecker = () => {
     }, [isPublicRoute, handleUserActivity]);
 
     /**
-     * Initial setup
+     * Handle visibility change - refresh when tab becomes visible
      */
     useEffect(() => {
-        // Initial check
-        checkAndRefreshSession();
+        if (isPublicRoute) return;
 
-        // Start periodic checks
-        startPeriodicCheck();
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                // console.log('👁️ Tab visible - checking session');
+                refreshTokenIfNeeded();
+                handleUserActivity();
+            }
+        };
 
-        // Listen for visibility changes
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
-        // Listen for window focus
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, [isPublicRoute, refreshTokenIfNeeded, handleUserActivity]);
+
+    /**
+     * Handle window focus - refresh when window gains focus
+     */
+    useEffect(() => {
+        if (isPublicRoute) return;
+
+        const handleFocus = () => {
+            // console.log('🎯 Window focused - checking session');
+            refreshTokenIfNeeded();
+            handleUserActivity();
+        };
+
         window.addEventListener('focus', handleFocus);
 
-        // Cleanup
         return () => {
-            if (checkIntervalRef.current) {
-                clearInterval(checkIntervalRef.current);
-            }
-            if (inactivityTimeoutRef.current) {
-                clearTimeout(inactivityTimeoutRef.current);
-            }
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
             window.removeEventListener('focus', handleFocus);
         };
-    }, [checkAndRefreshSession, startPeriodicCheck, handleVisibilityChange, handleFocus]);
+    }, [isPublicRoute, refreshTokenIfNeeded, handleUserActivity]);
 
-    // Update check when pathname changes
+    /**
+     * Check session on route change
+     */
     useEffect(() => {
         if (!isPublicRoute) {
-            checkAndRefreshSession();
-            handleUserActivity(); // Reset inactivity timer on navigation
+            refreshTokenIfNeeded();
+            handleUserActivity();
         }
-    }, [pathname, isPublicRoute, checkAndRefreshSession, handleUserActivity]);
+    }, [pathname, isPublicRoute, refreshTokenIfNeeded, handleUserActivity]);
 
-    // Don't render anything - this is a background checker
     return null;
 };
 

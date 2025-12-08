@@ -106,23 +106,37 @@ export const authUtils = {
         // Call logout API if refresh token exists
         if (refreshToken) {
             try {
-                await fetch(apiEndpoints.auth.logout, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${accessToken}`
-                    },
-                    body: JSON.stringify({
-                        refresh: refreshToken
+                await Promise.race([
+                    fetch(apiEndpoints.auth.logout, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${accessToken}`
+                        },
+                        body: JSON.stringify({
+                            refresh: refreshToken
+                        }),
                     }),
-                });
+                    // Timeout after 3 seconds
+                    new Promise((_, reject) =>
+                        setTimeout(() => reject(new Error('Logout API timeout')), 3000)
+                    )
+                ]);
             } catch (error) {
-                console.error('Logout API call failed:', error);
+                console.warn('Logout API call failed (proceeding with local logout):', error);
             }
         }
 
-        // Clear all auth data and redirect
-        authManager.logout();
+        // ✅ CRITICAL: Clear all data BEFORE redirect
+        secureTokenManager.clearAll();
+
+        // ✅ Small delay to ensure localStorage operations complete
+        await new Promise(resolve => setTimeout(resolve, 100));
+
+        // ✅ Force redirect
+        if (typeof window !== 'undefined') {
+            window.location.href = '/auth/sign-in';
+        }
     },
 
     /**
