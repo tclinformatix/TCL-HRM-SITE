@@ -23,12 +23,13 @@ const EmployeePermissionPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-permissions', ['view', 'create', 'delete']);
+    } = usePagePermissions('employee-permissions', ['view', 'create', 'delete', 'location-permission']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
         canDelete: hasPermission('delete'),
+        canAddLocationPermission: hasPermission('location-permission'),
         canManage: hasAnyPermission(['create', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'delete']),
         isSuperUser: isSuperUser
@@ -1937,15 +1938,17 @@ const EmployeePermissionPage = () => {
                                                             <div className="fw-bold text-danger fs-20">{deniedPermissionsCount}</div>
                                                             <small className="text-muted">Denied</small>
                                                         </div>
-                                                        <Button
-                                                            variant="info"
-                                                            size="sm"
-                                                            onClick={() => setShowCompanyAccessModal(true)}
-                                                            className="fw-semibold"
-                                                        >
-                                                            <IconifyIcon icon="solar:buildings-3-broken" className="me-2" />
-                                                            Manage Access Companies & Locations
-                                                        </Button>
+                                                        {uiPermissions.canAddLocationPermission && (
+                                                            <Button
+                                                                variant="info"
+                                                                size="sm"
+                                                                onClick={() => setShowCompanyAccessModal(true)}
+                                                                className="fw-semibold"
+                                                            >
+                                                                <IconifyIcon icon="solar:buildings-3-broken" className="me-2" />
+                                                                Manage Access Companies & Locations
+                                                            </Button>
+                                                        )}
                                                         <Button
                                                             variant="outline-primary"
                                                             size="sm"

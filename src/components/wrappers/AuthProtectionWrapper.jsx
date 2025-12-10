@@ -12,33 +12,39 @@ const AuthProtectionWrapper = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
-    const checkAuthentication = () => {
-      const authenticated = authUtils.isAuthenticated();
+    let mounted = true;
 
-      if (!authenticated) {
-        // User is not authenticated, redirect to sign-in with current path
-        push(`/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
-        setIsAuthenticated(false);
-      } else {
-        setIsAuthenticated(true);
+    const checkAuthentication = async () => {
+      try {
+        // ✅ Check and auto-refresh if needed
+        const sessionValid = await authUtils.ensureValidSession();
+
+        if (!mounted) return;
+
+        if (!sessionValid) {
+          // Not authenticated - redirect to sign-in
+          // console.log('🔒 Not authenticated - redirecting to login');
+          push(`/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
+          setIsAuthenticated(false);
+        } else {
+          setIsAuthenticated(true);
+        }
+
+        setIsLoading(false);
+      } catch (error) {
+        console.error('❌ Authentication check error:', error);
+        if (mounted) {
+          push(`/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
+          setIsLoading(false);
+        }
       }
-
-      setIsLoading(false);
     };
 
     checkAuthentication();
 
-    // Set up an interval to periodically check token validity
-    const checkInterval = setInterval(() => {
-      if (!authUtils.isAuthenticated()) {
-        // Token has expired, redirect to login
-        authUtils.clearAuthData();
-        push(`/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
-      }
-    }, 60000); // Check every minute
-
-    // Cleanup interval on component unmount
-    return () => clearInterval(checkInterval);
+    return () => {
+      mounted = false;
+    };
   }, [push, pathname]);
 
   // Show loading spinner while checking authentication

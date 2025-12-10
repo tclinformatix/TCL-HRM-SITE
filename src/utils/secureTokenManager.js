@@ -317,17 +317,19 @@ export const secureTokenManager = {
         if (!isBrowser) return;
 
         try {
+            // ✅ Clear sessionStorage
             sessionStorage.removeItem('sec_access_token');
             sessionStorage.removeItem('sec_access_token_time');
             sessionStorage.removeItem('sec_refresh_token');
             sessionStorage.removeItem('sec_refresh_token_time');
 
-            // Clear backups
+            // ✅ Clear localStorage backups
             localStorage.removeItem('_backup_sec_access_token');
             localStorage.removeItem('_backup_sec_access_token_time');
             localStorage.removeItem('_backup_sec_refresh_token');
             localStorage.removeItem('_backup_sec_refresh_token_time');
 
+            // ✅ Clear user data
             localStorage.removeItem('employee_id');
             localStorage.removeItem('company_id');
             localStorage.removeItem('user_id');
@@ -338,8 +340,31 @@ export const secureTokenManager = {
             localStorage.removeItem('reset_user_id');
             localStorage.removeItem('access_token');
             localStorage.removeItem('refresh_token');
+
+            // ✅ Broadcast logout to other tabs
+            localStorage.setItem('auth_logout_signal', Date.now().toString());
+            setTimeout(() => localStorage.removeItem('auth_logout_signal'), 1000);
+
+            // console.log('✅ All auth data cleared successfully');
         } catch (e) {
-            console.error('Clear all error:', e);
+            console.error('❌ Clear all error:', e);
+
+            // ✅ FALLBACK: Nuclear option - clear everything
+            try {
+                sessionStorage.clear();
+                // Selectively clear localStorage (keep non-auth data if needed)
+                const keysToRemove = Object.keys(localStorage).filter(key =>
+                    key.includes('token') ||
+                    key.includes('user') ||
+                    key.includes('employee') ||
+                    key.includes('company') ||
+                    key.includes('_backup_sec_')
+                );
+                keysToRemove.forEach(key => localStorage.removeItem(key));
+                // console.log('✅ Fallback clear completed');
+            } catch (fallbackError) {
+                console.error('❌ Fallback clear also failed:', fallbackError);
+            }
         }
     },
 
@@ -443,20 +468,27 @@ export const authManager = {
             return false;
         }
 
-        // Access token is valid - all good
-        if (accessToken && !isTokenExpired(accessToken)) {
+        // ✅ UPDATED: Check if access token is expired or will expire soon (5 min buffer)
+        const payload = parseJWT(accessToken);
+        const isExpiringSoon = payload && payload.exp ?
+            (payload.exp * 1000 - Date.now()) < (5 * 60 * 1000) : true;
+
+        // Access token is valid and not expiring soon - all good
+        if (accessToken && !isExpiringSoon && !isTokenExpired(accessToken)) {
             return true;
         }
 
-        // Access token expired but we have refresh token - try to refresh
+        // Access token expired/expiring or we have refresh token - try to refresh
         if (refreshToken && !isTokenExpired(refreshToken)) {
+            // console.log('🔄 Auto-refreshing token...');
             const refreshed = await refreshAccessToken();
             return refreshed;
         }
 
         // Both tokens expired or refresh failed
+        console.error('❌ Session expired - both tokens invalid');
         return false;
-    }
+    },
 };
 
 /**
@@ -498,6 +530,62 @@ const refreshAccessToken = async () => {
         return false;
     }
 };
+
+/**
+ * Proactive token refresh - refresh before expiration
+ * Call this periodically to keep tokens fresh
+ */
+export const proactiveTokenRefresh = async () => {
+    const accessToken = authManager.getAccessToken();
+
+    if (!accessToken) return false;
+
+    const payload = parseJWT(accessToken);
+    if (!payload || !payload.exp) return false;
+
+    const expiryTime = payload.exp * 1000;
+    const currentTime = Date.now();
+    const timeUntilExpiry = expiryTime - currentTime;
+
+    // Refresh if less than 5 minutes remaining
+    const REFRESH_THRESHOLD = 5 * 60 * 1000; // 5 minutes
+
+    if (timeUntilExpiry < REFRESH_THRESHOLD && timeUntilExpiry > 0) {
+        // console.log('🔄 Proactively refreshing token (expires in', Math.floor(timeUntilExpiry / 1000), 'seconds)');
+        return await refreshAccessToken();
+    }
+
+    return true;
+};
+
+/**
+ * Setup storage event listener for multi-tab synchronization
+ */
+if (isBrowser) {
+    window.addEventListener('storage', (event) => {
+        // Sync token changes across tabs
+        if (event.key && event.key.startsWith('_backup_sec_')) {
+            const sessionKey = event.key.replace('_backup_', '');
+
+            if (event.newValue) {
+                // Token updated in another tab - sync to this tab
+                sessionStorage.setItem(sessionKey, event.newValue);
+                // console.log('🔄 Synced token from another tab:', sessionKey);
+            } else if (event.oldValue && !event.newValue) {
+                // Token removed in another tab - remove from this tab
+                sessionStorage.removeItem(sessionKey);
+                // console.log('🗑️ Token removed in another tab:', sessionKey);
+            }
+        }
+
+        // Handle logout in other tabs
+        if (event.key === 'auth_logout_signal' && event.newValue) {
+            // console.log('🚪 Logout detected in another tab');
+            secureTokenManager.clearAll();
+            window.location.href = '/auth/sign-in';
+        }
+    });
+}
 
 /**
  * Authenticated fetch wrapper

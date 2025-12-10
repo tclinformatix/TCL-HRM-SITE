@@ -79,7 +79,8 @@ const PayrollApprovalPage = () => {
         { value: '', label: 'All Status' },
         { value: 'Pending', label: 'Pending' },
         { value: 'Approved', label: 'Approved' },
-        { value: 'Rejected', label: 'Rejected' }
+        { value: 'Rejected', label: 'Rejected' },
+        { value: 'Bypassed', label: 'Bypassed' }
     ];
 
     // Helper Functions
@@ -420,6 +421,7 @@ const PayrollApprovalPage = () => {
             'pending': 'warning',
             'approved': 'success',
             'rejected': 'danger',
+            'bypassed': 'info'
         };
         return statusMap[status?.toLowerCase()] || 'secondary';
     };
@@ -509,7 +511,7 @@ const PayrollApprovalPage = () => {
         }));
 
         filtered.sort((a, b) => {
-            const statusOrder = { 'Pending': 0, 'Approved': 1, 'Rejected': 2 };
+            const statusOrder = { 'Pending': 0, 'Approved': 1, 'Rejected': 2, 'Bypassed': 3 };
             const aOrder = statusOrder[a.status] ?? 2;
             const bOrder = statusOrder[b.status] ?? 2;
             return aOrder - bOrder;
@@ -823,7 +825,7 @@ const PayrollApprovalPage = () => {
                                                                         </Badge>
                                                                     </div>
                                                                 )}
-                                                                {approval.can_override && approval.status !== 'Pending' && (
+                                                                {approval.can_override && (approval.status !== 'Pending' || approval.status !== 'Bypassed') && (
                                                                     <small className="text-muted mt-1" style={{ fontSize: '10px' }}>
                                                                         {approval.status === 'Approved'
                                                                             ? 'Can still reject'
