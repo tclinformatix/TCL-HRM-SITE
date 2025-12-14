@@ -1337,6 +1337,7 @@ const EmployeeLoanPage = () => {
         return loans.filter(loan => {
             const matchesSearch = searchTerm === '' ||
                 loan.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                loan.employee?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 loan.loan_type_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
             const matchesEmployee = employeeFilter === '' || loan.employee.toString() === employeeFilter;
