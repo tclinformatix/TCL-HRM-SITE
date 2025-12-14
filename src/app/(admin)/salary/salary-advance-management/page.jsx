@@ -311,7 +311,7 @@ const SalaryAdvanceManagementPage = () => {
             setLoading(true);
             // Build URL with status filter if present
             let url = `${API_BASE_URL}/api/service_payroll/salary-advances/fetch-all/`;
-            if (filters.status) {
+            if (filters.status !== 'null') {
                 url += `?status=${filters.status}`;
             }
 
@@ -1078,10 +1078,6 @@ const SalaryAdvanceManagementPage = () => {
     const filteredAdvances = useMemo(() => {
         let filtered = salaryAdvances;
 
-        if (filters.status) {
-            filtered = filtered.filter(advance => advance.status === filters.status);
-        }
-
         if (filters.employeeId) {
             filtered = filtered.filter(advance => advance.employee_id === filters.employeeId);
         }
@@ -1325,6 +1321,7 @@ const SalaryAdvanceManagementPage = () => {
                                                 onChange={handleFilterChange}
                                             >
                                                 <option value="PENDING">Pending</option>
+                                                <option value="null">All Status</option>
                                                 <option value="APPROVED">Approved</option>
                                                 <option value="PAID">Paid</option>
                                                 <option value="RECOVERED">Recovered</option>
@@ -1517,7 +1514,7 @@ const SalaryAdvanceManagementPage = () => {
 
                                         {/* Pagination */}
                                         {totalPages > 1 && (
-                                            <div className="d-flex justify-content-center mt-3">
+                                            <div className="d-flex justify-content-end mt-3">
                                                 <nav>
                                                     <ul className="pagination">
                                                         <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>

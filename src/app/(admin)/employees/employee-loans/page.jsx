@@ -317,7 +317,7 @@ const EmployeeLoanPage = () => {
             setLoading(true);
             // Build URL with status filter if present
             let url = `${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/`;
-            if (statusFilter) {
+            if (statusFilter !== 'null') {
                 url += `?status=${statusFilter}`;
             }
 
@@ -1612,6 +1612,7 @@ const EmployeeLoanPage = () => {
                                                 }}
                                             >
                                                 <option value="PENDING">Pending</option>
+                                                <option value="null">All Status</option>
                                                 <option value="APPROVED">Approved</option>
                                                 <option value="ACTIVE">Active</option>
                                                 <option value="COMPLETED">Completed</option>
