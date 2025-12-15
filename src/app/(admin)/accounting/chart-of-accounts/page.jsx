@@ -43,7 +43,13 @@ const ChartOfAccountsPage = () => {
     // Account State
     const [accounts, setAccounts] = useState([]);
     const [accountTree, setAccountTree] = useState([]);
-    const [accountsByLevel, setAccountsByLevel] = useState({}); // NEW: For multiple COA
+    const [accountsByLevel, setAccountsByLevel] = useState({}); // For multiple COA
+
+    // NEW: Separate state for mother and entity COA
+    const [motherCoa, setMotherCoa] = useState([]);
+    const [entityCoa, setEntityCoa] = useState({});
+    const [totalAccountCount, setTotalAccountCount] = useState(0);
+
     const [utilityData, setUtilityData] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterAccountType, setFilterAccountType] = useState('');
@@ -56,6 +62,7 @@ const ChartOfAccountsPage = () => {
     const [selectedAccount, setSelectedAccount] = useState(null);
     const [parentAccount, setParentAccount] = useState(null);
     const [modalError, setModalError] = useState('');
+    const [selectedEntityId, setSelectedEntityId] = useState(''); // NEW: For pre-filling entity ID
 
     // Delete Modal States
     const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -110,6 +117,7 @@ const ChartOfAccountsPage = () => {
         }
     };
 
+    // NEW: Updated fetchAccounts function
     const fetchAccounts = async () => {
         if (!selectedCompany) return;
 
@@ -117,27 +125,47 @@ const ChartOfAccountsPage = () => {
             setLoading(true);
             const data = await accountApi.getAll(selectedCompany);
 
+            // NEW: Extract mother_coa and entity_coa from response
+            const motherCoaData = Array.isArray(data?.mother_coa) ? data.mother_coa : [];
+            const entityCoaData = data?.entity_coa || {};
+
+            setMotherCoa(motherCoaData);
+            setEntityCoa(entityCoaData);
+
+            // Calculate total account count
+            const entityCoaCount = Object.values(entityCoaData).flat().length;
+            const totalCount = motherCoaData.length + entityCoaCount;
+            setTotalAccountCount(totalCount);
+
             // Check if COA type is MULTIPLE
             if (utilityData?.coa_type === 'MULTIPLE') {
-                // Handle multiple COA structure: { L0: [], L1: [], L2: [] }
-                const multipleData = data?.multiple || {};
-                setAccountsByLevel(multipleData);
+                // For MULTIPLE COA, combine all accounts for display
+                const allAccounts = [...motherCoaData, ...Object.values(entityCoaData).flat()];
+                setAccounts(allAccounts);
 
-                // Flatten all accounts for the accounts state
-                const flatAccounts = Object.values(multipleData).flat();
-                setAccounts(flatAccounts);
+                // Build tree for mother COA
+                if (motherCoaData.length > 0) {
+                    buildAccountTree(motherCoaData);
+                } else {
+                    setAccountTree([]);
+                }
+
+                // Store entity COA trees separately for accordion display
+                setAccountsByLevel(entityCoaData);
             } else {
-                // Handle single COA structure: []
-                const accountsData = Array.isArray(data?.single) ? data.single : [];
-                setAccounts(accountsData);
+                // For SINGLE COA, only use mother_coa
+                setAccounts(motherCoaData);
                 setAccountsByLevel({});
-                buildAccountTree(accountsData);
+                buildAccountTree(motherCoaData);
             }
         } catch (error) {
             showAlert(`Failed to load accounts: ${error.message}`, 'danger');
             setAccounts([]);
             setAccountTree([]);
+            setMotherCoa([]);
+            setEntityCoa({});
             setAccountsByLevel({});
+            setTotalAccountCount(0);
         } finally {
             setLoading(false);
         }
@@ -292,10 +320,11 @@ const ChartOfAccountsPage = () => {
     };
 
     // Modal Handlers
-    const handleShowModal = (mode, account = null, parent = null) => {
+    const handleShowModal = (mode, account = null, parent = null, entityId = '') => {
         setModalMode(mode);
         setSelectedAccount(account);
         setParentAccount(parent);
+        setSelectedEntityId(entityId);
         setModalError('');
         setShowModal(true);
     };
@@ -305,6 +334,7 @@ const ChartOfAccountsPage = () => {
         setModalMode('create');
         setSelectedAccount(null);
         setParentAccount(null);
+        setSelectedEntityId('');
         setModalError('');
     };
 
@@ -568,75 +598,157 @@ const ChartOfAccountsPage = () => {
                                             <p className="mt-2 text-muted">Loading accounts...</p>
                                         </div>
                                     ) : isMultipleCOA ? (
-                                        /* MULTIPLE COA - Accordion View */
-                                        levels.length > 0 ? (
-                                            <Accordion defaultActiveKey="0">
-                                                {levels.map((level, index) => {
-                                                    const levelAccounts = accountsByLevel[level] || [];
-                                                    const filteredLevelAccounts = filterLevelAccounts(levelAccounts);
-                                                    const levelTree = buildLevelTree(filteredLevelAccounts);
-
-                                                    // Skip rendering this level if no accounts match filters
-                                                    if (filteredLevelAccounts.length === 0) {
-                                                        return null;
-                                                    }
-
-                                                    return (
-                                                        <Accordion.Item eventKey={index.toString()} key={level}>
-                                                            <Accordion.Header>
-                                                                <div className="d-flex align-items-center justify-content-between w-100 me-3">
-                                                                    <div>
-                                                                        <IconifyIcon icon="solar:layers-broken" className="me-2 text-primary" />
-                                                                        <strong>{level}</strong>
-                                                                    </div>
-                                                                    <Badge bg="secondary" pill>
-                                                                        {filteredLevelAccounts.length} {filteredLevelAccounts.length === 1 ? 'Account' : 'Accounts'}
-                                                                    </Badge>
-                                                                </div>
-                                                            </Accordion.Header>
-                                                            <Accordion.Body className="p-0">
-                                                                {filteredLevelAccounts.length > 0 ? (
-                                                                    <div className="table-responsive">
-                                                                        <Table className="mb-0 account-tree-table">
-                                                                            <thead className="table-light">
-                                                                                <tr>
-                                                                                    <th style={{ width: '35%' }}>Account Name</th>
-                                                                                    <th style={{ width: '12%' }}>Code</th>
-                                                                                    <th style={{ width: '12%' }}>Type</th>
-                                                                                    <th style={{ width: '10%' }}>Balance</th>
-                                                                                    <th style={{ width: '18%' }}>Description</th>
-                                                                                    <th style={{ width: '13%' }}>Actions</th>
-                                                                                </tr>
-                                                                            </thead>
-                                                                            <tbody>
-                                                                                {levelTree.map(account => (
-                                                                                    <AccountTreeNode
-                                                                                        key={account.id}
-                                                                                        account={account}
-                                                                                        level={0}
-                                                                                        uiPermissions={uiPermissions}
-                                                                                        onAddChild={(acc) => handleShowModal('create', null, acc)}
-                                                                                        onEdit={(acc) => handleShowModal('edit', acc)}
-                                                                                        onView={(acc) => handleShowModal('view', acc)}
-                                                                                        onDelete={handleShowDeleteModal}
-                                                                                        accountTypeColors={accountTypeColors}
-                                                                                        expandAll={expandAll}
-                                                                                    />
-                                                                                ))}
-                                                                            </tbody>
-                                                                        </Table>
-                                                                    </div>
-                                                                ) : (
-                                                                    <div className="text-center py-4 text-muted">
-                                                                        <IconifyIcon icon="solar:folder-open-broken" className="fs-48 mb-2" />
-                                                                        <p>No accounts in this level</p>
-                                                                    </div>
+                                        /* MULTIPLE COA - Show Mother COA + Entity COA in Accordions */
+                                        (motherCoa.length > 0 || levels.length > 0) ? (
+                                            <>
+                                                {/* Mother COA Section - Always show if exists */}
+                                                {motherCoa.length > 0 && (
+                                                    <div className="mb-3">
+                                                        <div className="d-flex align-items-center justify-content-between mb-2 p-3 bg-light rounded">
+                                                            <div>
+                                                                <IconifyIcon icon="solar:folder-bold-duotone" className="me-2 text-warning" />
+                                                                <strong>Mother COA</strong>
+                                                            </div>
+                                                            <div className="d-flex align-items-center gap-2">
+                                                                <Badge bg="primary" pill>
+                                                                    {filterLevelAccounts(motherCoa).length} {filterLevelAccounts(motherCoa).length === 1 ? 'Account' : 'Accounts'}
+                                                                </Badge>
+                                                                {uiPermissions.canCreate && (
+                                                                    <Button
+                                                                        variant="success"
+                                                                        size="sm"
+                                                                        onClick={() => handleShowModal('create', null, null, 'MOTHER_COA')}
+                                                                        title="Add Root Account to Mother COA"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                                        Add Account
+                                                                    </Button>
                                                                 )}
-                                                            </Accordion.Body>
-                                                        </Accordion.Item>
-                                                    );
-                                                })}
-                                            </Accordion>
+                                                            </div>
+                                                        </div>
+                                                        <div className="table-responsive">
+                                                            <Table className="mb-0 account-tree-table">
+                                                                <thead className="table-light">
+                                                                    <tr>
+                                                                        <th style={{ width: '35%' }}>Account Name</th>
+                                                                        <th style={{ width: '12%' }}>Code</th>
+                                                                        <th style={{ width: '12%' }}>Type</th>
+                                                                        <th style={{ width: '10%' }}>Balance</th>
+                                                                        <th style={{ width: '18%' }}>Description</th>
+                                                                        <th style={{ width: '13%' }}>Actions</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    {buildLevelTree(filterLevelAccounts(motherCoa)).map(account => (
+                                                                        <AccountTreeNode
+                                                                            key={account.id}
+                                                                            account={account}
+                                                                            level={0}
+                                                                            uiPermissions={uiPermissions}
+                                                                            onAddChild={(acc) => handleShowModal('create', null, acc)}
+                                                                            onEdit={(acc) => handleShowModal('edit', acc)}
+                                                                            onView={(acc) => handleShowModal('view', acc)}
+                                                                            onDelete={handleShowDeleteModal}
+                                                                            accountTypeColors={accountTypeColors}
+                                                                            expandAll={expandAll}
+                                                                        />
+                                                                    ))}
+                                                                </tbody>
+                                                            </Table>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* Entity COA Sections - Show in Accordions */}
+                                                {levels.length > 0 && (
+                                                    <Accordion defaultActiveKey="0">
+                                                        {levels.map((level, index) => {
+                                                            const levelAccounts = accountsByLevel[level] || [];
+                                                            const filteredLevelAccounts = filterLevelAccounts(levelAccounts);
+                                                            const levelTree = buildLevelTree(filteredLevelAccounts);
+
+                                                            // Extract the actual entity UUID from the first account in this level
+                                                            const entityId = levelAccounts.length > 0 ? levelAccounts[0].coa_entity_id : level;
+
+                                                            // Skip rendering this level if no accounts match filters
+                                                            if (filteredLevelAccounts.length === 0) {
+                                                                return null;
+                                                            }
+
+                                                            return (
+                                                                <Accordion.Item eventKey={index.toString()} key={level}>
+                                                                    <Accordion.Header>
+                                                                        <div className="d-flex align-items-center justify-content-between w-100 me-3">
+                                                                            <div>
+                                                                                <IconifyIcon icon="solar:document-bold-duotone" className="me-2 text-info" />
+                                                                                <strong>Entity COA - {level}</strong>
+                                                                            </div>
+                                                                            <div className="d-flex align-items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                                                                                <Badge bg="secondary" pill>
+                                                                                    {filteredLevelAccounts.length} {filteredLevelAccounts.length === 1 ? 'Account' : 'Accounts'}
+                                                                                </Badge>
+                                                                                {uiPermissions.canCreate && (
+                                                                                    <Button
+                                                                                        variant="info"
+                                                                                        size="sm"
+                                                                                        onClick={(e) => {
+                                                                                            e.stopPropagation();
+                                                                                            handleShowModal('create', null, null, entityId);
+                                                                                        }}
+                                                                                        title={`Add Root Account to ${level}`}
+                                                                                    >
+                                                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                                                        Add Account
+                                                                                    </Button>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+                                                                    </Accordion.Header>
+                                                                    <Accordion.Body className="p-0">
+                                                                        {filteredLevelAccounts.length > 0 ? (
+                                                                            <div className="table-responsive">
+                                                                                <Table className="mb-0 account-tree-table">
+                                                                                    <thead className="table-light">
+                                                                                        <tr>
+                                                                                            <th style={{ width: '35%' }}>Account Name</th>
+                                                                                            <th style={{ width: '12%' }}>Code</th>
+                                                                                            <th style={{ width: '12%' }}>Type</th>
+                                                                                            <th style={{ width: '10%' }}>Balance</th>
+                                                                                            <th style={{ width: '18%' }}>Description</th>
+                                                                                            <th style={{ width: '13%' }}>Actions</th>
+                                                                                        </tr>
+                                                                                    </thead>
+                                                                                    <tbody>
+                                                                                        {levelTree.map(account => (
+                                                                                            <AccountTreeNode
+                                                                                                key={account.id}
+                                                                                                account={account}
+                                                                                                level={0}
+                                                                                                uiPermissions={uiPermissions}
+                                                                                                onAddChild={(acc) => handleShowModal('create', null, acc)}
+                                                                                                onEdit={(acc) => handleShowModal('edit', acc)}
+                                                                                                onView={(acc) => handleShowModal('view', acc)}
+                                                                                                onDelete={handleShowDeleteModal}
+                                                                                                accountTypeColors={accountTypeColors}
+                                                                                                expandAll={expandAll}
+                                                                                            />
+                                                                                        ))}
+                                                                                    </tbody>
+                                                                                </Table>
+                                                                            </div>
+                                                                        ) : (
+                                                                            <div className="text-center py-4 text-muted">
+                                                                                <IconifyIcon icon="solar:folder-open-broken" className="fs-48 mb-2" />
+                                                                                <p>No accounts in this entity</p>
+                                                                            </div>
+                                                                        )}
+                                                                    </Accordion.Body>
+                                                                </Accordion.Item>
+                                                            );
+                                                        })}
+                                                    </Accordion>
+                                                )}
+                                            </>
                                         ) : (
                                             <div className="text-center py-5 text-muted">
                                                 <IconifyIcon icon="solar:folder-open-broken" className="fs-48 mb-3" />
@@ -845,6 +957,9 @@ const ChartOfAccountsPage = () => {
                     submitting={submitting}
                     error={modalError}
                     uiPermissions={uiPermissions}
+                    hasMotherCoa={motherCoa.length > 0}
+                    totalAccountCount={totalAccountCount}
+                    prefilledEntityId={selectedEntityId}  // NEW
                 />
 
                 {/* Delete Confirmation Modal */}
