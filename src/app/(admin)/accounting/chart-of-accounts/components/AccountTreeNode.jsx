@@ -13,7 +13,8 @@ const AccountTreeNode = ({
     accountTypeColors,
     expandAll
 }) => {
-    const [isExpanded, setIsExpanded] = useState(false); // Collapsed by default
+    // Initialize based on expandAll prop
+    const [isExpanded, setIsExpanded] = useState(expandAll || false);
 
     const hasChildren = account.children && account.children.length > 0;
     const indent = level * 30; // 30px per level
@@ -38,8 +39,9 @@ const AccountTreeNode = ({
         );
     };
 
+    // Update isExpanded when expandAll changes
     useEffect(() => {
-        if (expandAll !== undefined) {
+        if (expandAll !== undefined && expandAll !== null) {
             setIsExpanded(expandAll);
         }
     }, [expandAll]);

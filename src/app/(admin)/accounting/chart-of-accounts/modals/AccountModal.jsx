@@ -131,6 +131,9 @@ const AccountModal = ({
                             // Creating from Mother COA section - no entity fields
                             entityType = '';
                             entityId = '';
+                        } else if (isMultiCOA) {
+                            entityType = coaEntityType || '';
+                            entityId = '';
                         }
 
                         setFormData({
@@ -160,6 +163,10 @@ const AccountModal = ({
                             entityId = prefilledEntityId;
                         } else if (prefilledEntityId === 'MOTHER_COA') {
                             entityType = '';
+                            entityId = '';
+                        } else if (isMultiCOA) {
+                            // For MULTIPLE COA, always set entity type even if fields are hidden
+                            entityType = coaEntityType || '';
                             entityId = '';
                         }
 
