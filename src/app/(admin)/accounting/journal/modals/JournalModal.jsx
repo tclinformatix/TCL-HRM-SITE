@@ -1,85 +1,116 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { ERP_BASE_URL } from '@/components/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { utilsApi } from '../utils/journalApi';
 
-const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error, preselectedCompany }) => {
+const JournalModal = ({
+    show,
+    mode,
+    journal,
+    onHide,
+    onSave,
+    submitting,
+    error,
+    preselectedCompany,
+    companies = [],
+    journalCategories = [],
+    utilsLoading = false
+}) => {
     const [formData, setFormData] = useState({
         company: '',
         name: '',
         code: '',
         type: 'General',
-        default_currency_code: '',
+        default_currency: '',
+        default_currency_name: '',
         sequence_prefix: ''
     });
-    const [journalCategories, setJournalCategories] = useState([]);
 
-    const [companies, setCompanies] = useState([]);
     const [currencies, setCurrencies] = useState([]);
-    const [loading, setLoading] = useState(false);
-
-    // Fetch companies and currencies when modal opens
-    useEffect(() => {
-        if (show) {
-            fetchDropdownData();
-        }
-    }, [show]);
+    const [loadingCurrencies, setLoadingCurrencies] = useState(false);
 
     // Populate form when editing or viewing
     useEffect(() => {
+        if (!show) return;
+
         if (journal && mode !== 'create') {
+            const categoryTitleCase = journal.category
+                ? journal.category.charAt(0) + journal.category.slice(1).toLowerCase()
+                : 'General';
+
             setFormData({
                 company: journal.company || '',
                 name: journal.name || '',
                 code: journal.code || '',
-                type: journal.type || 'General',
-                default_currency_code: journal.default_currency_code || '',
+                type: categoryTitleCase,
+                default_currency: journal.default_currency || '',
+                default_currency_name: journal.default_currency_name || '',
                 sequence_prefix: journal.sequence_prefix || ''
             });
+
+            // Only fetch currencies in edit mode, not view mode
+            if (mode === 'edit' && journal.company) {
+                fetchCompanyCurrencies(journal.company, journal.default_currency);
+            }
         } else if (mode === 'create') {
             setFormData({
                 company: preselectedCompany || '',
                 name: '',
                 code: '',
                 type: 'General',
-                default_currency_code: '',
+                default_currency: '',
+                default_currency_name: '',
                 sequence_prefix: ''
             });
+
+            if (preselectedCompany) {
+                fetchCompanyCurrencies(preselectedCompany);
+            }
         }
     }, [journal, mode, show, preselectedCompany]);
 
-    const fetchDropdownData = async () => {
-        setLoading(true);
+    const fetchCompanyCurrencies = async (companyId, defaultCurrencyId = null) => {
+        if (!companyId) {
+            setCurrencies([]);
+            return;
+        }
+
+        setLoadingCurrencies(true);
         try {
-            const token = secureTokenManager.getToken('access_token');
-            const headers = {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json',
-            };
+            const data = await utilsApi.getCompanyCurrencies(companyId);
+            // Backend returns 'company_currency' array
+            const currencyList = data.company_currency || data.currencies || data || [];
+            setCurrencies(currencyList);
 
-            const response = await fetch(`${ERP_BASE_URL}/api/accounting/accounting-utils/journal/utils/`, {
-                headers
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setCompanies(data.companies || []);
-                setCurrencies(data.currencies || []);
-                setJournalCategories(data.journal_categories || ['General', 'Sales', 'Purchase', 'Cash', 'Bank', 'Payroll']);
+            // Set default currency if provided (for edit mode)
+            if (defaultCurrencyId && currencyList.length > 0) {
+                const matchingCurrency = currencyList.find(curr => curr.id === defaultCurrencyId);
+                if (matchingCurrency) {
+                    setFormData(prev => ({
+                        ...prev,
+                        default_currency: matchingCurrency.id,
+                        default_currency_name: matchingCurrency.name
+                    }));
+                }
             }
         } catch (error) {
-            console.error('Error fetching dropdown data:', error);
+            console.error('Error fetching company currencies:', error);
+            setCurrencies([]);
         } finally {
-            setLoading(false);
+            setLoadingCurrencies(false);
         }
     };
 
     const handleSubmit = (e) => {
         e.preventDefault();
 
-        // Prepare data - exclude read-only fields on edit
-        const submitData = { ...formData };
+        const submitData = {
+            company: formData.company,
+            name: formData.name,
+            category: formData.type.toUpperCase(),
+            default_currency: formData.default_currency,
+        };
+
         if (mode === 'edit') {
             delete submitData.code;
             delete submitData.sequence_prefix;
@@ -90,10 +121,32 @@ const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error, 
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+
+        if (name === 'default_currency') {
+            // Find currency name when currency is selected
+            const selected = currencies.find(c => c.id === parseInt(value));
+            setFormData(prev => ({
+                ...prev,
+                default_currency: value,
+                default_currency_name: selected ? selected.name : ''
+            }));
+        } else {
+            setFormData(prev => ({ ...prev, [name]: value }));
+        }
+
+        // When company changes, fetch its currencies
+        if (name === 'company' && mode === 'create') {
+            setFormData(prev => ({
+                ...prev,
+                default_currency: '',
+                default_currency_name: ''
+            }));
+            fetchCompanyCurrencies(value);
+        }
     };
 
     const isReadOnly = mode === 'view';
+    const isCurrencyDisabled = isReadOnly || !formData.company || loadingCurrencies;
 
     return (
         <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
@@ -118,7 +171,7 @@ const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error, 
                         </Alert>
                     )}
 
-                    {loading && (
+                    {utilsLoading && (
                         <Alert variant="info" className="mb-3">
                             <IconifyIcon icon="solar:refresh-broken" className="me-2" />
                             Loading data...
@@ -141,7 +194,7 @@ const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error, 
                                     <option value="">Select Company</option>
                                     {companies.map(company => (
                                         <option key={company.id} value={company.id}>
-                                            {company.name}
+                                            {company.company_name}
                                         </option>
                                     ))}
                                 </Form.Select>
@@ -210,32 +263,38 @@ const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error, 
                                 <Form.Label>
                                     Default Currency <span className="text-danger">*</span>
                                 </Form.Label>
-                                {currencies.length > 0 ? (
+                                {mode === 'view' ? (
+                                    <Form.Control
+                                        type="text"
+                                        value={formData.default_currency_name || 'N/A'}
+                                        disabled
+                                    />
+                                ) : (
                                     <Form.Select
-                                        name="default_currency_code"
-                                        value={formData.default_currency_code}
+                                        name="default_currency"
+                                        value={formData.default_currency}
                                         onChange={handleChange}
                                         required
-                                        disabled={isReadOnly}
+                                        disabled={isCurrencyDisabled}
                                     >
-                                        <option value="">Select Currency</option>
+                                        <option value="">
+                                            {!formData.company
+                                                ? 'Select company first'
+                                                : loadingCurrencies
+                                                    ? 'Loading currencies...'
+                                                    : 'Select Currency'}
+                                        </option>
                                         {currencies.map(currency => (
-                                            <option key={currency.id || currency.code} value={currency.code}>
+                                            <option key={currency.id} value={currency.id}>
                                                 {currency.code} - {currency.name}
                                             </option>
                                         ))}
                                     </Form.Select>
-                                ) : (
-                                    <Form.Control
-                                        type="text"
-                                        name="default_currency_code"
-                                        value={formData.default_currency_code}
-                                        onChange={handleChange}
-                                        required
-                                        disabled={isReadOnly}
-                                        placeholder="Enter currency code (e.g., USD, BDT)"
-                                    />
                                 )}
+                                <Form.Text className="text-muted">
+                                    {!formData.company && mode !== 'view' && 'Select a company to load currencies'}
+                                    {formData.company && currencies.length === 0 && !loadingCurrencies && mode !== 'view' && 'No currencies found for this company'}
+                                </Form.Text>
                             </Form.Group>
                         </Col>
 
@@ -261,6 +320,7 @@ const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error, 
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                             <small>
                                 <strong>Note:</strong> Journal code and sequence prefix are auto-generated by the system.
+                                {!formData.company && ' Please select a company to enable currency selection.'}
                             </small>
                         </Alert>
                     )}
@@ -271,7 +331,7 @@ const JournalModal = ({ show, mode, journal, onHide, onSave, submitting, error, 
                         {mode === 'view' ? 'Close' : 'Cancel'}
                     </Button>
                     {mode !== 'view' && (
-                        <Button variant="primary" type="submit" disabled={submitting || loading}>
+                        <Button variant="primary" type="submit" disabled={submitting || utilsLoading || loadingCurrencies}>
                             {submitting ? (
                                 <>
                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />

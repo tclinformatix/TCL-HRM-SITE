@@ -25,6 +25,30 @@ const handleApiError = async (response) => {
     return response.json();
 };
 
+// ==================== UTILITIES ====================
+
+export const utilsApi = {
+    /**
+     * Get journal utilities (companies, categories, currencies)
+     */
+    getJournalUtils: async () => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal/utils/`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    /**
+     * Get company-specific currencies
+     */
+    getCompanyCurrencies: async (companyId) => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal/utils/?company_id=${companyId}`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+};
+
 // ==================== JOURNAL ====================
 
 export const journalApi = {
@@ -66,10 +90,12 @@ export const journalApi = {
      * Delete journal
      */
     delete: async (id) => {
+        console.log('Deleting journal with ID:', id);
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal/${id}/delete-journal/`, {
             method: 'DELETE',
             headers: getHeaders(),
         });
+        console.log('Delete response:', response);
         return handleApiError(response);
     },
 };
@@ -181,8 +207,8 @@ export const journalLineApi = {
     /**
      * Update journal line
      */
-    update: async (id, data) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/update-journal-line/`, {
+    update: async (lineId, data) => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/update-journal-line/`, {
             method: 'PUT',
             headers: getHeaders(),
             body: JSON.stringify(data),
@@ -193,8 +219,8 @@ export const journalLineApi = {
     /**
      * Delete journal line
      */
-    delete: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/delete-journal-line/`, {
+    delete: async (lineId) => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/delete-journal-line/`, {
             method: 'DELETE',
             headers: getHeaders(),
         });

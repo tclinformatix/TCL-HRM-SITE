@@ -67,21 +67,21 @@ const JournalLineModal = ({ show, mode, line, entry, onHide, onSave, submitting,
                 setAccounts(accountsData);
             }
 
-            // Fetch cost centers (if available in your system)
-            // You may need to adjust this endpoint based on your backend
+            // Fetch cost centers from utils endpoint
             try {
-                const costCentersResponse = await fetch(
+                const utilsResponse = await fetch(
                     `${ERP_BASE_URL}/api/accounting/accounting-utils/journal/utils/`,
                     { headers }
                 );
 
-                if (costCentersResponse.ok) {
-                    const utilsData = await costCentersResponse.json();
+                if (utilsResponse.ok) {
+                    const utilsData = await utilsResponse.json();
                     setCostCenters(utilsData.cost_centers || []);
                 }
             } catch (err) {
-                // Cost centers might not be available
+                // Cost centers might not be available in utils
                 console.log('Cost centers not available');
+                setCostCenters([]);
             }
 
         } catch (error) {
@@ -120,7 +120,7 @@ const JournalLineModal = ({ show, mode, line, entry, onHide, onSave, submitting,
             return;
         }
 
-        // Prepare data
+        // Prepare data for API
         const submitData = {
             account: formData.account,
             description: formData.description,
@@ -131,6 +131,11 @@ const JournalLineModal = ({ show, mode, line, entry, onHide, onSave, submitting,
         // Add cost_center if provided
         if (formData.cost_center) {
             submitData.cost_center = formData.cost_center;
+        }
+
+        // Add journal_entry_id for create mode
+        if (mode === 'create' && entry) {
+            submitData.journal_entry = entry.id;
         }
 
         onSave(submitData);
@@ -234,26 +239,28 @@ const JournalLineModal = ({ show, mode, line, entry, onHide, onSave, submitting,
                             </Form.Group>
                         </Col>
 
-                        <Col md={12}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Cost Center</Form.Label>
-                                <Form.Select
-                                    name="cost_center"
-                                    value={formData.cost_center}
-                                    onChange={handleChange}
-                                >
-                                    <option value="">None (Optional)</option>
-                                    {costCenters.map(cc => (
-                                        <option key={cc.id} value={cc.id}>
-                                            {cc.code} - {cc.name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
-                                <Form.Text className="text-muted">
-                                    Optional field for cost tracking
-                                </Form.Text>
-                            </Form.Group>
-                        </Col>
+                        {costCenters.length > 0 && (
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Cost Center</Form.Label>
+                                    <Form.Select
+                                        name="cost_center"
+                                        value={formData.cost_center}
+                                        onChange={handleChange}
+                                    >
+                                        <option value="">None (Optional)</option>
+                                        {costCenters.map(cc => (
+                                            <option key={cc.id} value={cc.id}>
+                                                {cc.code} - {cc.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Text className="text-muted">
+                                        Optional field for cost tracking
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                        )}
 
                         <Col md={12}>
                             <Form.Group className="mb-3">
