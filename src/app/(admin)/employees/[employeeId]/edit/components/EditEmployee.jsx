@@ -112,6 +112,133 @@ const checkPoliceCaseInfoExists = (originalEmployee) => {
     return fields.some(field => policeCaseInfo[field] !== undefined && policeCaseInfo[field] !== null && policeCaseInfo[field] !== '');
 };
 
+// Searchable Dropdown Component
+const SearchableDropdown = ({
+    options = [],
+    value,
+    onChange,
+    placeholder = "Select option",
+    isInvalid = false,
+    disabled = false,
+    labelKey = 'label',
+    valueKey = 'value',
+    displayFormat = null, // Custom function to format display text
+    searchKeys = ['label'], // Keys to search in
+    emptyMessage = "No options available"
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedOption, setSelectedOption] = useState(null);
+
+    useEffect(() => {
+        if (value) {
+            const option = options.find(opt => opt[valueKey]?.toString() === value?.toString());
+            setSelectedOption(option);
+        } else {
+            setSelectedOption(null);
+        }
+    }, [value, options, valueKey]);
+
+    const filteredOptions = useMemo(() => {
+        if (!searchTerm) return options;
+        return options.filter(option =>
+            searchKeys.some(key =>
+                option[key]?.toString().toLowerCase().includes(searchTerm.toLowerCase())
+            )
+        );
+    }, [options, searchTerm, searchKeys]);
+
+    const handleSelect = (option) => {
+        setSelectedOption(option);
+        onChange(option[valueKey]);
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    const handleClear = (e) => {
+        e.stopPropagation();
+        setSelectedOption(null);
+        onChange('');
+        setSearchTerm('');
+    };
+
+    const getDisplayText = () => {
+        if (!selectedOption) return placeholder;
+        if (displayFormat) return displayFormat(selectedOption);
+        return selectedOption[labelKey];
+    };
+
+    return (
+        <div className="position-relative">
+            <div
+                className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+                style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: '38px' }}
+                onClick={() => !disabled && setIsOpen(!isOpen)}
+            >
+                <span className={selectedOption ? 'text-dark' : 'text-muted'}>
+                    {getDisplayText()}
+                </span>
+                <div className="d-flex align-items-center gap-1">
+                    {selectedOption && !disabled && (
+                        <IconifyIcon
+                            icon="solar:close-circle-broken"
+                            className="text-muted"
+                            style={{ cursor: 'pointer' }}
+                            onClick={handleClear}
+                        />
+                    )}
+                    <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                </div>
+            </div>
+
+            {isOpen && !disabled && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '350px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2 sticky-top bg-white" style={{ top: 0 }}>
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder={`Search ${placeholder.toLowerCase()}...`}
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            autoFocus
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                    </div>
+
+                    {filteredOptions.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            <IconifyIcon icon="solar:magnifer-broken" className="fs-20 mb-2" />
+                            <div>{searchTerm ? 'No matches found' : emptyMessage}</div>
+                        </div>
+                    ) : (
+                        filteredOptions.map(option => (
+                            <button
+                                key={option[valueKey]}
+                                type="button"
+                                className={`dropdown-item ${selectedOption?.[valueKey] === option[valueKey] ? 'active' : ''}`}
+                                onClick={() => handleSelect(option)}
+                            >
+                                {displayFormat ? displayFormat(option) : option[labelKey]}
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
 const EditEmployee = ({
     originalEmployee,
     setFormData,
@@ -167,6 +294,8 @@ const EditEmployee = ({
     const [emergencyContacts, setEmergencyContacts] = useState([]);
     const [originalEmergencyContacts, setOriginalEmergencyContacts] = useState([]);
     const [emergencyContactsLoading, setEmergencyContactsLoading] = useState(false);
+
+    const [initialDataLoaded, setInitialDataLoaded] = useState(false);
 
     // API Configuration
     const API_BASE_URL = BaseURL;
@@ -617,9 +746,14 @@ const EditEmployee = ({
 
                 // Filter and set departments based on company
                 if (formData.employee_company && departments.length > 0) {
-                    const filtered = departments.filter(department =>
+                    let filtered = departments.filter(department =>
                         department.company && department.company.toString() === formData.employee_company
                     );
+                    if (formData.employee_working_location) {
+                        filtered = filtered.filter(department =>
+                            department.location && department.location.toString() === formData.employee_working_location
+                        );
+                    }
                     setFilteredDepartments(filtered);
                 }
 
@@ -636,21 +770,41 @@ const EditEmployee = ({
                     }
                     setFilteredDesignations(filtered);
                 }
+
+                setInitialDataLoaded(true);
             }, 100);
         }
     }, [originalEmployee, currentSalaryAssignment, currentWorkSchedule, reset, locations, departments, designations]);
 
-    // Company selection handler - filters locations only
     // Company selection handler - filters locations and resets dependent fields
     useEffect(() => {
-        // Only process if we have actual data and it's not the initial load
-        if (!selectedCompany || !originalEmployee) return;
+        if (!originalEmployee || !initialDataLoaded) return;
 
         // Get the original company value to compare
         const originalCompany = originalEmployee.employee_company ? originalEmployee.employee_company.toString() : '';
 
         // Check if company has actually changed from original
         const companyChanged = selectedCompany !== originalCompany;
+
+        // Handle clearing company (when selectedCompany is empty/null)
+        if (!selectedCompany) {
+            // Clear all filtered lists
+            setFilteredLocations([]);
+            setFilteredDepartments([]);
+            setFilteredDesignations([]);
+            setFilteredSalaryStructures([]);
+            setFilteredWorkShifts([]);
+
+            // Clear all dependent fields only if company was previously set
+            if (originalEmployee.employee_company) {
+                setValue('employee_appointment_location', '');
+                setValue('employee_working_location', '');
+                setValue('employee_salary_location', '');
+                setValue('employee_department', '');
+                setValue('employee_designation', '');
+            }
+            return;
+        }
 
         // Filter locations based on selected company
         if (locations.length > 0) {
@@ -663,7 +817,7 @@ const EditEmployee = ({
         }
 
         // Filter salary structures based on selected company
-        if (selectedCompany && allSalaryStructures.length > 0) {
+        if (allSalaryStructures.length > 0) {
             const filteredStructures = allSalaryStructures.filter(structure =>
                 structure.company && structure.company.toString() === selectedCompany.toString()
             );
@@ -673,7 +827,7 @@ const EditEmployee = ({
         }
 
         // Filter work shifts based on selected company
-        if (selectedCompany && workShifts.length > 0) {
+        if (workShifts.length > 0) {
             const filteredShifts = workShifts.filter(shift =>
                 shift.company && Array.isArray(shift.company) &&
                 shift.company.some(companyId => companyId.toString() === selectedCompany.toString())
@@ -683,7 +837,7 @@ const EditEmployee = ({
             setFilteredWorkShifts(workShifts);
         }
 
-        // ✅ UPDATED: Reset ALL dependent fields when company changes (not just on initial load)
+        // Reset dependent fields when company changes (not on initial load)
         if (companyChanged && originalEmployee.employee_company) {
             setValue('employee_appointment_location', '');
             setValue('employee_working_location', '');
@@ -695,15 +849,36 @@ const EditEmployee = ({
             setFilteredDepartments([]);
             setFilteredDesignations([]);
         }
-    }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, originalEmployee]);
+    }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, originalEmployee, initialDataLoaded]);
 
     // Working location selection handler - filters departments
     useEffect(() => {
-        if (!selectedWorkingLocation || !originalEmployee) return;
+        if (!originalEmployee || !initialDataLoaded) return;
 
-        // Filter departments based on working location
-        if (departments.length > 0) {
+        // Get the original working location value to compare
+        const originalWorkingLocation = originalEmployee.employee_working_location ? originalEmployee.employee_working_location.toString() : '';
+
+        // Check if working location has actually changed from original
+        const workingLocationChanged = selectedWorkingLocation !== originalWorkingLocation;
+
+        // Handle clearing working location
+        if (!selectedWorkingLocation) {
+            // Clear filtered departments and designations
+            setFilteredDepartments([]);
+            setFilteredDesignations([]);
+
+            // Clear dependent fields
+            if (originalEmployee.employee_working_location) {
+                setValue('employee_department', '');
+                setValue('employee_designation', '');
+            }
+            return;
+        }
+
+        // Filter departments based on BOTH company AND working location
+        if (departments.length > 0 && selectedCompany) {
             const filtered = departments.filter(department =>
+                department.company && department.company.toString() === selectedCompany.toString() &&
                 department.location && department.location.toString() === selectedWorkingLocation.toString()
             );
             setFilteredDepartments(filtered);
@@ -711,13 +886,13 @@ const EditEmployee = ({
             setFilteredDepartments([]);
         }
 
-        // Only reset dependent fields if working location actually changed from original
-        const originalWorkingLocation = originalEmployee.employee_working_location ? originalEmployee.employee_working_location.toString() : '';
-        if (selectedWorkingLocation !== originalWorkingLocation && originalEmployee.employee_working_location) {
+        // Reset dependent fields if working location actually changed from original
+        if (workingLocationChanged && originalEmployee.employee_working_location) {
             setValue('employee_department', '');
             setValue('employee_designation', '');
+            setFilteredDesignations([]);
         }
-    }, [selectedWorkingLocation, departments, setValue, originalEmployee]);
+    }, [selectedWorkingLocation, departments, selectedCompany, setValue, originalEmployee, initialDataLoaded]);
 
     useEffect(() => {
         if (currentWorkSchedule && originalEmployee) {
@@ -777,7 +952,25 @@ const EditEmployee = ({
 
     // Department selection handler - filters designations
     useEffect(() => {
-        if (!selectedDepartment || !originalEmployee) return;
+        if (!originalEmployee || !initialDataLoaded) return;
+
+        // Get the original department value to compare
+        const originalDepartment = originalEmployee.employee_department ? originalEmployee.employee_department.toString() : '';
+
+        // Check if department has actually changed from original
+        const departmentChanged = selectedDepartment !== originalDepartment;
+
+        // Handle clearing department
+        if (!selectedDepartment) {
+            // Clear filtered designations
+            setFilteredDesignations([]);
+
+            // Clear designation field
+            if (originalEmployee.employee_department) {
+                setValue('employee_designation', '');
+            }
+            return;
+        }
 
         // Filter designations based on department
         if (designations.length > 0) {
@@ -789,12 +982,11 @@ const EditEmployee = ({
             setFilteredDesignations([]);
         }
 
-        // Only reset designation if department actually changed from original
-        const originalDepartment = originalEmployee.employee_department ? originalEmployee.employee_department.toString() : '';
-        if (selectedDepartment !== originalDepartment && originalEmployee.employee_department) {
+        // Reset designation if department actually changed from original
+        if (departmentChanged && originalEmployee.employee_department) {
             setValue('employee_designation', '');
         }
-    }, [selectedDepartment, designations, setValue, originalEmployee]);
+    }, [selectedDepartment, designations, setValue, originalEmployee, initialDataLoaded]);
 
     useEffect(() => {
         if (workShifts.length > 0) {
@@ -1387,18 +1579,22 @@ const EditEmployee = ({
                         name="employee_company"
                         control={control}
                         render={({ field }) => (
-                            <Form.Select
-                                {...field}
-                                className="form-control"
-                                id="employee_company"
-                            >
-                                <option value="">Select Company</option>
-                                {companies.map(company => (
-                                    <option key={company.id} value={company.id}>
-                                        {company.name}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                            <SearchableDropdown
+                                options={companies.map(company => ({
+                                    value: company.id,
+                                    label: company.name,
+                                    id: company.id,
+                                    name: company.name
+                                }))}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Select Company"
+                                isInvalid={!!errors.employee_company}
+                                labelKey="name"
+                                valueKey="id"
+                                searchKeys={['name', 'id']}
+                                emptyMessage="No companies available"
+                            />
                         )}
                     />
                     {errors.employee_company && (
@@ -1421,18 +1617,24 @@ const EditEmployee = ({
                         name="employee_appointment_location"
                         control={control}
                         render={({ field }) => (
-                            <Form.Select
-                                {...field}
-                                className="form-control"
-                                id="employee_appointment_location"
-                            >
-                                <option value="">Select Location</option>
-                                {filteredLocations.map(location => (
-                                    <option key={location.id} value={location.id}>
-                                        {location.name} - {location.location_type}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                            <SearchableDropdown
+                                options={filteredLocations.map(location => ({
+                                    value: location.id,
+                                    label: location.name,
+                                    id: location.id,
+                                    name: location.name,
+                                    type: location.location_type
+                                }))}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Select Appointment Location"
+                                disabled={!selectedCompany}
+                                labelKey="name"
+                                valueKey="id"
+                                displayFormat={(option) => `${option.name} - ${option.type}`}
+                                searchKeys={['name', 'type']}
+                                emptyMessage={selectedCompany ? "No locations available for this company" : "Please select a company first"}
+                            />
                         )}
                     />
                     {!selectedCompany && (
@@ -1451,18 +1653,24 @@ const EditEmployee = ({
                         name="employee_working_location"
                         control={control}
                         render={({ field }) => (
-                            <Form.Select
-                                {...field}
-                                className="form-control"
-                                id="employee_working_location"
-                            >
-                                <option value="">Select Location</option>
-                                {filteredLocations.map(location => (
-                                    <option key={location.id} value={location.id}>
-                                        {location.name} - {location.location_type}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                            <SearchableDropdown
+                                options={filteredLocations.map(location => ({
+                                    value: location.id,
+                                    label: location.name,
+                                    id: location.id,
+                                    name: location.name,
+                                    type: location.location_type
+                                }))}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Select Working Location"
+                                disabled={!selectedCompany}
+                                labelKey="name"
+                                valueKey="id"
+                                displayFormat={(option) => `${option.name} - ${option.type}`}
+                                searchKeys={['name', 'type']}
+                                emptyMessage={selectedCompany ? "No locations available for this company" : "Please select a company first"}
+                            />
                         )}
                     />
                     {!selectedCompany && (
@@ -1478,18 +1686,24 @@ const EditEmployee = ({
                         name="employee_salary_location"
                         control={control}
                         render={({ field }) => (
-                            <Form.Select
-                                {...field}
-                                className="form-control"
-                                id="employee_salary_location"
-                            >
-                                <option value="">Select Location</option>
-                                {filteredLocations.map(location => (
-                                    <option key={location.id} value={location.id}>
-                                        {location.name} - {location.location_type}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                            <SearchableDropdown
+                                options={filteredLocations.map(location => ({
+                                    value: location.id,
+                                    label: location.name,
+                                    id: location.id,
+                                    name: location.name,
+                                    type: location.location_type
+                                }))}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Select Salary Location"
+                                disabled={!selectedCompany}
+                                labelKey="name"
+                                valueKey="id"
+                                displayFormat={(option) => `${option.name} - ${option.type}`}
+                                searchKeys={['name', 'type']}
+                                emptyMessage={selectedCompany ? "No locations available for this company" : "Please select a company first"}
+                            />
                         )}
                     />
                     {!selectedCompany && (
@@ -1505,25 +1719,36 @@ const EditEmployee = ({
                         name="employee_department"
                         control={control}
                         render={({ field }) => (
-                            <Form.Select
-                                {...field}
-                                className="form-control"
-                                id="employee_department"
-                            >
-                                <option value="">Select Department</option>
-                                {filteredDepartments.map(department => (
-                                    <option key={department.id} value={department.id}>
-                                        {department.name}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                            <SearchableDropdown
+                                options={filteredDepartments.map(department => ({
+                                    value: department.id,
+                                    label: department.name,
+                                    id: department.id,
+                                    name: department.name
+                                }))}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Select Department"
+                                disabled={!selectedCompany || !selectedWorkingLocation}
+                                labelKey="name"
+                                valueKey="id"
+                                searchKeys={['name']}
+                                emptyMessage={
+                                    !selectedCompany ? "Please select a company first" :
+                                        !selectedWorkingLocation ? "Please select a working location first" :
+                                            "No departments available for this location"
+                                }
+                            />
                         )}
                     />
                     {!selectedCompany && (
                         <Form.Text className="text-muted">Please select a company first</Form.Text>
                     )}
-                    {selectedCompany && filteredDepartments.length === 0 && (
-                        <Form.Text className="text-warning">No departments available for this company</Form.Text>
+                    {selectedCompany && !selectedWorkingLocation && (
+                        <Form.Text className="text-muted">Please select a working location first</Form.Text>
+                    )}
+                    {selectedCompany && selectedWorkingLocation && filteredDepartments.length === 0 && (
+                        <Form.Text className="text-warning">No departments available for this location</Form.Text>
                     )}
                 </div>
             </Col>
@@ -1535,18 +1760,26 @@ const EditEmployee = ({
                         name="employee_designation"
                         control={control}
                         render={({ field }) => (
-                            <Form.Select
-                                {...field}
-                                className="form-control"
-                                id="employee_designation"
-                            >
-                                <option value="">Select Designation</option>
-                                {filteredDesignations.map(designation => (
-                                    <option key={designation.id} value={designation.id}>
-                                        {designation.title}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                            <SearchableDropdown
+                                options={filteredDesignations.map(designation => ({
+                                    value: designation.id,
+                                    label: designation.title,
+                                    id: designation.id,
+                                    title: designation.title
+                                }))}
+                                value={field.value}
+                                onChange={field.onChange}
+                                placeholder="Select Designation"
+                                disabled={!selectedCompany || !selectedDepartment}
+                                labelKey="title"
+                                valueKey="id"
+                                searchKeys={['title']}
+                                emptyMessage={
+                                    !selectedCompany ? "Please select a company first" :
+                                        selectedDepartment ? "No designations available for selected department" :
+                                            "Select a department to see designations"
+                                }
+                            />
                         )}
                     />
                     {!selectedCompany && (
