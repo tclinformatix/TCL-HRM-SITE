@@ -29,20 +29,20 @@ const handleApiError = async (response) => {
 
 export const utilsApi = {
     /**
-     * Get journal utilities (companies, categories, currencies)
+     * Get journal entry utilities (statuses, companies, etc.)
      */
     getJournalUtils: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal/utils/`, {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/`, {
             headers: getHeaders(),
         });
         return handleApiError(response);
     },
 
     /**
-     * Get company-specific currencies
+     * Get company-specific data (journals, periods, currencies)
      */
     getCompanyCurrencies: async (companyId) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal/utils/?company_id=${companyId}`, {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/?company_id=${companyId}`, {
             headers: getHeaders(),
         });
         return handleApiError(response);
@@ -128,6 +128,17 @@ export const journalEntryApi = {
             headers: getHeaders(),
         });
         return handleApiError(response);
+    },
+
+    /**
+     * Get journal lines for a specific entry
+     */
+    getLines: async (entryId) => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/fetch-journal-lines/`, {
+            headers: getHeaders(),
+        });
+        const data = await handleApiError(response);
+        return data.lines || [];
     },
 
     /**

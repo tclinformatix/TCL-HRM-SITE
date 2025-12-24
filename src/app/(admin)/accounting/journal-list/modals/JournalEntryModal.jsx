@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { utilsApi } from '../utils/journalApi';
 import { ERP_BASE_URL } from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
-import { journalApi } from '../utils/journalApi';
+import formatDate from '@/utils/formatDate';
 
 const JournalEntryModal = ({
-    show, mode, entry, onHide, onSave, submitting, error,
-    preselectedJournal, preselectedCompany, journals: availableJournals
+    show, mode, entry, onHide, onSave, submitting, error
 }) => {
     const [formData, setFormData] = useState({
         company: '',
@@ -25,29 +25,23 @@ const JournalEntryModal = ({
 
     const [companies, setCompanies] = useState([]);
     const [journals, setJournals] = useState([]);
-    const [allJournals, setAllJournals] = useState([]);
     const [periods, setPeriods] = useState([]);
     const [currencies, setCurrencies] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [companyDataLoading, setCompanyDataLoading] = useState(false);
     const [coaConfig, setCoaConfig] = useState(null);
     const [showCoaFields, setShowCoaFields] = useState(false);
 
-    // Fetch initial data when modal opens
+    // Fetch initial data (companies only) when modal opens
     useEffect(() => {
         if (show) {
-            fetchDropdownData();
+            fetchInitialData();
         }
     }, [show]);
 
-    useEffect(() => {
-        if (show && availableJournals) {
-            setJournals(availableJournals);
-        }
-    }, [show, availableJournals]);
-
     // Populate form when editing or viewing
     useEffect(() => {
-        if (entry && mode !== 'create') {
+        if (entry && mode !== 'create' && show) {
             setFormData({
                 company: entry.company || '',
                 journal: entry.journal || '',
@@ -61,10 +55,15 @@ const JournalEntryModal = ({
                 coa_entity_id: entry.coa_entity_id || '',
                 reference_id: entry.reference_id || ''
             });
-        } else if (mode === 'create') {
+
+            // Fetch company-specific data for edit/view mode
+            if (entry.company) {
+                fetchCompanyData(entry.company);
+            }
+        } else if (mode === 'create' && show) {
             setFormData({
-                company: preselectedCompany || '',
-                journal: preselectedJournal || '',
+                company: '',
+                journal: '',
                 date: new Date().toISOString().split('T')[0],
                 period: '',
                 currency: '',
@@ -75,96 +74,97 @@ const JournalEntryModal = ({
                 coa_entity_id: '',
                 reference_id: ''
             });
-        }
-    }, [entry, mode, show, preselectedJournal, preselectedCompany]);
-
-    // Filter journals when company changes
-    useEffect(() => {
-        if (formData.company && allJournals.length > 0) {
-            const filtered = allJournals.filter(j => j.company === formData.company);
-            setJournals(filtered);
-
-            // Reset journal if it doesn't belong to selected company
-            if (formData.journal) {
-                const journalBelongsToCompany = filtered.some(j => j.id === formData.journal);
-                if (!journalBelongsToCompany) {
-                    setFormData(prev => ({ ...prev, journal: '', currency: '' }));
-                }
-            }
-        } else {
+            // Clear company-specific data
             setJournals([]);
+            setPeriods([]);
+            setCurrencies([]);
         }
-    }, [formData.company, allJournals]);
+    }, [entry, mode, show]);
+
+    // Auto-select period when date changes
+    useEffect(() => {
+        if (formData.date && formData.company && periods.length > 0) {
+            findPeriodForDate(formData.date);
+        }
+    }, [formData.date, periods]);
 
     // Set currency when journal changes
     useEffect(() => {
-        if (formData.journal && allJournals.length > 0) {
-            const selectedJournal = allJournals.find(j => j.id === formData.journal);
+        if (formData.journal && journals.length > 0) {
+            const selectedJournal = journals.find(j => j.id === formData.journal);
             if (selectedJournal && selectedJournal.default_currency) {
                 setFormData(prev => ({ ...prev, currency: selectedJournal.default_currency }));
             }
         }
-    }, [formData.journal, allJournals]);
+    }, [formData.journal, journals]);
 
-    // Auto-select period when date changes
-    useEffect(() => {
-        if (formData.date && formData.company) {
-            findPeriodForDate(formData.date, formData.company);
-        }
-    }, [formData.date, formData.company]);
-
-    const fetchDropdownData = async () => {
+    const fetchInitialData = async () => {
         setLoading(true);
         try {
-            const token = secureTokenManager.getToken('access_token');
-            const headers = {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json',
-            };
-
-            // Fetch utilities (companies, currencies, periods)
-            const utilsResponse = await fetch(`${ERP_BASE_URL}/api/accounting/accounting-utils/journal/utils/`, {
-                headers
-            });
-
-            if (utilsResponse.ok) {
-                const utilsData = await utilsResponse.json();
-                setCompanies(utilsData.companies || []);
-                setCurrencies(utilsData.currencies || []);
-                setPeriods(utilsData.fiscal_periods || []);
-            }
-
-            // Fetch all journals
-            const journalsData = await journalApi.getAll();
-            setAllJournals(journalsData);
-
+            const utilsData = await utilsApi.getJournalUtils();
+            setCompanies(utilsData.companies || []);
         } catch (error) {
-            console.error('Error fetching dropdown data:', error);
+            console.error('Error fetching initial data:', error);
         } finally {
             setLoading(false);
         }
     };
 
-    const fetchJournalsForCompany = async (companyId) => {
+    const fetchCompanyData = async (companyId) => {
+        if (!companyId) return;
+
+        setCompanyDataLoading(true);
         try {
-            const filtered = allJournals.filter(j => j.company === companyId);
-            setJournals(filtered);
+            // Fetch company-specific data with company_id parameter
+            const utilsData = await utilsApi.getCompanyCurrencies(companyId);
+
+            // Extract company-specific journals (filter by company field)
+            const companyJournals = (utilsData.company_journals || []).filter(
+                journal => journal.company === companyId
+            );
+
+            // Extract company-specific periods (flatten nested structure)
+            let companyPeriods = [];
+            if (utilsData.company_fiscal_period && Array.isArray(utilsData.company_fiscal_period)) {
+                utilsData.company_fiscal_period.forEach(periodGroup => {
+                    // Each periodGroup is an object with fiscal year range as key
+                    Object.values(periodGroup).forEach(periodArray => {
+                        if (Array.isArray(periodArray)) {
+                            companyPeriods = [...companyPeriods, ...periodArray];
+                        }
+                    });
+                });
+            }
+
+            // Extract company-specific currencies (filter by company field)
+            const companyCurrencies = (utilsData.company_currency || []).filter(
+                currency => currency.company === companyId
+            );
+
+            setJournals(companyJournals);
+            setPeriods(companyPeriods);
+            setCurrencies(companyCurrencies);
+
+            // Fetch COA config for the company
+            await fetchCoaConfig(companyId);
         } catch (error) {
-            console.error('Error filtering journals:', error);
+            console.error('Error fetching company data:', error);
+        } finally {
+            setCompanyDataLoading(false);
         }
     };
 
     const fetchCoaConfig = async (companyId) => {
         try {
             const token = secureTokenManager.getToken('access_token');
-            const headers = {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json',
-            };
-
             const response = await fetch(
                 `${ERP_BASE_URL}/api/accounting/configuration/fetch-accounting-configs/?company_id=${companyId}`,
-                { headers }
+                {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    }
+                }
             );
 
             if (response.ok) {
@@ -180,57 +180,65 @@ const JournalEntryModal = ({
         }
     };
 
-    const findPeriodForDate = async (date, companyId) => {
-        try {
-            // Find period where date falls between start_date and end_date and status is OPEN
-            const matchingPeriod = periods.find(p =>
-                p.start_date <= date &&
-                p.end_date >= date &&
-                p.status === 'OPEN' &&
-                p.company === companyId
-            );
+    const findPeriodForDate = (dateStr) => {
+        if (!dateStr || periods.length === 0) return;
 
-            if (matchingPeriod) {
-                setFormData(prev => ({ ...prev, period: matchingPeriod.id }));
-            } else {
-                setFormData(prev => ({ ...prev, period: '' }));
-            }
-        } catch (error) {
-            console.error('Error finding period:', error);
+        const entryDate = new Date(dateStr);
+        const matchingPeriod = periods.find(period => {
+            const startDate = new Date(period.start_date);
+            const endDate = new Date(period.end_date);
+            return entryDate >= startDate && entryDate <= endDate;
+        });
+
+        if (matchingPeriod) {
+            setFormData(prev => ({ ...prev, period: matchingPeriod.id }));
         }
-    };
-
-    const handleSubmit = (e) => {
-        e.preventDefault();
-
-        // Prepare data based on COA config
-        const submitData = { ...formData };
-
-        // Backend will clear COA fields for SINGLE type, but we can do it here too
-        if (coaConfig && coaConfig.coa_type === 'SINGLE') {
-            submitData.coa_entity_type = '';
-            submitData.coa_entity_id = '';
-            submitData.reference_id = '';
-        }
-
-        // Remove empty external_id if not provided
-        if (!submitData.external_id) {
-            delete submitData.external_id;
-        }
-
-        onSave(submitData);
     };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
 
-        // Special handling for company change
+        // When company changes, fetch company-specific data
         if (name === 'company' && value) {
-            fetchJournalsForCompany(value);
-            fetchCoaConfig(value);
-            setFormData(prev => ({ ...prev, journal: '', currency: '', period: '' }));
+            // Clear dependent fields
+            setFormData(prev => ({
+                ...prev,
+                company: value,
+                journal: '',
+                period: '',
+                currency: ''
+            }));
+            fetchCompanyData(value);
         }
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+
+        const submitData = {
+            company: formData.company,
+            journal: formData.journal,
+            date: formData.date,
+            period: formData.period,
+            currency: formData.currency,
+            reference: formData.reference || '',
+            narration: formData.narration || '',
+        };
+
+        // Add optional fields
+        if (formData.external_id) {
+            submitData.external_id = formData.external_id;
+        }
+
+        // Add COA fields if applicable
+        if (showCoaFields) {
+            submitData.coa_entity_type = formData.coa_entity_type;
+            submitData.coa_entity_id = formData.coa_entity_id;
+            submitData.reference_id = formData.reference_id;
+        }
+
+        onSave(submitData);
     };
 
     const isReadOnly = mode === 'view';
@@ -240,17 +248,17 @@ const JournalEntryModal = ({
             <Modal.Header closeButton>
                 <Modal.Title>
                     <IconifyIcon
-                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
+                        icon={mode === 'create' ? 'solar:add-circle-broken' :
+                            mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
                         className="me-2"
                     />
-                    {mode === 'create' && 'Create Journal Entry'}
-                    {mode === 'edit' && 'Edit Journal Entry'}
-                    {mode === 'view' && 'View Journal Entry Details'}
+                    {mode === 'create' ? 'Create Journal Entry' :
+                        mode === 'edit' ? 'Edit Journal Entry' : 'View Journal Entry'}
                 </Modal.Title>
             </Modal.Header>
 
             <Form onSubmit={handleSubmit}>
-                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                <Modal.Body>
                     {error && (
                         <Alert variant="danger" className="mb-3">
                             <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
@@ -261,11 +269,17 @@ const JournalEntryModal = ({
                     {loading && (
                         <Alert variant="info" className="mb-3">
                             <IconifyIcon icon="solar:refresh-broken" className="me-2" />
-                            Loading data...
+                            Loading companies...
                         </Alert>
                     )}
 
-                    {/* Basic Information */}
+                    {companyDataLoading && (
+                        <Alert variant="info" className="mb-3">
+                            <IconifyIcon icon="solar:refresh-broken" className="me-2" />
+                            Loading company data...
+                        </Alert>
+                    )}
+
                     <Row>
                         <Col md={12}>
                             <Form.Group className="mb-3">
@@ -277,24 +291,24 @@ const JournalEntryModal = ({
                                     value={formData.company}
                                     onChange={handleChange}
                                     required
-                                    disabled={isReadOnly || mode === 'edit' || !!preselectedCompany}
+                                    disabled={isReadOnly || loading}
                                 >
                                     <option value="">Select Company</option>
                                     {companies.map(company => (
                                         <option key={company.id} value={company.id}>
-                                            {company.name}
+                                            {company.company_name}
                                         </option>
                                     ))}
                                 </Form.Select>
-                                {(mode === 'edit' || preselectedCompany) && (
+                                {mode === 'create' && (
                                     <Form.Text className="text-muted">
-                                        Company cannot be changed
+                                        Select a company to load journals, periods, and currencies
                                     </Form.Text>
                                 )}
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={12}>
                             <Form.Group className="mb-3">
                                 <Form.Label>
                                     Journal <span className="text-danger">*</span>
@@ -304,20 +318,17 @@ const JournalEntryModal = ({
                                     value={formData.journal}
                                     onChange={handleChange}
                                     required
-                                    disabled={isReadOnly || !formData.company}
+                                    disabled={isReadOnly || !formData.company || companyDataLoading}
                                 >
-                                    <option value="">Select Journal</option>
+                                    <option value="">
+                                        {!formData.company ? 'Select company first' : 'Select Journal'}
+                                    </option>
                                     {journals.map(journal => (
                                         <option key={journal.id} value={journal.id}>
                                             {journal.code} - {journal.name}
                                         </option>
                                     ))}
                                 </Form.Select>
-                                {!formData.company && (
-                                    <Form.Text className="text-muted">
-                                        Select a company first
-                                    </Form.Text>
-                                )}
                             </Form.Group>
                         </Col>
 
@@ -340,33 +351,28 @@ const JournalEntryModal = ({
                         <Col md={6}>
                             <Form.Group className="mb-3">
                                 <Form.Label>
-                                    Fiscal Period <span className="text-danger">*</span>
+                                    Period <span className="text-danger">*</span>
                                 </Form.Label>
                                 <Form.Select
                                     name="period"
                                     value={formData.period}
                                     onChange={handleChange}
                                     required
-                                    disabled={isReadOnly}
+                                    disabled={isReadOnly || !formData.company || companyDataLoading}
                                 >
-                                    <option value="">Select Period</option>
-                                    {periods
-                                        .filter(p => p.company === formData.company)
-                                        .map(period => (
-                                            <option key={period.id} value={period.id}>
-                                                {period.name || `${period.start_date} to ${period.end_date}`}
-                                                {period.status === 'OPEN' ? ' (Open)' : ` (${period.status})`}
-                                            </option>
-                                        ))
-                                    }
+                                    <option value="">
+                                        {!formData.company ? 'Select company first' : 'Select Period'}
+                                    </option>
+                                    {periods.map(period => (
+                                        <option key={period.id} value={period.id}>
+                                            {period.name} ({formatDate(period.start_date)} - {formatDate(period.end_date)})
+                                        </option>
+                                    ))}
                                 </Form.Select>
-                                <Form.Text className="text-muted">
-                                    Auto-selected based on date
-                                </Form.Text>
                             </Form.Group>
                         </Col>
 
-                        <Col md={6}>
+                        <Col md={12}>
                             <Form.Group className="mb-3">
                                 <Form.Label>
                                     Currency <span className="text-danger">*</span>
@@ -376,9 +382,11 @@ const JournalEntryModal = ({
                                     value={formData.currency}
                                     onChange={handleChange}
                                     required
-                                    disabled={isReadOnly}
+                                    disabled={isReadOnly || !formData.company || companyDataLoading}
                                 >
-                                    <option value="">Select Currency</option>
+                                    <option value="">
+                                        {!formData.company ? 'Select company first' : 'Select Currency'}
+                                    </option>
                                     {currencies.map(currency => (
                                         <option key={currency.id} value={currency.id}>
                                             {currency.code} - {currency.name}
@@ -544,7 +552,11 @@ const JournalEntryModal = ({
                         {mode === 'view' ? 'Close' : 'Cancel'}
                     </Button>
                     {mode !== 'view' && (
-                        <Button variant="primary" type="submit" disabled={submitting || loading}>
+                        <Button
+                            variant="primary"
+                            type="submit"
+                            disabled={submitting || loading || companyDataLoading}
+                        >
                             {submitting ? (
                                 <>
                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />

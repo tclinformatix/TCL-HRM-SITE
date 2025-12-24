@@ -10,7 +10,6 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 
 // Import tab components
-import JournalTab from './components/JournalTab';
 import JournalEntryTab from './components/JournalEntryTab';
 
 const JournalManagementPage = () => {
@@ -20,7 +19,7 @@ const JournalManagementPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('journal', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('journal-list', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -31,7 +30,6 @@ const JournalManagementPage = () => {
     }), [hasPermission, isSuperUser]);
 
     // State Management
-    const [activeTab, setActiveTab] = useState('journal');
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
     // Helper function to show alerts
@@ -44,7 +42,7 @@ const JournalManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Accounting" title="Journal Management" />
+                <PageTitle subName="Accounting" title="Journal List" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -60,9 +58,9 @@ const JournalManagementPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="journal" requiredAction="view">
+        <PageAccessGuard featureName="journal-list" requiredAction="view">
             <>
-                <PageTitle subName="Accounting" title="Journal Management" />
+                <PageTitle subName="Accounting" title="Journal List" />
 
                 {/* Alert */}
                 {alert.show && (
@@ -79,45 +77,11 @@ const JournalManagementPage = () => {
                 <Row>
                     <Col xl={12}>
                         <Card>
-                            <CardHeader className="border-bottom">
-                                <Nav variant="tabs">
-                                    <Nav.Item>
-                                        <Nav.Link
-                                            active={activeTab === 'journal'}
-                                            onClick={() => setActiveTab('journal')}
-                                            className="cursor-pointer"
-                                        >
-                                            <IconifyIcon icon="solar:book-broken" className="me-1" />
-                                            Journals
-                                        </Nav.Link>
-                                    </Nav.Item>
-                                    <Nav.Item>
-                                        <Nav.Link
-                                            active={activeTab === 'entry'}
-                                            onClick={() => setActiveTab('entry')}
-                                            className="cursor-pointer"
-                                        >
-                                            <IconifyIcon icon="solar:document-add-broken" className="me-1" />
-                                            Journal Entries
-                                        </Nav.Link>
-                                    </Nav.Item>
-                                </Nav>
-                            </CardHeader>
-
                             <CardBody className="p-0">
-                                {/* Render active tab */}
-                                {activeTab === 'journal' && (
-                                    <JournalTab
-                                        uiPermissions={uiPermissions}
-                                        showAlert={showAlert}
-                                    />
-                                )}
-                                {activeTab === 'entry' && (
-                                    <JournalEntryTab
-                                        uiPermissions={uiPermissions}
-                                        showAlert={showAlert}
-                                    />
-                                )}
+                                <JournalEntryTab
+                                    uiPermissions={uiPermissions}
+                                    showAlert={showAlert}
+                                />
                             </CardBody>
                         </Card>
                     </Col>
