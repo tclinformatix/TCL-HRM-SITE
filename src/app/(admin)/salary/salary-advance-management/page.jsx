@@ -196,7 +196,8 @@ const SalaryAdvanceManagementPage = () => {
         status: '',
         start_date: '',
         end_date: '',
-        location_id: ''
+        location_id: '',
+        detailed_breakdown: false
     });
     const [locations, setLocations] = useState([]);
     const [exportLoading, setExportLoading] = useState(false);
@@ -817,6 +818,7 @@ const SalaryAdvanceManagementPage = () => {
             if (exportFilters.start_date) params.append('start_date', exportFilters.start_date);
             if (exportFilters.end_date) params.append('end_date', exportFilters.end_date);
             if (exportFilters.location_id) params.append('location_id', exportFilters.location_id);
+            params.append('detailed_breakdown',exportFilters.detailed_breakdown);
 
             const endpoint = format === 'excel' ? 'export-excel' : 'export-pdf';
             const url = `${API_BASE_URL}/api/service_payroll/salary-advances/${endpoint}/?${params.toString()}`;
@@ -2531,6 +2533,27 @@ const SalaryAdvanceManagementPage = () => {
                                             max={today}
                                             min={exportFilters.start_date || undefined}
                                         />
+                                    </Form.Group>
+                                </Col>
+
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            id="detailed-breakdown"
+                                            name="detailed_breakdown"
+                                            label="Detailed Breakdown"
+                                            checked={exportFilters.detailed_breakdown}
+                                            onChange={(e) =>
+                                                setExportFilters({
+                                                    ...exportFilters,
+                                                    detailed_breakdown: e.target.checked,
+                                                })
+                                            }
+                                        />
+                                        <Form.Text className="text-muted">
+                                            Includes installment-wise and transaction-level details in the export.
+                                        </Form.Text>
                                     </Form.Group>
                                 </Col>
 

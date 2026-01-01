@@ -671,7 +671,7 @@ const EmployeeLoanPage = () => {
             if (exportFilters.end_date) params.append('end_date', exportFilters.end_date);
             if (exportFilters.location_id) params.append('location_id', exportFilters.location_id);
             if (exportFilters.loan_type_id) params.append('loan_type_id', exportFilters.loan_type_id);
-            if (exportFilters.detailed_breakdown) params.append('detailed_breakdown', exportFilters.detailed_breakdown);
+            params.append('detailed_breakdown', exportFilters.detailed_breakdown);
 
             const response = await fetch(
                 `${API_BASE_URL}/api/service_payroll/employee-loans/export-pdf/?${params.toString()}`,
