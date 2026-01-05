@@ -60,6 +60,14 @@ const HRSalaryAppraisalPage = () => {
     const [notFound, setNotFound] = useState(false);
     const [showReportModal, setShowReportModal] = useState(false);
     const [selectedCompany, setSelectedCompany] = useState('');
+    const [reportFilters, setReportFilters] = useState({
+        location: '',
+        department: '',
+        employee_id: '',
+        start_date: '',
+        end_date: '',
+        fiscal_year: ''
+    });
     const [companies, setCompanies] = useState([]);
 
     // Tab Management
@@ -879,7 +887,6 @@ const HRSalaryAppraisalPage = () => {
             return;
         }
 
-        // Clear any previous modal errors
         setModalError('');
 
         try {
@@ -887,8 +894,19 @@ const HRSalaryAppraisalPage = () => {
                 ? 'export-pdf'
                 : 'export-excel';
 
+            // Build query params
+            const params = new URLSearchParams();
+            params.append('company_id', selectedCompany);
+            
+            if (reportFilters.location) params.append('location', reportFilters.location);
+            if (reportFilters.department) params.append('department', reportFilters.department);
+            if (reportFilters.employee_id) params.append('employee_id', reportFilters.employee_id);
+            if (reportFilters.start_date) params.append('start_date', reportFilters.start_date);
+            if (reportFilters.end_date) params.append('end_date', reportFilters.end_date);
+            if (reportFilters.fiscal_year) params.append('fiscal_year', reportFilters.fiscal_year);
+
             const response = await fetch(
-                `${API_BASE_URL}/api/salary_appraisal/generate-report/${endpoint}/?company_id=${selectedCompany}`,
+                `${API_BASE_URL}/api/salary_appraisal/generate-report/${endpoint}/?${params.toString()}`,
                 {
                     headers: {
                         'Authorization': `Bearer ${API_TOKEN}`,
@@ -897,7 +915,6 @@ const HRSalaryAppraisalPage = () => {
             );
 
             if (response.ok) {
-                // Get filename from Content-Disposition header
                 const contentDisposition = response.headers.get('Content-Disposition');
                 let filename = `salary_change_report_${selectedCompany}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
 
@@ -920,9 +937,16 @@ const HRSalaryAppraisalPage = () => {
 
                 showAlert(`${format.toUpperCase()} report generated successfully`, 'success');
                 setShowReportModal(false);
-                setSelectedCompany(''); // Reset company selection
+                setSelectedCompany('');
+                setReportFilters({
+                    location: '',
+                    department: '',
+                    employee_id: '',
+                    start_date: '',
+                    end_date: '',
+                    fiscal_year: ''
+                });
             } else {
-                // Handle error response
                 const errorData = await response.json();
                 setModalError(errorData.error || 'Failed to generate report');
             }
@@ -2443,9 +2467,17 @@ const HRSalaryAppraisalPage = () => {
                 {/* Generate Report Modal */}
                 <Modal show={showReportModal} onHide={() => {
                     setShowReportModal(false);
-                    setModalError(''); // Clear error when closing
-                    setSelectedCompany(''); // Reset company selection
-                }} centered>
+                    setModalError('');
+                    setSelectedCompany('');
+                    setReportFilters({
+                        location: '',
+                        department: '',
+                        employee_id: '',
+                        start_date: '',
+                        end_date: '',
+                        fiscal_year: ''
+                    });
+                }} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:document-text-broken" className="me-2" />
@@ -2453,43 +2485,147 @@ const HRSalaryAppraisalPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
-                        {/* Show error in modal */}
                         {modalError && (
                             <Alert variant="danger" dismissible onClose={() => setModalError('')}>
                                 {modalError}
                             </Alert>
                         )}
 
-                        <Form.Group className="mb-3">
-                            <Form.Label>
-                                Select Company <span className="text-danger">*</span>
-                            </Form.Label>
-                            <Form.Select
-                                value={selectedCompany}
-                                onChange={(e) => setSelectedCompany(e.target.value)}
-                            >
-                                <option value="">-- Select Company --</option>
-                                {companies.map((company) => (
-                                    <option key={company.id} value={company.id}>
-                                        {company.name}
-                                    </option>
-                                ))}
-                            </Form.Select>
-                            <Form.Text className="text-muted">
-                                Select the company for which you want to generate the report
-                            </Form.Text>
-                        </Form.Group>
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>
+                                        Company <span className="text-danger">*</span>
+                                    </Form.Label>
+                                    <Form.Select
+                                        value={selectedCompany}
+                                        onChange={(e) => setSelectedCompany(e.target.value)}
+                                    >
+                                        <option value="">-- Select Company --</option>
+                                        {companies.map((company) => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Location</Form.Label>
+                                    <Form.Select
+                                        value={reportFilters.location}
+                                        onChange={(e) => setReportFilters(prev => ({ ...prev, location: e.target.value }))}
+                                    >
+                                        <option value="">-- All Locations --</option>
+                                        {locations.map((location) => (
+                                            <option key={location.id} value={location.id}>
+                                                {location.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Department</Form.Label>
+                                    <Form.Select
+                                        value={reportFilters.department}
+                                        onChange={(e) => setReportFilters(prev => ({ ...prev, department: e.target.value }))}
+                                    >
+                                        <option value="">-- All Departments --</option>
+                                        {departments
+                                            .filter(dept => !reportFilters.location || dept.location === parseInt(reportFilters.location))
+                                            .map((department) => (
+                                                <option key={department.id} value={department.id}>
+                                                    {department.name}
+                                                </option>
+                                            ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Employee</Form.Label>
+                                    <Select
+                                        options={employeeOptions}
+                                        value={employeeOptions.find(opt => opt.value === reportFilters.employee_id) || null}
+                                        onChange={(selected) => setReportFilters(prev => ({ ...prev, employee_id: selected?.value || '' }))}
+                                        placeholder="Search employee..."
+                                        isClearable
+                                        isSearchable
+                                        filterOption={(option, inputValue) => {
+                                            if (!inputValue) return true;
+                                            const searchTerm = inputValue.toLowerCase();
+                                            return option.label.toLowerCase().includes(searchTerm) ||
+                                                option.value.toLowerCase().includes(searchTerm);
+                                        }}
+                                        noOptionsMessage={() => "No employees found"}
+                                        className="react-select-container"
+                                        classNamePrefix="react-select"
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Start Date</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        value={reportFilters.start_date}
+                                        onChange={(e) => setReportFilters(prev => ({ ...prev, start_date: e.target.value }))}
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>End Date</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        value={reportFilters.end_date}
+                                        onChange={(e) => setReportFilters(prev => ({ ...prev, end_date: e.target.value }))}
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Fiscal Year</Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        placeholder="e.g., 2024"
+                                        value={reportFilters.fiscal_year}
+                                        onChange={(e) => setReportFilters(prev => ({ ...prev, fiscal_year: e.target.value }))}
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
 
                         <Alert variant="info">
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            The report will include salary change history for the selected company.
+                            The report will include salary change history based on the selected filters.
                         </Alert>
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => {
                             setShowReportModal(false);
-                            setModalError(''); // Clear error when closing
-                            setSelectedCompany(''); // Reset company selection
+                            setModalError('');
+                            setSelectedCompany('');
+                            setReportFilters({
+                                location: '',
+                                department: '',
+                                employee_id: '',
+                                start_date: '',
+                                end_date: '',
+                                fiscal_year: ''
+                            });
                         }}>
                             Cancel
                         </Button>
