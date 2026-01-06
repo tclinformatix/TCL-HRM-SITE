@@ -205,6 +205,18 @@ const SalaryAdvanceManagementPage = () => {
     const [exportEmployeeSearchTerm, setExportEmployeeSearchTerm] = useState('');
     const [showMarkAsPaidModal, setShowMarkAsPaidModal] = useState(false);
 
+    const [showPeriodicExportModal, setShowPeriodicExportModal] = useState(false);
+    const [periodicExportLoading, setPeriodicExportLoading] = useState(false);
+    const [periodicExportError, setPeriodicExportError] = useState('');
+    const [periodicExportFilters, setPeriodicExportFilters] = useState({
+        company: '',
+        status: '',
+        employee_id: '',
+        location_id: '',
+        pay_period_id: ''
+    });
+    const [periodicPayPeriods, setPeriodicPayPeriods] = useState([]);
+
     // States
     const [loading, setLoading] = useState(true);
     const [salaryAdvances, setSalaryAdvances] = useState([]);
@@ -286,6 +298,24 @@ const SalaryAdvanceManagementPage = () => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
     }, []);
+
+    const fetchPeriodicPayPeriods = useCallback(async (companyId) => {
+        if (!companyId) return;
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/utils/?company_id=${companyId}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setPeriodicPayPeriods(data.payperiods || []);
+            }
+        } catch (error) {
+            console.error('Error fetching pay periods:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
 
 
     const fetchLocations = useCallback(async () => {
@@ -1052,6 +1082,143 @@ const SalaryAdvanceManagementPage = () => {
         }
     };
 
+    const handlePeriodicExportPDF = async () => {
+        if (!periodicExportFilters.company) {
+            setPeriodicExportError('Please select a company');
+            return;
+        }
+
+        try {
+            setPeriodicExportLoading(true);
+            setPeriodicExportError('');
+
+            const params = new URLSearchParams();
+            params.append('company_id', periodicExportFilters.company);
+            params.append('export_type', 'PDF');
+
+            if (periodicExportFilters.employee_id) params.append('employee_id', periodicExportFilters.employee_id);
+            if (periodicExportFilters.status) params.append('status', periodicExportFilters.status);
+            if (periodicExportFilters.location_id) params.append('location_id', periodicExportFilters.location_id);
+            if (periodicExportFilters.pay_period_id) params.append('pay_period_id', periodicExportFilters.pay_period_id);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/salary-advances/export-periodic-report/?${params.toString()}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = 'Advance_Period_Details.pdf';
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/"/g, '');
+                    }
+                }
+                a.download = filename;
+
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                showAlert('PDF exported successfully', 'success');
+                setShowPeriodicExportModal(false);
+            } else {
+                const errorData = await response.json();
+                setPeriodicExportError(errorData.error || 'Failed to export PDF');
+            }
+        } catch (error) {
+            setPeriodicExportError('Error exporting PDF. Please try again.');
+        } finally {
+            setPeriodicExportLoading(false);
+        }
+    };
+
+    const handlePeriodicExportExcel = async () => {
+        if (!periodicExportFilters.company) {
+            setPeriodicExportError('Please select a company');
+            return;
+        }
+
+        try {
+            setPeriodicExportLoading(true);
+            setPeriodicExportError('');
+
+            const params = new URLSearchParams();
+            params.append('company_id', periodicExportFilters.company);
+            params.append('export_type', 'EXCEL');
+
+            if (periodicExportFilters.employee_id) params.append('employee_id', periodicExportFilters.employee_id);
+            if (periodicExportFilters.status) params.append('status', periodicExportFilters.status);
+            if (periodicExportFilters.location_id) params.append('location_id', periodicExportFilters.location_id);
+            if (periodicExportFilters.pay_period_id) params.append('pay_period_id', periodicExportFilters.pay_period_id);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/salary-advances/export-periodic-report/?${params.toString()}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = 'Advance_Period_Details.xlsx';
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/"/g, '');
+                    }
+                }
+                a.download = filename;
+
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                showAlert('Excel file exported successfully', 'success');
+                setShowPeriodicExportModal(false);
+            } else {
+                const errorData = await response.json();
+                setPeriodicExportError(errorData.error || 'Failed to export Excel');
+            }
+        } catch (error) {
+            setPeriodicExportError('Error exporting Excel file. Please try again.');
+        } finally {
+            setPeriodicExportLoading(false);
+        }
+    };
+
+    const handlePeriodicExportModalClose = () => {
+        setShowPeriodicExportModal(false);
+        setPeriodicExportError('');
+        setPeriodicPayPeriods([]);
+        setPeriodicExportFilters({
+            company: '',
+            status: '',
+            employee_id: '',
+            location_id: '',
+            pay_period_id: ''
+        });
+    };
+
     const formatCurrency = (amount) => {
         if (!amount) return '৳0.00';
         return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -1118,6 +1285,14 @@ const SalaryAdvanceManagementPage = () => {
             setLoading(false);
         }
     }, [filters.status, permissionsLoading, uiPermissions.canView, fetchInitialData]);
+
+    useEffect(() => {
+        if (periodicExportFilters.company && showPeriodicExportModal) {
+            fetchPeriodicPayPeriods(periodicExportFilters.company);
+        } else {
+            setPeriodicPayPeriods([]);
+        }
+    }, [periodicExportFilters.company, showPeriodicExportModal, fetchPeriodicPayPeriods]);
 
     // Loading states
     if (permissionsLoading) {
@@ -1226,6 +1401,17 @@ const SalaryAdvanceManagementPage = () => {
                                         Salary Advances
                                     </CardTitle>
                                     <div className="d-flex gap-2">
+                                        {uiPermissions.canExport && (
+                                            <>
+                                                <Button
+                                                    variant="info"
+                                                    onClick={() => setShowPeriodicExportModal(true)}
+                                                >
+                                                    <IconifyIcon icon="solar:calendar-broken" className="me-1" />
+                                                    Export Periodic Breakdown
+                                                </Button>
+                                            </>
+                                        )}
                                         {uiPermissions.canExport && (
                                             <Button
                                                 variant="outline-primary"
@@ -2694,6 +2880,145 @@ const SalaryAdvanceManagementPage = () => {
                                 </>
                             )}
                         </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Periodic Export Modal */}
+                <Modal show={showPeriodicExportModal} onHide={handlePeriodicExportModalClose} centered size="lg">
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                            Export Advance Periodic Breakdown
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {periodicExportError && (
+                            <Alert variant="danger" dismissible onClose={() => setPeriodicExportError('')}>
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                {periodicExportError}
+                            </Alert>
+                        )}
+
+                        <Alert variant="info" className="mb-3">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            This report shows past recoveries and upcoming recovery schedules for each employee salary advance.
+                        </Alert>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        value={periodicExportFilters.company}
+                                        onChange={(e) => setPeriodicExportFilters({
+                                            ...periodicExportFilters,
+                                            company: e.target.value,
+                                            pay_period_id: ''
+                                        })}
+                                        required
+                                        isInvalid={!periodicExportFilters.company && periodicExportError}
+                                    >
+                                        <option value="">Select Company</option>
+                                        {companies.map(company => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Employee</Form.Label>
+                                    <SearchableEmployeeDropdown
+                                        employees={employees}
+                                        value={periodicExportFilters.employee_id}
+                                        onChange={(e) => setPeriodicExportFilters({ ...periodicExportFilters, employee_id: e.target.value })}
+                                        placeholder="All Employees"
+                                        name="employee_id"
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Status</Form.Label>
+                                    <Form.Select
+                                        value={periodicExportFilters.status}
+                                        onChange={(e) => setPeriodicExportFilters({ ...periodicExportFilters, status: e.target.value })}
+                                    >
+                                        <option value="">All Status</option>
+                                        <option value="PENDING">Pending</option>
+                                        <option value="APPROVED">Approved</option>
+                                        <option value="PAID">Paid</option>
+                                        <option value="RECOVERED">Recovered</option>
+                                        <option value="REJECTED">Rejected</option>
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Pay Period</Form.Label>
+                                    <Form.Select
+                                        value={periodicExportFilters.pay_period_id}
+                                        onChange={(e) => setPeriodicExportFilters({ ...periodicExportFilters, pay_period_id: e.target.value })}
+                                        disabled={!periodicExportFilters.company}
+                                    >
+                                        <option value="">All Periods</option>
+                                        {periodicPayPeriods.map(period => (
+                                            <option key={period.id} value={period.id}>
+                                                {period.period_name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Text className="text-muted">
+                                        Show recoveries up to selected period
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handlePeriodicExportModalClose} disabled={periodicExportLoading}>
+                            Cancel
+                        </Button>
+                        {uiPermissions.canExport && (
+                            <Button
+                                variant="danger"
+                                onClick={handlePeriodicExportPDF}
+                                disabled={periodicExportLoading || !periodicExportFilters.company}
+                            >
+                                {periodicExportLoading ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-2" />
+                                        Exporting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:file-text-broken" className="me-1" />
+                                        Export PDF
+                                    </>
+                                )}
+                            </Button>
+                        )}
+                        {uiPermissions.canExportExcel && (
+                            <Button
+                                variant="success"
+                                onClick={handlePeriodicExportExcel}
+                                disabled={periodicExportLoading || !periodicExportFilters.company}
+                            >
+                                {periodicExportLoading ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-2" />
+                                        Exporting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:file-check-broken" className="me-1" />
+                                        Export Excel
+                                    </>
+                                )}
+                            </Button>
+                        )}
                     </Modal.Footer>
                 </Modal>
 
