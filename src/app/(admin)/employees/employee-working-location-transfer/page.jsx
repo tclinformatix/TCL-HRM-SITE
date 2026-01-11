@@ -1522,7 +1522,6 @@ const EmployeeWorkingLocationTransferPage = () => {
                                     type="date"
                                     value={formData.transfer_date}
                                     onChange={(e) => setFormData({ ...formData, transfer_date: e.target.value })}
-                                    min={new Date().toISOString().split('T')[0]}
                                     required
                                 />
                                 <Form.Text className="text-muted">
