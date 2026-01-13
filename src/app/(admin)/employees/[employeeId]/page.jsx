@@ -917,7 +917,6 @@ const EmployeeDetailsPage = () => {
         return colors[status.toLowerCase()] || 'light';
     }, []);
 
-    // ✅ DELETE: Handle delete employee functionality
     const handleDeleteEmployee = async (employeeId, employeeName) => {
         try {
             setDeleteLoading(true);
@@ -954,7 +953,6 @@ const EmployeeDetailsPage = () => {
         }
     };
 
-    // ✅ MODAL: Handle sidebar delete button click
     const handleSidebarDeleteClick = () => {
         if (!uiPermissions.canDelete) {
             setError('You do not have permission to delete employees');
@@ -964,20 +962,20 @@ const EmployeeDetailsPage = () => {
         setShowDeleteModal(true);
     };
 
-    // ✅ MODAL: Handle modal confirmation
+
     const handleConfirmDelete = () => {
         const employeeName = `${employeeData.employee_full_name}`.trim();
         setShowDeleteModal(false);
         handleDeleteEmployee(employeeData.employee_id, employeeName);
     };
 
-    // ✅ MODAL: Handle modal cancellation
+
     const handleCancelDelete = () => {
         setShowDeleteModal(false);
     };
 
     useEffect(() => {
-        // ✅ PERMISSIONS: Only fetch data if user has view permission
+        
         if (employeeId && !permissionsLoading && uiPermissions.canView) {
             fetchEmployeeDetails();
         } else if (!permissionsLoading && !uiPermissions.canView) {
@@ -989,7 +987,6 @@ const EmployeeDetailsPage = () => {
         fetchEmployeeDetails();
     };
 
-    // ✅ PERMISSIONS: Handle edit employee with permission check
     const handleEditEmployee = () => {
         if (!uiPermissions.canUpdate) {
             setError('You do not have permission to edit employees');

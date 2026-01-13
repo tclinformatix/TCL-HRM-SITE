@@ -126,6 +126,7 @@ const AddEmployee = ({
     employee_spouse_name: yup.string(),
     employee_blood_group: yup.string().required('Blood group is required'),
     employee_date_of_birth: yup.date().required('Date of birth is required'),
+    employee_religion: yup.string().required('Religion is required'),
 
     // Contact Information
     employee_personal_contact_no: yup.string().required('Personal contact is required'),
@@ -214,6 +215,7 @@ const AddEmployee = ({
       employee_gender: 'male',
       employee_marital_status: 'Single',
       employee_blood_group: 'A+',
+      employee_religion: 'Islam',
       employee_highest_achieved_degree: 'Bachelor',
       employee_nationality: 'Bangladeshi',
       account_type: 'Salary',
@@ -228,7 +230,6 @@ const AddEmployee = ({
     }
   });
 
-  // ✅ PERMISSIONS: Helper function to show permission alerts
   const showPermissionAlert = (action) => {
     setError(`You do not have permission to ${action} employees`);
     setTimeout(() => setError(''), 3000);
@@ -257,8 +258,7 @@ const AddEmployee = ({
       const data = await response.json();
       return data.employee_id;
     } catch (error) {
-      // console.error('Error generating employee ID:', error);
-      throw error;
+        throw error;
     }
   }, [API_BASE_URL, API_TOKEN]);
 
@@ -276,9 +276,7 @@ const AddEmployee = ({
       setGeneratedId(employeeId);
       setValue('employee_id', employeeId);
 
-      // console.log('Auto-generated employee ID:', employeeId);
     } catch (error) {
-      // console.error('Failed to auto-generate employee ID:', error);
       setIdGenerationError(error.message);
     } finally {
       setIsGeneratingId(false);
@@ -331,7 +329,6 @@ const AddEmployee = ({
     }
   };
 
-  // ✅ ADD: Helper function to check if a work shift belongs to a company
   const isWorkShiftForCompany = (workshift, companyId) => {
     if (!workshift || !workshift.company || !companyId) return false;
 
@@ -343,7 +340,6 @@ const AddEmployee = ({
     }
   };
 
-  // ✅ ADD: Helper function to check if a work shift belongs to a location
   const isWorkShiftForLocation = (workshift, locationId) => {
     if (!workshift || !workshift.location || !locationId) return false;
 
@@ -355,7 +351,6 @@ const AddEmployee = ({
     }
   };
 
-  // ✅ ADD: Helper function to check if a work shift belongs to a department
   const isWorkShiftForDepartment = (workshift, departmentId) => {
     if (!workshift || !workshift.department || !departmentId) return false;
 
@@ -367,7 +362,6 @@ const AddEmployee = ({
     }
   };
 
-  // ✅ ALTERNATIVE: More comprehensive filtering function (can be used in both AddEmployee and EditEmployee)
   const filterWorkShiftsByContext = useCallback((workShifts, filters = {}) => {
     const { companyId, locationId, departmentId } = filters;
 
@@ -435,7 +429,7 @@ const AddEmployee = ({
     }
 
     // Personal Info validation
-    const personalRequired = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_blood_group', 'employee_date_of_birth'];
+    const personalRequired = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_blood_group','employee_religion', 'employee_date_of_birth'];
     const personalErrors = personalRequired.filter(field => !formData[field] || formData[field] === '');
     if (personalErrors.length > 0) {
       errors.personal = `Missing: ${personalErrors.join(', ')}`;
@@ -477,13 +471,8 @@ const AddEmployee = ({
       completed.nationality = true;
     }
 
-    // Medical history is optional
     completed.medical = true;
-
-    // Police case is optional
     completed.police_case = true;
-
-    // ✅ UPDATED: Bank Info is completely optional - always mark as completed
     completed.bank = true;
 
     // Salary Structure validation
@@ -493,7 +482,6 @@ const AddEmployee = ({
       errors.salary_structure = `Missing: ${salaryStructureErrors.join(', ')}`;
       completed.salary_structure = false;
     } else {
-      // Additional validation for custom salary fields
       if (formData.custom_base_salary && formData.custom_hourly_rate) {
         errors.salary_structure = 'Cannot provide both custom base salary and hourly rate';
         completed.salary_structure = false;
@@ -508,7 +496,6 @@ const AddEmployee = ({
       }
     }
 
-    // Work Schedule validation
     const workScheduleRequired = ['employee_workshift', 'schedule_effective_from'];
     const workScheduleErrors = workScheduleRequired.filter(field => !formData[field] || formData[field] === '');
     if (workScheduleErrors.length > 0) {
@@ -634,37 +621,27 @@ const AddEmployee = ({
     }
   }, [selectedWorkingLocation, departments, setValue, uiPermissions.isReadOnly, watch]);
 
-  // Designation selection handler - filters based on department
   useEffect(() => {
-    // console.log('Department selection changed:', selectedDepartment);
-
-    // Filter designations based on department (department already filtered by working location)
     if (selectedDepartment && designations.length > 0) {
       const filtered = designations.filter(designation =>
         designation.department && designation.department.toString() === selectedDepartment.toString()
       );
       setFilteredDesignations(filtered);
-      // console.log('Filtered designations by department:', filtered.length, filtered);
     } else {
       setFilteredDesignations([]);
-      // console.log('No department selected or no designations available');
     }
-
-    // Reset designation when department changes
     if (selectedDepartment && !uiPermissions.isReadOnly) {
       setValue('employee_designation', '');
     }
   }, [selectedDepartment, designations, setValue, uiPermissions.isReadOnly]);
 
-  // Main form data update handler
   useEffect(() => {
     const validation = validateTabCompletion(watchedFields);
 
-    // Update local states
     setTabErrors(validation.errors);
     setLocalCompletedTabs(validation.completed);
 
-    // Update parent components with current form data
+
     if (setFormData) {
       setFormData(watchedFields);
     }
@@ -676,7 +653,6 @@ const AddEmployee = ({
 
 
 
-  // ✅ PERMISSIONS: File handling functions with permission checks
   const handlePhotoChange = (e) => {
     if (uiPermissions.isReadOnly) {
       showPermissionAlert('upload photos for');
@@ -795,6 +771,7 @@ const AddEmployee = ({
         employee_marital_status: data.employee_marital_status,
         employee_spouse_name: data.employee_spouse_name || '',
         employee_blood_group: data.employee_blood_group,
+        employee_religion: data.employee_religion || 'Islam',
         employee_date_of_birth: formatDate(data.employee_date_of_birth),
       };
 
@@ -1508,6 +1485,27 @@ const AddEmployee = ({
             error={errors.employee_mothers_name?.message}
             disabled={uiPermissions.isReadOnly}
           />
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+            <label htmlFor="employee_religion" className="form-label">Religion *</label>
+            <Controller
+                name="employee_religion"
+                control={control}
+                render={({ field }) => (
+                    <Form.Select
+                        {...field}
+                        className="form-control"
+                        id="employee_religion"
+                    >
+                        <option value="Islam">Islam</option>
+                        <option value="Hinduism">Hinduism</option>
+                        <option value="Christian">Christian</option>
+                        <option value="Buddhism">Buddhism</option>
+                    </Form.Select>
+                )}
+            />
         </div>
       </Col>
       <Col lg={6}>

@@ -21,7 +21,6 @@ const EmployeeEditPage = () => {
     const params = useParams();
     const employeeId = params.employeeId;
 
-    // ✅ PERMISSIONS: Hook for employee-list permissions
     const {
         permissions,
         loading: permissionsLoading,
@@ -301,7 +300,6 @@ const EmployeeEditPage = () => {
     }
 
     return (
-        // ✅ PERMISSIONS: PageAccessGuard wrapper
         <PageAccessGuard featureName="employee-list" requiredAction="view">
             <>
                 <PageTitle title={`Edit Employee - ${getEmployeeName()}`} subName="Employee Management" />
@@ -318,7 +316,7 @@ const EmployeeEditPage = () => {
                         designations={designations}
                         locations={locations}
                         currentSalaryAssignment={currentSalaryAssignment}
-                        currentWorkSchedule={currentWorkSchedule} // ✅ ADD THIS LINE
+                        currentWorkSchedule={currentWorkSchedule}
                         uiPermissions={uiPermissions}
                     />
                     <Col xl={9} lg={12}>
@@ -333,8 +331,8 @@ const EmployeeEditPage = () => {
                             locations={locations}
                             currentSalaryAssignment={currentSalaryAssignment}
                             allSalaryStructures={allSalaryStructures}
-                            workShifts={workShifts} // Add this line
-                            currentWorkSchedule={currentWorkSchedule} // Add this line
+                            workShifts={workShifts} 
+                            currentWorkSchedule={currentWorkSchedule} 
                             uiPermissions={uiPermissions}
                         />
                     </Col>
