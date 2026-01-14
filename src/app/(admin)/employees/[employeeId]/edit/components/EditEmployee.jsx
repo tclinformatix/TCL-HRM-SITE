@@ -303,7 +303,7 @@ const EditEmployee = ({
 
     const employeeSchema = yup.object({
         // Basic Information 
-        employee_id: yup.string().required('Employee ID is required'),
+        employee_id: yup.string(),
         employee_first_name: yup.string(),
         employee_middle_name: yup.string(),
         employee_last_name: yup.string(),
@@ -330,7 +330,7 @@ const EditEmployee = ({
             return originalValue === '' ? null : value;
         }),
 
-        // Personal Information - all optional
+        // Personal Information
         employee_gender: yup.string(),
         employee_religion: yup.string(),
         employee_fathers_name: yup.string(),
@@ -342,7 +342,7 @@ const EditEmployee = ({
             return originalValue === '' ? null : value;
         }),
 
-        // Contact Information - all optional
+        // Contact Information
         employee_personal_contact_no: yup.string(),
         employee_alternative_contact_no: yup.string(),
         employee_office_contact_no: yup.string(),
@@ -351,11 +351,11 @@ const EditEmployee = ({
         employee_present_address: yup.string(),
         employee_permanent_address: yup.string(),
 
-        // Educational Information - all optional
+        // Educational Information
         employee_highest_achieved_degree: yup.string(),
         employee_highest_achieving_institution_name: yup.string(),
 
-        // Work Experience - all optional
+        // Work Experience
         employee_previous_organization_name: yup.string(),
         employee_previous_organization_designation: yup.string(),
         employee_previous_organization_joining_date: yup.date().nullable().transform((value, originalValue) => {
@@ -365,13 +365,13 @@ const EditEmployee = ({
             return originalValue === '' ? null : value;
         }),
 
-        // Nationality Information - all optional
+        // Nationality Information
         employee_nationality: yup.string(),
         employee_national_id: yup.string(),
         employee_passport_number: yup.string(),
         employe_ssn: yup.string(),
 
-        // Bank Information - all optional
+        // Bank Information
         bank_name: yup.string(),
         branch_name: yup.string(),
         account_number: yup.string(),
@@ -379,7 +379,7 @@ const EditEmployee = ({
         account_holder_name: yup.string(),
         bank_address: yup.string(),
 
-        // Medical History - all optional
+        // Medical History
         asthma_history: yup.boolean(),
         diabetes_history: yup.boolean(),
         heart_disease_history: yup.boolean(),
@@ -388,11 +388,11 @@ const EditEmployee = ({
         blood_pressure_history: yup.boolean(),
         allergy_history: yup.string(),
 
-        // Police Case Information - all optional
+        // Police Case Information
         police_case_history: yup.boolean(),
         police_case_description: yup.string(),
 
-        // Salary Structure Information - all optional
+        // Salary Structure Information
         salary_structure: yup.string(),
         salary_effective_from: yup.date().nullable().transform((value, originalValue) => {
             return originalValue === '' ? null : value;
@@ -408,7 +408,7 @@ const EditEmployee = ({
         }),
         salary_remarks: yup.string(),
 
-        // Work Schedule Information - all optional
+        // Work Schedule Information
         employee_workshift: yup.string(),
         schedule_effective_from: yup.date().nullable().transform((value, originalValue) => {
             return originalValue === '' ? null : value;
@@ -418,6 +418,20 @@ const EditEmployee = ({
         }),
         schedule_is_current: yup.boolean(),
     });
+
+    const tabRequiredFields = {
+        basic: ['employee_id', 'employee_first_name', 'employee_last_name', 'employee_company', 'employee_status'],
+        personal: ['employee_gender', 'employee_religion', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_blood_group','employee_date_of_birth'],
+        contact: ['employee_personal_contact_no', 'employee_present_address', 'employee_permanent_address','employee_personal_email'],
+        education: ['employee_highest_achieved_degree', 'employee_highest_achieving_institution_name'],
+        work_experience: [],
+        nationality: ['employee_nationality'],
+        bank: [],
+        medical: [],
+        police_case: [],
+        salary_structure: ['salary_structure', 'salary_effective_from'],
+        work_schedule: ['employee_workshift', 'schedule_effective_from']
+    };
 
     const {
         handleSubmit,
@@ -946,6 +960,14 @@ const EditEmployee = ({
         }
     }, [validationResults, formValues, setFormData, setCompletedTabs]);
 
+    useEffect(() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const tabFromUrl = urlParams.get('tab');
+        if (tabFromUrl && ['basic', 'personal', 'contact', 'education', 'work_experience', 'nationality', 'medical', 'police_case', 'bank', 'salary_structure', 'work_schedule'].includes(tabFromUrl)) {
+            setActiveTab(tabFromUrl);
+        }
+    }, []);
+
     // File handling functions
     const handlePhotoChange = useCallback((e) => {
         const file = e.target.files[0];
@@ -1010,6 +1032,21 @@ const EditEmployee = ({
 
             const employeeId = originalEmployee.employee_id;
 
+            // Validate only the current tab's required fields
+            const currentTabRequiredFields = tabRequiredFields[activeTab] || [];
+            const missingFields = currentTabRequiredFields.filter(field => {
+                const value = data[field];
+                return !value || value === '';
+            });
+
+            if (missingFields.length > 0) {
+                // Trigger validation for missing fields to show red borders
+                await trigger(missingFields);
+                setError(`Please fill all required fields in this tab: ${missingFields.map(f => f.replace(/_/g, ' ')).join(', ')}`);
+                setLoading(false);
+                return;
+            }
+
             const formatDate = (dateString) => {
                 if (!dateString || dateString === '' || dateString === 'Invalid Date') return null;
                 if (typeof dateString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
@@ -1023,7 +1060,7 @@ const EditEmployee = ({
                 return `${year}-${month}-${day}`;
             };
 
-            // Helper to check if section data has changed
+            // Helper functions to check if section data has changed
             const hasBasicInfoChanged = () => {
                 return data.employee_first_name !== originalEmployee.employee_first_name ||
                     data.employee_middle_name !== (originalEmployee.employee_middle_name || '') ||
@@ -1031,7 +1068,15 @@ const EditEmployee = ({
                     data.employee_company !== (originalEmployee.employee_company?.toString() || '') ||
                     data.employee_department !== (originalEmployee.employee_department?.toString() || '') ||
                     data.employee_designation !== (originalEmployee.employee_designation?.toString() || '') ||
+                    data.employee_appointment_location !== (originalEmployee.employee_appointment_location?.toString() || '') ||
+                    data.employee_working_location !== (originalEmployee.employee_working_location?.toString() || '') ||
+                    data.employee_salary_location !== (originalEmployee.employee_salary_location?.toString() || '') ||
                     data.employee_status !== originalEmployee.employee_status ||
+                    formatDate(data.employee_hiring_date) !== (originalEmployee.employee_hiring_date || null) ||
+                    formatDate(data.employee_joining_date) !== (originalEmployee.employee_joining_date || null) ||
+                    formatDate(data.employee_termination_date) !== (originalEmployee.employee_termination_date || null) ||
+                    formatDate(data.employee_resigned_date) !== (originalEmployee.employee_resigned_date || null) ||
+                    formatDate(data.employee_retired_date) !== (originalEmployee.employee_retired_date || null) ||
                     selectedPhoto !== null;
             };
 
@@ -1062,11 +1107,14 @@ const EditEmployee = ({
                 const ei = originalEmployee.educational_information || {};
                 return data.employee_highest_achieved_degree !== (ei.employee_highest_achieved_degree || 'Bachelor') ||
                     data.employee_highest_achieving_institution_name !== (ei.employee_highest_achieving_institution_name || '') ||
-                    Object.values(selectedFiles).some(file => file !== null && [
-                        'employee_psc_certificate', 'employee_jsc_certificate', 'employee_ssc_certificate',
-                        'employee_hsc_certificate', 'employee_diploma_certificate', 'employee_bachelor_certificate',
-                        'employee_master_certificate', 'employee_phd_certificate'
-                    ].includes(file));
+                    selectedFiles.employee_psc_certificate !== null ||
+                    selectedFiles.employee_jsc_certificate !== null ||
+                    selectedFiles.employee_ssc_certificate !== null ||
+                    selectedFiles.employee_hsc_certificate !== null ||
+                    selectedFiles.employee_diploma_certificate !== null ||
+                    selectedFiles.employee_bachelor_certificate !== null ||
+                    selectedFiles.employee_master_certificate !== null ||
+                    selectedFiles.employee_phd_certificate !== null;
             };
 
             const hasWorkExperienceChanged = () => {
@@ -1151,341 +1199,350 @@ const EditEmployee = ({
                 });
             };
 
-            // Step 1: Update basic employee information (always update if changed or photo selected)
-            if (hasBasicInfoChanged()) {
-                const basicData = {
-                    employee_id: data.employee_id,
-                    employee_first_name: data.employee_first_name,
-                    employee_middle_name: data.employee_middle_name || '',
-                    employee_last_name: data.employee_last_name,
-                    employee_company: data.employee_company,
-                    employee_department: data.employee_department || '',
-                    employee_designation: data.employee_designation || '',
-                    employee_appointment_location: data.employee_appointment_location || '',
-                    employee_working_location: data.employee_working_location || '',
-                    employee_salary_location: data.employee_salary_location || '',
-                    employee_status: data.employee_status,
-                    employee_hiring_date: formatDate(data.employee_hiring_date),
-                    employee_joining_date: formatDate(data.employee_joining_date),
-                    employee_termination_date: formatDate(data.employee_termination_date),
-                    employee_resigned_date: formatDate(data.employee_resigned_date),
-                    employee_retired_date: formatDate(data.employee_retired_date),
-                };
-                await updateEmployee(employeeId, basicData, selectedPhoto);
-            }
+            let updatePerformed = false;
 
-            // Step 2: Personal information
-            if (hasPersonalInfoChanged()) {
-                const personalData = {
-                    employee_id: employeeId,
-                    employee_gender: data.employee_gender,
-                    employee_religion: data.employee_religion || 'Islam',
-                    employee_fathers_name: data.employee_fathers_name,
-                    employee_mothers_name: data.employee_mothers_name,
-                    employee_marital_status: data.employee_marital_status,
-                    employee_spouse_name: data.employee_spouse_name || '',
-                    employee_blood_group: data.employee_blood_group,
-                    employee_date_of_birth: formatDate(data.employee_date_of_birth),
-                };
-
-                if (checkPersonalInfoExists(originalEmployee)) {
-                    await updateEmployeePersonalInfo(employeeId, personalData);
-                } else {
-                    await createEmployeePersonalInfo(personalData);
-                }
-            }
-
-            // Step 3: Contact information
-            if (hasContactInfoChanged()) {
-                const contactData = {
-                    employee_id: employeeId,
-                    employee_personal_contact_no: data.employee_personal_contact_no,
-                    employee_alternative_contact_no: data.employee_alternative_contact_no || '',
-                    employee_office_contact_no: data.employee_office_contact_no || '',
-                    employee_personal_email: data.employee_personal_email,
-                    employee_office_email: data.employee_office_email || '',
-                    employee_present_address: data.employee_present_address,
-                    employee_permanent_address: data.employee_permanent_address,
-                };
-
-                if (checkContactInfoExists(originalEmployee)) {
-                    await updateEmployeeContactInfo(employeeId, contactData);
-                } else {
-                    await createEmployeeContactInfo(contactData);
-                }
-            }
-
-            // Step 4: Educational information
-            if (hasEducationalInfoChanged()) {
-                const educationalData = {
-                    employee_id: employeeId,
-                    employee_highest_achieved_degree: data.employee_highest_achieved_degree,
-                    employee_highest_achieving_institution_name: data.employee_highest_achieving_institution_name,
-                };
-
-                const educationalFiles = {
-                    employee_psc_certificate: selectedFiles.employee_psc_certificate,
-                    employee_jsc_certificate: selectedFiles.employee_jsc_certificate,
-                    employee_ssc_certificate: selectedFiles.employee_ssc_certificate,
-                    employee_hsc_certificate: selectedFiles.employee_hsc_certificate,
-                    employee_diploma_certificate: selectedFiles.employee_diploma_certificate,
-                    employee_bachelor_certificate: selectedFiles.employee_bachelor_certificate,
-                    employee_master_certificate: selectedFiles.employee_master_certificate,
-                    employee_phd_certificate: selectedFiles.employee_phd_certificate,
-                };
-
-                if (checkEducationalInfoExists(originalEmployee)) {
-                    await updateEmployeeEducationalInfo(employeeId, educationalData, educationalFiles);
-                } else {
-                    await createEmployeeEducationalInfo(educationalData, educationalFiles);
-                }
-            }
-
-            // Step 5: Work experience
-            if (hasWorkExperienceChanged() && data.employee_previous_organization_name) {
-                const workExperienceData = {
-                    employee_id: employeeId,
-                    employee_previous_organization_name: data.employee_previous_organization_name,
-                    employee_previous_organization_designation: data.employee_previous_organization_designation || '',
-                    employee_previous_organization_joining_date: formatDate(data.employee_previous_organization_joining_date),
-                    employee_previous_organization_leaving_date: formatDate(data.employee_previous_organization_leaving_date),
-                };
-
-                if (checkWorkExperienceExists(originalEmployee)) {
-                    await updateEmployeeWorkExperience(
-                        employeeId,
-                        workExperienceData,
-                        selectedFiles.employee_previous_organization_experience_certificate
-                    );
-                } else {
-                    await createEmployeeWorkExperience(
-                        workExperienceData,
-                        selectedFiles.employee_previous_organization_experience_certificate
-                    );
-                }
-            }
-
-            // Step 6: Nationality information
-            if (hasNationalityInfoChanged()) {
-                const nationalityData = {
-                    employee_id: employeeId,
-                    employee_nationality: data.employee_nationality,
-                    employee_national_id: data.employee_national_id || '',
-                    employee_passport_number: data.employee_passport_number || '',
-                    employe_ssn: data.employe_ssn || '',
-                };
-
-                const nationalityFiles = {
-                    employee_national_id_scanned_copy: selectedFiles.employee_national_id_scanned_copy,
-                    employee_passport_scanned_copy: selectedFiles.employee_passport_scanned_copy,
-                    employee_other_nationality_document: selectedFiles.employee_other_nationality_document,
-                };
-
-                if (checkNationalityInfoExists(originalEmployee)) {
-                    await updateEmployeeNationalityInfo(employeeId, nationalityData, nationalityFiles);
-                } else {
-                    await createEmployeeNationalityInfo(nationalityData, nationalityFiles);
-                }
-            }
-
-            // Step 7: Bank information
-            if (hasBankInfoChanged()) {
-                const bankData = {
-                    employee_id: employeeId,
-                    bank_name: data.bank_name,
-                    branch_name: data.branch_name,
-                    account_number: data.account_number,
-                    account_type: data.account_type,
-                    account_holder_name: data.account_holder_name || `${data.employee_first_name} ${data.employee_middle_name} ${data.employee_last_name}`,
-                    bank_address: data.bank_address || '',
-                };
-
-                if (checkBankInfoExists(originalEmployee)) {
-                    await updateEmployeeBankInfo(employeeId, bankData);
-                } else {
-                    await createEmployeeBankInfo(bankData);
-                }
-            }
-
-            // Step 8: Medical history
-            if (hasMedicalHistoryChanged()) {
-                const medicalData = {
-                    employee_id: employeeId,
-                    asthma_history: data.asthma_history || false,
-                    diabetes_history: data.diabetes_history || false,
-                    heart_disease_history: data.heart_disease_history || false,
-                    epilepsy_history: data.epilepsy_history || false,
-                    kidney_disease_history: data.kidney_disease_history || false,
-                    blood_pressure_history: data.blood_pressure_history || false,
-                    allergy_history: data.allergy_history || '',
-                };
-
-                if (checkMedicalHistoryExists(originalEmployee)) {
-                    await updateEmployeeMedicalHistory(employeeId, medicalData);
-                } else {
-                    await createEmployeeMedicalHistory(medicalData);
-                }
-            }
-
-            // Step 9: Police case information
-            if (hasPoliceCaseInfoChanged()) {
-                const policeCaseData = {
-                    employee_id: employeeId,
-                    police_case_history: data.police_case_history || false,
-                    police_case_description: data.police_case_description || '',
-                };
-
-                if (checkPoliceCaseInfoExists(originalEmployee)) {
-                    await updateEmployeePoliceCaseInfo(employeeId, policeCaseData);
-                } else {
-                    await createEmployeePoliceCaseInfo(policeCaseData);
-                }
-            }
-
-            // Step 10: Emergency contacts
-            if (hasEmergencyContactsChanged()) {
-                try {
-                    const safeEmergencyContacts = Array.isArray(emergencyContacts) ? emergencyContacts : [];
-                    const safeOriginalEmergencyContacts = Array.isArray(originalEmergencyContacts) ? originalEmergencyContacts : [];
-
-                    const currentContactIds = safeEmergencyContacts.map(contact => contact.id);
-                    
-                    const contactsToDelete = safeOriginalEmergencyContacts.filter(
-                        originalContact => !currentContactIds.includes(originalContact.id)
-                    );
-
-                    const contactsToCreate = safeEmergencyContacts.filter(
-                        contact => contact.isNew && contact.employee_emergency_contact_name && contact.employee_emergency_contact_no
-                    );
-
-                    const contactsToUpdate = safeEmergencyContacts.filter(contact => {
-                        if (contact.isNew) return false;
-                        const originalContact = safeOriginalEmergencyContacts.find(orig => orig.id === contact.id);
-                        if (!originalContact) return false;
-                        return (
-                            originalContact.employee_emergency_contact_name !== contact.employee_emergency_contact_name ||
-                            originalContact.employee_emergency_contact_relationship !== contact.employee_emergency_contact_relationship ||
-                            originalContact.employee_emergency_contact_no !== contact.employee_emergency_contact_no ||
-                            originalContact.employee_emergency_contact_address !== contact.employee_emergency_contact_address
-                        );
-                    });
-
-                    for (const contact of contactsToDelete) {
-                        try {
-                            await deleteEmployeeEmergencyContact(contact.id);
-                        } catch (error) {
-                            console.warn('Failed to delete emergency contact:', error.message);
-                        }
+            // Only update the current active tab
+            switch (activeTab) {
+                case 'basic':
+                    if (hasBasicInfoChanged()) {
+                        const basicData = {
+                            employee_id: data.employee_id,
+                            employee_first_name: data.employee_first_name,
+                            employee_middle_name: data.employee_middle_name || '',
+                            employee_last_name: data.employee_last_name,
+                            employee_company: data.employee_company,
+                            employee_department: data.employee_department || '',
+                            employee_designation: data.employee_designation || '',
+                            employee_appointment_location: data.employee_appointment_location || '',
+                            employee_working_location: data.employee_working_location || '',
+                            employee_salary_location: data.employee_salary_location || '',
+                            employee_status: data.employee_status,
+                            employee_hiring_date: formatDate(data.employee_hiring_date),
+                            employee_joining_date: formatDate(data.employee_joining_date),
+                            employee_termination_date: formatDate(data.employee_termination_date),
+                            employee_resigned_date: formatDate(data.employee_resigned_date),
+                            employee_retired_date: formatDate(data.employee_retired_date),
+                        };
+                        await updateEmployee(employeeId, basicData, selectedPhoto);
+                        updatePerformed = true;
                     }
+                    break;
 
-                    for (const contact of contactsToCreate) {
-                        try {
-                            const emergencyContactData = {
-                                employee_emergency_contact_name: contact.employee_emergency_contact_name,
-                                employee_emergency_contact_relationship: contact.employee_emergency_contact_relationship,
-                                employee_emergency_contact_no: contact.employee_emergency_contact_no,
-                                employee_emergency_contact_address: contact.employee_emergency_contact_address || ''
+                case 'personal':
+                    if (hasPersonalInfoChanged()) {
+                        const personalData = {
+                            employee_id: employeeId,
+                            employee_gender: data.employee_gender,
+                            employee_religion: data.employee_religion || 'Islam',
+                            employee_fathers_name: data.employee_fathers_name,
+                            employee_mothers_name: data.employee_mothers_name,
+                            employee_marital_status: data.employee_marital_status,
+                            employee_spouse_name: data.employee_spouse_name || '',
+                            employee_blood_group: data.employee_blood_group,
+                            employee_date_of_birth: formatDate(data.employee_date_of_birth),
+                        };
+
+                        if (checkPersonalInfoExists(originalEmployee)) {
+                            await updateEmployeePersonalInfo(employeeId, personalData);
+                        } else {
+                            await createEmployeePersonalInfo(personalData);
+                        }
+                        updatePerformed = true;
+                    }
+                    break;
+
+                case 'contact':
+                    if (hasContactInfoChanged() || hasEmergencyContactsChanged()) {
+                        if (hasContactInfoChanged()) {
+                            const contactData = {
+                                employee_id: employeeId,
+                                employee_personal_contact_no: data.employee_personal_contact_no,
+                                employee_alternative_contact_no: data.employee_alternative_contact_no || '',
+                                employee_office_contact_no: data.employee_office_contact_no || '',
+                                employee_personal_email: data.employee_personal_email,
+                                employee_office_email: data.employee_office_email || '',
+                                employee_present_address: data.employee_present_address,
+                                employee_permanent_address: data.employee_permanent_address,
                             };
-                            await createEmployeeEmergencyContact(employeeId, emergencyContactData);
-                        } catch (error) {
-                            console.warn('Failed to create emergency contact:', error.message);
-                        }
-                    }
 
-                    for (const contact of contactsToUpdate) {
-                        try {
-                            const emergencyContactData = {
-                                employee_emergency_contact_name: contact.employee_emergency_contact_name,
-                                employee_emergency_contact_relationship: contact.employee_emergency_contact_relationship,
-                                employee_emergency_contact_no: contact.employee_emergency_contact_no,
-                                employee_emergency_contact_address: contact.employee_emergency_contact_address || ''
-                            };
-                            await updateEmployeeEmergencyContact(contact.id, emergencyContactData);
-                        } catch (error) {
-                            console.warn('Failed to update emergency contact:', error.message);
+                            if (checkContactInfoExists(originalEmployee)) {
+                                await updateEmployeeContactInfo(employeeId, contactData);
+                            } else {
+                                await createEmployeeContactInfo(contactData);
+                            }
                         }
+
+                        // Handle emergency contacts
+                        if (hasEmergencyContactsChanged()) {
+                            const safeEmergencyContacts = Array.isArray(emergencyContacts) ? emergencyContacts : [];
+                            const safeOriginalEmergencyContacts = Array.isArray(originalEmergencyContacts) ? originalEmergencyContacts : [];
+
+                            const currentContactIds = safeEmergencyContacts.map(contact => contact.id);
+                            
+                            const contactsToDelete = safeOriginalEmergencyContacts.filter(
+                                originalContact => !currentContactIds.includes(originalContact.id)
+                            );
+
+                            const contactsToCreate = safeEmergencyContacts.filter(
+                                contact => contact.isNew && contact.employee_emergency_contact_name && contact.employee_emergency_contact_no
+                            );
+
+                            const contactsToUpdate = safeEmergencyContacts.filter(contact => {
+                                if (contact.isNew) return false;
+                                const originalContact = safeOriginalEmergencyContacts.find(orig => orig.id === contact.id);
+                                if (!originalContact) return false;
+                                return (
+                                    originalContact.employee_emergency_contact_name !== contact.employee_emergency_contact_name ||
+                                    originalContact.employee_emergency_contact_relationship !== contact.employee_emergency_contact_relationship ||
+                                    originalContact.employee_emergency_contact_no !== contact.employee_emergency_contact_no ||
+                                    originalContact.employee_emergency_contact_address !== contact.employee_emergency_contact_address
+                                );
+                            });
+
+                            for (const contact of contactsToDelete) {
+                                await deleteEmployeeEmergencyContact(contact.id);
+                            }
+
+                            for (const contact of contactsToCreate) {
+                                const emergencyContactData = {
+                                    employee_emergency_contact_name: contact.employee_emergency_contact_name,
+                                    employee_emergency_contact_relationship: contact.employee_emergency_contact_relationship,
+                                    employee_emergency_contact_no: contact.employee_emergency_contact_no,
+                                    employee_emergency_contact_address: contact.employee_emergency_contact_address || ''
+                                };
+                                await createEmployeeEmergencyContact(employeeId, emergencyContactData);
+                            }
+
+                            for (const contact of contactsToUpdate) {
+                                const emergencyContactData = {
+                                    employee_emergency_contact_name: contact.employee_emergency_contact_name,
+                                    employee_emergency_contact_relationship: contact.employee_emergency_contact_relationship,
+                                    employee_emergency_contact_no: contact.employee_emergency_contact_no,
+                                    employee_emergency_contact_address: contact.employee_emergency_contact_address || ''
+                                };
+                                await updateEmployeeEmergencyContact(contact.id, emergencyContactData);
+                            }
+                        }
+                        updatePerformed = true;
                     }
-                } catch (error) {
-                    console.warn('Emergency contacts update failed:', error.message);
-                }
+                    break;
+
+                case 'education':
+                    if (hasEducationalInfoChanged()) {
+                        const educationalData = {
+                            employee_id: employeeId,
+                            employee_highest_achieved_degree: data.employee_highest_achieved_degree,
+                            employee_highest_achieving_institution_name: data.employee_highest_achieving_institution_name,
+                        };
+
+                        const educationalFiles = {
+                            employee_psc_certificate: selectedFiles.employee_psc_certificate,
+                            employee_jsc_certificate: selectedFiles.employee_jsc_certificate,
+                            employee_ssc_certificate: selectedFiles.employee_ssc_certificate,
+                            employee_hsc_certificate: selectedFiles.employee_hsc_certificate,
+                            employee_diploma_certificate: selectedFiles.employee_diploma_certificate,
+                            employee_bachelor_certificate: selectedFiles.employee_bachelor_certificate,
+                            employee_master_certificate: selectedFiles.employee_master_certificate,
+                            employee_phd_certificate: selectedFiles.employee_phd_certificate,
+                        };
+
+                        if (checkEducationalInfoExists(originalEmployee)) {
+                            await updateEmployeeEducationalInfo(employeeId, educationalData, educationalFiles);
+                        } else {
+                            await createEmployeeEducationalInfo(educationalData, educationalFiles);
+                        }
+                        updatePerformed = true;
+                    }
+                    break;
+
+                case 'work_experience':
+                    if (hasWorkExperienceChanged()) {
+                        const workExperienceData = {
+                            employee_id: employeeId,
+                            employee_previous_organization_name: data.employee_previous_organization_name,
+                            employee_previous_organization_designation: data.employee_previous_organization_designation || '',
+                            employee_previous_organization_joining_date: formatDate(data.employee_previous_organization_joining_date),
+                            employee_previous_organization_leaving_date: formatDate(data.employee_previous_organization_leaving_date),
+                        };
+
+                        if (checkWorkExperienceExists(originalEmployee)) {
+                            await updateEmployeeWorkExperience(
+                                employeeId,
+                                workExperienceData,
+                                selectedFiles.employee_previous_organization_experience_certificate
+                            );
+                        } else {
+                            await createEmployeeWorkExperience(
+                                workExperienceData,
+                                selectedFiles.employee_previous_organization_experience_certificate
+                            );
+                        }
+                        updatePerformed = true;
+                    }
+                    break;
+
+                case 'nationality':
+                    if (hasNationalityInfoChanged()) {
+                        const nationalityData = {
+                            employee_id: employeeId,
+                            employee_nationality: data.employee_nationality,
+                            employee_national_id: data.employee_national_id || '',
+                            employee_passport_number: data.employee_passport_number || '',
+                            employe_ssn: data.employe_ssn || '',
+                        };
+
+                        const nationalityFiles = {
+                            employee_national_id_scanned_copy: selectedFiles.employee_national_id_scanned_copy,
+                            employee_passport_scanned_copy: selectedFiles.employee_passport_scanned_copy,
+                            employee_other_nationality_document: selectedFiles.employee_other_nationality_document,
+                        };
+
+                        if (checkNationalityInfoExists(originalEmployee)) {
+                            await updateEmployeeNationalityInfo(employeeId, nationalityData, nationalityFiles);
+                        } else {
+                            await createEmployeeNationalityInfo(nationalityData, nationalityFiles);
+                        }
+                        updatePerformed = true;
+                    }
+                    break;
+
+                case 'bank':
+                    if (hasBankInfoChanged()) {
+                        const bankData = {
+                            employee_id: employeeId,
+                            bank_name: data.bank_name,
+                            branch_name: data.branch_name,
+                            account_number: data.account_number,
+                            account_type: data.account_type,
+                            account_holder_name: data.account_holder_name || `${data.employee_first_name} ${data.employee_middle_name} ${data.employee_last_name}`,
+                            bank_address: data.bank_address || '',
+                        };
+
+                        if (checkBankInfoExists(originalEmployee)) {
+                            await updateEmployeeBankInfo(employeeId, bankData);
+                        } else {
+                            await createEmployeeBankInfo(bankData);
+                        }
+                        updatePerformed = true;
+                    }
+                    break;
+
+                case 'medical':
+                    if (hasMedicalHistoryChanged()) {
+                        const medicalData = {
+                            employee_id: employeeId,
+                            asthma_history: data.asthma_history || false,
+                            diabetes_history: data.diabetes_history || false,
+                            heart_disease_history: data.heart_disease_history || false,
+                            epilepsy_history: data.epilepsy_history || false,
+                            kidney_disease_history: data.kidney_disease_history || false,
+                            blood_pressure_history: data.blood_pressure_history || false,
+                            allergy_history: data.allergy_history || '',
+                        };
+
+                        if (checkMedicalHistoryExists(originalEmployee)) {
+                            await updateEmployeeMedicalHistory(employeeId, medicalData);
+                        } else {
+                            await createEmployeeMedicalHistory(medicalData);
+                        }
+                        updatePerformed = true;
+                    }
+                    break;
+
+                case 'police_case':
+                    if (hasPoliceCaseInfoChanged()) {
+                        const policeCaseData = {
+                            employee_id: employeeId,
+                            police_case_history: data.police_case_history || false,
+                            police_case_description: data.police_case_description || '',
+                        };
+
+                        if (checkPoliceCaseInfoExists(originalEmployee)) {
+                            await updateEmployeePoliceCaseInfo(employeeId, policeCaseData);
+                        } else {
+                            await createEmployeePoliceCaseInfo(policeCaseData);
+                        }
+                        updatePerformed = true;
+                    }
+                    break;
+
+                case 'salary_structure':
+                    if (hasSalaryStructureChanged() && data.salary_structure && data.salary_effective_from) {
+                        const salaryStructureData = {
+                            employee: employeeId,
+                            salary_structure: data.salary_structure,
+                            effective_from: formatDate(data.salary_effective_from),
+                            effective_to: formatDate(data.salary_effective_to),
+                            custom_base_salary: data.custom_base_salary || null,
+                            custom_hourly_rate: data.custom_hourly_rate || null,
+                            is_active: true,
+                            remarks: data.salary_remarks || '',
+                        };
+
+                        if (currentSalaryAssignment?.id) {
+                            await updateEmployeeSalaryStructureAssignment(currentSalaryAssignment.id, salaryStructureData);
+                        } else {
+                            await createEmployeeSalaryStructureAssignment(salaryStructureData);
+                        }
+                        updatePerformed = true;
+                    }
+                    break;
+
+                case 'work_schedule':
+                    if (hasWorkScheduleChanged() && data.employee_workshift && data.schedule_effective_from) {
+                        const isCurrentValue = data.schedule_is_current === true ? true : false;
+
+                        const workScheduleData = {
+                            employee: employeeId,
+                            workshift: parseInt(data.employee_workshift),
+                            effective_from: formatDate(data.schedule_effective_from),
+                            effective_to: formatDate(data.schedule_effective_to) || null,
+                            is_current: isCurrentValue
+                        };
+
+                        if (currentWorkSchedule?.id) {
+                            const updateResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/update/`, {
+                                method: 'PUT',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Authorization': `Bearer ${API_TOKEN}`,
+                                },
+                                body: JSON.stringify(workScheduleData),
+                            });
+
+                            if (!updateResponse.ok) {
+                                const errorData = await updateResponse.json();
+                                throw new Error(errorData.error || errorData.detail || 'Failed to update work schedule');
+                            }
+                        } else {
+                            const createResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/create/`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Authorization': `Bearer ${API_TOKEN}`,
+                                },
+                                body: JSON.stringify(workScheduleData),
+                            });
+
+                            if (!createResponse.ok) {
+                                const errorData = await createResponse.json();
+                                throw new Error(errorData.error || errorData.detail || 'Failed to create work schedule');
+                            }
+                        }
+                        updatePerformed = true;
+                    }
+                    break;
             }
 
-            // Step 11: Salary structure (only if changed and has data)
-            if (hasSalaryStructureChanged() && data.salary_structure && data.salary_effective_from) {
-                const salaryStructureData = {
-                    employee: employeeId,
-                    salary_structure: data.salary_structure,
-                    effective_from: formatDate(data.salary_effective_from),
-                    effective_to: formatDate(data.salary_effective_to),
-                    custom_base_salary: data.custom_base_salary || null,
-                    custom_hourly_rate: data.custom_hourly_rate || null,
-                    is_active: true,
-                    remarks: data.salary_remarks || '',
-                };
-
-                try {
-                    if (currentSalaryAssignment?.id) {
-                        await updateEmployeeSalaryStructureAssignment(currentSalaryAssignment.id, salaryStructureData);
-                    } else {
-                        await createEmployeeSalaryStructureAssignment(salaryStructureData);
-                    }
-                } catch (salaryError) {
-                    console.error('Salary structure assignment failed:', salaryError.message);
-                }
+            if (updatePerformed) {
+                setSuccess('Employee updated successfully!');
+                setTimeout(() => {
+                    // Reload the same page with the current tab
+                    window.location.href = `/employees/${employeeId}/edit?tab=${activeTab}`;
+                }, 1500);
+            } else {
+                setError('No changes detected in the current tab.');
             }
-
-            // Step 12: Work schedule (only if changed and has data)
-            if (hasWorkScheduleChanged() && data.employee_workshift && data.schedule_effective_from) {
-                const isCurrentValue = data.schedule_is_current === true ? true : false;
-
-                const workScheduleData = {
-                    employee: employeeId,
-                    workshift: parseInt(data.employee_workshift),
-                    effective_from: formatDate(data.schedule_effective_from),
-                    effective_to: formatDate(data.schedule_effective_to) || null,
-                    is_current: isCurrentValue
-                };
-
-                try {
-                    if (currentWorkSchedule?.id) {
-                        const updateResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/update/`, {
-                            method: 'PUT',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${API_TOKEN}`,
-                            },
-                            body: JSON.stringify(workScheduleData),
-                        });
-
-                        if (!updateResponse.ok) {
-                            const errorData = await updateResponse.json();
-                            throw new Error(errorData.error || errorData.detail || 'Failed to update work schedule');
-                        }
-                    } else {
-                        const createResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/create/`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${API_TOKEN}`,
-                            },
-                            body: JSON.stringify(workScheduleData),
-                        });
-
-                        if (!createResponse.ok) {
-                            const errorData = await createResponse.json();
-                            throw new Error(errorData.error || errorData.detail || 'Failed to create work schedule');
-                        }
-                    }
-                } catch (scheduleError) {
-                    console.error('Work schedule assignment failed:', scheduleError.message);
-                }
-            }
-
-            setSuccess('Employee updated successfully!');
-
-            setTimeout(() => {
-                window.location.href = `/employees/${employeeId}`;
-            }, 2000);
 
         } catch (error) {
             setError(error.message || 'Failed to update employee. Please try again.');
@@ -1494,7 +1551,6 @@ const EditEmployee = ({
         }
     };
 
-    // Handle cancel navigation using window.location.href
     const handleCancel = () => {
         window.location.href = `/employees/${originalEmployee.employee_id}`;
     };
@@ -3324,7 +3380,11 @@ const EditEmployee = ({
     ];
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={(e) => {
+            e.preventDefault();
+            const data = formValues;
+            onSubmit(data);
+        }}>
             {error && (
                 <Alert variant="danger" className="mb-3">
                     <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
@@ -3410,7 +3470,7 @@ const EditEmployee = ({
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                    Update Employee
+                                    Update {tabs.find(t => t.key === activeTab)?.label || 'Employee'}
                                 </>
                             )}
                         </Button>
