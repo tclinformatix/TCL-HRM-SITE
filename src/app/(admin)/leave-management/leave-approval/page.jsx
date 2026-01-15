@@ -151,6 +151,14 @@ const LeaveApprovalsPage = () => {
     const [approvalAction, setApprovalAction] = useState(''); // 'approve' or 'reject'
     const [comments, setComments] = useState('');
 
+    // Edit Leave Modal States
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [editLeaveData, setEditLeaveData] = useState({
+        startDate: '',
+        endDate: ''
+    });
+    const [showPermissionDeniedModal, setShowPermissionDeniedModal] = useState(false);
+
     // Override Confirmation Modal States
     const [showOverrideModal, setShowOverrideModal] = useState(false);
     const [pendingOverrideAction, setPendingOverrideAction] = useState(null);
@@ -246,6 +254,69 @@ const LeaveApprovalsPage = () => {
             setAllApprovals([]);
         }
     }, [API_BASE_URL, API_TOKEN, showAlert, selectedStatus, selectedFinalStatus]);
+
+    const checkCanEdit = async (approvalId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/can-edit/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                return data.success;
+            }
+            return false;
+        } catch (error) {
+            console.error('Error checking edit permission:', error);
+            return false;
+        }
+    };
+
+    const editLeaveRequest = async (approvalId, startDate, endDate) => {
+        if (!uiPermissions.canApprove) {
+            showAlert('You do not have permission to edit leave requests', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/edit-leave/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    leave_start_date: startDate,
+                    leave_end_date: endDate
+                })
+            });
+
+            if (response.ok) {
+                showAlert('Leave request updated successfully', 'success');
+                setModalError('');
+
+                if (singleViewMode && singleApprovalId) {
+                    await fetchSingleApproval(singleApprovalId);
+                } else {
+                    await fetchAllApprovals();
+                }
+
+                setShowEditModal(false);
+                setEditLeaveData({ startDate: '', endDate: '' });
+                setSelectedApproval(null);
+            } else {
+                const errorData = await response.json();
+                setModalError(errorData.error || 'Failed to update leave request');
+            }
+        } catch (error) {
+            setModalError('Failed to update leave request');
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     const approveRequest = async (approvalId, approvalComments) => {
         if (!uiPermissions.canApprove) {
@@ -546,6 +617,46 @@ const LeaveApprovalsPage = () => {
         setSelectedApproval(approval);
         setCancelReason('');
         setShowCancelModal(true);
+    };
+
+    const handleShowEditModal = async (approval) => {
+        // Check if user can edit when button is clicked
+        const canEdit = await checkCanEdit(approval.id);
+        
+        if (!canEdit) {
+            setShowPermissionDeniedModal(true);
+            return;
+        }
+
+        // Fetch detailed data
+        await fetchDetailedRequestData(approval.leave_request_details?.id);
+
+        setSelectedApproval(approval);
+        setEditLeaveData({
+            startDate: approval.leave_request_details?.start_date || '',
+            endDate: approval.leave_request_details?.end_date || ''
+        });
+        setShowEditModal(true);
+    };
+
+    const handleCloseEditModal = () => {
+        setShowEditModal(false);
+        setSelectedApproval(null);
+        setEditLeaveData({ startDate: '', endDate: '' });
+        setDetailedApprovalData(null);
+        setModalError('');
+    };
+
+    const handleSubmitEdit = () => {
+        if (!editLeaveData.startDate || !editLeaveData.endDate) {
+            setModalError('Both start date and end date are required');
+            return;
+        }
+        if (new Date(editLeaveData.startDate) > new Date(editLeaveData.endDate)) {
+            setModalError('Start date cannot be greater than end date');
+            return;
+        }
+        editLeaveRequest(selectedApproval.id, editLeaveData.startDate, editLeaveData.endDate);
     };
 
     const handleCloseCancelModal = () => {
@@ -1221,7 +1332,6 @@ const LeaveApprovalsPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView && !singleViewMode) {
-            // Only load list data when NOT in single view mode
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([fetchAllApprovals()]);
@@ -1231,7 +1341,7 @@ const LeaveApprovalsPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [selectedStatus, permissionsLoading, uiPermissions.canView, fetchAllApprovals, singleViewMode]);
+    }, [selectedStatus, permissionsLoading, uiPermissions.canView, fetchAllApprovals, singleViewMode, selectedFinalStatus]);
 
     // Check for single ID parameter
     useEffect(() => {
@@ -1537,6 +1647,17 @@ const LeaveApprovalsPage = () => {
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
                                                                     </Button>
+                                                                    {/* Edit Button - Only show if user can edit */}
+                                                                    {uiPermissions.canApprove && approval.status === 'Pending' && (
+                                                                        <Button
+                                                                            variant="soft-warning"
+                                                                            onClick={() => handleShowEditModal(approval)}
+                                                                            disabled={submitting}
+                                                                            title="Edit Leave Request"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-broken" />
+                                                                        </Button>
+                                                                    )}
 
                                                                     {approval.leave_request_details?.status !== 'Cancelled' && (
                                                                         <>
@@ -2030,6 +2151,16 @@ const LeaveApprovalsPage = () => {
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
                                                                     </Button>
+                                                                    {uiPermissions.canApprove && approval.status == 'Pending' && (
+                                                                        <Button
+                                                                            variant="soft-warning"
+                                                                            onClick={() => handleShowEditModal(approval)}
+                                                                            disabled={submitting}
+                                                                            title="Edit Leave Request"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-broken" />
+                                                                        </Button>
+                                                                    )}
 
                                                                     {/* Only show action buttons if the request is not cancelled */}
                                                                     {approval.leave_request_details?.status !== 'Cancelled' && (
@@ -3063,6 +3194,169 @@ const LeaveApprovalsPage = () => {
                             Close
                         </Button>
                     </Modal.Footer>
+                </Modal>
+
+                {/* Edit Leave Request Modal */}
+                <Modal show={showEditModal} onHide={handleCloseEditModal} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-broken" className="me-2 text-warning" />
+                            Edit Leave Request
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" onClose={() => setModalError('')} dismissible className="mb-3">
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                {modalError}
+                            </Alert>
+                        )}
+                        {loadingDetailedData && (
+                            <div className="text-center py-3 mb-3">
+                                <Spinner animation="border" size="sm" variant="primary" />
+                                <span className="ms-2 small text-muted">Loading approval details...</span>
+                            </div>
+                        )}
+                        {selectedApproval && (
+                            <div>
+                                <Alert variant="info" className="mb-3">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    <strong>Note:</strong> You are editing the leave dates for this request. The employee will be notified of any changes.
+                                </Alert>
+
+                                <div className="mb-3">
+                                    <h6>Current Leave Request Details</h6>
+                                    <div className="bg-light p-3 rounded">
+                                        <div><strong>Employee:</strong> {selectedApproval.leave_request_details?.employee_name} (Employee ID: {selectedApproval.leave_request_details?.employee_id})</div>
+                                        <div><strong>Designation:</strong> {selectedApproval.leave_request_details?.employee_designation}</div>
+                                        <div><strong>Leave Type:</strong> {selectedApproval.leave_request_details?.leave_type}</div>
+                                        <div><strong>Current Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
+                                        <div><strong>Current Period:</strong> {formatDate(selectedApproval.leave_request_details?.start_date)} to {formatDate(selectedApproval.leave_request_details?.end_date)}</div>
+                                        <div><strong>Status:</strong>
+                                            <Badge bg={getStatusBadge(selectedApproval.leave_request_details?.status)} className="ms-2">
+                                                {selectedApproval.leave_request_details?.status}
+                                            </Badge>
+                                        </div>
+                                        <div><strong>Reason:</strong> {selectedApproval.leave_request_details?.reason}</div>
+                                    </div>
+                                </div>
+
+                                {/* Document Section */}
+                                {selectedApproval.leave_request_details?.documents &&
+                                    selectedApproval.leave_request_details.documents.length > 0 && (
+                                        <DocumentViewer documents={selectedApproval.leave_request_details.documents} />
+                                    )}
+
+                                <div className="mb-3">
+                                    <h6>Edit Leave Dates</h6>
+                                    <Row className="g-3">
+                                        <Col md={6}>
+                                            <Form.Group>
+                                                <Form.Label>
+                                                    Start Date <span className="text-danger">*</span>
+                                                </Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    value={editLeaveData.startDate}
+                                                    onChange={(e) => setEditLeaveData(prev => ({
+                                                        ...prev,
+                                                        startDate: e.target.value
+                                                    }))}
+                                                    disabled={submitting}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group>
+                                                <Form.Label>
+                                                    End Date <span className="text-danger">*</span>
+                                                </Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    value={editLeaveData.endDate}
+                                                    min={editLeaveData.startDate}
+                                                    onChange={(e) => setEditLeaveData(prev => ({
+                                                        ...prev,
+                                                        endDate: e.target.value
+                                                    }))}
+                                                    disabled={submitting}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+                                </div>
+
+                                {/* Leave History Section */}
+                                {detailedApprovalData && detailedApprovalData.leave_history && (
+                                    <LeaveHistorySection
+                                        leaveHistory={detailedApprovalData.leave_history}
+                                        showLeaveHistory={showLeaveHistory}
+                                        toggleSection={toggleLeaveHistorySection}
+                                    />
+                                )}
+
+                                {/* All Layer Status Section */}
+                                {detailedApprovalData && (
+                                    <AllLayerStatusSection
+                                        approvalData={detailedApprovalData}
+                                        showStatus={showAllLayerStatus}
+                                        toggleStatus={toggleAllLayerStatus}
+                                    />
+                                )}
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleCloseEditModal} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="warning"
+                            onClick={handleSubmitEdit}
+                            disabled={submitting || !editLeaveData.startDate || !editLeaveData.endDate}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:pen-broken" className="me-1" />
+                                    Update Leave Request
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                {/* Permission Denied Modal */}
+                <Modal show={showPermissionDeniedModal} onHide={() => setShowPermissionDeniedModal(false)} centered>
+                    <Modal.Body className="text-center py-5">
+                        <div className="mb-4">
+                            <div 
+                                className="rounded-circle bg-danger bg-opacity-10 d-inline-flex align-items-center justify-content-center"
+                                style={{ width: '80px', height: '80px' }}
+                            >
+                                <IconifyIcon 
+                                    icon="solar:forbidden-circle-broken" 
+                                    className="text-danger" 
+                                    style={{ fontSize: '40px' }} 
+                                />
+                            </div>
+                        </div>
+                        <h4 className="text-danger mb-3">Permission Denied</h4>
+                        <p className="text-muted mb-4">
+                            You cannot edit this request now.
+                        </p>
+                        <Button 
+                            variant="secondary" 
+                            onClick={() => setShowPermissionDeniedModal(false)}
+                            className="px-4"
+                        >
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                            Close
+                        </Button>
+                    </Modal.Body>
                 </Modal>
             </>
         </PageAccessGuard>
