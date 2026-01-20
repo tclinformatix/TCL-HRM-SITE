@@ -2937,14 +2937,7 @@ const PayrollRunManagementPage = () => {
                         <Col xl={12}>
                             <Card style={{ height: 'calc(100vh - 140px)' }}>
                                 {/* Fixed Card Header */}
-                                <CardHeader className="border-bottom" style={{
-                                    position: 'sticky',
-                                    top: 0,
-                                    zIndex: 120,
-                                    padding: '1rem 1.5rem',
-                                    backgroundColor: 'var(--bs-tertiary-bg)',
-                                    borderBottom: '1px solid var(--bs-border-color)'
-                                }}>
+                                <CardHeader className="position-sticky top-0 border-bottom bg-tertiary px-4 py-3" style={{ zIndex: 120 }}>
                                     <div className="d-flex align-items-center justify-content-between mb-3">
                                         <div className="d-flex align-items-center">
                                             <Button
@@ -3114,16 +3107,11 @@ const PayrollRunManagementPage = () => {
                                                     value={searchTerm}
                                                     onChange={(e) => setSearchTerm(e.target.value)}
                                                     size="sm"
-                                                    style={{
-                                                        paddingLeft: '2.5rem',
-                                                        border: '1px solid var(--bs-border-color)',
-                                                        borderRadius: '6px'
-                                                    }}
+                                                    className='ps-5 border rounded'
                                                 />
                                                 <IconifyIcon
                                                     icon="solar:magnifer-broken"
-                                                    className="position-absolute top-50 translate-middle-y text-muted"
-                                                    style={{ left: '0.75rem', fontSize: '16px' }}
+                                                    className="fs-6 ms-3 position-absolute top-50 translate-middle-y text-muted"
                                                 />
                                                 {searchTerm && (
                                                     <Button
@@ -3134,9 +3122,8 @@ const PayrollRunManagementPage = () => {
                                                         onClick={() => setSearchTerm('')}
                                                         title="Clear search"
                                                     >
-                                                        <IconifyIcon icon="solar:close-circle-broken" />
-                                                    </Button>
-                                                )}
+                                                        <IconifyIcon icon="solar:close-circle-broken"/>
+                                                    </Button>)}
                                             </div>
                                             {searchTerm && (selectedEmployeesForDisbursement.length > 0 || hasExcelChanges) && (
                                                 <Badge bg="warning" className="d-flex align-items-center gap-1 px-3 py-2">
@@ -3177,17 +3164,12 @@ const PayrollRunManagementPage = () => {
 
 
                                 {/* Scrollable Table Content */}
-                                <CardBody className="p-0" style={{
+                                <CardBody className="p-0 overflow-hidden" style={{
                                     height: 'calc(100vh - 300px)',
-                                    overflow: 'hidden' // Remove auto overflow from parent
                                 }}>
                                     <div
-                                        className="table-responsive"
+                                        className="table-responsive h-100 overflow-y-auto overflow-x-scroll custom-scrollbar"
                                         style={{
-                                            height: '100%',
-                                            overflowX: 'scroll', // Always show horizontal scroll
-                                            overflowY: 'auto',   // Auto vertical scroll
-                                            scrollbarWidth: 'thin', // For Firefox
                                             WebkitScrollbarTrack: {
                                                 background: '#f1f1f1'
                                             },
