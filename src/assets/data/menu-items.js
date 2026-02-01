@@ -414,6 +414,27 @@ export const MENU_ITEMS = [
       parentKey: 'salary-appraisal'
     }]
   }, {
+    key: 'salary-advance',
+    label: 'Salary Advance',
+    icon: 'ri:hand-coin-line',
+    children: [{
+      key: 'salary-advance-settings',
+      label: 'Settings',
+      url: '/salary-advance/salary-advance-settings',
+      parentKey: 'salary-advance'
+    }, {
+      key: 'salary-advance-signatory-layer',
+      label: 'Signatory Layers',
+      url: '/salary-advance/salary-advance-signatory-layer',
+      parentKey: 'salary-advance'
+    }, {
+      key: 'salary-advance-appraisal',
+      label: 'Advance Appraisal',
+      url: '/salary-advance/salary-advance-appraisal',
+      parentKey: 'salary-advance'
+    }]
+  },
+  {
     key: 'investment',
     label: 'Investment',
     icon: 'ri:money-cny-box-line',
