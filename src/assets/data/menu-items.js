@@ -142,6 +142,12 @@ export const MENU_ITEMS = [
       url: '/employees/my-loan-requests',
       parentKey: 'employees'
     }, {
+      key: 'my-advance-requests',
+      label: 'Employee Advance Requests',
+      url: '/employees/my-advance-requests',
+      parentKey: 'employees'
+    },
+    {
       key: 'employee-salary-management',
       label: 'Employee Salary Management',
       url: '/employees/employee-salary-management',
@@ -432,7 +438,13 @@ export const MENU_ITEMS = [
       label: 'Approval',
       url: '/salary-advance/salary-advance-approval',
       parentKey: 'salary-advance'
-    }]
+    }, {
+      key: 'salary-advance-management',
+      label: 'Advance Management',
+      url: '/salary-advance/salary-advance-management',
+      parentKey: 'salary-advance'
+    }
+  ]
   },
   {
     key: 'investment',
