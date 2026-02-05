@@ -428,9 +428,9 @@ export const MENU_ITEMS = [
       url: '/salary-advance/salary-advance-signatory-layer',
       parentKey: 'salary-advance'
     }, {
-      key: 'salary-advance-appraisal',
-      label: 'Advance Appraisal',
-      url: '/salary-advance/salary-advance-appraisal',
+      key: 'salary-advance-approval',
+      label: 'Approval',
+      url: '/salary-advance/salary-advance-approval',
       parentKey: 'salary-advance'
     }]
   },
