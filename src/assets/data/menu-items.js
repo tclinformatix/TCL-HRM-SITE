@@ -142,9 +142,9 @@ export const MENU_ITEMS = [
       url: '/employees/my-loan-requests',
       parentKey: 'employees'
     }, {
-      key: 'my-advance-requests',
+      key: 'employee-salary-advance-request',
       label: 'Employee Advance Requests',
-      url: '/employees/my-advance-requests',
+      url: '/employees/employee-salary-advance-request',
       parentKey: 'employees'
     },
     {
@@ -429,9 +429,9 @@ export const MENU_ITEMS = [
       url: '/salary-advance/salary-advance-settings',
       parentKey: 'salary-advance'
     }, {
-      key: 'salary-advance-signatory-layer',
+      key: 'salary-advance-signatory',
       label: 'Signatory Layers',
-      url: '/salary-advance/salary-advance-signatory-layer',
+      url: '/salary-advance/salary-advance-signatory',
       parentKey: 'salary-advance'
     }, {
       key: 'salary-advance-approval',
