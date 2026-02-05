@@ -42,6 +42,13 @@ const SalaryAdvanceApproval = () => {
     const [singleApprovalId, setSingleApprovalId] = useState(null);
     const [singleApprovalData, setSingleApprovalData] = useState(null);
     const [approvalNotFound, setApprovalNotFound] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [showOverrideModal, setShowOverrideModal] = useState(false);
+    const [editFormData, setEditFormData] = useState({});
+    const [overrideAction, setOverrideAction] = useState('');
+
+    // Add permission states for each approval
+    const [approvalPermissions, setApprovalPermissions] = useState({});
 
     // State Management
     const [allApprovals, setAllApprovals] = useState([]);
@@ -104,6 +111,43 @@ const SalaryAdvanceApproval = () => {
     };
 
     // API Functions
+    const checkApprovalPermissions = useCallback(async (approvalId) => {
+        try {
+            const [canApproveReject, canUpdate, canOverride] = await Promise.all([
+                fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${approvalId}/can-approve-or-reject/`, {
+                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                }).then(r => r.json()),
+                fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${approvalId}/can-update/`, {
+                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                }).then(r => r.json()),
+                fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/can-override/`, {
+                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                }).then(r => r.json())
+            ]);
+            //console.log(approvalId, canApproveReject, canUpdate, canOverride);
+
+            return {
+                canApproveReject: canApproveReject.success === 'true',
+                canUpdate: canUpdate.success === 'true',
+                canOverride: canOverride.can_override === 'true'
+            };
+        } catch (error) {
+            console.error('Error checking permissions:', error);
+            return { canApproveReject: false, canUpdate: false, canOverride: false };
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const loadApprovalPermissions = useCallback(async (approvals) => {
+        const permissionsMap = {};
+        //console.log('Loading permissions for approvals:', approvals);
+        await Promise.all(
+            approvals.map(async (approval) => {
+                permissionsMap[approval.id] = await checkApprovalPermissions(approval.id);
+            })
+        );
+        setApprovalPermissions(permissionsMap);
+    }, [checkApprovalPermissions]);
+
     const fetchAllApprovals = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/fetch-request/`, {
@@ -116,6 +160,9 @@ const SalaryAdvanceApproval = () => {
             if (response.ok) {
                 const data = await response.json();
                 setAllApprovals(Array.isArray(data) ? data : []);
+                if (data && Array.isArray(data)) {
+                    await loadApprovalPermissions(data);
+                }
             } else {
                 throw new Error('Failed to fetch approvals');
             }
@@ -124,8 +171,8 @@ const SalaryAdvanceApproval = () => {
             showAlert('Failed to load salary advance approvals', 'danger');
             setAllApprovals([]);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
-
+    }, [API_BASE_URL, API_TOKEN, showAlert, loadApprovalPermissions]);
+   
     const fetchIndividualApproval = useCallback(async (id) => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${id}/fetch-request/`, {
@@ -234,6 +281,18 @@ const SalaryAdvanceApproval = () => {
         setShowDetailsModal(true);
     };
 
+    const handleEditAction = async (approval) => {
+        setSelectedApproval(approval);
+        setEditFormData({
+            advance_amount: approval.salary_advance_details?.advance_amount || '',
+            advance_date: approval.salary_advance_details?.advance_date || '',
+            reason: approval.salary_advance_details?.reason || '',
+            remarks: approval.salary_advance_details?.remarks || ''
+        });
+        setModalError('');
+        setShowEditModal(true);
+    };
+
     const handleApprovalAction = async (approval, action) => {
         setSelectedApproval(approval);
         setApprovalAction(action);
@@ -241,7 +300,7 @@ const SalaryAdvanceApproval = () => {
         setModalError('');
         setShowApprovalModal(true);
     };
-    console.log(selectedApproval)
+    //console.log(selectedApproval)
 
     const handleSubmitApproval = async () => {
         if (!selectedApproval) return;
@@ -307,7 +366,42 @@ const SalaryAdvanceApproval = () => {
         }
     };
 
-     if (permissionsLoading || loading) {
+    const handleSubmitEdit = async () => {
+        if (!selectedApproval) return;
+
+        setSubmitting(true);
+        setModalError('');
+
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/salary-advances/${selectedApproval.id}/update_salary_advance_in_signatory/`,
+                {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(editFormData),
+                }
+            );
+
+            if (response.ok) {
+                showAlert('Salary advance updated successfully', 'success');
+                setShowEditModal(false);
+                await fetchAllApprovals();
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to update salary advance');
+            }
+        } catch (error) {
+            console.error('Error updating salary advance:', error);
+            setModalError(error.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    if (permissionsLoading || loading) {
         return (
             <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
                 <Spinner animation="border" variant="primary" />
