@@ -25,7 +25,7 @@ const SalaryAdvanceSignatoryLayer = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('salary-advance-signatory-layer', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('salary-advance-signatory', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
