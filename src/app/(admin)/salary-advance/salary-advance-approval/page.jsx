@@ -115,13 +115,13 @@ const SalaryAdvanceApproval = () => {
         try {
             const [canApproveReject, canUpdate, canOverride] = await Promise.all([
                 fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${approvalId}/can-approve-or-reject/`, {
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                    headers: { 'Authorization': `Bearer ${API_TOKEN}`,  'Content-Type': 'application/json', }
                 }).then(r => r.json()),
                 fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${approvalId}/can-update/`, {
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                    headers: { 'Authorization': `Bearer ${API_TOKEN}`,  'Content-Type': 'application/json', }
                 }).then(r => r.json()),
                 fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/can-override/`, {
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                    headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json', }
                 }).then(r => r.json())
             ]);
             //console.log(approvalId, canApproveReject, canUpdate, canOverride);
@@ -139,10 +139,10 @@ const SalaryAdvanceApproval = () => {
 
     const loadApprovalPermissions = useCallback(async (approvals) => {
         const permissionsMap = {};
-        //console.log('Loading permissions for approvals:', approvals);
+        console.log('Loading permissions for approvals:', approvals);
         await Promise.all(
             approvals.map(async (approval) => {
-                permissionsMap[approval.id] = await checkApprovalPermissions(approval.id);
+                permissionsMap[approval.id] = await checkApprovalPermissions(approval.salary_advance);
             })
         );
         setApprovalPermissions(permissionsMap);
@@ -371,10 +371,11 @@ const SalaryAdvanceApproval = () => {
 
         setSubmitting(true);
         setModalError('');
+        console.log(selectedApproval)
 
         try {
             const response = await fetch(
-                `${API_BASE_URL}/api/service_payroll/salary-advances/${selectedApproval.id}/update_salary_advance_in_signatory/`,
+                `${API_BASE_URL}/api/service_payroll/salary-advances/${selectedApproval.salary_advance}/update_in_signatory/`,
                 {
                     method: 'PUT',
                     headers: {
@@ -395,6 +396,62 @@ const SalaryAdvanceApproval = () => {
             }
         } catch (error) {
             console.error('Error updating salary advance:', error);
+            setModalError(error.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleOverrideAction = async (approval) => {
+        setSelectedApproval(approval);
+        // Determine action based on current status
+        const currentStatus = approval.salary_advance_details?.status || approval.status;
+        setOverrideAction(currentStatus === 'REJECTED' || currentStatus === 'Rejected' ? 'approve' : 'reject');
+        setComments('');
+        setModalError('');
+        setShowOverrideModal(true);
+    };
+
+    // Handle Override Submit
+    const handleSubmitOverride = async () => {
+        if (!selectedApproval) return;
+
+        if (!comments.trim()) {
+            setModalError('Please provide comments for override action');
+            return;
+        }
+
+        setSubmitting(true);
+        setModalError('');
+
+        try {
+            const payload = {
+                status: overrideAction === 'approve' ? 'Approved' : 'Rejected',
+                comments: comments
+            };
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/salary-advances/${selectedApproval.id}/override/`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload),
+                }
+            );
+
+            if (response.ok) {
+                showAlert(`Request ${overrideAction === 'approve' ? 'approved' : 'rejected'} successfully via override`, 'success');
+                setShowOverrideModal(false);
+                await fetchAllApprovals();
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.error || `Failed to override request`);
+            }
+        } catch (error) {
+            console.error('Error overriding request:', error);
             setModalError(error.message);
         } finally {
             setSubmitting(false);
@@ -746,7 +803,7 @@ const SalaryAdvanceApproval = () => {
                                         <th>Advance Date</th>
                                         <th>Layer</th>
                                         <th>Status</th>
-                                        <th style={{ width: '200px' }}>Actions</th>
+                                        <th style={{ width: '250px' }}>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -774,7 +831,7 @@ const SalaryAdvanceApproval = () => {
                                                         {approval.status}
                                                     </Badge>
                                                 </td>
-                                                <td>
+                                                {/* <td>
                                                     <div className="d-flex gap-1 flex-wrap">
                                                         <Button
                                                             size="sm"
@@ -802,6 +859,70 @@ const SalaryAdvanceApproval = () => {
                                                                 title="Reject"
                                                             >
                                                             <IconifyIcon icon="solar:close-circle-linear" />
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                </td> */}
+                                                <td>
+                                                    <div className="d-flex gap-1 flex-wrap">
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline-primary"
+                                                            onClick={() => handleViewDetails(approval)}
+                                                            title="View Details"
+                                                        >
+                                                            <IconifyIcon icon="solar:eye-linear" />
+                                                        </Button>
+                                                        
+                                                        {/* Edit Button */}
+                                                        {approvalPermissions[approval.id]?.canUpdate && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline-info"
+                                                                onClick={() => handleEditAction(approval)}
+                                                                title="Edit"
+                                                            >
+                                                                <IconifyIcon icon="solar:pen-linear" />
+                                                            </Button>
+                                                        )}
+                                                        
+                                                        {/* Approve Button */}
+                                                        {uiPermissions.canApprove && 
+                                                        approvalPermissions[approval.id]?.canApproveReject && 
+                                                        approval.status === 'Pending' && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline-success"
+                                                                onClick={() => handleApprovalAction(approval, 'approve')}
+                                                                title="Approve"
+                                                            >
+                                                                <IconifyIcon icon="solar:check-circle-linear" />
+                                                            </Button>
+                                                        )}
+                                                        
+                                                        {/* Reject Button */}
+                                                        {uiPermissions.canReject && 
+                                                        approvalPermissions[approval.id]?.canApproveReject && 
+                                                        approval.status === 'Pending' && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline-danger"
+                                                                onClick={() => handleApprovalAction(approval, 'reject')}
+                                                                title="Reject"
+                                                            >
+                                                                <IconifyIcon icon="solar:close-circle-linear" />
+                                                            </Button>
+                                                        )}
+                                                        
+                                                        {/* Override Button */}
+                                                        {approvalPermissions[approval.id]?.canOverride && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline-warning"
+                                                                onClick={() => handleOverrideAction(approval)}
+                                                                title="Override"
+                                                            >
+                                                                <IconifyIcon icon="solar:shield-check-linear" />
                                                             </Button>
                                                         )}
                                                     </div>
@@ -1024,6 +1145,218 @@ const SalaryAdvanceApproval = () => {
                                         className="me-2"
                                     />
                                     {approvalAction === 'approve' ? 'Approve Request' : 'Reject Request'}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Edit Modal */}
+                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-bold-duotone" className="me-2" />
+                            Edit Salary Advance Request
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" dismissible onClose={() => setModalError('')}>
+                                {modalError}
+                            </Alert>
+                        )}
+
+                        {selectedApproval && (
+                            <>
+                                <div className="mb-3">
+                                    <strong>Employee:</strong> {selectedApproval.salary_advance_details?.employee_full_name}
+                                    <br />
+                                    <small className="text-muted">ID: {selectedApproval.salary_advance_details?.employee_id}</small>
+                                </div>
+
+                                <Form.Group className="mb-3">
+                                    <Form.Label className="fw-bold">Advance Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        step="0.01"
+                                        value={editFormData.advance_amount}
+                                        onChange={(e) => setEditFormData({...editFormData, advance_amount: e.target.value})}
+                                        placeholder="Enter advance amount"
+                                        required
+                                    />
+                                </Form.Group>
+
+                                <Form.Group className="mb-3">
+                                    <Form.Label className="fw-bold">Advance Date <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        value={editFormData.advance_date}
+                                        onChange={(e) => setEditFormData({...editFormData, advance_date: e.target.value})}
+                                        required
+                                    />
+                                </Form.Group>
+
+                                <Form.Group className="mb-3">
+                                    <Form.Label className="fw-bold">Reason</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={3}
+                                        value={editFormData.reason}
+                                        onChange={(e) => setEditFormData({...editFormData, reason: e.target.value})}
+                                        placeholder="Enter reason for advance"
+                                    />
+                                </Form.Group>
+
+                                <Form.Group className="mb-3">
+                                    <Form.Label className="fw-bold">Remarks</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={2}
+                                        value={editFormData.remarks}
+                                        onChange={(e) => setEditFormData({...editFormData, remarks: e.target.value})}
+                                        placeholder="Additional remarks"
+                                    />
+                                </Form.Group>
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleSubmitEdit}
+                            disabled={submitting || !editFormData.advance_amount || !editFormData.advance_date}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:diskette-bold-duotone" className="me-2" />
+                                    Update
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Override Modal */}
+                <Modal show={showOverrideModal} onHide={() => setShowOverrideModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:shield-check-bold-duotone" className="me-2" />
+                            Override Salary Advance Request
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {modalError && (
+                            <Alert variant="danger" dismissible onClose={() => setModalError('')}>
+                                {modalError}
+                            </Alert>
+                        )}
+
+                        {selectedApproval && (
+                            <>
+                                <Alert variant="warning">
+                                    <IconifyIcon icon="solar:danger-triangle-bold-duotone" className="me-2" />
+                                    <strong>Override Action:</strong> You are about to {overrideAction === 'approve' ? 'approve' : 'reject'} this request regardless of its current status.
+                                </Alert>
+
+                                <div className="mb-4">
+                                    <h6 className="mb-3">Request Information</h6>
+                                    <Card className="border">
+                                        <CardBody>
+                                            <Row>
+                                                <Col md={6}>
+                                                    <Table size="sm" borderless>
+                                                        <tbody>
+                                                            <tr>
+                                                                <td className="fw-bold" style={{ width: '50%' }}>Employee:</td>
+                                                                <td>{selectedApproval.salary_advance_details?.employee_full_name}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td className="fw-bold">Employee ID:</td>
+                                                                <td>{selectedApproval.salary_advance_details?.employee_id}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td className="fw-bold">Current Status:</td>
+                                                                <td>
+                                                                    <Badge bg={getStatusBadge(selectedApproval.status)}>
+                                                                        {selectedApproval.status}
+                                                                    </Badge>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </Table>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <Table size="sm" borderless>
+                                                        <tbody>
+                                                            <tr>
+                                                                <td className="fw-bold" style={{ width: '50%' }}>Amount:</td>
+                                                                <td className="text-success fw-bold">৳{formatCurrency(selectedApproval.salary_advance_details?.advance_amount)}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td className="fw-bold">Date:</td>
+                                                                <td>{selectedApproval.salary_advance_details?.advance_date}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td className="fw-bold">Override Action:</td>
+                                                                <td>
+                                                                    <Badge bg={overrideAction === 'approve' ? 'success' : 'danger'}>
+                                                                        {overrideAction === 'approve' ? 'APPROVE' : 'REJECT'}
+                                                                    </Badge>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </Table>
+                                                </Col>
+                                            </Row>
+                                        </CardBody>
+                                    </Card>
+                                </div>
+
+                                <Form.Group className="mb-3">
+                                    <Form.Label className="fw-bold">
+                                        Override Comments <span className="text-danger">*</span>
+                                    </Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={4}
+                                        value={comments}
+                                        onChange={(e) => setComments(e.target.value)}
+                                        placeholder="Please provide detailed comments for this override action"
+                                        required
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Required: Explain why you are overriding the current status
+                                    </Form.Text>
+                                </Form.Group>
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowOverrideModal(false)} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={overrideAction === 'approve' ? 'success' : 'danger'}
+                            onClick={handleSubmitOverride}
+                            disabled={submitting || !comments.trim()}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:shield-check-bold-duotone" className="me-2" />
+                                    {overrideAction === 'approve' ? 'Override & Approve' : 'Override & Reject'}
                                 </>
                             )}
                         </Button>
