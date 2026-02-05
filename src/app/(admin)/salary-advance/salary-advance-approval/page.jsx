@@ -241,6 +241,7 @@ const SalaryAdvanceApproval = () => {
         setModalError('');
         setShowApprovalModal(true);
     };
+    console.log(selectedApproval)
 
     const handleSubmitApproval = async () => {
         if (!selectedApproval) return;
@@ -269,7 +270,7 @@ const SalaryAdvanceApproval = () => {
             Object.keys(payload).forEach(key => payload[key] === undefined && delete payload[key]);
 
             const endpoint = approvalAction === 'approve' ? 'approve' : 'reject';
-            console.log(selectedApproval)
+            
             const response = await fetch(
                 `${API_BASE_URL}/api/service_payroll/salary-advances/${selectedApproval.id}/${endpoint}/`,
                 {
@@ -692,23 +693,21 @@ const SalaryAdvanceApproval = () => {
                                                         {uiPermissions.canApprove && approval.status === 'Pending' && (
                                                             <Button
                                                                 size="sm"
-                                                                variant="success"
+                                                                variant="outline-success"
                                                                 onClick={() => handleApprovalAction(approval, 'approve')}
                                                                 title="Approve"
                                                             >
-                                                                <IconifyIcon icon="solar:check-circle-linear" className="me-1" />
-                                                                Approve
+                                                                <IconifyIcon icon="solar:check-circle-linear" />
                                                             </Button>
                                                         )}
                                                         {uiPermissions.canReject && approval.status === 'Pending' && (
                                                             <Button
                                                                 size="sm"
-                                                                variant="danger"
+                                                                variant="outline-danger"
                                                                 onClick={() => handleApprovalAction(approval, 'reject')}
                                                                 title="Reject"
                                                             >
-                                                                <IconifyIcon icon="solar:close-circle-linear" className="me-1" />
-                                                                Reject
+                                                            <IconifyIcon icon="solar:close-circle-linear" />
                                                             </Button>
                                                         )}
                                                     </div>
