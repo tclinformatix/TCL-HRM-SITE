@@ -271,7 +271,7 @@ const SalaryAdvanceApproval = () => {
             const endpoint = approvalAction === 'approve' ? 'approve' : 'reject';
             console.log(selectedApproval)
             const response = await fetch(
-                `${API_BASE_URL}/api/service_payroll/salary-advances/${selectedApproval.salary_advance}/${endpoint}/`,
+                `${API_BASE_URL}/api/service_payroll/salary-advances/${selectedApproval.id}/${endpoint}/`,
                 {
                     method: 'POST',
                     headers: {
@@ -306,7 +306,7 @@ const SalaryAdvanceApproval = () => {
         }
     };
 
-    if (permissionsLoading || loading) {
+     if (permissionsLoading || loading) {
         return (
             <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
                 <Spinner animation="border" variant="primary" />
@@ -323,7 +323,7 @@ const SalaryAdvanceApproval = () => {
                         <Alert variant="warning" className="text-center">
                             <h4>Approval Not Found</h4>
                             <p>The requested approval could not be found.</p>
-                            <Button variant="primary" onClick={() => router.push('/salary-advance-approvals')}>
+                            <Button variant="primary" onClick={() => router.push('/salary-advance/salary-advance-approval')}>
                                 Back to All Approvals
                             </Button>
                         </Alert>
@@ -350,7 +350,7 @@ const SalaryAdvanceApproval = () => {
 
                     <Row className="mb-3">
                         <Col>
-                            <Button variant="secondary" onClick={() => router.push('/salary-advance-approvals')}>
+                            <Button variant="secondary" onClick={() => router.push('/salary-advance/salary-advance-approval')}>
                                 <IconifyIcon icon="solar:arrow-left-line-duotone" className="me-2" />
                                 Back to All Approvals
                             </Button>
@@ -501,7 +501,7 @@ const SalaryAdvanceApproval = () => {
                                                                 {layer.layer_status}
                                                             </Badge>
                                                         </td>
-                                                        <td>{layer.action_by || '-'}</td>
+                                                        <td>{layer.action_by?.employee_name || 'Pending'} ({layer.action_by?.employee_id || '-'})</td>
                                                         <td>
                                                             <small>
                                                                 {layer.action_date ? new Date(layer.action_date).toLocaleString() : '-'}
@@ -670,8 +670,9 @@ const SalaryAdvanceApproval = () => {
                                                 </td>
                                                 <td>
                                                     <Badge bg="primary">
-                                                        Layer {approval.signatory_layer_number}
+                                                        Layer {approval.layer_order}
                                                     </Badge>
+
                                                 </td>
                                                 <td>
                                                     <Badge bg={getStatusBadge(approval.status)}>
@@ -695,7 +696,8 @@ const SalaryAdvanceApproval = () => {
                                                                 onClick={() => handleApprovalAction(approval, 'approve')}
                                                                 title="Approve"
                                                             >
-                                                                <IconifyIcon icon="solar:check-circle-linear" />
+                                                                <IconifyIcon icon="solar:check-circle-linear" className="me-1" />
+                                                                Approve
                                                             </Button>
                                                         )}
                                                         {uiPermissions.canReject && approval.status === 'Pending' && (
@@ -705,7 +707,8 @@ const SalaryAdvanceApproval = () => {
                                                                 onClick={() => handleApprovalAction(approval, 'reject')}
                                                                 title="Reject"
                                                             >
-                                                                <IconifyIcon icon="solar:close-circle-linear" />
+                                                                <IconifyIcon icon="solar:close-circle-linear" className="me-1" />
+                                                                Reject
                                                             </Button>
                                                         )}
                                                     </div>
@@ -822,7 +825,7 @@ const SalaryAdvanceApproval = () => {
                                                             <td className="fw-bold">Layer:</td>
                                                             <td>
                                                                 <Badge bg="primary">
-                                                                    Layer {selectedApproval.signatory_layer_number}
+                                                                    Layer {selectedApproval.layer_order}
                                                                 </Badge>
                                                             </td>
                                                         </tr>
@@ -1006,20 +1009,101 @@ const SalaryAdvanceApproval = () => {
                                                                 </Badge>
                                                             </td>
                                                         </tr>
-                                                        <tr>
-                                                            <td className="fw-bold bg-light">Reason</td>
-                                                            <td>{selectedApproval.salary_advance_details?.reason}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td className="fw-bold bg-light">Remarks</td>
-                                                            <td>{selectedApproval.salary_advance_details?.remarks}</td>
-                                                        </tr>
                                                     </tbody>
                                                 </Table>
                                             </CardBody>
                                         </Card>
                                     </Col>
                                 </Row>
+
+                                {/* Reason and Remarks */}
+                                {(selectedApproval.salary_advance_details?.reason || selectedApproval.salary_advance_details?.remarks) && (
+                                    <Card className="mb-3 border-info">
+                                        <CardBody>
+                                            <h6 className="mb-3">
+                                                <IconifyIcon icon="solar:document-text-bold-duotone" className="me-2" />
+                                                Additional Information
+                                            </h6>
+                                            {selectedApproval.salary_advance_details?.reason && (
+                                                <div className="mb-3">
+                                                    <strong className="text-primary">Reason:</strong>
+                                                    <p className="mt-2 mb-0 bg-light p-3 rounded">{selectedApproval.salary_advance_details.reason}</p>
+                                                </div>
+                                            )}
+                                            {selectedApproval.salary_advance_details?.remarks && (
+                                                <div>
+                                                    <strong className="text-primary">Remarks:</strong>
+                                                    <p className="mt-2 mb-0 bg-light p-3 rounded">{selectedApproval.salary_advance_details.remarks}</p>
+                                                </div>
+                                            )}
+                                        </CardBody>
+                                    </Card>
+                                )}
+
+                                {/* Approval Layers */}
+                                {selectedApproval.approvals && selectedApproval.approvals.length > 0 && (
+                                    <Card className="mb-3 border">
+                                        <CardBody>
+                                            <h6 className="mb-3">
+                                                <IconifyIcon icon="solar:layers-minimalistic-broken" className="me-2" />
+                                                Approval Workflow
+                                            </h6>
+                                            <div className="table-responsive">
+                                                <Table size="sm" bordered hover>
+                                                    <thead className="bg-light">
+                                                        <tr>
+                                                            <th>Layer</th>
+                                                            <th>Type</th>
+                                                            <th>All Signatories</th>
+                                                            <th>Status</th>
+                                                            <th>Action By</th>
+                                                            <th>Action Date</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {selectedApproval.approvals.map((layer, idx) => (
+                                                            <tr key={idx}>
+                                                                <td>
+                                                                    <Badge bg="primary">{layer.layer_name}</Badge>
+                                                                </td>
+                                                                <td>
+                                                                    <small>{layer.layer_type}</small>
+                                                                </td>
+                                                                <td>
+                                                                    <div className="d-flex flex-wrap gap-1">
+                                                                        {layer.all_signatories?.map((sig, sigIdx) => (
+                                                                            <Badge key={sigIdx} bg="info" className="mb-1">
+                                                                                {sig.employee_name}
+                                                                                <br />
+                                                                                <small className="fw-normal">{sig.designation}</small>
+                                                                            </Badge>
+                                                                        ))}
+                                                                    </div>
+                                                                    <small className="text-muted d-block mt-1">
+                                                                        Total: {layer.total_signatories} signator{layer.total_signatories !== 1 ? 'ies' : 'y'}
+                                                                    </small>
+                                                                </td>
+                                                                <td>
+                                                                    <Badge bg={getStatusBadge(layer.layer_status)}>
+                                                                        {layer.layer_status}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>
+                                                                    <small>{layer.action_by?.employee_full_name || 'Pending'}</small>
+                                                                </td>
+                                                                <td>
+                                                                    <small>
+                                                                        {layer.action_date ? new Date(layer.action_date).toLocaleString() : '-'}
+                                                                    </small>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </Table>
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                )}
 
                                 {/* Comments History */}
                                 {selectedApproval.comments && Object.keys(selectedApproval.comments).length > 0 && (
