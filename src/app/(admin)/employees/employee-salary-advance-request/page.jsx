@@ -384,7 +384,18 @@ const MyAdvanceRequestPage = () => {
     };
 
     const handleEditSubmit = async () => {
-        if (!validateForm()) return;
+        const errors = {};
+        if (!formData.advance_amount || parseFloat(formData.advance_amount) <= 0) {
+            errors.advance_amount = 'Advance amount must be greater than zero';
+        }
+        if (!formData.recovery_installments || parseInt(formData.recovery_installments) <= 0) {
+            errors.recovery_installments = 'Recovery installments must be greater than zero';
+        }
+        if (!formData.reason || formData.reason.trim() === '') {
+            errors.reason = 'Reason is required';
+        }
+        setFormErrors(errors);
+        if (Object.keys(errors).length > 0) return;
 
         setSubmitLoading(true);
         setEditModalError('');
@@ -1251,13 +1262,13 @@ const MyAdvanceRequestPage = () => {
                                             <Col md={4}>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Employee ID</small>
-                                                    <strong>{selectedAdvance.employee_id}</strong>
+                                                    <strong>{selectedAdvance.employee}</strong>
                                                 </div>
                                             </Col>
                                             <Col md={4}>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Employee Name</small>
-                                                    <strong>{selectedAdvance.employee_name}</strong>
+                                                    <strong>{selectedAdvance.employee_full_name}</strong>
                                                 </div>
                                             </Col>
                                             <Col md={4}>
@@ -1448,13 +1459,6 @@ const MyAdvanceRequestPage = () => {
                                                                         <div className="mb-2">
                                                                             <small className="text-muted d-block">Action By:</small>
                                                                             <strong>{layer.action_by.employee_name} ({layer.action_by.employee_id})</strong>
-                                                                        </div>
-                                                                    )}
-
-                                                                    {layer.action_date && (
-                                                                        <div className="mb-2">
-                                                                            <small className="text-muted d-block">Action Date:</small>
-                                                                            <strong>{formatDate(layer.action_date)}</strong>
                                                                         </div>
                                                                     )}
 
