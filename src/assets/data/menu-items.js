@@ -486,6 +486,11 @@ export const MENU_ITEMS = [
       url: '/loan/loan-signatory',
       parentKey: 'loan'
     },{
+      key: 'loan-approval',
+      label: 'Loan Approval',
+      url: '/loan/loan-approval',
+      parentKey: 'loan'
+    }, {
       key: 'loan-repayments',
       label: 'Loan Repayments',
       url: '/loan/loan-repayments',
