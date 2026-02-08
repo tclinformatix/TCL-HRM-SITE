@@ -407,7 +407,7 @@ const SalaryAdvanceManagementPage = () => {
 
     const fetchPayPeriods = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/utils/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -417,10 +417,9 @@ const SalaryAdvanceManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setPayPeriods(data || []);
+                setPayPeriods(data.payperiods || []);
             }
         } catch (error) {
-            // console.error('Error fetching pay periods:', error);
         }
     }, [API_BASE_URL, API_TOKEN]);
 

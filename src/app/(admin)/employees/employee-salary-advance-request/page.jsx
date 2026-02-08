@@ -890,19 +890,6 @@ const MyAdvanceRequestPage = () => {
                                                                             </div>
                                                                         )}
 
-                                                                        {layer.comments && Object.keys(layer.comments).length > 0 && (
-                                                                            <div className="mt-2">
-                                                                                <small className="text-muted d-block mb-1">Comments:</small>
-                                                                                <div className="bg-light p-2 rounded">
-                                                                                    {Object.entries(layer.comments).map(([timestamp, comment], idx) => (
-                                                                                        <div key={idx} className="mb-1">
-                                                                                            <small className="text-muted">{timestamp}:</small>
-                                                                                            <div><small>{comment}</small></div>
-                                                                                        </div>
-                                                                                    ))}
-                                                                                </div>
-                                                                            </div>
-                                                                        )}
                                                                     </div>
                                                                 </div>
                                                             </CardBody>
