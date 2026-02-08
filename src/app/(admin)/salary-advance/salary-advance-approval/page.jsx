@@ -1267,7 +1267,7 @@ const SalaryAdvanceApproval = () => {
                                                                         </Badge>
                                                                     </td>
                                                                     <td>
-                                                                        <small>{layer.action_by?.employee_full_name || 'Pending'}</small>
+                                                                        <small>{layer.action_by?.employee_name || 'Pending'} ({layer.action_by?.employee_id || '-'})</small>
                                                                     </td>
                                                                 </tr>
                                                             ))}
@@ -2180,7 +2180,7 @@ const SalaryAdvanceApproval = () => {
                                                                     </Badge>
                                                                 </td>
                                                                 <td>
-                                                                    <small>{layer.action_by?.employee_full_name || 'Pending'}</small>
+                                                                    <small>{layer.action_by?.employee_name || 'Pending'} ({layer.action_by?.employee_id || '-'})</small>
                                                                 </td>
                                                             </tr>
                                                         ))}
