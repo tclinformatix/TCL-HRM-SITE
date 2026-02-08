@@ -172,7 +172,7 @@ const SalaryAdvanceSettings = () => {
             showAlert('Failed to load salary advance settings', 'danger');
             setSettings([]);
         }
-    }, [companies, showAlert, companies]);
+    }, [companies, showAlert]);
 
     //Create
     const createSettings = async () => {

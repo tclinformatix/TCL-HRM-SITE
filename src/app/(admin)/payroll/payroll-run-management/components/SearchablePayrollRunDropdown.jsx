@@ -2,6 +2,7 @@
 
 import {Badge} from 'react-bootstrap';
 import { useState, useMemo } from 'react';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const SearchablePayrollRunDropdown = ({
     payrollRuns,
