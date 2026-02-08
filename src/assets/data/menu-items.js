@@ -481,6 +481,11 @@ export const MENU_ITEMS = [
       url: '/loan/loan-calculator',
       parentKey: 'loan'
     }, {
+      key: 'loan-signatory',
+      label: 'Loan Signatory',
+      url: '/loan/loan-signatory',
+      parentKey: 'loan'
+    },{
       key: 'loan-repayments',
       label: 'Loan Repayments',
       url: '/loan/loan-repayments',
@@ -488,7 +493,7 @@ export const MENU_ITEMS = [
     }, {
       key: 'loan-reports',
       label: 'Loan Reports',
-      url: '/loan/loan-reports',
+      url: '/loan/loan-reports', 
       parentKey: 'loan'
     }, {
       key: 'loan-types',
