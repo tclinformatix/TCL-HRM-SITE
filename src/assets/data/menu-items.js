@@ -466,6 +466,11 @@ export const MENU_ITEMS = [
     label: 'Loan',
     icon: 'ri:shake-hands-line',
     children: [{
+      key: 'loan-settings',
+      label: 'Settings',
+      url: '/loan/loan-settings',
+      parentKey: 'loan'
+    },{
       key: 'loan-analytics',
       label: 'Loan Analytics',
       url: '/loan/loan-analytics',
