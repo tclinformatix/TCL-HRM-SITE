@@ -1029,28 +1029,6 @@ const SalaryAdvanceApproval = () => {
                                 </Row>
                             )}
 
-                            {/* Comments History */}
-                            {singleApprovalData.comments && Object.keys(singleApprovalData.comments).length > 0 && (
-                                <Row className="mb-4">
-                                    <Col>
-                                        <h5 className="mb-3">
-                                            <IconifyIcon icon="solar:chat-line-broken" className="me-2" />
-                                            Comments History
-                                        </h5>
-                                        <Card>
-                                            <CardBody>
-                                                {Object.entries(singleApprovalData.comments).map(([timestamp, comment], idx) => (
-                                                    <div key={idx} className="mb-3 pb-3 border-bottom">
-                                                        <small className="text-muted d-block mb-1">{timestamp}</small>
-                                                        <div>{comment}</div>
-                                                    </div>
-                                                ))}
-                                            </CardBody>
-                                        </Card>
-                                    </Col>
-                                </Row>
-                            )}
-
                             {/* Action Buttons */}
                             <Row>
                                 <Col className="d-flex gap-2 justify-content-end">
@@ -1086,7 +1064,8 @@ const SalaryAdvanceApproval = () => {
                                     )}
 
                                     {/* Override buttons for highest layer */}
-                                    {approvalPermissions[singleApprovalData.id]?.canOverride && (() => {
+                                    {approvalPermissions[singleApprovalData.id]?.canOverride && 
+                                        !approvalPermissions[singleApprovalData.id]?.canApproveReject && (() => {
                                         const currentStatus = (singleApprovalData.salary_advance_details?.status || singleApprovalData.status || '').toUpperCase();
                                         return (
                                             <>
@@ -1561,7 +1540,8 @@ const SalaryAdvanceApproval = () => {
                                                         )}
                                                         
                                                         {/* Override Buttons */}
-                                                        {approvalPermissions[approval.id]?.canOverride && (() => {
+                                                        {approvalPermissions[approval.id]?.canOverride && 
+                                                        !approvalPermissions[approval.id]?.canApproveReject && (() => {
                                                             const currentStatus = (approval.salary_advance_details?.status || approval.status || '').toUpperCase();
                                                             return (
                                                                 <>
@@ -1574,7 +1554,7 @@ const SalaryAdvanceApproval = () => {
                                                                             title="Override: Approve"
                                                                         >
                                                                             <IconifyIcon icon="solar:shield-check-linear" />
-                                                                            <span className="ms-1 d-none d-lg-inline">Override Approve</span>
+                                                                            <span className="ms-1 d-none d-lg-inline" ></span>
                                                                         </Button>
                                                                     )}
                                                                     {currentStatus !== 'REJECTED' && (
@@ -1585,7 +1565,7 @@ const SalaryAdvanceApproval = () => {
                                                                             title="Override: Reject"
                                                                         >
                                                                             <IconifyIcon icon="solar:shield-warning-linear" />
-                                                                            <span className="ms-1 d-none d-lg-inline">Override Reject</span>
+                                                                            <span className="ms-1 d-none d-lg-inline"></span>
                                                                         </Button>
                                                                     )}
                                                                 </>
@@ -2256,7 +2236,8 @@ const SalaryAdvanceApproval = () => {
                         )}
 
                         {/* Override for highest layer */}
-                        {approvalPermissions[selectedApproval?.id]?.canOverride && (() => {
+                        {approvalPermissions[selectedApproval?.id]?.canOverride && 
+                        !approvalPermissions[selectedApproval?.id]?.canApproveReject && (() => {
                             const currentStatus = (selectedApproval?.salary_advance_details?.status || selectedApproval?.status || '').toUpperCase();
                             return (
                                 <>
