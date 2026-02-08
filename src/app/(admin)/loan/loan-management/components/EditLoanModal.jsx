@@ -108,6 +108,32 @@ const EditLoanModal = ({
                             </Form.Group>
                         </Col>
 
+                        {/* Interest Rate */}
+                        {/* <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Interest Rate <span className="text-danger">*</span></Form.Label>
+                                <InputGroup>
+                                    <InputGroup.Text>%</InputGroup.Text>
+                                    <Form.Control
+                                        type="number"
+                                        step="0.01"
+                                        name="interest_rate"
+                                        value={formData.interest_rate}
+                                        onChange={handleFormChange}
+                                        isInvalid={!!formErrors.interest_rate}
+                                        required
+                                    />
+                                </InputGroup>
+                                {formErrors.interest_rate && (
+                                    <div className="invalid-feedback d-block">
+                                        {Array.isArray(formErrors.interest_rate) 
+                                            ? formErrors.interest_rate[0] 
+                                            : formErrors.interest_rate}
+                                    </div>
+                                )}
+                            </Form.Group>
+                        </Col> */}
+
                         {/* Loan Date */}
                         <Col md={6}>
                             <Form.Group>

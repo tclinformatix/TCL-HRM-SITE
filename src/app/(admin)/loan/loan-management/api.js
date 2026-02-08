@@ -264,21 +264,21 @@ export const fetchLoanUtilsAPI = async () => {
  * Fetch loan types (from loan settings or separate endpoint)
  * @returns {Promise<Response>}
  */
-export const fetchLoanTypesAPI = async () => {
-    // Try loan type endpoint (if exists) or get from loan settings
-    const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/fetch-all/`, {
-        method: 'GET',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`,
-        },
-    });
+// export const fetchLoanTypesAPI = async () => {
+//     // Try loan type endpoint (if exists) or get from loan settings
+//     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/fetch-all/`, {
+//         method: 'GET',
+//         headers: {
+//             'Content-Type': 'application/json',
+//             'Authorization': `Bearer ${API_TOKEN}`,
+//         },
+//     });
     
-    if (!response.ok) {
-        throw new Error('Failed to fetch loan types');
-    }
-    return response;
-};
+//     if (!response.ok) {
+//         throw new Error('Failed to fetch loan types');
+//     }
+//     return response;
+// };
 
 export const fetchUtilsAPI = async () => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/utils/`, {

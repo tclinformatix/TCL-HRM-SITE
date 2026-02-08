@@ -25,7 +25,8 @@ import {
     exportLoanPeriodsAPI,
     fetchLoanTypesAPI,
     fetchLoanStatisticsAPI,
-    fetchUtilsAPI
+    fetchUtilsAPI,
+    fetchLoanUtilsAPI
 } from './api';
 
 // Import Components
@@ -102,6 +103,7 @@ const LoanManagementPage = () => {
         loan_amount: '',
         loan_date: new Date().toISOString().split('T')[0],
         total_installments: 1,
+        interest_rate: 0,
         repayment_start_date: '',
         remarks: ''
     });
@@ -192,6 +194,7 @@ const LoanManagementPage = () => {
             loan_type: '',
             loan_amount: '',
             loan_date: new Date().toISOString().split('T')[0],
+            interest_rate: 0,
             total_installments: 1,
             repayment_start_date: '',
             remarks: ''
@@ -280,10 +283,10 @@ const LoanManagementPage = () => {
 
     const fetchLoanTypes = useCallback(async () => {
         try {
-            const response = await fetchLoanTypesAPI();
+            const response = await fetchUtilsAPI();
             if (response.ok) {
                 const data = await response.json();
-                setLoanTypes(data || []);
+                setLoanTypes(data.loan_types || []);
             }
         } catch (error) {
             console.error('Error fetching loan types:', error);
@@ -772,6 +775,7 @@ const LoanManagementPage = () => {
                 loan_type: loanDetail.loan_type?.id,
                 loan_amount: loanDetail.loan_amount,
                 loan_date: loanDetail.loan_date,
+                interest_rate: loanDetail.loan_type?.interest_rate || 0,
                 total_installments: loanDetail.total_installments,
                 repayment_start_date: loanDetail.repayment_start_date || '',
                 remarks: loanDetail.remarks || ''
