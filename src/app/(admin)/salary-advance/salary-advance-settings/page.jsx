@@ -388,7 +388,7 @@ const SalaryAdvanceSettings = () => {
     }
 
     return (
-        <PageAccessGuard featureName="company-salary-advance-settings" requiredAction="view">
+        <PageAccessGuard featureName="salary-advance-settings" requiredAction="view">
             <>
                 <PageTitle subName="Salary Advance" title="Company Settings" />
 
