@@ -297,11 +297,12 @@ const LoanSettings = () => {
         setModalError('');
 
         try {
-            const response = await createLoanSettingAPI(
-                formData.company,
-                formData.allow_line_manager_first_signatory,
-                formData.allow_department_head_first_signatory
-            );
+            const dataToSend = {
+                company: formData.company,
+                allow_line_manager_first_signatory: formData.allow_line_manager_first_signatory,
+                allow_department_head_first_signatory: formData.allow_department_head_first_signatory
+            };
+            const response = await createLoanSettingAPI(dataToSend);
 
             if (response.ok) {
                 showAlert('Loan settings created successfully', 'success');

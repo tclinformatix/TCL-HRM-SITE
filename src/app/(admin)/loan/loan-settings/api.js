@@ -7,22 +7,14 @@ const API_TOKEN = secureTokenManager.getToken('access_token');
 /**
  * Create a new loan setting for a company
 */
-export const createLoanSettingAPI = async (
-    company,
-    allow_line_manager_first_signatory,
-    allow_department_head_first_signatory
-) => {
+export const createLoanSettingAPI = async (data) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/settings/create/`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${API_TOKEN}`
         },
-        body: JSON.stringify({
-            company,
-            allow_line_manager_first_signatory,
-            allow_department_head_first_signatory
-        })
+        body: JSON.stringify(data)
     });
     
     if (!response.ok) {
