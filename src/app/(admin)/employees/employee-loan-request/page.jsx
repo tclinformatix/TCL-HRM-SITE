@@ -62,7 +62,7 @@ const MyLoanRequestPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('my-loan-requests', [
+    } = usePagePermissions('employee-loan-request', [
         'view', 'create', 'update', 'delete'
     ]);
 
@@ -85,7 +85,7 @@ const MyLoanRequestPage = () => {
     const fetchMyLoans = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/my-loans/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/employee-loan-request/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
