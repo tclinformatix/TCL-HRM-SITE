@@ -137,9 +137,9 @@ export const MENU_ITEMS = [
       url: '/employees/employee-loans',
       parentKey: 'employees'
     }, {
-      key: 'my-loan-requests',
+      key: 'employee-loan-request',
       label: 'Employee Loan Requests',
-      url: '/employees/my-loan-requests',
+      url: '/employees/employee-loan-request',
       parentKey: 'employees'
     }, {
       key: 'employee-salary-advance-request',
@@ -487,7 +487,7 @@ export const MENU_ITEMS = [
       parentKey: 'loan'
     },{
       key: 'loan-approval',
-      label: 'Loan Approval',
+      label: 'Approval',
       url: '/loan/loan-approval',
       parentKey: 'loan'
     }, {
@@ -504,6 +504,11 @@ export const MENU_ITEMS = [
       key: 'loan-types',
       label: 'Loan Types',
       url: '/loan/loan-types',
+      parentKey: 'loan' 
+    }, {
+      key: 'loan-management',
+      label: 'Loan Management',
+      url: '/loan/loan-management',
       parentKey: 'loan'
     }]
   }, {
