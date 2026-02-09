@@ -58,6 +58,7 @@ const MyLoanRequestPage = () => {
         loan_date: new Date().toISOString().split('T')[0],
         total_installments: 1,
         repayment_start_date: '',
+        interest_rate: 0,
         remarks: ''
     });
 
@@ -209,6 +210,7 @@ const MyLoanRequestPage = () => {
             loan_date: new Date().toISOString().split('T')[0],
             total_installments: 1, // Updated to 1 based on your state
             repayment_start_date: '', // Added
+            interest_rate: 0,
             remarks: '' // Added
         });
         setFormErrors({});
@@ -233,6 +235,9 @@ const MyLoanRequestPage = () => {
         }
         if (!formData.loan_date) {
             errors.loan_date = 'Loan date is required';
+        }
+        if (!formData.interest_rate) {
+            errors.interest_rate = 'Interest rate is required';
         }
 
         // Check against employee-specific max amount
@@ -273,6 +278,7 @@ const MyLoanRequestPage = () => {
         setFormData(prev => ({
             ...prev,
             loan_type: loanTypeId,
+            interest_rate: loanType?.interest_rate || 0, // Auto-fill interest rate if available
             loan_amount: '' // Clear amount when loan type changes
         }));
 
@@ -281,7 +287,8 @@ const MyLoanRequestPage = () => {
             setFormErrors(prev => ({
                 ...prev,
                 loan_amount: '',
-                loan_type: ''
+                loan_type: '',
+                interest_rate: 0
             }));
         }
     };
@@ -317,6 +324,7 @@ const MyLoanRequestPage = () => {
             loan_amount: loan.loan_amount,
             loan_date: loan.loan_date,
             total_installments: loan.total_installments,
+            interest_rate: loan.interest_rate || 0,
             // Add new fields (handle cases where backend might return null)
             repayment_start_date: loan.repayment_start_date || '', 
             remarks: loan.remarks || '' 
@@ -391,7 +399,6 @@ const MyLoanRequestPage = () => {
         }
     };
 
-    // CHANGE: Replace requestLoan with createEmployeeLoanRequestAPI
     const handleRequestSubmit = async () => {
         if (!validateForm()) return;
 
