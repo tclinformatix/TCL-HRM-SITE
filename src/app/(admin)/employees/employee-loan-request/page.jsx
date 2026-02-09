@@ -580,7 +580,7 @@ const MyLoanRequestPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="my-loan-requests" requiredAction="view">
+        <PageAccessGuard featureName="employee-loan-request" requiredAction="view">
             <>
                 <PageTitle subName="Employee Self Service" title="My Loan Requests" />
 
