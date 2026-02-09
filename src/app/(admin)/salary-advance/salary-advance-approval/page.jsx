@@ -649,6 +649,7 @@ const SalaryAdvanceApproval = () => {
             </Modal>
         </>
     );
+    
     const handleViewDetails = async (approval) => {
         setSelectedApproval(approval);
         setShowDetailsModal(true);
@@ -1497,7 +1498,8 @@ const SalaryAdvanceApproval = () => {
                                                         {uiPermissions.canApprove && 
                                                         approvalPermissions[approval.id]?.canApproveReject && 
                                                         approval.status === 'Pending' && 
-                                                        approval.final_approver === 'Pending' && (
+                                                        // approval.final_approver === 'Pending' && 
+                                                        (
                                                             <Button
                                                                 size="sm"
                                                                 variant="outline-success"
@@ -1512,7 +1514,8 @@ const SalaryAdvanceApproval = () => {
                                                         {uiPermissions.canReject && 
                                                         approvalPermissions[approval.id]?.canApproveReject && 
                                                         approval.status === 'Pending' && 
-                                                        approval.final_approver === 'Pending' &&(
+                                                        // approval.final_approver === 'Pending' &&
+                                                        (
                                                             <Button
                                                                 size="sm"
                                                                 variant="outline-danger"
@@ -2139,8 +2142,8 @@ const SalaryAdvanceApproval = () => {
                                                                     </small>
                                                                 </td>
                                                                 <td>
-                                                                    <Badge bg={getStatusBadge(layer.status_display)}>
-                                                                        {layer.status_display}
+                                                                    <Badge bg={getStatusBadge(layer.layer_status)}>
+                                                                        {layer.layer_status}
                                                                     </Badge>
                                                                 </td>
                                                                 <td>

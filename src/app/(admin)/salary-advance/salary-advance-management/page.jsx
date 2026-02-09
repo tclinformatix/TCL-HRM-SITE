@@ -228,6 +228,7 @@ const SalaryAdvanceManagementPage = () => {
     const [tableData, setTableData] = useState(null);
     const [tableLoading, setTableLoading] = useState(false);
     const [formErrors, setFormErrors] = useState({});
+    const [downloadingPDF, setDownloadingPDF] = useState(false);
 
 
     // Filter states
@@ -551,11 +552,12 @@ const SalaryAdvanceManagementPage = () => {
             } else {
                 const error = await response.json();
                 if (response.status === 400) {
-                    // Check if it's field-specific errors
                     if (typeof error === 'object' && !error.detail && !error.error && !error.message) {
-                        setFormErrors(error);
+                        console.log(error)
+                        setFormErrors(error[0].non_field_errors);
+                        showAlert('Please correct the errors in the form', 'danger');
                     } else {
-                        const errorMessage = error.detail || error.error || error.message || 'Validation error occurred';
+                        const errorMessage = error.detail || error.error || error.non_field_errors || error.message || 'Validation error occurred';
                         showAlert(errorMessage, 'danger');
                     }
                 } else {
@@ -563,7 +565,7 @@ const SalaryAdvanceManagementPage = () => {
                 }
             }
         } catch (error) {
-            // console.error('Error creating salary advance:', error);
+            console.error('Error creating salary advance:', error);
             showAlert('Failed to create salary advance', 'danger');
         } finally {
             setSubmitting(false);
@@ -595,24 +597,61 @@ const SalaryAdvanceManagementPage = () => {
                 fetchSalaryAdvances();
                 fetchStatistics();
             } else {
-                const error = await response.json();
-                if (response.status === 400) {
-                    // Check if it's field-specific errors
-                    if (typeof error === 'object' && !error.detail && !error.error && !error.message) {
-                        setFormErrors(error);
-                    } else {
-                        const errorMessage = error.detail || error.error || error.message || 'Validation error occurred';
-                        showAlert(errorMessage, 'danger');
-                    }
-                } else {
-                    showAlert(error.error || 'Failed to update salary advance', 'danger');
-                }
+                
             }
-        } catch (error) {
+        } catch (err) {
             // console.error('Error updating salary advance:', error);
+            const error = await err.json();
+            if (response.status === 400) {
+                // Check if it's field-specific errors
+                if (typeof error === 'object' && !error.detail && !error.error && !error.message) {
+                    setFormErrors(error);
+
+                } else {
+                    const errorMessage = error.detail || error.error || error.non_field_errors || error.message || 'Validation error occurred';
+                    showAlert(errorMessage, 'danger');
+                }
+            } else {
+                showAlert(error.error || 'Failed to update salary advance', 'danger');
+            }
             showAlert('Failed to update salary advance', 'danger');
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    const handleDownloadIndividualPDF = async (advance) => {
+        try {
+            setDownloadingPDF(true);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${advance.id}/export-signatory-details/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Salary_Advance_${advance.employee_id}_${advance.employee_name}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showAlert('PDF downloaded successfully', 'success');
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error downloading PDF:', error);
+            showAlert('Failed to download PDF', 'danger');
+        } finally {
+            setDownloadingPDF(false);
         }
     };
 
@@ -882,7 +921,7 @@ const SalaryAdvanceManagementPage = () => {
                 setShowExportModal(false);
             } else {
                 const error = await response.json();
-                showAlert(error.error || `Failed to export ${format.toUpperCase()}`, 'danger');
+                showAlert(error.error || error.non_field_errors || `Failed to export ${format.toUpperCase()}`, 'danger');
             }
         } catch (error) {
             console.error(`Error exporting ${format}:`, error);
@@ -1134,7 +1173,7 @@ const SalaryAdvanceManagementPage = () => {
                 setShowPeriodicExportModal(false);
             } else {
                 const errorData = await response.json();
-                setPeriodicExportError(errorData.error || 'Failed to export PDF');
+                setPeriodicExportError(errorData.error || errorData.non_field_errors || 'Failed to export PDF');
             }
         } catch (error) {
             setPeriodicExportError('Error exporting PDF. Please try again.');
@@ -1686,7 +1725,7 @@ const SalaryAdvanceManagementPage = () => {
                                                                         <Button
                                                                             variant="soft-info"
                                                                             title="Export Employee Report"
-                                                                            onClick={() => openExportModalForEmployee(advance.employee_id)}
+                                                                            onClick={() => handleDownloadIndividualPDF(advance)}
                                                                         >
                                                                             <IconifyIcon icon="solar:download-minimalistic-broken" />
                                                                         </Button>
