@@ -135,8 +135,7 @@ export const createEmployeeLoanRequestAPI = async (data) => {
     
     if (!response.ok) {
         const errorData = await response.json();
-        const error = new Error(errorData.error || 'Failed to create loan request');
-        error.response = { status: response.status, data: errorData };
+        const error = new Error(errorData.error || errorData.non_field_errors || 'Failed to create loan request');
         throw error;
     }
     return response;
