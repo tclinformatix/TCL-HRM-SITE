@@ -132,11 +132,6 @@ export const MENU_ITEMS = [
       url: '/employees/employee-deductions',
       parentKey: 'employees'
     }, {
-      key: 'employee-loans',
-      label: 'Employee Loans',
-      url: '/employees/employee-loans',
-      parentKey: 'employees'
-    }, {
       key: 'employee-loan-request',
       label: 'Employee Loan Requests',
       url: '/employees/employee-loan-request',

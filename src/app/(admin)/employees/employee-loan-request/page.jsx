@@ -8,7 +8,14 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
-import { fetchOwnEmployeeLoansAPI, fetchEmployeeLoanUtilsAPI } from './api';
+import { 
+    fetchOwnEmployeeLoansAPI, 
+    fetchEmployeeLoanUtilsAPI,
+    createEmployeeLoanRequestAPI,
+    updateEmployeeLoanRequestAPI,
+    deleteEmployeeLoanRequestAPI,
+    fetchLoanTypesAPI,
+} from './api';
 
 const MyLoanRequestPage = () => {
     const API_BASE_URL = BaseURL;
@@ -120,31 +127,38 @@ const MyLoanRequestPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
+    // CHANGE: Update to handle response structure from API doc
     const fetchAvailableLoanTypes = useCallback(async () => {
         try {
-            const response = await fetchEmployeeLoanUtilsAPI()
+            const response = await fetchEmployeeLoanUtilsAPI();
             if (response.ok) {
                 const data = await response.json();
-                console.log(data);
-                setLoanTypes(data.loan_types || []);
+                
+                // Check if loan_types is in utils response
+                if (data.loan_types) {
+                    setLoanTypes(data.loan_types);
+                } else {
+                    // If not in utils, fetch separately
+                    const loanTypesResponse = await fetchLoanTypesAPI();
+                    if (loanTypesResponse.ok) {
+                        const loanTypesData = await loanTypesResponse.json();
+                        setLoanTypes(loanTypesData || []);
+                    }
+                }
             }
         } catch (error) {
             console.error('Error fetching available loan types:', error);
+            showAlert('Failed to fetch loan types', 'danger');
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [showAlert]);
 
     // Add this function after the existing API functions
 
+    // CHANGE: Update to use API function
     const fetchLoanDetailsTable = useCallback(async () => {
         try {
             setLoanDetailsLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/loan-details-table/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
+            const response = await fetchEmployeeLoanDetailsTableAPI();
 
             if (response.ok) {
                 const data = await response.json();
@@ -154,11 +168,13 @@ const MyLoanRequestPage = () => {
             }
         } catch (error) {
             console.error('Error fetching loan details:', error);
-            showAlert('Failed to fetch loan details', 'danger');
+            // Don't show alert for this - endpoint might not exist
+            // showAlert('Failed to fetch loan details', 'danger');
+            setLoanDetailsData(null); // Set to null if endpoint doesn't exist
         } finally {
             setLoanDetailsLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [showAlert]);
 
     // Replace the existing useEffect
     useEffect(() => {
@@ -182,56 +198,6 @@ const MyLoanRequestPage = () => {
             month: '2-digit',
             year: 'numeric'
         });
-    };
-
-    const requestLoan = async (loanData) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/request-loan/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
-            },
-            body: JSON.stringify(loanData),
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to request loan');
-        }
-
-        return response.json();
-    };
-
-    const updateLoanRequest = async (id, loanData) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/${id}/update-loan-request/`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
-            },
-            body: JSON.stringify(loanData),
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to update loan request');
-        }
-
-        return response.json();
-    };
-
-    const cancelLoanRequest = async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/${id}/cancel-loan-request/`, {
-            method: 'DELETE',
-            headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
-            },
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to cancel loan request');
-        }
     };
 
     // ==================== HELPER FUNCTIONS ====================
@@ -425,24 +391,36 @@ const MyLoanRequestPage = () => {
         }
     };
 
+    // CHANGE: Replace requestLoan with createEmployeeLoanRequestAPI
     const handleRequestSubmit = async () => {
         if (!validateForm()) return;
 
         setSubmitLoading(true);
-        setRequestModalError(''); // Clear previous errors
+        setRequestModalError('');
         try {
-            const loanData = {
-                ...formData,
-            };
+            const response = await createEmployeeLoanRequestAPI(formData);
 
-            await requestLoan(loanData);
-            setShowRequestModal(false);
-            resetForm();
-            await fetchMyLoans();
-            await fetchPendingRequests();
-            showAlert('Loan request submitted successfully!', 'success');
+            if (response.ok) {
+                const data = await response.json();
+                setShowRequestModal(false);
+                resetForm();
+                await fetchMyLoans();
+                await fetchPendingRequests();
+                showAlert('Loan request submitted successfully!', 'success');
+            }
         } catch (error) {
-            setRequestModalError(error.message); // Show error in modal
+            // Handle field-specific errors
+            if (error.response?.status === 400 && error.response?.data) {
+                const errorData = error.response.data;
+                // Check if it's field-specific errors
+                if (typeof errorData === 'object' && !errorData.error) {
+                    setFormErrors(errorData);
+                } else {
+                    setRequestModalError(errorData.error || error.message);
+                }
+            } else {
+                setRequestModalError(error.message);
+            }
         } finally {
             setSubmitLoading(false);
         }
@@ -452,32 +430,52 @@ const MyLoanRequestPage = () => {
         if (!validateForm()) return;
 
         setSubmitLoading(true);
-        setEditModalError(''); // Clear previous errors
+        setEditModalError('');
         try {
-            await updateLoanRequest(selectedLoan.id, formData);
-            setShowEditModal(false);
-            resetForm();
-            await fetchMyLoans();
-            await fetchPendingRequests();
-            showAlert('Loan request updated successfully!', 'success');
+            const response = await updateEmployeeLoanRequestAPI(selectedLoan.id, formData);
+            
+            if (response.ok) {
+                const data = await response.json();
+                setShowEditModal(false);
+                resetForm();
+                await fetchMyLoans();
+                await fetchPendingRequests();
+                showAlert('Loan request updated successfully!', 'success');
+            }
         } catch (error) {
-            setEditModalError(error.message); // Show error in modal
+            // Handle field-specific errors
+            if (error.response?.status === 400 && error.response?.data) {
+                const errorData = error.response.data;
+                // Check if it's field-specific errors
+                if (typeof errorData === 'object' && !errorData.error) {
+                    setFormErrors(errorData);
+                } else {
+                    setEditModalError(errorData.error || error.message);
+                }
+            } else {
+                setEditModalError(error.message);
+            }
         } finally {
             setSubmitLoading(false);
         }
     };
 
+    // CHANGE: Replace cancelLoanRequest with deleteEmployeeLoanRequestAPI
     const handleCancelConfirm = async () => {
         setSubmitLoading(true);
-        setCancelModalError(''); // Clear previous errors
+        setCancelModalError('');
         try {
-            await cancelLoanRequest(selectedLoan.id);
-            setShowCancelModal(false);
-            await fetchMyLoans();
-            await fetchPendingRequests();
-            showAlert('Loan request cancelled successfully!', 'success');
+            const response = await deleteEmployeeLoanRequestAPI(selectedLoan.id);
+            
+            // Check for both 200 and 204 status codes
+            if (response.ok || response.status === 204) {
+                setShowCancelModal(false);
+                await fetchMyLoans();
+                await fetchPendingRequests();
+                showAlert('Loan request cancelled successfully!', 'success');
+            }
         } catch (error) {
-            setCancelModalError(error.message); // Show error in modal
+            setCancelModalError(error.message);
         } finally {
             setSubmitLoading(false);
             setSelectedLoan(null);
@@ -688,7 +686,7 @@ const MyLoanRequestPage = () => {
                                             Pending Requests ({pendingRequests.length})
                                         </Nav.Link>
                                     </Nav.Item>
-                                    <Nav.Item>
+                                    {/* <Nav.Item>
                                         <Nav.Link
                                             active={activeTab === 'loan-details'}
                                             onClick={() => setActiveTab('loan-details')}
@@ -696,7 +694,7 @@ const MyLoanRequestPage = () => {
                                         >
                                             Loan Details ({loanDetailsData?.loans?.length || 0})
                                         </Nav.Link>
-                                    </Nav.Item>
+                                    </Nav.Item> */}
                                 </Nav>
 
                                 {/* Search and Filters */}
