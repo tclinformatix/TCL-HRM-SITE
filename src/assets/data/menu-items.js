@@ -508,6 +508,11 @@ export const MENU_ITEMS = [
     }]
   },
   {
+    key: 'ERP',
+    label: 'ERP',
+    isTitle: true
+  },
+  {
     key: 'accounting',
     label: 'Accounting',
     icon: 'ri-wallet-2-line',
