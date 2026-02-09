@@ -137,9 +137,9 @@ export const MENU_ITEMS = [
       url: '/employees/employee-loans',
       parentKey: 'employees'
     }, {
-      key: 'my-loan-requests',
+      key: 'employee-loan-request',
       label: 'Employee Loan Requests',
-      url: '/employees/my-loan-requests',
+      url: '/employees/employee-loan-request',
       parentKey: 'employees'
     }, {
       key: 'employee-salary-advance-request',
@@ -481,6 +481,16 @@ export const MENU_ITEMS = [
       url: '/loan/loan-calculator',
       parentKey: 'loan'
     }, {
+      key: 'loan-signatory',
+      label: 'Loan Signatory',
+      url: '/loan/loan-signatory',
+      parentKey: 'loan'
+    },{
+      key: 'loan-approval',
+      label: 'Approval',
+      url: '/loan/loan-approval',
+      parentKey: 'loan'
+    }, {
       key: 'loan-repayments',
       label: 'Loan Repayments',
       url: '/loan/loan-repayments',
@@ -488,12 +498,17 @@ export const MENU_ITEMS = [
     }, {
       key: 'loan-reports',
       label: 'Loan Reports',
-      url: '/loan/loan-reports',
+      url: '/loan/loan-reports', 
       parentKey: 'loan'
     }, {
       key: 'loan-types',
       label: 'Loan Types',
       url: '/loan/loan-types',
+      parentKey: 'loan' 
+    }, {
+      key: 'loan-management',
+      label: 'Loan Management',
+      url: '/loan/loan-management',
       parentKey: 'loan'
     }]
   }, {

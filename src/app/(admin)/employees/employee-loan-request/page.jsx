@@ -8,6 +8,7 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { fetchOwnEmployeeLoansAPI, fetchEmployeeLoanUtilsAPI } from './api';
 
 const MyLoanRequestPage = () => {
     const API_BASE_URL = BaseURL;
@@ -48,7 +49,9 @@ const MyLoanRequestPage = () => {
         loan_type: '',
         loan_amount: '',
         loan_date: new Date().toISOString().split('T')[0],
-        total_installments: '',
+        total_installments: 1,
+        repayment_start_date: '',
+        remarks: ''
     });
 
     const [formErrors, setFormErrors] = useState({});
@@ -62,7 +65,7 @@ const MyLoanRequestPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('my-loan-requests', [
+    } = usePagePermissions('employee-loan-request', [
         'view', 'create', 'update', 'delete'
     ]);
 
@@ -85,13 +88,7 @@ const MyLoanRequestPage = () => {
     const fetchMyLoans = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/my-loans/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
+            const response = await fetchOwnEmployeeLoansAPI();
 
             if (response.ok) {
                 const data = await response.json();
@@ -109,17 +106,11 @@ const MyLoanRequestPage = () => {
 
     const fetchPendingRequests = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/my-pending-requests/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
+            const response = await fetchOwnEmployeeLoansAPI()
 
             if (response.ok) {
                 const data = await response.json();
-                setPendingRequests(data);
+                setPendingRequests(data.filter(loan => loan.status === 'PENDING'));
             } else {
                 throw new Error('Failed to fetch pending requests');
             }
@@ -131,15 +122,11 @@ const MyLoanRequestPage = () => {
 
     const fetchAvailableLoanTypes = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/available-loan-types/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
+            const response = await fetchEmployeeLoanUtilsAPI()
             if (response.ok) {
                 const data = await response.json();
-                setLoanTypes(data);
+                console.log(data);
+                setLoanTypes(data.loan_types || []);
             }
         } catch (error) {
             console.error('Error fetching available loan types:', error);
@@ -147,25 +134,6 @@ const MyLoanRequestPage = () => {
     }, [API_BASE_URL, API_TOKEN]);
 
     // Add this function after the existing API functions
-    const fetchLoanTypeEligibility = useCallback(async (loanTypeId) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/loan-type-eligibility/?loan_type_id=${loanTypeId}`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                return data;
-            }
-            return null;
-        } catch (error) {
-            console.error('Error fetching loan type eligibility:', error);
-            return null;
-        }
-    }, [API_BASE_URL, API_TOKEN]);
 
     const fetchLoanDetailsTable = useCallback(async () => {
         try {
@@ -192,33 +160,6 @@ const MyLoanRequestPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchAllLoanEligibility = useCallback(async () => {
-        if (loanTypes.length === 0) return;
-
-        setEligibilityLoading(true);
-        try {
-            const eligibilityData = {};
-
-            // Fetch eligibility for each loan type
-            for (const loanType of loanTypes) {
-                const eligibility = await fetchLoanTypeEligibility(loanType.id);
-                if (eligibility) {
-                    eligibilityData[loanType.id] = {
-                        max_eligible_amount: eligibility.max_eligible_amount,
-                        has_active_loan: eligibility.has_active_loan,
-                        can_apply: eligibility.can_apply
-                    };
-                }
-            }
-
-            setEmployeeSpecificLoanAmounts(eligibilityData);
-        } catch (error) {
-            console.error('Error fetching loan eligibility:', error);
-        } finally {
-            setEligibilityLoading(false);
-        }
-    }, [loanTypes, fetchLoanTypeEligibility]);
-
     // Replace the existing useEffect
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -233,13 +174,6 @@ const MyLoanRequestPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchAvailableLoanTypes, fetchMyLoans, fetchPendingRequests, fetchLoanDetailsTable]);
-
-    // Add new useEffect for fetching eligibility data
-    useEffect(() => {
-        if (loanTypes.length > 0) {
-            fetchAllLoanEligibility();
-        }
-    }, [loanTypes, fetchAllLoanEligibility]);
 
     const formatDate = (dateString) => {
         if (!dateString) return 'N/A';
@@ -307,7 +241,9 @@ const MyLoanRequestPage = () => {
             loan_type: '',
             loan_amount: '',
             loan_date: new Date().toISOString().split('T')[0],
-            total_installments: '',
+            total_installments: 1, // Updated to 1 based on your state
+            repayment_start_date: '', // Added
+            remarks: '' // Added
         });
         setFormErrors({});
         setSelectedLoan(null);
@@ -409,12 +345,17 @@ const MyLoanRequestPage = () => {
         setSelectedLoan(loan);
         const loanType = loanTypes.find(type => type.id === loan.loan_type);
         setSelectedLoanType(loanType);
+        
         setFormData({
             loan_type: loan.loan_type,
             loan_amount: loan.loan_amount,
             loan_date: loan.loan_date,
             total_installments: loan.total_installments,
+            // Add new fields (handle cases where backend might return null)
+            repayment_start_date: loan.repayment_start_date || '', 
+            remarks: loan.remarks || '' 
         });
+        
         setFormErrors({});
         setShowEditModal(true);
     };
@@ -1259,7 +1200,7 @@ const MyLoanRequestPage = () => {
                                         {loanTypes.map(type => {
                                             const eligibilityData = employeeSpecificLoanAmounts[type.id];
                                             const maxAmount = eligibilityData?.max_eligible_amount || type.max_loan_amount;
-                                            const canApply = eligibilityData?.can_apply !== false; // Default to true if not loaded yet
+                                            const canApply = eligibilityData?.can_apply !== false;
                                             const hasActiveLoan = eligibilityData?.has_active_loan || false;
 
                                             return (
@@ -1278,12 +1219,6 @@ const MyLoanRequestPage = () => {
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.loan_type}
                                     </Form.Control.Feedback>
-                                    {eligibilityLoading && (
-                                        <Form.Text className="text-muted">
-                                            <Spinner animation="border" size="sm" className="me-1" />
-                                            Checking your eligibility for each loan type...
-                                        </Form.Text>
-                                    )}
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -1295,9 +1230,6 @@ const MyLoanRequestPage = () => {
                                         disabled
                                         className="bg-light"
                                     />
-                                    <Form.Text className="text-muted">
-                                        Interest rate is automatically set based on loan type
-                                    </Form.Text>
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -1312,7 +1244,6 @@ const MyLoanRequestPage = () => {
                                         value={formData.loan_amount}
                                         onChange={handleInputChange}
                                         onInput={(e) => {
-                                            // Restrict to 2 decimal places
                                             const value = e.target.value;
                                             if (value.includes('.')) {
                                                 const parts = value.split('.');
@@ -1332,11 +1263,7 @@ const MyLoanRequestPage = () => {
                                     </Form.Control.Feedback>
                                     {selectedLoanType && (
                                         <Form.Text className="text-muted">
-                                            {(() => {
-                                                const eligibilityData = employeeSpecificLoanAmounts[selectedLoanType.id];
-                                                const maxAmount = eligibilityData?.max_eligible_amount || selectedLoanType.max_loan_amount;
-                                                return `Your maximum eligible amount: ৳${formatCurrency(maxAmount)}`;
-                                            })()}
+                                            Max eligible: ৳{formatCurrency(employeeSpecificLoanAmounts[selectedLoanType.id]?.max_eligible_amount || selectedLoanType.max_loan_amount)}
                                         </Form.Text>
                                     )}
                                 </Form.Group>
@@ -1349,7 +1276,7 @@ const MyLoanRequestPage = () => {
                                         name="total_installments"
                                         value={formData.total_installments}
                                         onChange={handleInputChange}
-                                        placeholder="0"
+                                        placeholder="1"
                                         min="1"
                                         max={selectedLoanType?.max_repayment_period_months || undefined}
                                         isInvalid={!!formErrors.total_installments}
@@ -1357,11 +1284,6 @@ const MyLoanRequestPage = () => {
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.total_installments}
                                     </Form.Control.Feedback>
-                                    {selectedLoanType && (
-                                        <Form.Text className="text-muted">
-                                            Maximum period: {selectedLoanType.max_repayment_period_months} months
-                                        </Form.Text>
-                                    )}
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -1383,24 +1305,56 @@ const MyLoanRequestPage = () => {
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
-                                {/* Show calculated installment amount if possible */}
-                                {selectedLoanType && formData.loan_amount && formData.total_installments && (
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Estimated Monthly Installment</Form.Label>
-                                        <Form.Control
-                                            type="text"
-                                            value={`৳${formatCurrency(
-                                                (parseFloat(formData.loan_amount) * (1 + selectedLoanType.interest_rate / 100)) /
-                                                parseInt(formData.total_installments)
-                                            )}`}
-                                            disabled
-                                            className="bg-light"
-                                        />
-                                        <Form.Text className="text-muted">
-                                            This is an estimate. Final amount will be calculated upon approval.
-                                        </Form.Text>
-                                    </Form.Group>
-                                )}
+                                {/* NEW FIELD: Repayment Start Date */}
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Repayment Start Date</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        name="repayment_start_date"
+                                        value={formData.repayment_start_date}
+                                        onChange={handleInputChange}
+                                        placeholder="Optional"
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Optional (Defaults to next month if empty)
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        {/* Calculated EMI Display */}
+                        {selectedLoanType && formData.loan_amount && formData.total_installments && (
+                            <Row className="mb-3">
+                                <Col md={12}>
+                                    <div className="p-3 bg-light rounded border">
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <strong>Estimated Monthly Installment:</strong>
+                                            <span className="h5 mb-0 text-primary">
+                                                ৳{formatCurrency(
+                                                    (parseFloat(formData.loan_amount) * (1 + selectedLoanType.interest_rate / 100)) /
+                                                    parseInt(formData.total_installments)
+                                                )}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </Col>
+                            </Row>
+                        )}
+
+                        {/* NEW FIELD: Remarks */}
+                        <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Remarks / Reason</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={3}
+                                        name="remarks"
+                                        value={formData.remarks}
+                                        onChange={handleInputChange}
+                                        placeholder="Enter reason for loan (optional)..."
+                                    />
+                                </Form.Group>
                             </Col>
                         </Row>
                     </Modal.Body>
@@ -1427,6 +1381,7 @@ const MyLoanRequestPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
+                
 
                 {/* Edit Loan Request Modal */}
                 <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
