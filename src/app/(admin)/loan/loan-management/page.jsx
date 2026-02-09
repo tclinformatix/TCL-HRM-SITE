@@ -1200,15 +1200,17 @@ const LoanManagementPage = () => {
                                                                             <IconifyIcon icon="solar:trash-bin-trash-broken" />
                                                                         </Button>
                                                                     )}
-                                                                    <Button
-                                                                        variant="soft-primary"
-                                                                        onClick={() => handleDownloadIndividualPDF(loan)}
-                                                                        disabled={downloadingPDF}
-                                                                        size="sm"
-                                                                        title="Download PDF"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:download-minimalistic-broken" />
-                                                                    </Button>
+                                                                    {uiPermissions.canExport && (
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            onClick={() => handleDownloadIndividualPDF(loan)}
+                                                                            disabled={downloadingPDF}
+                                                                            size="sm"
+                                                                            title="Download PDF"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:download-minimalistic-broken" />
+                                                                        </Button>
+                                                                    )}
                                                                 </div>
                                                             </td>
                                                         </tr>
