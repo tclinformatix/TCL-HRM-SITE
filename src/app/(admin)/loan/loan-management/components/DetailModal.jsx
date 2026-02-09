@@ -280,13 +280,6 @@ const DetailModal = ({
                                                                 </div>
                                                             )}
 
-                                                            {layer.action_date && (
-                                                                <div className="mb-2">
-                                                                    <small className="text-muted d-block">Action Date:</small>
-                                                                    <strong>{formatDate(layer.action_date)}</strong>
-                                                                </div>
-                                                            )}
-
                                                             {/* Comments */}
                                                             {layer.comments && Object.keys(layer.comments).length > 0 && (
                                                                 <div className="mt-2">
