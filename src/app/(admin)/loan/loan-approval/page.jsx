@@ -201,7 +201,16 @@ const LoanApprovalPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 console.log(data);
-                setAllApprovals(Array.isArray(data) ? data : []);
+                setAllApprovals(
+                    Array.isArray(data) ? data.map(
+                        approval => ({ ...approval, 
+                            status_display: 
+                                approval.status_display?.charAt(0).toUpperCase() +  
+                                approval.status_display?.slice(1).toLowerCase() 
+                            })
+                        )
+                        : []
+                    );
                 if (data && Array.isArray(data)) {
                     await loadApprovalPermissions(data);
                 }
