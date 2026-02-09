@@ -1,0 +1,261 @@
+import { useState, useEffect } from 'react';
+import { Button, Table, Spinner, Alert } from 'react-bootstrap';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { journalApi, utilsApi } from '../utils/journalApi';
+import JournalModal from '../modals/JournalModal';
+import DeleteConfirmModal from '../modals/DeleteConfirmModal';
+
+const JournalTab = ({ uiPermissions, showAlert }) => {
+    const [journals, setJournals] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+
+    // Utils data (fetched once)
+    const [companies, setCompanies] = useState([]);
+    const [journalCategories, setJournalCategories] = useState([]);
+    const [utilsLoading, setUtilsLoading] = useState(false);
+
+    // Modal states
+    const [showJournalModal, setShowJournalModal] = useState(false);
+    const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
+    const [selectedJournal, setSelectedJournal] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [modalError, setModalError] = useState('');
+
+    // Delete modal states
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [journalToDelete, setJournalToDelete] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState('');
+
+    // Fetch utils and journals on component mount
+    useEffect(() => {
+        fetchUtils();
+        fetchJournals();
+    }, []);
+
+    const fetchUtils = async () => {
+        setUtilsLoading(true);
+        try {
+            const data = await utilsApi.getJournalUtils();
+            setCompanies(data.companies || []);
+            setJournalCategories(data.journal_categories || ['General', 'Sales', 'Purchase', 'Cash', 'Bank', 'Payroll']);
+        } catch (err) {
+            console.error('Error fetching utils:', err);
+        } finally {
+            setUtilsLoading(false);
+        }
+    };
+
+    const fetchJournals = async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const data = await journalApi.getAll();
+            setJournals(data);
+        } catch (err) {
+            setError(err.message || 'Failed to fetch journals');
+            showAlert(err.message || 'Failed to fetch journals', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleCreateJournal = () => {
+        setModalMode('create');
+        setSelectedJournal(null);
+        setModalError('');
+        setShowJournalModal(true);
+    };
+
+    const handleEditJournal = (journal) => {
+        setModalMode('edit');
+        setSelectedJournal(journal);
+        setModalError('');
+        setShowJournalModal(true);
+    };
+
+    const handleViewJournal = (journal) => {
+        setModalMode('view');
+        setSelectedJournal(journal);
+        setModalError('');
+        setShowJournalModal(true);
+    };
+
+    const handleSaveJournal = async (data) => {
+        setSubmitting(true);
+        setModalError('');
+        try {
+            if (modalMode === 'create') {
+                await journalApi.create(data);
+                showAlert('Journal created successfully', 'success');
+            } else if (modalMode === 'edit') {
+                await journalApi.update(selectedJournal.id, data);
+                showAlert('Journal updated successfully', 'success');
+            }
+            setShowJournalModal(false);
+            fetchJournals();
+        } catch (err) {
+            setModalError(err.message || 'Failed to save journal');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleDeleteClick = (journal) => {
+        setJournalToDelete(journal);
+        setDeleteError('');
+        setShowDeleteModal(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!journalToDelete) return;
+
+        setDeleting(true);
+        setDeleteError('');
+        try {
+            await journalApi.delete(journalToDelete.id);
+            showAlert('Journal deleted successfully', 'success');
+            setShowDeleteModal(false);
+            setJournalToDelete(null);
+            fetchJournals();
+        } catch (err) {
+            setDeleteError(err.message || 'Failed to delete journal');
+        } finally {
+            setDeleting(false);
+        }
+    };
+
+    if (loading && journals.length === 0) {
+        return (
+            <div className="text-center py-5">
+                <Spinner animation="border" variant="primary" />
+                <p className="mt-2">Loading journals...</p>
+            </div>
+        );
+    }
+
+    return (
+        <>
+            <div className="p-3">
+                {/* Header */}
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                    <h5 className="mb-0">Journal Types</h5>
+                    {uiPermissions.canCreate && (
+                        <Button variant="primary" size="sm" onClick={handleCreateJournal}>
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                            Create Journal
+                        </Button>
+                    )}
+                </div>
+
+                {/* Error Alert */}
+                {error && (
+                    <Alert variant="danger" dismissible onClose={() => setError('')}>
+                        {error}
+                    </Alert>
+                )}
+
+                {/* Journals Table */}
+                <div className="table-responsive">
+                    <Table hover className="mb-0">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Company</th>
+                                <th>Currency</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {journals.length === 0 ? (
+                                <tr>
+                                    <td colSpan="6" className="text-center py-4 text-muted">
+                                        No journals found. Create your first journal to get started.
+                                    </td>
+                                </tr>
+                            ) : (
+                                journals.map(journal => (
+                                    <tr key={journal.id}>
+                                        <td>{journal.code}</td>
+                                        <td>{journal.name}</td>
+                                        <td>
+                                            <span className="badge bg-primary-subtle text-primary">
+                                                {journal.category}
+                                            </span>
+                                        </td>
+                                        <td>{journal.company_name}</td>
+                                        <td>{journal.default_currency_name}</td>
+                                        <td className="text-end">
+                                            <div className="d-flex gap-1">
+                                                <Button
+                                                    variant="soft-primary"
+                                                    onClick={() => handleViewJournal(journal)}
+                                                    title="View"
+                                                >
+                                                    <IconifyIcon icon="solar:eye-broken" />
+                                                </Button>
+                                                {uiPermissions.canUpdate && (
+                                                    <Button
+                                                        variant="soft-warning"
+                                                        onClick={() => handleEditJournal(journal)}
+                                                        title="Edit"
+                                                    >
+                                                        <IconifyIcon icon="solar:pen-2-broken" />
+                                                    </Button>
+                                                )}
+                                                {uiPermissions.canDelete && (
+                                                    <Button
+                                                        variant="soft-danger"
+                                                        onClick={() => handleDeleteClick(journal)}
+                                                        title="Delete"
+                                                    >
+                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </Table>
+                </div>
+            </div>
+
+            {/* Journal Modal */}
+            <JournalModal
+                show={showJournalModal}
+                mode={modalMode}
+                journal={selectedJournal}
+                onHide={() => setShowJournalModal(false)}
+                onSave={handleSaveJournal}
+                submitting={submitting}
+                error={modalError}
+                companies={companies}
+                journalCategories={journalCategories}
+                utilsLoading={utilsLoading}
+            />
+
+            {/* Delete Confirmation Modal */}
+            <DeleteConfirmModal
+                show={showDeleteModal}
+                onHide={() => {
+                    setShowDeleteModal(false);
+                    setJournalToDelete(null);
+                    setDeleteError('');
+                }}
+                onConfirm={handleDeleteConfirm}
+                title="Delete Journal"
+                message="Are you sure you want to delete this journal?"
+                itemName={journalToDelete?.name}
+                submitting={deleting}
+                error={deleteError}
+            />
+        </>
+    );
+};
+
+export default JournalTab;

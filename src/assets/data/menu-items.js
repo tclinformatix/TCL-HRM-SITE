@@ -506,7 +506,39 @@ export const MENU_ITEMS = [
       url: '/loan/loan-management',
       parentKey: 'loan'
     }]
-  }, {
+  },
+  {
+    key: 'accounting',
+    label: 'Accounting',
+    icon: 'ri-wallet-2-line',
+    children: [
+      {
+        key: 'accounting-configuration',
+        label: "Accounting Configuration",
+        url: "/accounting/accounting-configuration",
+        parentKey: "accounting"
+      },
+      {
+        key: 'chart-of-accounts',
+        label: 'Chart of Accounts',
+        url: "/accounting/chart-of-accounts",
+        parentKey: "accounting"
+      },
+      {
+        key: 'journal-type',
+        label: "Journal Type",
+        url: "/accounting/journal-type",
+        parentKey: "accounting"
+      },
+      {
+        key: 'journal-list',
+        label: "Journal List",
+        url: "/accounting/journal-list",
+        parentKey: "accounting"
+      },]
+  },
+
+  {
     key: 'permissions',
     label: 'Permissions',
     icon: 'ri:lock-line',
