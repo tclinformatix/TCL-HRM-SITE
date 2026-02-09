@@ -135,8 +135,7 @@ export const createEmployeeLoanRequestAPI = async (data) => {
     
     if (!response.ok) {
         const errorData = await response.json();
-        const error = new Error(errorData.error || 'Failed to create loan request');
-        error.response = { status: response.status, data: errorData };
+        const error = new Error(errorData.error || errorData.non_field_errors || 'Failed to create loan request');
         throw error;
     }
     return response;
@@ -198,22 +197,14 @@ export const deleteEmployeeLoanRequestAPI = async (pk) => {
 
 /**
  * Fetch Loan Types
- * This might be included in utils endpoint or separate endpoint
- * @returns {Promise<Response>} API response with loan types
- */
+*/
 export const fetchLoanTypesAPI = async () => {
-    const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-type/fetch-all/`, {
-        method: 'GET',
-        headers: {
-            'Authorization': `Bearer ${getAuthToken()}`,
-            'Content-Type': 'application/json',
-        }
-    });
+    const response = await fetchEmployeeLoanUtilsAPI();
     
     if (!response.ok) {
         throw new Error('Failed to fetch loan types');
     }
-    return response;
+    return response.loan_types;
 };
 
 /**

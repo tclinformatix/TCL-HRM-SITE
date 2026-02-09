@@ -3,6 +3,7 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Modal, Form, Row, Col, InputGroup, Button, Spinner } from 'react-bootstrap';
 import SearchableEmployeeDropdown from './SearchableEmployeeDropdown';
+import { useState } from 'react';
 
 /**
  * EditLoanModal Component
@@ -23,6 +24,7 @@ const EditLoanModal = ({
     calculateInstallmentAmount,
     today
 }) => {
+    const [editModalError, setEditModalError] = useState('');
     return (
         <Modal show={show} onHide={onHide} size="lg" centered>
             <Modal.Header closeButton>
@@ -32,6 +34,11 @@ const EditLoanModal = ({
                 </Modal.Title>
             </Modal.Header>
             <Modal.Body>
+                {editModalError && (
+                    <Alert variant="danger" dismissible onClose={() => setEditModalError('')} className="mb-3">
+                        {editModalError}
+                    </Alert>
+                )}
                 <Form>
                     <Row className="g-3">
                         {/* Employee Selection (Disabled) */}
@@ -191,16 +198,20 @@ const EditLoanModal = ({
                         {/* Repayment Start Date */}
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label>Repayment Start Date (Optional)</Form.Label>
+                                <Form.Label>
+                                    Repayment Start Date <span className="text-danger">*</span>
+                                </Form.Label>
                                 <Form.Control
                                     type="date"
                                     name="repayment_start_date"
                                     value={formData.repayment_start_date}
                                     onChange={handleFormChange}
                                     isInvalid={!!formErrors.repayment_start_date}
+                                    min={formData.loan_date || undefined}
+                                    required
                                 />
                                 <Form.Text className="text-muted">
-                                    If not specified, repayment will start from the next pay period
+                                    When should the repayment start?
                                 </Form.Text>
                                 {formErrors.repayment_start_date && (
                                     <Form.Control.Feedback type="invalid">
@@ -236,7 +247,7 @@ const EditLoanModal = ({
                 <Button
                     variant="primary"
                     onClick={onSubmit}
-                    disabled={submitting || !formData.loan_amount || !formData.total_installments}
+                    disabled={submitting || !formData.loan_amount || !formData.total_installments || !formData.repayment_start_date}
                 >
                     {submitting ? (
                         <>
