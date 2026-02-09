@@ -236,24 +236,3 @@ export const checkLoanEligibilityAPI = async (loanTypeId) => {
     }
     return response;
 };
-
-/**
- * Fetch Employee Loan Details Table
- * Custom endpoint for detailed loan breakdown by employee
- * Note: This endpoint is not in the official API doc, verify if it exists
- * @returns {Promise<Response>} API response with loan details table
- */
-export const fetchEmployeeLoanDetailsTableAPI = async () => {
-    const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/employee/loan-details-table/`, {
-        method: 'GET',
-        headers: {
-            'Authorization': `Bearer ${getAuthToken()}`,
-            'Content-Type': 'application/json',
-        }
-    });
-    
-    if (!response.ok) {
-        throw new Error('Failed to fetch loan details table');
-    }
-    return response;
-};
