@@ -133,7 +133,6 @@ const MyLoanRequestPage = () => {
             const response = await fetchEmployeeLoanUtilsAPI();
             if (response.ok) {
                 const data = await response.json();
-                console.log('Utils data:', data);
                 
                 // Check if loan_types is in utils response
                 if (data.loan_types) {

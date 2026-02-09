@@ -47,7 +47,6 @@ export const fetchLoanSettingsAPI = async () => {
  * Update an existing loan setting
  */
 export const updateLoanSettingAPI = async (settingId, data) => {
-    console.log(settingId, data);
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/settings/${settingId}/update/`, {
         method: 'PATCH',
         headers: {

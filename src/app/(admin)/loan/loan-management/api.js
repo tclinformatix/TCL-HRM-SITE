@@ -29,7 +29,6 @@ export const fetchAllLoansAPI = async (filters = {}) => {
     if (!response.ok) {
         throw new Error('Failed to fetch loans');
     }
-    console.log(response)
     return response;
 };
 
@@ -59,7 +58,6 @@ export const fetchSingleLoanAPI = async (pk) => {
  * @returns {Promise<Response>}
  */
 export const createLoanAPI = async (data) => {
-    console.log(JSON.stringify(data));
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/create/`, {
         method: 'POST',
         headers: {
