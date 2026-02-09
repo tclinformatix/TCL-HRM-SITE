@@ -32,10 +32,6 @@ const MyLoanRequestPage = () => {
     const [itemsPerPage] = useState(10);
     const [activeTab, setActiveTab] = useState('all-loans');
 
-    const [requestModalError, setRequestModalError] = useState('');
-    const [editModalError, setEditModalError] = useState('');
-    const [cancelModalError, setCancelModalError] = useState('');
-
     // Add this new state after the existing states
     const [employeeSpecificLoanAmounts, setEmployeeSpecificLoanAmounts] = useState({});
     const [eligibilityLoading, setEligibilityLoading] = useState(false);
@@ -65,6 +61,11 @@ const MyLoanRequestPage = () => {
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+
+    // Add modal-specific error states
+    const [requestModalError, setRequestModalError] = useState('');
+    const [editModalError, setEditModalError] = useState('');
+    const [cancelModalError, setCancelModalError] = useState('');
 
     // ✅ PERMISSIONS
     const {
@@ -208,14 +209,15 @@ const MyLoanRequestPage = () => {
             loan_type: '',
             loan_amount: '',
             loan_date: new Date().toISOString().split('T')[0],
-            total_installments: 1, // Updated to 1 based on your state
-            repayment_start_date: '', // Added
+            total_installments: 1,
             interest_rate: 0,
-            remarks: '' // Added
+            repayment_start_date: '',
+            remarks: ''
         });
         setFormErrors({});
         setSelectedLoan(null);
         setSelectedLoanType(null);
+        // Clear all modal errors
         setRequestModalError('');
         setEditModalError('');
         setCancelModalError('');
@@ -227,17 +229,29 @@ const MyLoanRequestPage = () => {
         if (!formData.loan_type) {
             errors.loan_type = 'Loan type is required';
         }
+        
         if (!formData.loan_amount || formData.loan_amount <= 0) {
             errors.loan_amount = 'Loan amount must be greater than zero';
         }
+        
         if (!formData.total_installments || formData.total_installments <= 0) {
             errors.total_installments = 'Total installments must be greater than zero';
         }
+        
         if (!formData.loan_date) {
             errors.loan_date = 'Loan date is required';
         }
-        if (!formData.interest_rate) {
-            errors.interest_rate = 'Interest rate is required';
+
+        // ✅ NEW: Make repayment_start_date mandatory
+        if (!formData.repayment_start_date) {
+            errors.repayment_start_date = 'Repayment start date is required';
+        }
+
+        // Validate repayment_start_date is not before loan_date
+        if (formData.loan_date && formData.repayment_start_date) {
+            if (new Date(formData.repayment_start_date) < new Date(formData.loan_date)) {
+                errors.repayment_start_date = 'Repayment start date cannot be before loan date';
+            }
         }
 
         // Check against employee-specific max amount
@@ -417,6 +431,7 @@ const MyLoanRequestPage = () => {
             }
         } catch (error) {
             // Handle field-specific errors
+            console.log('Error submitting loan request:', error);
             if (error.response?.status === 400 && error.response?.data) {
                 const errorData = error.response.data;
                 // Check if it's field-specific errors
@@ -435,7 +450,7 @@ const MyLoanRequestPage = () => {
 
     const handleEditSubmit = async () => {
         if (!validateForm()) return;
-
+        
         setSubmitLoading(true);
         setEditModalError('');
         try {
@@ -1184,7 +1199,7 @@ const MyLoanRequestPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         {requestModalError && (
-                            <Alert variant="danger" className="mb-3">
+                            <Alert variant="danger" dismissible onClose={() => setRequestModalError('')} className="mb-3">
                                 {requestModalError}
                             </Alert>
                         )}
@@ -1310,18 +1325,24 @@ const MyLoanRequestPage = () => {
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
-                                {/* NEW FIELD: Repayment Start Date */}
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Repayment Start Date</Form.Label>
+                                    <Form.Label>
+                                        Repayment Start Date <span className="text-danger">*</span> {/* ✅ Added asterisk */}
+                                    </Form.Label>
                                     <Form.Control
                                         type="date"
                                         name="repayment_start_date"
                                         value={formData.repayment_start_date}
                                         onChange={handleInputChange}
-                                        placeholder="Optional"
+                                        placeholder="Required" // ✅ Changed from "Optional"
+                                        isInvalid={!!formErrors.repayment_start_date} // ✅ Added validation styling
+                                        min={formData.loan_date} // ✅ Added min constraint
                                     />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.repayment_start_date}
+                                    </Form.Control.Feedback>
                                     <Form.Text className="text-muted">
-                                        Optional (Defaults to next month if empty)
+                                        When should the repayment start? {/* ✅ Changed help text */}
                                     </Form.Text>
                                 </Form.Group>
                             </Col>
@@ -1398,7 +1419,7 @@ const MyLoanRequestPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         {editModalError && (
-                            <Alert variant="danger" className="mb-3">
+                            <Alert variant="danger" dismissible onClose={() => setEditModalError('')} className="mb-3">
                                 {editModalError}
                             </Alert>
                         )}
@@ -1579,7 +1600,7 @@ const MyLoanRequestPage = () => {
                 </Modal>
 
                 {/* View Loan Modal */}
-                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="xl" scrollable centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:eye-broken" className="me-2" />
@@ -1588,90 +1609,304 @@ const MyLoanRequestPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         {selectedLoan && (
-                            <Row>
-                                <Col md={6}>
-                                    <Card className="border">
-                                        <CardHeader>
-                                            <h6 className="mb-0">Loan Information</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div className="mb-2">
-                                                <strong>Type:</strong> {selectedLoan.loan_type_name}
-                                            </div>
-                                            <div className="mb-2">
-                                                <strong>Amount:</strong> ৳{formatCurrency(selectedLoan.loan_amount)}
-                                            </div>
-                                            <div className="mb-2">
-                                                <strong>Interest Rate:</strong> {selectedLoan.interest_rate}%
-                                            </div>
-                                            <div className="mb-2">
-                                                <strong>Status:</strong> {getStatusBadge(selectedLoan.status)}
-                                            </div>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                                <Col md={6}>
-                                    <Card className="border">
-                                        <CardHeader>
-                                            <h6 className="mb-0">Repayment Details</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div className="mb-2">
-                                                <strong>Installment Amount:</strong> ৳{formatCurrency(selectedLoan.installment_amount)}
-                                            </div>
-                                            <div className="mb-2">
-                                                <strong>Number of Installments:</strong> {selectedLoan.total_installments}
-                                            </div>
-                                            {selectedLoan.repayment_start_date && (
-                                                <div className="mb-2">
-                                                    <strong>Start Date:</strong> {new Date(selectedLoan.repayment_start_date).toLocaleDateString()}
-                                                </div>
-                                            )}
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                                {selectedLoan.status !== 'PENDING' && (
-                                    <Col md={12}>
-                                        <Card className="border mt-3">
+                            <>
+                                {/* Loan Information Cards */}
+                                <Row className="mb-3">
+                                    <Col md={6}>
+                                        <Card className="border">
                                             <CardHeader>
-                                                <h6 className="mb-0">Payment Progress</h6>
+                                                <h6 className="mb-0">
+                                                    <IconifyIcon icon="solar:wallet-money-broken" className="me-2" />
+                                                    Loan Information
+                                                </h6>
                                             </CardHeader>
                                             <CardBody>
                                                 <div className="mb-2">
-                                                    <strong>Total Paid:</strong> ৳{formatCurrency(selectedLoan.total_paid || 0)}
+                                                    <small className="text-muted d-block">Loan Type</small>
+                                                    <strong>{selectedLoan.loan_type_name}</strong>
                                                 </div>
                                                 <div className="mb-2">
-                                                    <strong>Remaining Balance:</strong> ৳{formatCurrency(selectedLoan.remaining_balance || 0)}
+                                                    <small className="text-muted d-block">Loan Amount</small>
+                                                    <strong className="text-success fs-18">৳{formatCurrency(selectedLoan.loan_amount)}</strong>
                                                 </div>
-                                                <div className="mt-2">
-                                                    <ProgressBar
-                                                        now={calculateProgress(selectedLoan)}
-                                                        style={{ height: '8px' }}
-                                                        variant={selectedLoan.status === 'COMPLETED' ? 'success' : 'primary'}
-                                                    />
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Interest Rate</small>
+                                                    <strong>{selectedLoan.interest_rate}%</strong>
+                                                </div>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Loan Date</small>
+                                                    <strong>{formatDate(selectedLoan.loan_date)}</strong>
+                                                </div>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Status</small>
+                                                    {getStatusBadge(selectedLoan.status)}
+                                                </div>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Card className="border">
+                                            <CardHeader>
+                                                <h6 className="mb-0">
+                                                    <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                                    Repayment Details
+                                                </h6>
+                                            </CardHeader>
+                                            <CardBody>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Installment Amount</small>
+                                                    <strong className="text-danger">৳{formatCurrency(selectedLoan.installment_amount)}</strong>
+                                                </div>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Number of Installments</small>
+                                                    <strong>{selectedLoan.total_installments} months</strong>
+                                                </div>
+                                                {selectedLoan.repayment_start_date && (
+                                                    <div className="mb-2">
+                                                        <small className="text-muted d-block">Repayment Start Date</small>
+                                                        <strong>{formatDate(selectedLoan.repayment_start_date)}</strong>
+                                                    </div>
+                                                )}
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Employee</small>
+                                                    <strong>{selectedLoan.employee_name || selectedLoan.employee}</strong>
+                                                </div>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                </Row>
+
+                                {/* Payment Progress - Only show if not PENDING */}
+                                {selectedLoan.status !== 'PENDING' && (
+                                    <Card className="border mb-3 bg-light">
+                                        <CardHeader>
+                                            <h6 className="mb-0">
+                                                <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
+                                                Payment Progress
+                                            </h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <Row className="mb-3">
+                                                <Col md={4}>
+                                                    <div className="text-center">
+                                                        <small className="text-muted d-block">Total Paid</small>
+                                                        <h4 className="text-success mb-0">৳{formatCurrency(selectedLoan.total_paid || 0)}</h4>
+                                                    </div>
+                                                </Col>
+                                                <Col md={4}>
+                                                    <div className="text-center">
+                                                        <small className="text-muted d-block">Remaining Balance</small>
+                                                        <h4 className="text-warning mb-0">৳{formatCurrency(selectedLoan.remaining_balance || 0)}</h4>
+                                                    </div>
+                                                </Col>
+                                                <Col md={4}>
+                                                    <div className="text-center">
+                                                        <small className="text-muted d-block">Progress</small>
+                                                        <h4 className="text-primary mb-0">{calculateProgress(selectedLoan).toFixed(1)}%</h4>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                            <ProgressBar
+                                                now={calculateProgress(selectedLoan)}
+                                                style={{ height: '12px' }}
+                                                variant={selectedLoan.status === 'COMPLETED' ? 'success' : 'primary'}
+                                            />
+                                        </CardBody>
+                                    </Card>
+                                )}
+
+                                {/* Remarks */}
+                                {selectedLoan.remarks && (
+                                    <Card className="border mb-3">
+                                        <CardHeader>
+                                            <h6 className="mb-0">
+                                                <IconifyIcon icon="solar:notes-broken" className="me-2" />
+                                                Remarks
+                                            </h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>
+                                                {selectedLoan.remarks}
+                                            </p>
+                                        </CardBody>
+                                    </Card>
+                                )}
+
+                                {/* Approval Hierarchy */}
+                                {selectedLoan.approvals && selectedLoan.approvals.length > 0 && (
+                                    <Card className="border mb-3">
+                                        <CardHeader>
+                                            <h6 className="mb-0">
+                                                <IconifyIcon icon="solar:layers-minimalistic-broken" className="me-2" />
+                                                Approval Hierarchy
+                                            </h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            {/* Progress Indicator */}
+                                            <div className="mb-4">
+                                                <div className="d-flex justify-content-between mb-2">
+                                                    {selectedLoan.approvals
+                                                        .sort((a, b) => a.layer_order - b.layer_order)
+                                                        .map((layer, index) => (
+                                                            <div key={index} className="text-center" style={{ flex: 1 }}>
+                                                                <Badge 
+                                                                    bg={
+                                                                        layer.layer_status === 'Approved' ? 'success' : 
+                                                                        layer.layer_status === 'Rejected' ? 'danger' : 
+                                                                        'warning'
+                                                                    }
+                                                                    className="mb-1"
+                                                                >
+                                                                    {layer.layer_name}
+                                                                </Badge>
+                                                            </div>
+                                                        ))}
+                                                </div>
+                                                <ProgressBar className="mb-2" style={{ height: '8px' }}>
+                                                    {selectedLoan.approvals
+                                                        .filter(l => l.layer_status === 'Approved')
+                                                        .map((_, index) => (
+                                                            <ProgressBar
+                                                                key={index}
+                                                                variant="success"
+                                                                now={100 / selectedLoan.approvals.length}
+                                                            />
+                                                        ))}
+                                                </ProgressBar>
+                                                <div className="text-center">
                                                     <small className="text-muted">
-                                                        {calculateProgress(selectedLoan).toFixed(1)}% completed
+                                                        {selectedLoan.approvals.filter(l => l.layer_status === 'Approved').length} of{' '}
+                                                        {selectedLoan.approvals.length} layers approved
                                                     </small>
                                                 </div>
-                                            </CardBody>
-                                        </Card>
-                                    </Col>
+                                            </div>
+
+                                            {/* Layer Details */}
+                                            {selectedLoan.approvals
+                                                .sort((a, b) => a.layer_order - b.layer_order)
+                                                .map((layer, index) => (
+                                                    <Card key={index} className="mb-2 border">
+                                                        <CardBody className="p-3">
+                                                            <div className="d-flex justify-content-between align-items-start">
+                                                                <div className="flex-grow-1">
+                                                                    <div className="d-flex align-items-center mb-2">
+                                                                        <h6 className="mb-0 me-3">{layer.layer_name}</h6>
+                                                                        <Badge 
+                                                                            bg={
+                                                                                layer.layer_status === 'Approved' ? 'success' : 
+                                                                                layer.layer_status === 'Rejected' ? 'danger' : 
+                                                                                'warning'
+                                                                            }
+                                                                        >
+                                                                            {layer.layer_status}
+                                                                        </Badge>
+                                                                    </div>
+
+                                                                    <div className="mb-2">
+                                                                        <small className="text-muted d-block">Approver(s):</small>
+                                                                        <div>
+                                                                            {layer.all_signatories?.map((sig, idx) => (
+                                                                                <div key={idx} className="ms-2">
+                                                                                    <small>
+                                                                                        • {sig.employee_name} ({sig.employee_id}) - {sig.designation}
+                                                                                    </small>
+                                                                                </div>
+                                                                            ))}
+                                                                        </div>
+                                                                    </div>
+
+                                                                    {layer.action_by && (
+                                                                        <div className="mb-2">
+                                                                            <small className="text-muted d-block">Action By:</small>
+                                                                            <strong>
+                                                                                {layer.action_by.employee_name} ({layer.action_by.employee_id})
+                                                                            </strong>
+                                                                        </div>
+                                                                    )}
+
+                                                                    {layer.action_date && (
+                                                                        <div className="mb-2">
+                                                                            <small className="text-muted d-block">Action Date:</small>
+                                                                            <strong>{formatDate(layer.action_date)}</strong>
+                                                                        </div>
+                                                                    )}
+
+                                                                    {/* Comments */}
+                                                                    {layer.comments && Object.keys(layer.comments).length > 0 && (
+                                                                        <div className="mt-2">
+                                                                            <small className="text-muted d-block mb-1">Comments:</small>
+                                                                            <div className="bg-light p-2 rounded">
+                                                                                {typeof layer.comments === 'string' ? (
+                                                                                    <small>{layer.comments}</small>
+                                                                                ) : (
+                                                                                    Object.entries(layer.comments).map(([key, value], idx) => (
+                                                                                        <div key={idx} className="mb-1">
+                                                                                            <small className="text-muted">{key}:</small>
+                                                                                            <div><small>{value}</small></div>
+                                                                                        </div>
+                                                                                    ))
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </CardBody>
+                                                    </Card>
+                                                ))}
+                                        </CardBody>
+                                    </Card>
                                 )}
-                                {selectedLoan.remarks && (
-                                    <Col md={12}>
-                                        <Card className="border mt-3">
-                                            <CardHeader>
-                                                <h6 className="mb-0">Remarks</h6>
-                                            </CardHeader>
-                                            <CardBody>
-                                                <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>
-                                                    {selectedLoan.remarks}
-                                                </p>
-                                            </CardBody>
-                                        </Card>
-                                    </Col>
-                                )}
-                            </Row>
+
+                                {/* Timeline */}
+                                <Card className="border">
+                                    <CardHeader>
+                                        <h6 className="mb-0">
+                                            <IconifyIcon icon="solar:clock-circle-broken" className="me-2" />
+                                            Timeline
+                                        </h6>
+                                    </CardHeader>
+                                    <CardBody>
+                                        <Row>
+                                            <Col md={4}>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Created At</small>
+                                                    <strong>{formatDate(selectedLoan.created_at)}</strong>
+                                                </div>
+                                            </Col>
+                                            {selectedLoan.updated_at && (
+                                                <Col md={4}>
+                                                    <div className="mb-2">
+                                                        <small className="text-muted d-block">Last Updated</small>
+                                                        <strong>{formatDate(selectedLoan.updated_at)}</strong>
+                                                    </div>
+                                                </Col>
+                                            )}
+                                            {selectedLoan.approved_at && (
+                                                <Col md={4}>
+                                                    <div className="mb-2">
+                                                        <small className="text-muted d-block">Approved At</small>
+                                                        <strong>{formatDate(selectedLoan.approved_at)}</strong>
+                                                    </div>
+                                                </Col>
+                                            )}
+                                        </Row>
+                                        {selectedLoan.approved_by && (
+                                            <Row className="mt-2">
+                                                <Col md={12}>
+                                                    <div className="mb-2">
+                                                        <small className="text-muted d-block">Approved By</small>
+                                                        <strong>
+                                                            {selectedLoan.approved_by.employee_first_name} {selectedLoan.approved_by.employee_last_name}
+                                                            {' '}({selectedLoan.approved_by.employee_id})
+                                                        </strong>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                        )}
+                                    </CardBody>
+                                </Card>
+                            </>
                         )}
                     </Modal.Body>
                     <Modal.Footer>
@@ -1691,7 +1926,7 @@ const MyLoanRequestPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         {cancelModalError && (
-                            <Alert variant="danger" className="mb-3">
+                            <Alert variant="danger" dismissible onClose={() => setCancelModalError('')} className="mb-3">
                                 {cancelModalError}
                             </Alert>
                         )}

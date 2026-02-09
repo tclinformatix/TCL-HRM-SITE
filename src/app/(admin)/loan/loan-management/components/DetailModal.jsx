@@ -20,7 +20,7 @@ const DetailModal = ({
     if (!selectedLoan) return null;
 
     return (
-        <Modal show={show} onHide={onHide} size="xl" centered>
+        <Modal show={show} onHide={onHide} size="xl" scrollable centered>
             <Modal.Header closeButton>
                 <Modal.Title>
                     <IconifyIcon icon="solar:document-text-broken" className="me-2" />
@@ -43,13 +43,12 @@ const DetailModal = ({
                                     <tbody>
                                         <tr>
                                             <td className="fw-bold bg-light" style={{ width: '40%' }}>Name</td>
-                                            <td>
-                                                {selectedLoan.employee?.employee_first_name} {selectedLoan.employee?.employee_last_name}
-                                            </td>
+                                            {/* ✅ FIXED: Use employee_name string */}
+                                            <td>{selectedLoan.employee_name || 'N/A'}</td>
                                         </tr>
                                         <tr>
                                             <td className="fw-bold bg-light">Employee ID</td>
-                                            <td>{selectedLoan.employee?.employee_id}</td>
+                                            <td>{selectedLoan.employee}</td>
                                         </tr>
                                         <tr>
                                             <td className="fw-bold bg-light">Company</td>
@@ -75,7 +74,8 @@ const DetailModal = ({
                                     <tbody>
                                         <tr>
                                             <td className="fw-bold bg-light" style={{ width: '40%' }}>Loan Type</td>
-                                            <td>{selectedLoan.loan_type?.loan_name}</td>
+                                            {/* ✅ FIXED: Use loan_type_name string */}
+                                            <td>{selectedLoan.loan_type_name || selectedLoan.loan_type?.loan_name}</td>
                                         </tr>
                                         <tr>
                                             <td className="fw-bold bg-light">Amount</td>
@@ -177,14 +177,16 @@ const DetailModal = ({
                                     </h6>
                                 </CardHeader>
                                 <CardBody>
-                                    <p className="mb-0 bg-light p-3 rounded">{selectedLoan.remarks}</p>
+                                    <p className="mb-0 bg-light p-3 rounded" style={{ whiteSpace: 'pre-wrap' }}>
+                                        {selectedLoan.remarks}
+                                    </p>
                                 </CardBody>
                             </Card>
                         </Col>
                     </Row>
                 )}
 
-                {/* Approval Layers */}
+                {/* ✅ NEW: Approval Hierarchy */}
                 {selectedLoan.approvals && selectedLoan.approvals.length > 0 && (
                     <Row className="mb-4">
                         <Col md={12}>
@@ -192,129 +194,167 @@ const DetailModal = ({
                                 <CardHeader className="bg-light">
                                     <h6 className="mb-0">
                                         <IconifyIcon icon="solar:layers-minimalistic-broken" className="me-2" />
-                                        Approval Workflow
+                                        Approval Hierarchy
                                     </h6>
                                 </CardHeader>
                                 <CardBody>
-                                    <div className="table-responsive">
-                                        <Table bordered hover responsive>
-                                            <thead className="bg-light">
-                                                <tr>
-                                                    <th>Layer</th>
-                                                    <th>Type</th>
-                                                    <th>Signatories</th>
-                                                    <th>Status</th>
-                                                    <th>Action By</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {selectedLoan.approvals.map((layer, idx) => (
-                                                    <tr key={idx}>
-                                                        <td>
-                                                            <Badge bg="primary">{layer.layer_name}</Badge>
-                                                        </td>
-                                                        <td>
-                                                            <small>{layer.layer_type}</small>
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex flex-wrap gap-1">
-                                                                {layer.all_signatories?.slice(0, 2).map((sig, sigIdx) => (
-                                                                    <Badge key={sigIdx} bg="info" className="me-1">
-                                                                        {sig.employee_name}
-                                                                    </Badge>
-                                                                ))}
-                                                                {layer.all_signatories?.length > 2 && (
-                                                                    <Badge bg="secondary">
-                                                                        +{layer.all_signatories.length - 2} more
-                                                                    </Badge>
-                                                                )}
-                                                            </div>
-                                                            <small className="text-muted d-block mt-1">
-                                                                Total: {layer.total_signatories}
-                                                            </small>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg={getStatusColor(layer.layer_status)}>
-                                                                {layer.layer_status}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            <div>
-                                                                <div className="fw-medium">
-                                                                    {layer.action_by?.employee_name || 'Pending'}
-                                                                </div>
-                                                                {layer.action_by?.employee_id && (
-                                                                    <small className="text-muted">
-                                                                        ID: {layer.action_by.employee_id}
-                                                                    </small>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
+                                    {/* Progress Indicator */}
+                                    <div className="mb-4">
+                                        <div className="d-flex justify-content-between mb-2">
+                                            {selectedLoan.approvals
+                                                .sort((a, b) => a.layer_order - b.layer_order)
+                                                .map((layer, index) => (
+                                                    <div key={index} className="text-center" style={{ flex: 1 }}>
+                                                        <Badge 
+                                                            bg={
+                                                                layer.layer_status === 'Approved' ? 'success' : 
+                                                                layer.layer_status === 'Rejected' ? 'danger' : 
+                                                                'warning'
+                                                            }
+                                                            className="mb-1"
+                                                        >
+                                                            {layer.layer_name}
+                                                        </Badge>
+                                                    </div>
                                                 ))}
-                                            </tbody>
-                                        </Table>
-                                    </div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-                )}
-
-                {/* Comments History */}
-                {selectedLoan.comments && Object.keys(selectedLoan.comments).length > 0 && (
-                    <Row className="mb-4">
-                        <Col md={12}>
-                            <Card className="border">
-                                <CardHeader className="bg-light">
-                                    <h6 className="mb-0">
-                                        <IconifyIcon icon="solar:chat-line-broken" className="me-2" />
-                                        Comments History
-                                    </h6>
-                                </CardHeader>
-                                <CardBody>
-                                    {Object.entries(selectedLoan.comments).map(([timestamp, comment], idx) => (
-                                        <div key={idx} className="mb-3 pb-3 border-bottom">
-                                            <small className="text-muted d-block mb-1">
-                                                <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                                                {timestamp}
+                                        </div>
+                                        <ProgressBar className="mb-2" style={{ height: '8px' }}>
+                                            {selectedLoan.approvals
+                                                .filter(l => l.layer_status === 'Approved')
+                                                .map((_, index) => (
+                                                    <ProgressBar
+                                                        key={index}
+                                                        variant="success"
+                                                        now={100 / selectedLoan.approvals.length}
+                                                    />
+                                                ))}
+                                        </ProgressBar>
+                                        <div className="text-center">
+                                            <small className="text-muted">
+                                                {selectedLoan.approvals.filter(l => l.layer_status === 'Approved').length} of{' '}
+                                                {selectedLoan.approvals.length} layers approved
                                             </small>
-                                            <div className="bg-light p-2 rounded">{comment}</div>
                                         </div>
-                                    ))}
+                                    </div>
+
+                                    {/* Layer Details */}
+                                    {selectedLoan.approvals
+                                        .sort((a, b) => a.layer_order - b.layer_order)
+                                        .map((layer, index) => (
+                                            <Card key={index} className="mb-2 border">
+                                                <CardBody className="p-3">
+                                                    <div className="d-flex justify-content-between align-items-start">
+                                                        <div className="flex-grow-1">
+                                                            <div className="d-flex align-items-center mb-2">
+                                                                <h6 className="mb-0 me-3">{layer.layer_name}</h6>
+                                                                <Badge 
+                                                                    bg={
+                                                                        layer.layer_status === 'Approved' ? 'success' : 
+                                                                        layer.layer_status === 'Rejected' ? 'danger' : 
+                                                                        'warning'
+                                                                    }
+                                                                >
+                                                                    {layer.layer_status}
+                                                                </Badge>
+                                                            </div>
+
+                                                            <div className="mb-2">
+                                                                <small className="text-muted d-block">Approver(s):</small>
+                                                                <div>
+                                                                    {layer.all_signatories?.map((sig, idx) => (
+                                                                        <div key={idx} className="ms-2">
+                                                                            <small>
+                                                                                • {sig.employee_name} ({sig.employee_id}) - {sig.designation}
+                                                                            </small>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+
+                                                            {layer.action_by && (
+                                                                <div className="mb-2">
+                                                                    <small className="text-muted d-block">Action By:</small>
+                                                                    <strong>
+                                                                        {layer.action_by.employee_name} ({layer.action_by.employee_id})
+                                                                    </strong>
+                                                                </div>
+                                                            )}
+
+                                                            {layer.action_date && (
+                                                                <div className="mb-2">
+                                                                    <small className="text-muted d-block">Action Date:</small>
+                                                                    <strong>{formatDate(layer.action_date)}</strong>
+                                                                </div>
+                                                            )}
+
+                                                            {/* Comments */}
+                                                            {layer.comments && Object.keys(layer.comments).length > 0 && (
+                                                                <div className="mt-2">
+                                                                    <small className="text-muted d-block mb-1">Comments:</small>
+                                                                    <div className="bg-light p-2 rounded">
+                                                                        {typeof layer.comments === 'string' ? (
+                                                                            <small>{layer.comments}</small>
+                                                                        ) : (
+                                                                            Object.entries(layer.comments).map(([key, value], idx) => (
+                                                                                <div key={idx} className="mb-1">
+                                                                                    <small className="text-muted">{key}:</small>
+                                                                                    <div><small>{value}</small></div>
+                                                                                </div>
+                                                                            ))
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </CardBody>
+                                            </Card>
+                                        ))}
                                 </CardBody>
                             </Card>
                         </Col>
                     </Row>
                 )}
 
-                {/* Approval Information */}
-                {(selectedLoan.approved_by || selectedLoan.approved_at) && (
-                    <Row>
-                        <Col md={12}>
-                            <Card className="border">
-                                <CardHeader className="bg-light">
-                                    <h6 className="mb-0">
-                                        <IconifyIcon icon="solar:check-circle-bold-duotone" className="me-2" />
-                                        Approval Information
-                                    </h6>
-                                </CardHeader>
-                                <CardBody>
-                                    {selectedLoan.approved_by && (
+                {/* Timeline */}
+                <Row>
+                    <Col md={12}>
+                        <Card className="border">
+                            <CardHeader className="bg-light">
+                                <h6 className="mb-0">
+                                    <IconifyIcon icon="solar:clock-circle-broken" className="me-2" />
+                                    Timeline
+                                </h6>
+                            </CardHeader>
+                            <CardBody>
+                                <Row>
+                                    <Col md={4}>
                                         <div className="mb-2">
-                                            <strong>Approved By:</strong> {selectedLoan.approved_by.employee_first_name} {selectedLoan.approved_by.employee_last_name} ({selectedLoan.approved_by.employee_id})
+                                            <small className="text-muted d-block">Created At</small>
+                                            <strong>{formatDate(selectedLoan.created_at)}</strong>
                                         </div>
+                                    </Col>
+                                    {selectedLoan.updated_at && (
+                                        <Col md={4}>
+                                            <div className="mb-2">
+                                                <small className="text-muted d-block">Last Updated</small>
+                                                <strong>{formatDate(selectedLoan.updated_at)}</strong>
+                                            </div>
+                                        </Col>
                                     )}
                                     {selectedLoan.approved_at && (
-                                        <div className="mb-2">
-                                            <strong>Approved At:</strong> {new Date(selectedLoan.approved_at).toLocaleString()}
-                                        </div>
+                                        <Col md={4}>
+                                            <div className="mb-2">
+                                                <small className="text-muted d-block">Approved At</small>
+                                                <strong>{formatDate(selectedLoan.approved_at)}</strong>
+                                            </div>
+                                        </Col>
                                     )}
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-                )}
+                                </Row>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
             </Modal.Body>
             <Modal.Footer>
                 <Button variant="secondary" onClick={onHide}>
