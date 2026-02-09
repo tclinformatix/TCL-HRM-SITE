@@ -342,7 +342,7 @@ const LoanManagementPage = () => {
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `Loan_${loan.employeeId}_${loan.employee_name}.pdf`;
+                a.download = `Loan_${loan.employee_id}_${loan.employee_name}.pdf`;
                 document.body.appendChild(a);
                 a.click();
                 window.URL.revokeObjectURL(url);
@@ -1204,6 +1204,7 @@ const LoanManagementPage = () => {
                                                                         variant="soft-primary"
                                                                         onClick={() => handleDownloadIndividualPDF(loan)}
                                                                         disabled={downloadingPDF}
+                                                                        size="sm"
                                                                         title="Download PDF"
                                                                     >
                                                                         <IconifyIcon icon="solar:download-minimalistic-broken" />
