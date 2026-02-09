@@ -159,7 +159,15 @@ const SalaryAdvanceApproval = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setAllApprovals(Array.isArray(data) ? data : []);
+                setAllApprovals(Array.isArray(data) ? data.map(
+                    approval => ({ ...approval, 
+                        status_display: 
+                            approval.status_display?.charAt(0).toUpperCase() +  
+                            approval.status_display?.slice(1).toLowerCase() 
+                        })
+                    )
+                    : []
+                )
                 if (data && Array.isArray(data)) {
                     await loadApprovalPermissions(data);
                 }
@@ -1427,8 +1435,9 @@ const SalaryAdvanceApproval = () => {
                                         <th>Advance Amount</th>
                                         <th>Advance Date</th>
                                         <th>Layer</th>
-                                        <th>Status</th>
-                                        <th style={{ width: '250px' }}>Actions</th>
+                                        <th>My Status</th>
+                                        <th>Final Status</th>
+                                        <th style={{ width: '230px' }}>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1456,38 +1465,11 @@ const SalaryAdvanceApproval = () => {
                                                         {approval.status}
                                                     </Badge>
                                                 </td>
-                                                {/* <td>
-                                                    <div className="d-flex gap-1 flex-wrap">
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline-primary"
-                                                            onClick={() => handleViewDetails(approval)}
-                                                            title="View Details"
-                                                        >
-                                                            <IconifyIcon icon="solar:eye-linear" />
-                                                        </Button>
-                                                        {uiPermissions.canApprove && approval.status === 'Pending' && (
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline-success"
-                                                                onClick={() => handleApprovalAction(approval, 'approve')}
-                                                                title="Approve"
-                                                            >
-                                                                <IconifyIcon icon="solar:check-circle-linear" />
-                                                            </Button>
-                                                        )}
-                                                        {uiPermissions.canReject && approval.status === 'Pending' && (
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline-danger"
-                                                                onClick={() => handleApprovalAction(approval, 'reject')}
-                                                                title="Reject"
-                                                            >
-                                                            <IconifyIcon icon="solar:close-circle-linear" />
-                                                            </Button>
-                                                        )}
-                                                    </div>
-                                                </td> */}
+                                                <td>
+                                                    <Badge bg={getStatusBadge(approval.status_display)}>
+                                                        {approval.status_display}
+                                                    </Badge>
+                                                </td>
                                                 <td>
                                                     <div className="d-flex gap-1 flex-wrap">
                                                         <Button
@@ -1514,7 +1496,8 @@ const SalaryAdvanceApproval = () => {
                                                         {/* Approve Button */}
                                                         {uiPermissions.canApprove && 
                                                         approvalPermissions[approval.id]?.canApproveReject && 
-                                                        approval.status === 'Pending' && (
+                                                        approval.status === 'Pending' && 
+                                                        approval.final_approver === 'Pending' && (
                                                             <Button
                                                                 size="sm"
                                                                 variant="outline-success"
@@ -1528,7 +1511,8 @@ const SalaryAdvanceApproval = () => {
                                                         {/* Reject Button */}
                                                         {uiPermissions.canReject && 
                                                         approvalPermissions[approval.id]?.canApproveReject && 
-                                                        approval.status === 'Pending' && (
+                                                        approval.status === 'Pending' && 
+                                                        approval.final_approver === 'Pending' &&(
                                                             <Button
                                                                 size="sm"
                                                                 variant="outline-danger"
@@ -1931,8 +1915,8 @@ const SalaryAdvanceApproval = () => {
                                                             <tr>
                                                                 <td className="fw-bold">Current Status:</td>
                                                                 <td>
-                                                                    <Badge bg={getStatusBadge(selectedApproval.status)}>
-                                                                        {selectedApproval.status}
+                                                                    <Badge bg={getStatusBadge(selectedApproval.status_display)}>
+                                                                        {selectedApproval.status_display}
                                                                     </Badge>
                                                                 </td>
                                                             </tr>
@@ -2076,8 +2060,8 @@ const SalaryAdvanceApproval = () => {
                                                         <tr>
                                                             <td className="fw-bold bg-light">Status</td>
                                                             <td>
-                                                                <Badge bg={getStatusBadge(selectedApproval.status)}>
-                                                                    {selectedApproval.status}
+                                                                <Badge bg={getStatusBadge(selectedApproval.status_display)}>
+                                                                    {selectedApproval.status_display}
                                                                 </Badge>
                                                             </td>
                                                         </tr>
@@ -2155,8 +2139,8 @@ const SalaryAdvanceApproval = () => {
                                                                     </small>
                                                                 </td>
                                                                 <td>
-                                                                    <Badge bg={getStatusBadge(layer.layer_status)}>
-                                                                        {layer.layer_status}
+                                                                    <Badge bg={getStatusBadge(layer.status_display)}>
+                                                                        {layer.status_display}
                                                                     </Badge>
                                                                 </td>
                                                                 <td>
@@ -2193,8 +2177,8 @@ const SalaryAdvanceApproval = () => {
 
                                 {/* Status Badge */}
                                 <div className="text-center mt-4">
-                                    <Badge bg={getStatusBadge(selectedApproval.status)} className="fs-5 px-4 py-2">
-                                        Current Status: {selectedApproval.status}
+                                    <Badge bg={getStatusBadge(selectedApproval.status_display)} className="fs-5 px-4 py-2">
+                                        Current Status: {selectedApproval.status_display}
                                     </Badge>
                                 </div>
                             </div>
@@ -2204,7 +2188,7 @@ const SalaryAdvanceApproval = () => {
                         <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
                         </Button>
-                        {(approvalPermissions[selectedApproval?.id]?.canUpdate || approvalPermissions[selectedApproval?.id]?.canOverride) && (
+                        {/* {(approvalPermissions[selectedApproval?.id]?.canUpdate || approvalPermissions[selectedApproval?.id]?.canOverride) && (
                             <Button
                                 variant="info"
                                 onClick={() => {
@@ -2215,9 +2199,9 @@ const SalaryAdvanceApproval = () => {
                                 <IconifyIcon icon="solar:pen-bold-duotone" className="me-2" />
                                 Edit
                             </Button>
-                        )}
+                        )} */}
 
-                        {/* Normal approve/reject when pending and it's your turn */}
+                        {/* Normal approve/reject when pending and it's your turn
                         {selectedApproval?.status === 'Pending' && approvalPermissions[selectedApproval?.id]?.canApproveReject && (
                             <>
                                 {uiPermissions.canApprove && (
@@ -2235,7 +2219,6 @@ const SalaryAdvanceApproval = () => {
                             </>
                         )}
 
-                        {/* Override for highest layer */}
                         {approvalPermissions[selectedApproval?.id]?.canOverride && 
                         !approvalPermissions[selectedApproval?.id]?.canApproveReject && (() => {
                             const currentStatus = (selectedApproval?.salary_advance_details?.status || selectedApproval?.status || '').toUpperCase();
@@ -2253,7 +2236,7 @@ const SalaryAdvanceApproval = () => {
                                     )}
                                 </>
                             );
-                        })()}
+                        })()} */}
                     </Modal.Footer>
                 </Modal>
 

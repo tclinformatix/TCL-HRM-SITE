@@ -96,8 +96,8 @@ const DetailsModal = ({
                                         <tr>
                                             <td className="fw-bold bg-light">Status</td>
                                             <td>
-                                                <Badge bg={getStatusBadge(selectedApproval.status)}>
-                                                    {selectedApproval.status}
+                                                <Badge bg={getStatusBadge(selectedApproval.status_display)}>
+                                                    {selectedApproval.status_display}
                                                 </Badge>
                                             </td>
                                         </tr>
@@ -212,8 +212,8 @@ const DetailsModal = ({
 
                 {/* Current Status Badge */}
                 <div className="text-center mt-4">
-                    <Badge bg={getStatusBadge(selectedApproval.status)} className="fs-5 px-4 py-2">
-                        Current Status: {selectedApproval.status}
+                    <Badge bg={getStatusBadge(selectedApproval.status_display)} className="fs-5 px-4 py-2">
+                        Current Status: {selectedApproval.status_display}
                     </Badge>
                 </div>
             </Modal.Body>
@@ -239,7 +239,7 @@ const DetailsModal = ({
                 )}
 
                 {/* Normal Approve/Reject - when pending and it's your turn */}
-                {selectedApproval.status === 'Pending' && approvalPermissions[selectedApproval.id]?.canApproveReject && (
+                {selectedApproval.status === 'Pending' && selectedApproval.status_display === 'Pending' && approvalPermissions[selectedApproval.id]?.canApproveReject && (
                     <>
                         {uiPermissions.canApprove && (
                             <Button 

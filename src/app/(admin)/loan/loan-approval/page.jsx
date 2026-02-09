@@ -200,7 +200,17 @@ const LoanApprovalPage = () => {
             const response = await fetchAllLoanApprovalsAPI();
             if (response.ok) {
                 const data = await response.json();
-                setAllApprovals(Array.isArray(data) ? data : []);
+                console.log(data);
+                setAllApprovals(
+                    Array.isArray(data) ? data.map(
+                        approval => ({ ...approval, 
+                            status_display: 
+                                approval.status_display?.charAt(0).toUpperCase() +  
+                                approval.status_display?.slice(1).toLowerCase() 
+                            }
+                        )
+                    ) : []
+                );
                 if (data && Array.isArray(data)) {
                     await loadApprovalPermissions(data);
                 }
@@ -437,9 +447,6 @@ const LoanApprovalPage = () => {
         }
     };
 
-    /**
-     * Submit edit
-     */
     const handleSubmitEdit = async () => {
         if (!selectedApproval) return;
 
@@ -473,9 +480,6 @@ const LoanApprovalPage = () => {
         }
     };
 
-    /**
-     * Submit override
-     */
     const handleSubmitOverride = async () => {
         if (!selectedApproval) return;
 
@@ -829,7 +833,7 @@ const LoanApprovalPage = () => {
             </PageAccessGuard>
         );
     }
-        return (
+    return (
         <PageAccessGuard featureName="loan-approval" requiredAction="view">
             <>
                 <PageTitle
@@ -919,8 +923,9 @@ const LoanApprovalPage = () => {
                                         <th>Loan Amount</th>
                                         <th>Loan Date</th>
                                         <th>Layer</th>
-                                        <th>Status</th>
-                                        <th style={{ width: '250px' }}>Actions</th>
+                                        <th>My Status</th>
+                                        <th>Final Status</th>
+                                        <th style={{ width: '220px' }}>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -950,6 +955,11 @@ const LoanApprovalPage = () => {
                                                     </Badge>
                                                 </td>
                                                 <td>
+                                                    <Badge bg={getStatusBadge(approval.status_display)}>
+                                                        {approval.status_display}
+                                                    </Badge>
+                                                </td>
+                                                <td>
                                                     <div className="d-flex gap-1 flex-wrap">
                                                         {/* View Details Button */}
                                                         <Button
@@ -976,7 +986,8 @@ const LoanApprovalPage = () => {
                                                         {/* Approve Button */}
                                                         {uiPermissions.canApprove &&
                                                             approvalPermissions[approval.id]?.canApproveReject &&
-                                                            approval.status === 'Pending' && (
+                                                            approval.status === 'Pending' && 
+                                                            approval.status_display === 'Pending' && (
                                                                 <Button
                                                                     size="sm"
                                                                     variant="outline-success"
@@ -990,7 +1001,8 @@ const LoanApprovalPage = () => {
                                                         {/* Reject Button */}
                                                         {uiPermissions.canReject &&
                                                             approvalPermissions[approval.id]?.canApproveReject &&
-                                                            approval.status === 'Pending' && (
+                                                            approval.status === 'Pending' && 
+                                                            approval.status_display === 'Pending' && (
                                                                 <Button
                                                                     size="sm"
                                                                     variant="outline-danger"
