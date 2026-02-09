@@ -196,7 +196,7 @@ const LoanManagementPage = () => {
             loan_date: new Date().toISOString().split('T')[0],
             interest_rate: 0,
             total_installments: 1,
-            repayment_start_date: '',
+            repayment_start_date: '', // ✅ Must be filled
             remarks: ''
         });
         setFormErrors({});
@@ -378,6 +378,20 @@ const LoanManagementPage = () => {
             return;
         }
 
+        // ✅ ADD CLIENT-SIDE VALIDATION
+        if (!formData.repayment_start_date) {
+            setFormErrors({ repayment_start_date: 'Repayment start date is required' });
+            return;
+        }
+
+        // ✅ Validate repayment_start_date is after loan_date
+        if (formData.loan_date && formData.repayment_start_date) {
+            if (new Date(formData.repayment_start_date) < new Date(formData.loan_date)) {
+                setFormErrors({ repayment_start_date: 'Repayment start date cannot be before loan date' });
+                return;
+            }
+        }
+
         try {
             setSubmitting(true);
             setFormErrors({});
@@ -388,7 +402,6 @@ const LoanManagementPage = () => {
                 setShowCreateModal(false);
                 resetForm();
                 fetchLoans();
-                // fetchStatistics();
             } else {
                 const error = await response.json();
                 if (response.status === 400) {
@@ -1085,11 +1098,12 @@ const LoanManagementPage = () => {
                                                             <td>
                                                                 <div>
                                                                     <div className="fw-medium">
-                                                                        {loan.employee?.employee_first_name} {loan.employee?.employee_last_name}
+                                                                        {loan.employee_name || 'N/A'}
                                                                     </div>
-                                                                    <small className="text-muted">ID: {loan.employee?.employee_id}</small>
+                                                                    <small className="text-muted">ID: {loan.employee}</small>
                                                                 </div>
                                                             </td>
+                                                            <td>{loan.loan_type_name || 'N/A'}</td>
                                                             <td>{getCompanyInfo(loan)?.name || 'N/A'}</td>
                                                             <td className="fw-bold text-primary">{formatCurrency(loan.loan_amount)}</td>
                                                             <td>{loan.interest_rate}%</td>

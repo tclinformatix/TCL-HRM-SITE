@@ -2,6 +2,7 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Modal, Alert, Badge, Button, Spinner } from 'react-bootstrap';
+import { useState } from 'react';
 
 /**
  * DeleteModal Component
@@ -17,6 +18,9 @@ const DeleteModal = ({
     formatDate,
     getStatusColor
 }) => {
+    // ✅ ADD ERROR STATE
+    const [deleteError, setDeleteError] = useState('');
+
     return (
         <Modal show={show} onHide={onHide} centered>
             <Modal.Header closeButton>
@@ -26,6 +30,13 @@ const DeleteModal = ({
                 </Modal.Title>
             </Modal.Header>
             <Modal.Body>
+                {/* ✅ ADD ERROR ALERT */}
+                {deleteError && (
+                    <Alert variant="danger" dismissible onClose={() => setDeleteError('')} className="mb-3">
+                        {deleteError}
+                    </Alert>
+                )}
+                
                 {selectedLoan && (
                     <div>
                         <div className="text-center mb-3">
@@ -35,12 +46,12 @@ const DeleteModal = ({
 
                         <div className="bg-light p-3 rounded mb-3">
                             <h6>Loan Details</h6>
+                            {/* ✅ FIXED: Use employee_name string instead of nested object */}
                             <div>
-                                Employee: <strong>
-                                    {selectedLoan.employee?.employee_first_name} {selectedLoan.employee?.employee_last_name}
-                                </strong>
+                                Employee: <strong>{selectedLoan.employee_name || 'N/A'}</strong>
                             </div>
-                            <div>Loan Type: <strong>{selectedLoan.loan_type?.loan_name}</strong></div>
+                            <div>Employee ID: <strong>{selectedLoan.employee}</strong></div>
+                            <div>Loan Type: <strong>{selectedLoan.loan_type_name || selectedLoan.loan_type?.loan_name}</strong></div>
                             <div>Amount: <strong>{formatCurrency(selectedLoan.loan_amount)}</strong></div>
                             <div>Date: <strong>{formatDate(selectedLoan.loan_date)}</strong></div>
                             <div>
