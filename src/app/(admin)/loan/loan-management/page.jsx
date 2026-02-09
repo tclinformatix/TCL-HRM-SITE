@@ -23,10 +23,8 @@ import {
     exportLoansPDFAPI,
     exportLoansExcelAPI,
     exportLoanPeriodsAPI,
-    fetchLoanTypesAPI,
-    fetchLoanStatisticsAPI,
+    fetchSingleLoanExportApi,
     fetchUtilsAPI,
-    fetchLoanUtilsAPI
 } from './api';
 
 // Import Components
@@ -133,6 +131,7 @@ const LoanManagementPage = () => {
     const [periodicExportLoading, setPeriodicExportLoading] = useState(false);
     const [periodicExportError, setPeriodicExportError] = useState('');
     const [periodicPayPeriods, setPeriodicPayPeriods] = useState([]);
+    const [downloadingPDF, setDownloadingPDF] = useState(false);
 
     // Bulk upload states
     const [uploadLoading, setUploadLoading] = useState(false);
@@ -235,6 +234,7 @@ const LoanManagementPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setLoans(data);
+                console.log('Fetched loans:', data);
             } else {
                 throw new Error('Failed to fetch loans');
             }
@@ -328,6 +328,36 @@ const LoanManagementPage = () => {
         } catch (error) {
             console.error('Error fetching loan detail:', error);
             showAlert('Failed to fetch loan details', 'danger');
+        }
+    };
+
+     const handleDownloadIndividualPDF = async (loan) => {
+        try {
+            setDownloadingPDF(true);
+
+            const response = await fetchSingleLoanExportApi(loan.id);
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Loan_${loan.employeeId}_${loan.employee_name}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showAlert('PDF downloaded successfully', 'success');
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error downloading PDF:', error);
+            showAlert('Failed to download PDF', 'danger');
+        } finally {
+            setDownloadingPDF(false);
         }
     };
 
@@ -1104,7 +1134,6 @@ const LoanManagementPage = () => {
                                                                 </div>
                                                             </td>
                                                             <td>{loan.loan_type_name || 'N/A'}</td>
-                                                            <td>{getCompanyInfo(loan)?.name || 'N/A'}</td>
                                                             <td className="fw-bold text-primary">{formatCurrency(loan.loan_amount)}</td>
                                                             <td>{loan.interest_rate}%</td>
                                                             <td>{formatDate(loan.loan_date)}</td>
@@ -1171,6 +1200,14 @@ const LoanManagementPage = () => {
                                                                             <IconifyIcon icon="solar:trash-bin-trash-broken" />
                                                                         </Button>
                                                                     )}
+                                                                    <Button
+                                                                        variant="soft-primary"
+                                                                        onClick={() => handleDownloadIndividualPDF(loan)}
+                                                                        disabled={downloadingPDF}
+                                                                        title="Download PDF"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:download-minimalistic-broken" />
+                                                                    </Button>
                                                                 </div>
                                                             </td>
                                                         </tr>
