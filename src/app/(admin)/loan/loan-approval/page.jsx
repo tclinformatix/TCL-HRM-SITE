@@ -207,10 +207,10 @@ const LoanApprovalPage = () => {
                             status_display: 
                                 approval.status_display?.charAt(0).toUpperCase() +  
                                 approval.status_display?.slice(1).toLowerCase() 
-                            })
+                            }
                         )
-                        : []
-                    );
+                    ) : []
+                );
                 if (data && Array.isArray(data)) {
                     await loadApprovalPermissions(data);
                 }
