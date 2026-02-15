@@ -212,7 +212,17 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
                             </InputGroup>
                         </Form.Group>
                     </Col>
-                    <Col md={4} className="text-end">
+                    <Col md={4} className="d-flex justify-content-end gap-2">
+                        {uiPermissions.canAuditView && (
+                            <Button
+                                variant="secondary"
+                                //onClick={() => handleShowModal('edit')}
+                                //disabled={submitting}
+                            >
+                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                History
+                            </Button>
+                        )}
                         {uiPermissions.canCreate && (
                             <Button
                                 variant="primary"
@@ -289,6 +299,16 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
                                             >
                                                 <IconifyIcon icon="solar:eye-broken" />
                                             </Button>
+                                            {uiPermissions.canAuditView && (
+                                                <Button
+                                                    variant='soft-secondary'
+                                                    onClick={()=>{}}
+                                                    disabled={false}
+                                                    title="View Edit Hostory"
+                                                >
+                                                    <IconifyIcon icon="solar:history-broken" />
+                                                </Button>
+                                            )} 
                                             {uiPermissions.canUpdate && (
                                                 <Button
                                                     variant="soft-primary"
