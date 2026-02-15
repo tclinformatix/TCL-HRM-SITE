@@ -240,6 +240,18 @@ export const fxRateApi = {
         });
         return handleApiError(response);
     },
+
+    // Get History for Audit View
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/accounting/fx-rate/${id}/get-fxrate-history/`
+            : `${API_BASE_URL}/api/accounting/fx-rate/get-fxrate-model-history/`;
+        
+        const response = await fetch(url, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
 };
 
 // ==================== FISCAL YEAR ====================
@@ -316,8 +328,12 @@ export const fiscalYearApi = {
     /**
      * Get model history
      */
-    getModelHistory: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-year/get-fiscal-year-model-history/`, {
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/accounting/fiscal-year/get-fiscal-year-history/${id}/`
+            : `${API_BASE_URL}/api/accounting/fiscal-year/get-fiscal-year-model-history/`;
+        
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);
