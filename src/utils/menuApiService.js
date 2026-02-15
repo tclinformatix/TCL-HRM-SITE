@@ -62,7 +62,7 @@ const extractMenuKeys = (menuItems, result = {}) => {
  * Get menu structure as a simple parent-children dictionary
  * Excludes public items from permission system
  */
-export const getMenuDictionary = () => {
+const getMenuDictionary = () => {
     const menuStructure = extractMenuKeys(MENU_ITEMS);
     return menuStructure;
 };
@@ -104,7 +104,7 @@ const makeSecureApiCall = async (url, data) => {
 /**
  * Post menu dictionary to API endpoint with caching
  */
-export const postMenuDictionary = async () => {
+const postMenuDictionary = async () => {
     try {
         // Check cache first
         const now = Date.now();

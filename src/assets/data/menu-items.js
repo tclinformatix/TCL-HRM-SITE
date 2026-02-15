@@ -542,7 +542,6 @@ export const MENU_ITEMS = [
         parentKey: "accounting"
       },]
   },
-
   {
     key: 'permissions',
     label: 'Permissions',
