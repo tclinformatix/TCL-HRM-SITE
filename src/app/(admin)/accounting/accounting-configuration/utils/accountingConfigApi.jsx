@@ -58,6 +58,17 @@ export const accountingConfigApi = {
         return handleApiError(response);
     },
 
+    getHistory: async (id = null) => {
+        const url = id? `${API_BASE_URL}/api/accounting/configuration/${id}/get-company-accounting-configuration-history/`
+                        :`${API_BASE_URL}/api/accounting/configuration/get-company-accounting-configuration-model-history/`;
+        
+        const response = await fetch(url, {
+            headers: getHeaders(),
+        });
+
+        return handleApiError(response);
+    },
+
     /**
      * Get single accounting configuration
      */
