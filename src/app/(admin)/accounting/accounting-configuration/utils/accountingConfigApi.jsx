@@ -131,6 +131,7 @@ export const currencyApi = {
         return handleApiError(response);
     },
 
+    // Get History for Audit View
     getHistory: async (id = null) => {
         const url = id
             ? `${API_BASE_URL}/api/accounting/currencies/get-currency-history/${id}/`
@@ -177,15 +178,6 @@ export const currencyApi = {
         return handleApiError(response);
     },
 
-    /**
-     * Get currency history
-     */
-    getHistory: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/currencies/get-currency-history/${id}/`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
 };
 
 // ==================== FX RATE ====================
