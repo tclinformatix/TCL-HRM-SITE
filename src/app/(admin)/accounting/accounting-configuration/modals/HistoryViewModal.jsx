@@ -8,7 +8,6 @@ const HistoryViewModal = ({
     show,
     onHide,
     fetchData,
-    modelName
 }) => {
     const [historyData, setHistoryData] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -275,7 +274,7 @@ const HistoryViewModal = ({
             <Modal.Header closeButton>
                 <Modal.Title>
                     <IconifyIcon icon="solar:history-bold" className="me-2" />
-                    History - {modelName || historyData?.model_name || 'Records'}
+                    History - {historyData?.model_name || 'Records'}
                 </Modal.Title>
             </Modal.Header>
 
