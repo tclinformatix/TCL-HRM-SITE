@@ -61,6 +61,12 @@ const SessionChecker = () => {
      * Proactive token refresh - keeps tokens fresh while user is active
      */
     const refreshTokenIfNeeded = useCallback(async () => {
+        console.log('🔍 Token check:', {
+            timestamp: new Date().toISOString(),
+            lastActivity: new Date(lastActivityRef.current).toISOString(),
+            timeSinceActivity: Date.now() - lastActivityRef.current,
+            isPublicRoute: pathname
+        });
         if (isPublicRoute || isRefreshingRef.current) return;
 
         try {
@@ -79,7 +85,9 @@ const SessionChecker = () => {
 
         } catch (error) {
             console.error('❌ Token refresh error:', error);
-            authManager.logout();
+            if (error?.response?.status === 401 || error?.response?.status === 403) {
+                authManager.logout();
+            }
         } finally {
             isRefreshingRef.current = false;
         }
@@ -109,49 +117,50 @@ const SessionChecker = () => {
     /**
      * Setup activity listeners
      */
-    useEffect(() => {
-        if (isPublicRoute) return;
+    // useEffect(() => {
+    //     if (isPublicRoute) return;
 
-        const activityEvents = [
-            'mousedown',
-            'mousemove',
-            'keypress',
-            'scroll',
-            'touchstart',
-            'click'
-        ];
+    //     const activityEvents = [
+    //         'mousedown',
+    //         'mousemove',
+    //         'keypress',
+    //         'scroll',
+    //         'touchstart',
+    //         'click'
+    //     ];
 
-        // Throttle activity handler
-        let activityTimeout;
-        const throttledActivityHandler = () => {
-            if (!activityTimeout) {
-                activityTimeout = setTimeout(() => {
-                    handleUserActivity();
-                    activityTimeout = null;
-                }, 1000);
-            }
-        };
+    //     // Throttle activity handler
+    //     let activityTimeout;
+    //     const throttledActivityHandler = () => {
+    //         if (!activityTimeout) {
+    //             activityTimeout = setTimeout(() => {
+    //                 //handleUserActivity();
+    //                 activityTimeout = null;
+    //             }, 1000);
+    //         }
+    //     };
 
-        // Add event listeners
-        activityEvents.forEach(event => {
-            document.addEventListener(event, throttledActivityHandler, { passive: true });
-        });
+    //     // Add event listeners
+    //     activityEvents.forEach(event => {
+    //         document.addEventListener(event, throttledActivityHandler, { passive: true });
+    //     });
 
-        // Initialize activity timer
-        handleUserActivity();
+    //     // Initialize activity timer
+    //     //handleUserActivity();
 
-        return () => {
-            activityEvents.forEach(event => {
-                document.removeEventListener(event, throttledActivityHandler);
-            });
-            if (inactivityTimeoutRef.current) {
-                clearTimeout(inactivityTimeoutRef.current);
-            }
-            if (activityTimeout) {
-                clearTimeout(activityTimeout);
-            }
-        };
-    }, [isPublicRoute, handleUserActivity]);
+    //     return () => {
+    //         activityEvents.forEach(event => {
+    //             document.removeEventListener(event, throttledActivityHandler);
+    //         });
+    //         if (inactivityTimeoutRef.current) {
+    //             clearTimeout(inactivityTimeoutRef.current);
+    //         }
+    //         if (activityTimeout) {
+    //             clearTimeout(activityTimeout);
+    //         }
+    //     };
+    // }, [isPublicRoute, //handleUserActivity
+    // ]);
 
     /**
      * Handle visibility change - refresh when tab becomes visible
@@ -163,7 +172,7 @@ const SessionChecker = () => {
             if (document.visibilityState === 'visible') {
                 // console.log('👁️ Tab visible - checking session');
                 refreshTokenIfNeeded();
-                handleUserActivity();
+                //handleUserActivity();
             }
         };
 
@@ -172,7 +181,8 @@ const SessionChecker = () => {
         return () => {
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
-    }, [isPublicRoute, refreshTokenIfNeeded, handleUserActivity]);
+    }, [isPublicRoute, refreshTokenIfNeeded, //handleUserActivity
+        ]);
 
     /**
      * Handle window focus - refresh when window gains focus
@@ -183,7 +193,7 @@ const SessionChecker = () => {
         const handleFocus = () => {
             // console.log('🎯 Window focused - checking session');
             refreshTokenIfNeeded();
-            handleUserActivity();
+            //handleUserActivity();
         };
 
         window.addEventListener('focus', handleFocus);
@@ -191,7 +201,8 @@ const SessionChecker = () => {
         return () => {
             window.removeEventListener('focus', handleFocus);
         };
-    }, [isPublicRoute, refreshTokenIfNeeded, handleUserActivity]);
+    }, [isPublicRoute, refreshTokenIfNeeded, //handleUserActivity
+        ]);
 
     /**
      * Check session on route change
@@ -199,9 +210,10 @@ const SessionChecker = () => {
     useEffect(() => {
         if (!isPublicRoute) {
             refreshTokenIfNeeded();
-            handleUserActivity();
+            //handleUserActivity();
         }
-    }, [pathname, isPublicRoute, refreshTokenIfNeeded, handleUserActivity]);
+    }, [pathname, isPublicRoute, refreshTokenIfNeeded, //handleUserActivity
+        ]);
 
     return null;
 };
