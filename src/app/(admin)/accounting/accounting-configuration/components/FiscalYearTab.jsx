@@ -47,6 +47,15 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
         }
     };
 
+    const fetchHistory = async (historyId = null) => {
+        return (historyId) ? 
+            await fiscalYearApi.getHistory(historyId) :
+            await fiscalYearApi.getHistory();
+
+        const data = {};
+        return data;
+    }
+
     useEffect(() => {
         if (uiPermissions.canView && companyId) {
             fetchFiscalYears();
@@ -93,6 +102,14 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
         setModalError('');
         setShowModal(true);
     };
+
+    const handleShowHistoryModal = ()=>{
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setShowHistoryModal(true);
+    }
 
     const handleCloseModal = () => {
         setShowModal(false);
@@ -220,8 +237,8 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                         {uiPermissions.canAuditView && (
                             <Button
                                 variant="secondary"
-                                //onClick={() => handleShowModal('edit')}
-                                //disabled={submitting}
+                                onClick={handleShowHistoryModal}
+                                disabled={submitting}
                             >
                                 <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
                                 History
@@ -366,6 +383,14 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                 itemName={fiscalYearToDelete ? `${formatDate(fiscalYearToDelete.start_date)} to ${formatDate(fiscalYearToDelete.end_date)}` : ''}
                 submitting={submitting}
                 error={modalError}
+            />
+
+            {/* History View Modal*/}
+            <HistoryViewModal
+                show={showHistoryModal}
+                fetchData = {fetchHistory}
+                onHide={() => setShowHistoryModal(false)}
+                modelName="Accounting Configuration"
             />
         </>
     );
