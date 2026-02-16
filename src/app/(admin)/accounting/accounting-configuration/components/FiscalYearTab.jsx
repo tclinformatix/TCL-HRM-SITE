@@ -3,9 +3,10 @@ import {
     Button, Table, Spinner, InputGroup, Form, Col, Row, Badge
 } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { accountingUtilityApi, fiscalYearApi } from '../utils/accountingConfigApi';
+import { fiscalYearApi } from '../utils/accountingConfigApi';
 import FiscalYearModal from '../modals/FiscalYearModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
+import HistoryViewModal from '../modals/HistoryViewModal';
 import formatDate from '@/utils/formatDate';
 
 const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
@@ -28,6 +29,9 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [fiscalYearToDelete, setFiscalYearToDelete] = useState(null);
 
+    // History Modal States
+    const [showHistoryModal, setShowHistoryModal] = useState(false);
+    
     // Fetch fiscal years
     const fetchFiscalYears = async () => {
         if (!companyId) return;
