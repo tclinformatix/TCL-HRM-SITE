@@ -470,6 +470,7 @@ export const authManager = {
 
         // ✅ UPDATED: Check if access token is expired or will expire soon (5 min buffer)
         const payload = parseJWT(accessToken);
+
         const isExpiringSoon = payload && payload.exp ?
             (payload.exp * 1000 - Date.now()) < (5 * 60 * 1000) : true;
 
@@ -480,7 +481,7 @@ export const authManager = {
 
         // Access token expired/expiring or we have refresh token - try to refresh
         if (refreshToken && !isTokenExpired(refreshToken)) {
-            // console.log('🔄 Auto-refreshing token...');
+            //console.log('🔄 Auto-refreshing token...', refreshToken);
             const refreshed = await refreshAccessToken();
             return refreshed;
         }
@@ -494,6 +495,7 @@ export const authManager = {
 /**
  * Refresh access token using refresh token
  */
+import { apiEndpoints } from '@/utils/api';
 const refreshAccessToken = async () => {
     const refreshToken = authManager.getRefreshToken();
 
@@ -502,9 +504,9 @@ const refreshAccessToken = async () => {
     }
 
     try {
-        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
+        //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
-        const response = await fetch(`${API_BASE_URL}/api/auth/token/refresh/`, {
+        const response = await fetch(apiEndpoints.auth.tokenRefresh, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -551,7 +553,6 @@ export const proactiveTokenRefresh = async () => {
     const REFRESH_THRESHOLD = 5 * 60 * 1000; // 5 minutes
 
     if (timeUntilExpiry < REFRESH_THRESHOLD && timeUntilExpiry > 0) {
-        // console.log('🔄 Proactively refreshing token (expires in', Math.floor(timeUntilExpiry / 1000), 'seconds)');
         return await refreshAccessToken();
     }
 
