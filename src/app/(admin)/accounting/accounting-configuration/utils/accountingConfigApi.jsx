@@ -316,16 +316,6 @@ export const fiscalYearApi = {
     },
 
     /**
-     * Get fiscal year history
-     */
-    getHistory: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-year/get-fiscal-year-history/${id}/`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
-
-    /**
      * Get model history
      */
     getHistory: async (id = null) => {
@@ -416,6 +406,20 @@ export const fiscalPeriodApi = {
      */
     getModelHistory: async () => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-model-history/`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    /**
+     * Get model history
+     */
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-history/${id}/`
+            : `${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-model-history/`;
+        
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);
