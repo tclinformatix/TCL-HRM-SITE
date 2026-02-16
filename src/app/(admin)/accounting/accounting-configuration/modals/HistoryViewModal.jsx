@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { Modal, Button, Alert, Spinner, Card, Badge, Collapse } from "react-bootstrap";
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatTime from "@/utils/formatTime";
-import { accountingConfigApi } from "../utils/accountingConfigApi";
 
 const HistoryViewModal = ({
     show,
