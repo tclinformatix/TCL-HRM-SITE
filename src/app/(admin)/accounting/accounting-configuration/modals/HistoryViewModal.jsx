@@ -116,7 +116,7 @@ const HistoryViewModal = ({
                     return (
                         <Card key={year} className="mb-2 border">
                             <Card.Header 
-                                className="bg-light cursor-pointer d-flex justify-content-between align-items-center py-2"
+                                className="bg-light d-flex justify-content-between align-items-center py-2"
                                 onClick={() => toggleExpand(year)}
                                 style={{ cursor: 'pointer' }}
                             >
