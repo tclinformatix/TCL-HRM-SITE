@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Modal, Button, Alert, Spinner, Card, Badge, Collapse } from "react-bootstrap";
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatTime from "@/utils/formatTime";
-import ChangesTable from "../../app/(admin)/accounting/accounting-configuration/components/ChangesTable";
+import ChangesTable from "./ChangesTable";
 
 const HistoryViewModal = ({
     show,
