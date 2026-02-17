@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Modal, Button, Alert, Spinner, Card, Badge, Collapse } from "react-bootstrap";
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatTime from "@/utils/formatTime";
+import ChangesTable from "../components/Changestable";
 
 const HistoryViewModal = ({
     show,
@@ -233,7 +234,9 @@ const HistoryViewModal = ({
                                                                                         )}
 
                                                                                         {record.changes_made && record.changes_made.length > 0 && (
-                                                                                            <div className="mt-2 ps-3">
+                                                                                            <>
+                                                                                            <ChangesTable changes={record.changes_made}/> 
+                                                                                            {/* <div className="mt-2 ps-3">
                                                                                                 <small className="text-muted d-block mb-1">
                                                                                                     <strong>Changes ({record.changes_count}):</strong>
                                                                                                 </small>
@@ -244,7 +247,8 @@ const HistoryViewModal = ({
                                                                                                         </li>
                                                                                                     ))}
                                                                                                 </ul>
-                                                                                            </div>
+                                                                                            </div> */}
+                                                                                            </>
                                                                                         )}
                                                                                     </div>
                                                                                 ))}
