@@ -61,13 +61,6 @@ const SessionChecker = () => {
      * Proactive token refresh - keeps tokens fresh while user is active
      */
     const refreshTokenIfNeeded = useCallback(async () => {
-        console.log('🔍 Token check:', {
-            timestamp: new Date().toISOString(),
-            lastActivity: new Date(lastActivityRef.current).toISOString(),
-            timeSinceActivity: Date.now() - lastActivityRef.current,
-            isPublicRoute: pathname
-        });
-
         if (isPublicRoute || isRefreshingRef.current) return;
 
         try {

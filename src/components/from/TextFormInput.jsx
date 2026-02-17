@@ -18,7 +18,13 @@ const TextFormInput = ({
       {label && (typeof label === 'string' ? <FormLabel htmlFor={id ?? name} className={labelClass}>
         {label}
       </FormLabel> : <>{label}</>)}
-      <FormControl id={id ?? name} {...other} {...field} isInvalid={Boolean(fieldState.error?.message)} />
+      <FormControl 
+        id={id ?? name} 
+        {...other} 
+        {...field} 
+        value={field.value ?? ''}
+        isInvalid={Boolean(fieldState.error?.message)} 
+      />
       {!noValidate && fieldState.error?.message && <Feedback type="invalid">{fieldState.error?.message}</Feedback>}
     </FormGroup>} />;
 };

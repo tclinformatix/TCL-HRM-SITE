@@ -1,7 +1,7 @@
 'use client';
 
-import { useForm, Controller } from 'react-hook-form';
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useForm, Controller, getValues } from 'react-hook-form';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import TextAreaFormInput from '@/components/from/TextAreaFormInput';
 import TextFormInput from '@/components/from/TextFormInput';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -131,11 +131,9 @@ const SearchableDropdown = ({
     const [selectedOption, setSelectedOption] = useState(null);
 
     useEffect(() => {
-        if (value) {
-            const option = options.find(opt => opt[valueKey]?.toString() === value?.toString());
+        const option = value ? options.find(opt => opt[valueKey]?.toString() === value?.toString()) : null;
+        if (option?.[valueKey] !== selectedOption?.[valueKey] ) {
             setSelectedOption(option);
-        } else {
-            setSelectedOption(null);
         }
     }, [value, options, valueKey]);
 
@@ -440,7 +438,8 @@ const EditEmployee = ({
         watch,
         setValue,
         trigger,
-        reset
+        reset,
+        getValues,
     } = useForm({
         resolver: yupResolver(employeeSchema),
         defaultValues: {
@@ -463,10 +462,15 @@ const EditEmployee = ({
         }
     });
 
+    const showErrorMessage = (message)=>{
+        window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+        setError(message);
+        setTimeout(()=> setError(''), 3000);
+    }
+
     const addEmergencyContact = () => {
         if (uiPermissions.isReadOnly) {
-            setError('You do not have permission to add emergency contacts');
-            setTimeout(() => setError(''), 3000);
+            showErrorMessage('You do not have permission to add emergency contacts');
             return;
         }
 
@@ -483,8 +487,7 @@ const EditEmployee = ({
 
     const removeEmergencyContact = (contactId) => {
         if (uiPermissions.isReadOnly) {
-            setError('You do not have permission to remove emergency contacts');
-            setTimeout(() => setError(''), 3000);
+            showErrorMessage('You do not have permission to remove emergency contacts');
             return;
         }
 
@@ -493,8 +496,7 @@ const EditEmployee = ({
 
     const updateEmergencyContact = (contactId, field, value) => {
         if (uiPermissions.isReadOnly) {
-            setError('You do not have permission to modify emergency contacts');
-            setTimeout(() => setError(''), 3000);
+            showErrorMessage('You do not have permission to modify emergency contacts');
             return;
         }
 
@@ -507,37 +509,17 @@ const EditEmployee = ({
         );
     };
 
-    const validateTabCompletion = useCallback((formData) => {
-        const errors = {};
-        const completed = {};
-        const basicRequired = ['employee_id'];
-        const basicErrors = basicRequired.filter(field => !formData[field] || formData[field] === '');
-
-        completed.basic = basicErrors.length === 0;
-        completed.personal = true;
-        completed.contact = true;
-        completed.education = true;
-        completed.work_experience = true;
-        completed.nationality = true;
-        completed.medical = true;
-        completed.police_case = true;
-        completed.bank = true;
-        completed.salary_structure = true;
-        completed.work_schedule = true;
-
-        return { errors, completed };
-    }, []);
-
     const selectedCompany = watch('employee_company');
     const selectedWorkingLocation = watch('employee_working_location');
     const selectedDepartment = watch('employee_department');
     const employeeStatus = watch('employee_status');
+    const watchedEmployeeId = watch('employee_id');  // ✅ only field basic tab actually validates
 
 
-    const formValues = watch();
-    const validationResults = useMemo(() => {
-        return validateTabCompletion(formValues);
-    }, [formValues, validateTabCompletion]);
+    // const formValues = watch();
+    // const validationResults = useMemo(() => {
+    //     return validateTabCompletion(formValues);
+    // }, [formValues, validateTabCompletion]);
 
     useEffect(() => {
         if (originalEmployee) {
@@ -850,7 +832,7 @@ const EditEmployee = ({
 
                 // ✅ FIX: Only call setValue if the values are actually different
                 if (currentFormWorkshift !== workShiftId.toString()) {
-                    console.log('Setting work shift from currentWorkSchedule:', workShiftId);
+                    //console.log('Setting work shift from currentWorkSchedule:', workShiftId);
                     setValue('employee_workshift', workShiftId.toString());
                 }
 
@@ -947,18 +929,50 @@ const EditEmployee = ({
     }, [workShifts, selectedCompany]);
 
     // Update parent components with validation results - use useEffect with proper dependencies
+    // Block A — stable refs for prop callbacks (prevents prop function instability from causing loops)
+    const setFormDataRef = useRef(setFormData);
+    const setCompletedTabsRef = useRef(setCompletedTabs);
+    useEffect(() => { setFormDataRef.current = setFormData; });      // always in sync, no deps needed
+    useEffect(() => { setCompletedTabsRef.current = setCompletedTabs; });
+
+    // Block B — validation sync, guarded by JSON comparison to prevent unnecessary state updates
+    const prevCompletedRef = useRef(null);
+    const prevErrorsRef   = useRef(null);
+
     useEffect(() => {
-        setTabErrors(validationResults.errors);
-        setLocalCompletedTabs(validationResults.completed);
+        // Only employee_id is actually checked in validateTabCompletion — be explicit
+        const completed = {
+            basic:           !!watchedEmployeeId,
+            personal:        true,
+            contact:         true,
+            education:       true,
+            work_experience: true,
+            nationality:     true,
+            medical:         true,
+            police_case:     true,
+            bank:            true,
+            salary_structure: true,
+            work_schedule:   true,
+        };
+        const errors = {};
 
-        if (setFormData) {
-            setFormData(formValues);
+        const completedStr = JSON.stringify(completed);
+        const errorsStr    = JSON.stringify(errors);
+
+        // Guard: only call setState when values actually changed
+        if (completedStr !== JSON.stringify(prevCompletedRef.current)) {
+            prevCompletedRef.current = completed;
+            setLocalCompletedTabs(completed);
+            if (setCompletedTabsRef.current) {
+                setCompletedTabsRef.current(completed);
+            }
         }
 
-        if (setCompletedTabs) {
-            setCompletedTabs(validationResults.completed);
+        if (errorsStr !== JSON.stringify(prevErrorsRef.current)) {
+            prevErrorsRef.current = errors;
+            setTabErrors(errors);
         }
-    }, [validationResults, formValues, setFormData, setCompletedTabs]);
+    }, [watchedEmployeeId]);   // ✅ only reruns when employee_id actually changes
 
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
@@ -973,12 +987,11 @@ const EditEmployee = ({
         const file = e.target.files[0];
         if (file) {
             if (file.size > 5 * 1024 * 1024) { // 5MB limit
-                setError('Photo file size must be less than 5MB');
+                showErrorMessage('Photo file size must be less than 5MB');
                 return;
             }
 
             // console.log('Photo selected:', file.name, file.size, file.type); // Debug log
-            setError('');
             setSelectedPhoto(file);
 
             // Create preview
@@ -996,11 +1009,10 @@ const EditEmployee = ({
 
     const handleFileChange = useCallback((fieldName, file) => {
         if (file && file.size > 10 * 1024 * 1024) { // 10MB limit for documents
-            setError(`${fieldName} file size must be less than 10MB`);
+            showErrorMessage(`${fieldName} file size must be less than 10MB`);
             return;
         }
 
-        setError('');
         setSelectedFiles(prev => ({
             ...prev,
             [fieldName]: file
@@ -1027,7 +1039,6 @@ const EditEmployee = ({
     const onSubmit = async (data) => {
         try {
             setLoading(true);
-            setError('');
             setSuccess('');
 
             const employeeId = originalEmployee.employee_id;
@@ -1042,7 +1053,7 @@ const EditEmployee = ({
             if (missingFields.length > 0) {
                 // Trigger validation for missing fields to show red borders
                 await trigger(missingFields);
-                setError(`Please fill all required fields in this tab: ${missingFields.map(f => f.replace(/_/g, ' ')).join(', ')}`);
+                showErrorMessage(`Please fill all required fields in this tab: ${missingFields.map(f => f.replace(/_/g, ' ')).join(', ')}`);
                 setLoading(false);
                 return;
             }
@@ -1059,6 +1070,31 @@ const EditEmployee = ({
                 const day = String(date.getDate()).padStart(2, '0');
                 return `${year}-${month}-${day}`;
             };
+
+            const hasVaildDate = () => {
+                //console.log(formatDate(data.employee_resigned_date));
+                switch (data.employee_status) {
+                    case 'Resigned': 
+                        if(formatDate(data.employee_resigned_date) === null){
+                            showErrorMessage('Resigned Date mendatory for Resigned Employee');
+                            return false;
+                        }
+                        return true;
+                    case 'Terminated': 
+                        if(formatDate(data.employee_termination_date) === null){
+                            showErrorMessage('Terminated Date mendatory for Terminated Employee');
+                            return false;
+                        }
+                        return true;
+                    case 'Retired': 
+                        if(formatDate(data.employee_retired_date) === null){
+                            showErrorMessage('Retired Date mendatory for Retired Employee');
+                            return false;
+                        }
+                        return true;
+                    default: return true;
+                }
+            }
 
             // Helper functions to check if section data has changed
             const hasBasicInfoChanged = () => {
@@ -1200,10 +1236,17 @@ const EditEmployee = ({
             };
 
             let updatePerformed = false;
+            if (setFormDataRef.current) {
+                setFormDataRef.current(data);   // ✅ sync to parent only on actual submit, not every render
+            }
 
             // Only update the current active tab
             switch (activeTab) {
                 case 'basic':
+                    if( !hasVaildDate() ){
+                        setLoading(false);
+                        return;
+                    }
                     if (hasBasicInfoChanged()) {
                         const basicData = {
                             employee_id: data.employee_id,
@@ -1541,11 +1584,11 @@ const EditEmployee = ({
                     window.location.href = `/employees/${employeeId}/edit?tab=${activeTab}`;
                 }, 1500);
             } else {
-                setError('No changes detected in the current tab.');
+                showErrorMessage('No changes detected in the current tab.');
             }
 
         } catch (error) {
-            setError(error.message || 'Failed to update employee. Please try again.');
+            showErrorMessage(error.message || 'Failed to update employee. Please try again.');
         } finally {
             setLoading(false);
         }
@@ -1919,7 +1962,7 @@ const EditEmployee = ({
                     <div className="mb-3">
                         <TextFormInput
                             control={control}
-                            name="employee_retirement_date"
+                            name="employee_retired_date"
                             type="date"
                             label="Retirement Date"
                         />
@@ -3382,8 +3425,9 @@ const EditEmployee = ({
     return (
         <form onSubmit={(e) => {
             e.preventDefault();
-            const data = formValues;
-            onSubmit(data);
+            // const data = formValues;
+            // onSubmit(data);
+            onSubmit(getValues());
         }}>
             {error && (
                 <Alert variant="danger" className="mb-3">
