@@ -1,4 +1,4 @@
-import { Modal, Button, Alert, Spinner, Badge, Collapse, Table } from "react-bootstrap";
+import { Table } from "react-bootstrap";
 
 const ChangesTable = ({ changes }) => {
     if (!changes?.length) {

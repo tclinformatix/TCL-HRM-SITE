@@ -20,10 +20,11 @@ const ChartOfAccountsPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('chart-of-accounts', ['view', 'create', 'update', 'delete', 'account-code-edit']);
+    } = usePagePermissions('chart-of-accounts', ['view', 'create', 'update', 'delete', 'account-code-edit', 'audit_view']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
+        canAuditView: hasPermission('audit_view'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
@@ -69,6 +70,9 @@ const ChartOfAccountsPage = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [accountToDelete, setAccountToDelete] = useState(null);
     const [deleteError, setDeleteError] = useState('');
+
+    //History Modal States
+    
 
     // Account Type Colors
     const accountTypeColors = {
@@ -522,7 +526,17 @@ const ChartOfAccountsPage = () => {
                                                 Accounts
                                             </h4>
                                         </Col>
-                                        <Col xs="auto">
+                                        <Col xs="auto" className="gap-2">
+                                            {uiPermissions.canAuditView && (
+                                                <Button
+                                                    variant="secondary"
+                                                    onClick={()=>{}}
+                                                    disabled={loading}
+                                                >
+                                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                                    History
+                                                </Button>
+                                            )}
                                             {uiPermissions.canCreate && (
                                                 <Button
                                                     variant="primary"
