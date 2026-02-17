@@ -250,8 +250,8 @@ const EmployeeEditCard = ({
         return count;
     };
 
-    const employeeId = formData?.employee_id || originalEmployee?.employee_id;
-    const employeeStatus = formData?.employee_status || originalEmployee?.employee_status || 'Active';
+    const employeeId = originalEmployee?.employee_id || formData?.employee_id 
+    const employeeStatus = originalEmployee?.employee_status || formData?.employee_status || 'Active';
     const completionPercentage = getCompletionPercentage();
 
     return (

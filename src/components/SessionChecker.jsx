@@ -67,7 +67,6 @@ const SessionChecker = () => {
             isRefreshingRef.current = true;
 
             const sessionValid = await authManager.ensureValidSession();
-
             if (!sessionValid) {
                 console.error('❌ Session invalid - redirecting to login');
                 authManager.logout();
@@ -79,7 +78,9 @@ const SessionChecker = () => {
 
         } catch (error) {
             console.error('❌ Token refresh error:', error);
-            authManager.logout();
+            if (error?.response?.status === 401 || error?.response?.status === 403) {
+                authManager.logout();
+            }
         } finally {
             isRefreshingRef.current = false;
         }
@@ -151,7 +152,8 @@ const SessionChecker = () => {
                 clearTimeout(activityTimeout);
             }
         };
-    }, [isPublicRoute, handleUserActivity]);
+    }, [isPublicRoute, handleUserActivity
+    ]);
 
     /**
      * Handle visibility change - refresh when tab becomes visible
@@ -172,7 +174,8 @@ const SessionChecker = () => {
         return () => {
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
-    }, [isPublicRoute, refreshTokenIfNeeded, handleUserActivity]);
+    }, [isPublicRoute, refreshTokenIfNeeded, handleUserActivity
+        ]);
 
     /**
      * Handle window focus - refresh when window gains focus
@@ -191,7 +194,8 @@ const SessionChecker = () => {
         return () => {
             window.removeEventListener('focus', handleFocus);
         };
-    }, [isPublicRoute, refreshTokenIfNeeded, handleUserActivity]);
+    }, [isPublicRoute, refreshTokenIfNeeded, handleUserActivity
+        ]);
 
     /**
      * Check session on route change
@@ -201,7 +205,8 @@ const SessionChecker = () => {
             refreshTokenIfNeeded();
             handleUserActivity();
         }
-    }, [pathname, isPublicRoute, refreshTokenIfNeeded, handleUserActivity]);
+    }, [pathname, isPublicRoute, refreshTokenIfNeeded, handleUserActivity
+        ]);
 
     return null;
 };
