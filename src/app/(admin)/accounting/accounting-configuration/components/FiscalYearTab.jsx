@@ -18,7 +18,6 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState(''); // '', 'active', 'closed'
     const [submitting, setSubmitting] = useState(false);
-    const [utilityData, setUtilityData] = useState(null);
     const [modalError, setModalError] = useState('');
 
     // Modal States
@@ -53,58 +52,6 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
         return (id) ? 
             await fiscalYearApi.getHistory(id) :
             await fiscalYearApi.getHistory();
-
-        const data = {
-            "fiscal_period_id": "32c25eb2-d80f-46cf-8a78-c58977e7aa71",
-            "fiscal_period_start_date": "2027-01-01",
-            "fiscal_period_end_date": "2027-01-31",
-            "fiscal_year_start_date": "2027-01-01",
-            "fiscal_year_end_date": "2027-12-31",
-            "total_changes": 2,
-            "history": [
-                {
-                    "id": "e0d1fcbf-b1ed-48f6-965b-a0bd37f43ce5",
-                    "timestamp": "2026-02-15T06:45:34.795251+00:00",
-                    "action": "UPDATE",
-                    "action_type": "Update",
-                    "performed_by": "TCL10114 (TCL10114)",
-                    "user_type": "HRM User",
-                    "description": "Update fiscal period (2027-01-01 - 2027-01-31) for the fiscal year (2027-01-01 - 2027-12-31)",
-                    "ip_address": "127.0.0.1",
-                    "changes_made": [
-                        {
-                            "field": "status",
-                            "field_name": "Status",
-                            "old_value": "OPEN",
-                            "new_value": "LOCKED",
-                            "display": "Changed Status from OPEN to LOCKED"
-                        }
-                    ],
-                    "changes_count": 1,
-                    "summary": "Updated status"
-                },
-                {
-                    "id": "411ec156-5b58-40d8-a83d-55e38955ad00",
-                    "timestamp": "2026-02-15T06:44:47.919799+00:00",
-                    "action": "CREATE",
-                    "action_type": "Create",
-                    "performed_by": "TCL10114 (TCL10114)",
-                    "user_type": "HRM User",
-                    "description": "Create fiscal period (2027-01-01 - 2027-01-31) for the fiscal year (2027-01-01 - 2027-12-31)",
-                    "ip_address": "127.0.0.1",
-                    "changes_made": [],
-                    "changes_count": 0,
-                    "summary": "Fiscal Period created"
-                }
-            ],
-            "created_at": "2026-02-15T06:44:47.919799+00:00",
-            "created_by": "TCL10114 (TCL10114)",
-            "created_by_type": "HRM User",
-            "last_modified_at": "2026-02-15T06:45:34.795251+00:00",
-            "last_modified_by": "TCL10114 (TCL10114)",
-            "last_modified_by_type": "HRM User"
-        }
-        return data;
     }
 
     useEffect(() => {
@@ -426,7 +373,6 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                 show={showModal}
                 mode={modalMode}
                 fiscalYear={selectedFiscalYear}
-                utilityData={utilityData}
                 companyId={companyId}
                 onHide={handleCloseModal}
                 onSave={handleSave}

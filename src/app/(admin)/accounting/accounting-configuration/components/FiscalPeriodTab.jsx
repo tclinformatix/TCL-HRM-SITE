@@ -63,9 +63,6 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
         return (historyId) ? 
             await fiscalPeriodApi.getHistory(historyId) :
             await fiscalPeriodApi.getHistory();
-
-        const data = {};
-        return data;
     }
 
     useEffect(() => {

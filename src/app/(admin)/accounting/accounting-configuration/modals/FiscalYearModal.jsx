@@ -16,7 +16,6 @@ const FiscalYearModal = ({ show, mode, fiscalYear, companyId, onHide, onSave, su
     const [modalError, setModalError] = useState('');
 
     // Reset form when modal opens/closes
-    // Reset form when modal opens/closes
     useEffect(() => {
         if (show) {
             if (mode === 'create') {
