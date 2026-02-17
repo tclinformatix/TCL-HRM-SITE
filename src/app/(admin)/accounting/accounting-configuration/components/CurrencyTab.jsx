@@ -7,6 +7,7 @@ import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import HistoryViewModal from '../modals/HistoryViewModal';
+import RecordHistoryModal from '../modals/RecordHistoryModal';
 
 const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management

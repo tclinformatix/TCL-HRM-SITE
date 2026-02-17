@@ -8,6 +8,7 @@ import FiscalPeriodModal from '../modals/FiscalPeriodModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import HistoryViewModal from '../modals/HistoryViewModal';
 import formatDate from '@/utils/formatDate';
+import RecordHistoryModal from '../modals/RecordHistoryModal';
 
 const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
@@ -31,7 +32,8 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
 
     // History Modal States
     const [showHistoryModal, setShowHistoryModal] = useState(false);
-
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    
     // Fetch utility data
     const fetchUtilityData = async (companyId) => {
         try {
@@ -121,6 +123,16 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
             return;
         }
         setShowHistoryModal(true);
+    }
+
+    const handleShowRecordHistoryModal = (fisPeriod = null) => {
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setSelectedFiscalPeriod(fisPeriod);
+        setModalError('');
+        setShowRecordHistoryModal(true);
     }
 
     const handleCloseModal = () => {
@@ -351,7 +363,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
                                                {uiPermissions.canAuditView && (
                                                     <Button
                                                         variant='soft-secondary'
-                                                        onClick={()=>{}}
+                                                        onClick={()=>handleShowRecordHistoryModal(fp)}
                                                         disabled={false}
                                                         title="View Edit Hostory"
                                                     >
@@ -423,6 +435,16 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
                 show={showHistoryModal}
                 fetchData = {fetchHistory}
                 onHide={() => setShowHistoryModal(false)}
+            />
+
+            <RecordHistoryModal
+                show={showRecordHistoryModal}
+                fetchData = {() => fetchHistory(selectedFiscalPeriod.id)}
+                onHide={() => {
+                    setShowRecordHistoryModal(false);
+                    setSelectedFiscalPeriod(null);
+                }}
+                modelName="Fiscal Period Configuration"
             />
         </>
     );

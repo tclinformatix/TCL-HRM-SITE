@@ -8,6 +8,7 @@ import FxRateModal from '../modals/FxRateModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import HistoryViewModal from '../modals/HistoryViewModal';
 import formatDate from '@/utils/formatDate';
+import RecordHistoryModal from '../modals/RecordHistoryModal';
 
 const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
@@ -31,7 +32,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
 
     // History Modal States
     const [showHistoryModal, setShowHistoryModal] = useState(false);
-   
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
 
     // Fetch currencies for dropdown
     const fetchCurrencies = async () => {
@@ -1359,6 +1360,16 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
         setShowHistoryModal(true);
     }
 
+    const handleShowRecordHistoryModal = (fxRate = null) => {
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setSelectedFxRate(fxRate);
+        setModalError('');
+        setShowRecordHistoryModal(true);
+    }
+
     const handleCloseModal = () => {
         setShowModal(false);
         setSelectedFxRate(null);
@@ -1556,7 +1567,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
                                             {uiPermissions.canAuditView && (
                                                 <Button
                                                     variant='soft-secondary'
-                                                    onClick={()=>{}}
+                                                    onClick={() => handleShowRecordHistoryModal(rate)}
                                                     disabled={false}
                                                     title="View Edit Hostory"
                                                 >
@@ -1627,7 +1638,16 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
                 show={showHistoryModal}
                 fetchData = {fetchHistory}
                 onHide={() => setShowHistoryModal(false)}
-                modelName="Accounting Configuration"
+            />
+
+            <RecordHistoryModal
+                show={showRecordHistoryModal}
+                fetchData = {() => fetchHistory(selectedFxRate.id)}
+                onHide={() => {
+                    setShowRecordHistoryModal(false);
+                    setSelectedFxRate(null);
+                }}
+                modelName="Fix Rate Configuration"
             />
         </>
     );
