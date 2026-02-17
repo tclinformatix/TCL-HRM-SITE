@@ -6,9 +6,9 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { accountingUtilityApi, fiscalPeriodApi } from '../utils/accountingConfigApi';
 import FiscalPeriodModal from '../modals/FiscalPeriodModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
-import HistoryViewModal from '../modals/HistoryViewModal';
+import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
 import formatDate from '@/utils/formatDate';
-import RecordHistoryModal from '../modals/RecordHistoryModal';
+import RecordHistoryModal from '../../../../../components/modals/RecordHistoryModal';
 
 const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management

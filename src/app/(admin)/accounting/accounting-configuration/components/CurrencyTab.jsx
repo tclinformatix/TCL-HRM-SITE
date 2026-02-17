@@ -6,7 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
-import HistoryViewModal from '../modals/HistoryViewModal';
+import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
 
 const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
