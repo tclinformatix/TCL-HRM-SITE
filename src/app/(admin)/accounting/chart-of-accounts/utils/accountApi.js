@@ -107,7 +107,7 @@ export const accountApi = {
      * Get account history
      */
     getHistory: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/account/get-account-history/${id}/`, {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/account/${id}/get-account-history/`, {
             headers: getHeaders(),
         });
         return handleApiError(response);
