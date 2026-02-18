@@ -77,7 +77,6 @@ const JournalTypeManagementPage = () => {
                 <Row>
                     <Col xl={12}>
                         <Card>
-
                             <CardBody className="p-0">
                                 <JournalTab
                                     uiPermissions={uiPermissions}

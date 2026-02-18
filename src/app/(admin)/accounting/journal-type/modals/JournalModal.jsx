@@ -23,11 +23,15 @@ const JournalModal = ({
         type: 'General',
         default_currency: '',
         default_currency_name: '',
-        sequence_prefix: ''
+        sequence_prefix: '',
+        required_fields: {},
+        required_fields_values: {}
     });
 
     const [currencies, setCurrencies] = useState([]);
     const [loadingCurrencies, setLoadingCurrencies] = useState(false);
+    const [requiredFields, setRequiredFields] = useState([]); //{ name: '', type: 'string', value: '' }
+    const [requiredFieldError, setRequiedFieldError] = useState('');
 
     // Populate form when editing or viewing
     useEffect(() => {
@@ -45,8 +49,17 @@ const JournalModal = ({
                 type: categoryTitleCase,
                 default_currency: journal.default_currency || '',
                 default_currency_name: journal.default_currency_name || '',
-                sequence_prefix: journal.sequence_prefix || ''
+                sequence_prefix: journal.sequence_prefix || '',
+                required_fields: journal.required_fields || {},
+                required_fields_values: journal.required_fields_values || {}
             });
+
+            const loadedFields = Object.entries(journal.required_fields || {}).map(([name, type]) => ({
+                name,
+                type,
+                value: String(journal.required_fields_values?.[name] ?? '')
+            }));
+            setRequiredFields(loadedFields);
 
             // Only fetch currencies in edit mode, not view mode
             if (mode === 'edit' && journal.company) {
@@ -60,8 +73,12 @@ const JournalModal = ({
                 type: 'General',
                 default_currency: '',
                 default_currency_name: '',
-                sequence_prefix: ''
+                sequence_prefix: '',
+                required_fields: {},
+                required_fields_values: {}
             });
+
+            setRequiredFields([]);
 
             if (preselectedCompany) {
                 fetchCompanyCurrencies(preselectedCompany);
@@ -104,12 +121,22 @@ const JournalModal = ({
     const handleSubmit = (e) => {
         e.preventDefault();
 
+        const convertedData = syncRequiredFieldToFormData();
+        if(!convertedData) return;
+
         const submitData = {
             company: formData.company,
             name: formData.name,
             category: formData.type.toUpperCase(),
             default_currency: formData.default_currency,
+            required_fields: convertedData.required_fields,
+            required_fields_values: convertedData.required_fields_values
         };
+
+        if(!convertedData.required_fields && convertedData.required_fields.length === 0){
+            submitData.required_fields = null;
+            submitData.required_fields_values = {};
+        }
 
         if (mode === 'edit') {
             delete submitData.code;
@@ -144,6 +171,61 @@ const JournalModal = ({
             fetchCompanyCurrencies(value);
         }
     };
+
+    //---------------------------Event Handlers for Required Fields --------------------------------------------------------------
+
+    const addRequiredField = ()=>{
+        setRequiredFields(prev => [...prev, {name: '', type: 'string', value: ''}]);
+    }
+
+    const removeRequiredField = (index) => {
+        setRequiredFields(prev => prev.filter((_, i) => i != index));
+    }
+
+    const updateRequiredField = (index, key, val) => {
+        setRequiredFields(prev => prev.map((p, i)=>{
+            if(i !== index) return p;
+            return (key === 'type')? { ...p, [key]: val, value: ''}: { ...p, [key]: val};
+        }))
+    }
+
+    // Field Validation
+    const validateRequiredFields = (fields) => {
+        const names = fields.map(f => f.name.trim());
+        let error = '';
+        for (let i = 0; i < fields.length; i++) {
+            const { name, type, value } = fields[i];
+            if (!name.trim()) error = `Field #${i + 1} has an empty name.`;
+            else if (names.indexOf(name.trim()) !== i) error = `Duplicate field name: "${name.trim()}"`;
+            else if (value === '' || value === null || value === undefined) error = `"${name}" value cannot be empty.`;
+            else if (type === 'int' && !/^-?\d+$/.test(String(value).trim())) error = `"${name}" must be a whole number.`;
+            else if (type === 'float' && isNaN(parseFloat(String(value)))) error = `"${name}" must be a valid number.`;
+        }
+        
+        if(error === '') return true;
+        setRequiedFieldError(error);
+        setTimeout(()=>setRequiedFieldError(''), 3000);
+
+        return false;
+    };
+
+    //Convert Field to Form Data
+    const syncRequiredFieldToFormData = ()=>{
+        const isValid = validateRequiredFields(requiredFields);
+        if(!isValid) return null
+
+        const required_fields = {};
+        const required_fields_values = {};
+
+        requiredFields.forEach(({name, type, value}) => {
+            if(name.trim()){
+                required_fields[name.trim()] = type;
+                required_fields_values[name.trim()] = type === 'string' ? value : Number(value);
+            }
+        });
+
+        return {required_fields, required_fields_values}
+    }
 
     const isReadOnly = mode === 'view';
     const isCurrencyDisabled = isReadOnly || !formData.company || loadingCurrencies;
@@ -313,6 +395,100 @@ const JournalModal = ({
                                 </Form.Group>
                             </Col>
                         )}
+
+                        <Col>
+                            <Form.Group className="mb-3">
+                                <div className="d-flex align-items-center justify-content-between mb-2">
+                                    <Form.Label className={requiredFieldError!==''? "mb-0" : "mb-2"}>
+                                        <div>
+                                            Additional Fields
+                                            <span className="text-muted ms-1" style={{ fontSize: '0.8rem' }}>
+                                                (optional)
+                                            </span>
+                                        </div>
+                                        {requiredFieldError!=='' && <span className='text-danger'>{requiredFieldError}</span>}
+                                    </Form.Label>
+                                    
+                                    {!isReadOnly && (
+                                        <Button
+                                            variant="outline-primary"
+                                            size="sm"
+                                            onClick={addRequiredField}
+                                            className="d-flex align-items-center gap-1"
+                                        >
+                                            <IconifyIcon icon="solar:add-circle-broken" />
+                                            Add Field
+                                        </Button>
+                                    )}
+                                </div>
+
+                                {requiredFields.length === 0 && (
+                                    <div className="text-muted text-center py-3 border rounded bg-light" style={{ fontSize: '0.85rem' }}>
+                                        {isReadOnly ? 'No additional fields defined.' : 'No fields added. Click "Add Field" to define custom data fields.'}
+                                    </div>
+                                )}
+
+                                {requiredFields.map((field, index) => (
+                                    <div key={index} className="d-flex gap-1 align-items-start mb-2">
+                                        {/* Field Name */}
+                                        <Form.Control
+                                            type="text"
+                                            placeholder="Field name *"
+                                            value={field.name}
+                                            onChange={e => updateRequiredField(index, 'name', e.target.value)}
+                                            disabled={isReadOnly}
+                                            style={{ flex: 2 }}
+                                        />
+
+                                        {/* Field Type */}
+                                        <Form.Select
+                                            value={field.type}
+                                            onChange={e => updateRequiredField(index, 'type', e.target.value)}
+                                            disabled={isReadOnly}
+                                            style={{ flex: 2 }}
+                                        >
+                                            <option value="string">Text</option>
+                                            <option value="int">Integer Number</option>
+                                            <option value="float">Decimal Number</option>
+                                        </Form.Select>
+
+                                        {/* Field Value */}
+                                        <Form.Control
+                                            type={field.type === 'string' ? 'text' : 'number'}
+                                            step={field.type === 'float' ? 'any' : undefined}
+                                            placeholder={
+                                                field.type === 'int' ? 'e.g. 100'
+                                                : field.type === 'float' ? 'e.g. 10.5'
+                                                : 'e.g. Value'
+                                            }
+                                            value={field.value}
+                                            onChange={e => updateRequiredField(index, 'value', e.target.value)}
+                                            disabled={isReadOnly}
+                                            style={{ flex: 2 }}
+                                        />
+
+                                        {/* Remove */}
+                                        {!isReadOnly && (
+                                            <Button
+                                                variant="outline-danger"
+                                                size="sm"
+                                                onClick={() => removeRequiredField(index)}
+                                                className="px-2"
+                                                title="Remove field"
+                                            >
+                                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                            </Button>
+                                        )}
+                                    </div>
+                                ))}
+
+                                {requiredFields.length > 0 && !isReadOnly && (
+                                    <Form.Text className="text-muted">
+                                        Each field name must be unique. Values must match the selected type.
+                                    </Form.Text>
+                                )}
+                            </Form.Group>
+                        </Col>
                     </Row>
 
                     {mode !== 'view' && (
