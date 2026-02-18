@@ -267,16 +267,6 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
                         </Form.Group>
                     </Col>
                     <Col md={4} className="d-flex justify-content-end gap-2">
-                        {uiPermissions.canAuditView && (
-                            <Button
-                                variant="secondary"
-                                onClick={handleShowHistoryModal}
-                                disabled={submitting}
-                            >
-                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
-                                History
-                            </Button>
-                        )}
                         {uiPermissions.canCreate && (
                             <Button
                                 variant="primary"
@@ -285,6 +275,16 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
                             >
                                 <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                 Add Fiscal Period
+                            </Button>
+                        )}
+                        {uiPermissions.canAuditView && (
+                            <Button
+                                variant="secondary"
+                                onClick={handleShowHistoryModal}
+                                disabled={submitting}
+                            >
+                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                History
                             </Button>
                         )}
                     </Col>
@@ -357,16 +357,6 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
                                                 >
                                                     <IconifyIcon icon="solar:eye-broken" />
                                                 </Button>
-                                               {uiPermissions.canAuditView && (
-                                                    <Button
-                                                        variant='soft-secondary'
-                                                        onClick={()=>handleShowRecordHistoryModal(fp)}
-                                                        disabled={false}
-                                                        title="View Edit Hostory"
-                                                    >
-                                                        <IconifyIcon icon="solar:history-broken" />
-                                                    </Button>
-                                                )} 
                                                 {uiPermissions.canUpdate && !(fp.status === 'CLOSED' || fp.is_closed) && (
                                                     <Button
                                                         variant="soft-primary"
@@ -387,6 +377,16 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
                                                     </Button>
                                                 )}
+                                               {uiPermissions.canAuditView && (
+                                                    <Button
+                                                        variant='soft-secondary'
+                                                        onClick={()=>handleShowRecordHistoryModal(fp)}
+                                                        disabled={false}
+                                                        title="View Edit Hostory"
+                                                    >
+                                                        <IconifyIcon icon="solar:history-broken" />
+                                                    </Button>
+                                                )} 
                                             </div>
                                         </td>
                                     </tr>

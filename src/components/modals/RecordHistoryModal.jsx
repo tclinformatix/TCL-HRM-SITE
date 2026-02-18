@@ -69,7 +69,7 @@ const HistoryRecord = ({ record, isExpanded, onToggle }) => {
             {/* ── Collapsible detail body ── */}
             <Collapse in={isExpanded}>
                 <div>
-                    <div className="px-3 py-2 border-top bg-white">
+                    <div className="px-3 py-2 border-top ">
 
                         {/* Meta info row */}
                         <div className="d-flex flex-wrap gap-3 small text-muted">

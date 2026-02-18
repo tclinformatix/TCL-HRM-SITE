@@ -555,16 +555,6 @@ const ChartOfAccountsPage = () => {
                                             </h4>
                                         </Col>
                                         <Col xs="auto" className="d-flex gap-2">
-                                            {uiPermissions.canAuditView && (
-                                                <Button
-                                                    variant="secondary"
-                                                    onClick={handleShowHistoryModal}
-                                                    disabled={loading}
-                                                >
-                                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
-                                                    History
-                                                </Button>
-                                            )}
                                             {uiPermissions.canCreate && (
                                                 <Button
                                                     variant="primary"
@@ -573,6 +563,16 @@ const ChartOfAccountsPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Add Root Account
+                                                </Button>
+                                            )}
+                                            {uiPermissions.canAuditView && (
+                                                <Button
+                                                    variant="secondary"
+                                                    onClick={handleShowHistoryModal}
+                                                    disabled={loading}
+                                                >
+                                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                                    History
                                                 </Button>
                                             )}
                                         </Col>

@@ -189,16 +189,6 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
             <div className="p-4">
                 {/* Action buttons */}
                 <div className="d-flex justify-content-end mb-4 gap-2">
-                    {uiPermissions.canAuditView && (
-                        <Button
-                            variant="secondary"
-                            onClick={handleShowHistoryModal}
-                            disabled={submitting}
-                        >
-                            <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
-                            History
-                        </Button>
-                    )}
                     {uiPermissions.canUpdate && (
                         <Button
                             variant="primary"
@@ -217,6 +207,16 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                         >
                             <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
                             Delete
+                        </Button>
+                    )}
+                    {uiPermissions.canAuditView && (
+                        <Button
+                            variant="secondary"
+                            onClick={handleShowHistoryModal}
+                            disabled={submitting}
+                        >
+                            <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                            History
                         </Button>
                     )}
                 </div>
