@@ -58,6 +58,17 @@ export const accountingConfigApi = {
         return handleApiError(response);
     },
 
+    getHistory: async (id = null) => {
+        const url = id? `${API_BASE_URL}/api/accounting/configuration/${id}/get-company-accounting-configuration-history/`
+                        :`${API_BASE_URL}/api/accounting/configuration/get-company-accounting-configuration-model-history/`;
+        
+        const response = await fetch(url, {
+            headers: getHeaders(),
+        });
+
+        return handleApiError(response);
+    },
+
     /**
      * Get single accounting configuration
      */
@@ -120,6 +131,18 @@ export const currencyApi = {
         return handleApiError(response);
     },
 
+    // Get History for Audit View
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/accounting/currencies/get-currency-history/${id}/`
+            : `${API_BASE_URL}/api/accounting/currencies/get-currency-model-history/`;
+        
+        const response = await fetch(url, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
     /**
      * Create currency
      */
@@ -155,15 +178,6 @@ export const currencyApi = {
         return handleApiError(response);
     },
 
-    /**
-     * Get currency history
-     */
-    getHistory: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/currencies/get-currency-history/${id}/`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
 };
 
 // ==================== FX RATE ====================
@@ -222,6 +236,18 @@ export const fxRateApi = {
     delete: async (id) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/fx-rate/${id}/delete-fxrate/`, {
             method: 'DELETE',
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    // Get History for Audit View
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/accounting/fx-rate/${id}/get-fxrate-history/`
+            : `${API_BASE_URL}/api/accounting/fx-rate/get-fxrate-model-history/`;
+        
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);
@@ -290,20 +316,14 @@ export const fiscalYearApi = {
     },
 
     /**
-     * Get fiscal year history
-     */
-    getHistory: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-year/get-fiscal-year-history/${id}/`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
-
-    /**
      * Get model history
      */
-    getModelHistory: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-year/get-fiscal-year-model-history/`, {
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/accounting/fiscal-year/get-fiscal-year-history/${id}/`
+            : `${API_BASE_URL}/api/accounting/fiscal-year/get-fiscal-year-model-history/`;
+        
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);
@@ -386,6 +406,20 @@ export const fiscalPeriodApi = {
      */
     getModelHistory: async () => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-model-history/`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    /**
+     * Get model history
+     */
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-history/${id}/`
+            : `${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-model-history/`;
+        
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);

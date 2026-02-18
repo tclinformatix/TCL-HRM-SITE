@@ -31,7 +31,6 @@ const getToken = () => {
 // API service functions
 const notificationAPI = {
     getUserNotifications: async () => {
-        const token = getToken();
         if (!token) {
             throw new Error('No authentication token found');
         }
@@ -40,7 +39,7 @@ const notificationAPI = {
             const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-notifications/`, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${token}`,
+                    'Authorization': `Bearer ${getToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -53,8 +52,7 @@ const notificationAPI = {
     },
 
     getUnreadNotifications: async () => {
-        const token = getToken();
-        if (!token) {
+        if (!getToken()) {
             throw new Error('No authentication token found');
         }
 
@@ -62,7 +60,7 @@ const notificationAPI = {
             const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/`, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${token}`,
+                    'Authorization': `Bearer ${getToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -75,8 +73,7 @@ const notificationAPI = {
     },
 
     markAsRead: async (notificationIds, markAll = false) => {
-        const token = getToken();
-        if (!token) {
+        if (!getToken()) {
             throw new Error('No authentication token found');
         }
 
@@ -95,7 +92,7 @@ const notificationAPI = {
             const response = await fetch(`${BaseURL}/api/service_notification/notification/mark-as-read/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${token}`,
+                    'Authorization': `Bearer ${getToken()}`,
                 },
                 body: formData,
             });
@@ -467,8 +464,7 @@ const AllNotificationsPage = () => {
         // Don't fetch if we're on server side or don't have token
         if (!isClient) return;
 
-        const token = getToken();
-        if (!token) {
+        if (!getToken()) {
             setAuthError(true);
             setLoading(false);
             return;

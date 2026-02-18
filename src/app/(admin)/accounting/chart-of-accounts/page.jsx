@@ -12,6 +12,8 @@ import { accountApi } from './utils/accountApi';
 import AccountModal from './modals/AccountModal';
 import AccountTreeNode from './components/AccountTreeNode';
 import DeleteConfirmModal from '../accounting-configuration/modals/DeleteConfirmModal';
+import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
+import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
 
 const ChartOfAccountsPage = () => {
     // Permissions
@@ -20,10 +22,11 @@ const ChartOfAccountsPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('chart-of-accounts', ['view', 'create', 'update', 'delete', 'account-code-edit']);
+    } = usePagePermissions('chart-of-accounts', ['view', 'create', 'update', 'delete', 'account-code-edit', 'audit_view']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
+        canAuditView: hasPermission('audit_view'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
@@ -69,6 +72,10 @@ const ChartOfAccountsPage = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [accountToDelete, setAccountToDelete] = useState(null);
     const [deleteError, setDeleteError] = useState('');
+
+    // History Modal States
+    const [showHistoryModal, setShowHistoryModal] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
 
     // Account Type Colors
     const accountTypeColors = {
@@ -171,6 +178,13 @@ const ChartOfAccountsPage = () => {
             setLoading(false);
         }
     };
+
+    //Fetch History
+    const fetchHistory = async (accId = null) => {
+        return (accId) ? 
+            await accountApi.getHistory(accId):
+            await accountApi.getModelHistory();
+    }
 
     // Build hierarchical tree structure for a given set of accounts
     const buildAccountTree = (accountsData) => {
@@ -326,6 +340,24 @@ const ChartOfAccountsPage = () => {
         setModalError('');
         setShowModal(true);
     };
+
+    const handleShowRecordHistoryModal = (account = null) => {
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setSelectedAccount(account);
+        setModalError('');
+        setShowRecordHistoryModal(true);
+    }
+
+    const handleShowHistoryModal = ()=>{
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setShowHistoryModal(true);
+    }
 
     const handleCloseModal = () => {
         setShowModal(false);
@@ -522,7 +554,7 @@ const ChartOfAccountsPage = () => {
                                                 Accounts
                                             </h4>
                                         </Col>
-                                        <Col xs="auto">
+                                        <Col xs="auto" className="d-flex gap-2">
                                             {uiPermissions.canCreate && (
                                                 <Button
                                                     variant="primary"
@@ -531,6 +563,16 @@ const ChartOfAccountsPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Add Root Account
+                                                </Button>
+                                            )}
+                                            {uiPermissions.canAuditView && (
+                                                <Button
+                                                    variant="secondary"
+                                                    onClick={handleShowHistoryModal}
+                                                    disabled={loading}
+                                                >
+                                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                                    History
                                                 </Button>
                                             )}
                                         </Col>
@@ -666,10 +708,10 @@ const ChartOfAccountsPage = () => {
                                                                             <tr>
                                                                                 <th style={{ width: '35%' }}>Account Name</th>
                                                                                 <th style={{ width: '12%' }}>Code</th>
-                                                                                <th style={{ width: '12%' }}>Type</th>
+                                                                                <th style={{ width: '10%' }}>Type</th>
                                                                                 <th style={{ width: '10%' }}>Balance</th>
-                                                                                <th style={{ width: '18%' }}>Description</th>
-                                                                                <th style={{ width: '13%' }}>Actions</th>
+                                                                                <th style={{ width: '17%' }}>Description</th>
+                                                                                <th style={{ width: '16%' }}>Actions</th>
                                                                             </tr>
                                                                         </thead>
                                                                         <tbody>
@@ -682,6 +724,7 @@ const ChartOfAccountsPage = () => {
                                                                                     onAddChild={(acc) => handleShowModal('create', null, acc)}
                                                                                     onEdit={(acc) => handleShowModal('edit', acc)}
                                                                                     onView={(acc) => handleShowModal('view', acc)}
+                                                                                    onViewHistory={(acc) => handleShowRecordHistoryModal(acc)}
                                                                                     onDelete={handleShowDeleteModal}
                                                                                     accountTypeColors={accountTypeColors}
                                                                                     expandAll={expandAll}
@@ -1030,6 +1073,24 @@ const ChartOfAccountsPage = () => {
                     itemName={accountToDelete ? `${accountToDelete.code} - ${accountToDelete.name}` : ''}
                     submitting={submitting}
                     error={deleteError}
+                />
+
+                {/* History View Modal*/}
+                <HistoryViewModal
+                    show={showHistoryModal}
+                    fetchData = {fetchHistory}
+                    onHide={() => setShowHistoryModal(false)}
+                />
+
+                {/* History View for each Record */}
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    fetchData = {() => fetchHistory(selectedAccount.id)}
+                    onHide={() => {
+                        setShowRecordHistoryModal(false);
+                        setSelectedAccount(null);
+                    }}
+                    modelName="Chart of Accounts Configuration"
                 />
             </>
         </PageAccessGuard>

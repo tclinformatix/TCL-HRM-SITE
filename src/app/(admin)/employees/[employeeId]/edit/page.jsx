@@ -147,7 +147,7 @@ const EmployeeEditPage = () => {
                     setOriginalEmployee({ ...employeeRes });
                 }
             } catch (salaryError) {
-                console.log('No salary structure found for employee:', salaryError.message);
+                console.error('No salary structure found for employee:', salaryError.message);
                 setCurrentSalaryAssignment(null);
             } finally {
                 setSalaryStructureLoading(false);
@@ -158,7 +158,6 @@ const EmployeeEditPage = () => {
                 const workShiftsData = await workShiftsRes.json();
                 // Ensure we have an array and log the structure for debugging
                 const shiftsArray = Array.isArray(workShiftsData) ? workShiftsData : [];
-                console.log('Work shifts loaded:', shiftsArray.length, 'shifts');
                 setWorkShifts(shiftsArray);
             } else {
                 console.warn('Failed to fetch work shifts, continuing without them');
@@ -182,10 +181,10 @@ const EmployeeEditPage = () => {
                         setOriginalEmployee({ ...employeeRes });
                     }
                 } else if (currentSchedule.status !== 404) {
-                    console.log('No current work schedule found for employee');
+                    console.error('No current work schedule found for employee');
                 }
             } catch (scheduleError) {
-                console.log('No work schedule found for employee:', scheduleError.message);
+                console.error('No work schedule found for employee:', scheduleError.message);
                 setCurrentWorkSchedule(null);
             }
 

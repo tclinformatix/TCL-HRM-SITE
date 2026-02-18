@@ -3,10 +3,12 @@ import {
     Button, Table, Spinner, InputGroup, Form, Col, Row, Badge
 } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { accountingUtilityApi, fiscalYearApi } from '../utils/accountingConfigApi';
+import { fiscalYearApi } from '../utils/accountingConfigApi';
 import FiscalYearModal from '../modals/FiscalYearModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
+import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
 import formatDate from '@/utils/formatDate';
+import RecordHistoryModal from '../../../../../components/modals/RecordHistoryModal';
 
 const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
@@ -16,7 +18,6 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState(''); // '', 'active', 'closed'
     const [submitting, setSubmitting] = useState(false);
-    const [utilityData, setUtilityData] = useState(null);
     const [modalError, setModalError] = useState('');
 
     // Modal States
@@ -28,6 +29,10 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [fiscalYearToDelete, setFiscalYearToDelete] = useState(null);
 
+    // History Modal States
+    const [showHistoryModal, setShowHistoryModal] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    
     // Fetch fiscal years
     const fetchFiscalYears = async () => {
         if (!companyId) return;
@@ -42,6 +47,12 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
             setLoading(false);
         }
     };
+
+    const fetchHistory = async (id = null) => {
+        return (id) ? 
+            await fiscalYearApi.getHistory(id) :
+            await fiscalYearApi.getHistory();
+    }
 
     useEffect(() => {
         if (uiPermissions.canView && companyId) {
@@ -89,6 +100,24 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
         setModalError('');
         setShowModal(true);
     };
+
+    const handleShowHistoryModal = ()=>{
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setShowHistoryModal(true);
+    }
+
+    const handleShowRecordHistoryModal = (fiscalYear = null) => {
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setSelectedFiscalYear(fiscalYear);
+        setModalError('');
+        setShowRecordHistoryModal(true);
+    }
 
     const handleCloseModal = () => {
         setShowModal(false);
@@ -212,7 +241,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                             </InputGroup>
                         </Form.Group>
                     </Col>
-                    <Col md={4} className="text-end">
+                    <Col md={4} className="d-flex justify-content-end gap-2">
                         {uiPermissions.canCreate && (
                             <Button
                                 variant="primary"
@@ -221,6 +250,16 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                             >
                                 <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                 Add Fiscal Year
+                            </Button>
+                        )}
+                        {uiPermissions.canAuditView && (
+                            <Button
+                                variant="secondary"
+                                onClick={handleShowHistoryModal}
+                                disabled={submitting}
+                            >
+                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                History
                             </Button>
                         )}
                     </Col>
@@ -302,6 +341,16 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
                                                     </Button>
                                                 )}
+                                                {uiPermissions.canAuditView && (
+                                                    <Button
+                                                        variant='soft-secondary'
+                                                        onClick={()=>handleShowRecordHistoryModal(fy)}
+                                                        disabled={false}
+                                                        title="View Edit Hostory"
+                                                    >
+                                                        <IconifyIcon icon="solar:history-broken" />
+                                                    </Button>
+                                                )} 
                                             </div>
                                         </td>
                                     </tr>
@@ -324,7 +373,6 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                 show={showModal}
                 mode={modalMode}
                 fiscalYear={selectedFiscalYear}
-                utilityData={utilityData}
                 companyId={companyId}
                 onHide={handleCloseModal}
                 onSave={handleSave}
@@ -342,6 +390,23 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                 itemName={fiscalYearToDelete ? `${formatDate(fiscalYearToDelete.start_date)} to ${formatDate(fiscalYearToDelete.end_date)}` : ''}
                 submitting={submitting}
                 error={modalError}
+            />
+
+            {/* History View Modal*/}
+            <HistoryViewModal
+                show={showHistoryModal}
+                fetchData = {fetchHistory}
+                onHide={() => setShowHistoryModal(false)}
+            />
+
+            <RecordHistoryModal
+                show={showRecordHistoryModal}
+                fetchData = {() => fetchHistory(selectedFiscalYear.id)}
+                onHide={() => {
+                    setShowRecordHistoryModal(false);
+                    setSelectedFiscalYear(null);
+                }}
+                modelName="Fiscal Year Configuration"
             />
         </>
     );

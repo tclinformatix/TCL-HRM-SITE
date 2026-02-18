@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { accountingConfigApi } from '../utils/accountingConfigApi';
 import AccountingConfigModal from '../modals/AccountingConfigModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
+import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
 import formatDate from '@/utils/formatDate';
 
 const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
@@ -22,6 +23,9 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [deleteError, setDeleteError] = useState(''); // Add this
 
+    // History Modal States
+    const [showHistoryModal, setShowHistoryModal] = useState(false);
+    
     // Fetch accounting configuration
     const fetchConfig = async () => {
         if (!companyId) return;
@@ -36,6 +40,12 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
             setLoading(false);
         }
     };
+
+    const fetchHistory = async (historyId = null) => {
+        return (historyId) ? 
+            await accountingConfigApi.getHistory(historyId) :
+            await accountingConfigApi.getHistory();
+    }
 
     useEffect(() => {
         if (uiPermissions.canView && companyId) {
@@ -62,6 +72,14 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
         setModalMode(mode);
         setShowModal(true);
     };
+
+    const handleShowHistoryModal = ()=>{
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setShowHistoryModal(true);
+    }
 
     const handleCloseModal = () => {
         setShowModal(false);
@@ -189,6 +207,16 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                         >
                             <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
                             Delete
+                        </Button>
+                    )}
+                    {uiPermissions.canAuditView && (
+                        <Button
+                            variant="secondary"
+                            onClick={handleShowHistoryModal}
+                            disabled={submitting}
+                        >
+                            <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                            History
                         </Button>
                     )}
                 </div>
@@ -421,6 +449,14 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                 itemName={config.company_name}
                 submitting={submitting}
                 error={deleteError} // Add this
+            />
+
+            {/* History View Modal*/}
+            <HistoryViewModal
+                show={showHistoryModal}
+                fetchData = {fetchHistory}
+                onHide={() => setShowHistoryModal(false)}
+                modelName="Accounting Configuration"
             />
         </>
     );

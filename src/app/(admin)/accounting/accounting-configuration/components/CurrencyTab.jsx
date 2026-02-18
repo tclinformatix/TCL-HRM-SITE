@@ -1,12 +1,13 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import {
-    Button, Table, Spinner, InputGroup, Form, Col, Row, Badge, Alert
+    Button, Table, Spinner, InputGroup, Form, Col, Row, Badge
 } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
-import formatDate from '@/utils/formatDate';
+import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
+import RecordHistoryModal from '../../../../../components/modals/RecordHistoryModal';
 
 const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
@@ -27,6 +28,10 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     const [currencyToDelete, setCurrencyToDelete] = useState(null);
     const [deleteError, setDeleteError] = useState(''); // Add this line
 
+    // History Modal States
+    const [showHistoryModal, setShowHistoryModal] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+
     // Fetch currencies
     const fetchCurrencies = async () => {
         if (!companyId) return;
@@ -41,6 +46,12 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
             setLoading(false);
         }
     };
+
+    const fetchHistory = async (historyId = null) => {
+        return (historyId) ? 
+            await currencyApi.getHistory(historyId) :
+            await currencyApi.getHistory();
+        }
 
     useEffect(() => {
         if (uiPermissions.canView && companyId) {
@@ -81,6 +92,24 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
         setModalError('');
         setShowModal(true);
     };
+
+    const handleShowRecordHistoryModal = (currency = null) => {
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setSelectedCurrency(currency);
+        setModalError('');
+        setShowRecordHistoryModal(true);
+    }
+
+    const handleShowHistoryModal = ()=>{
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setShowHistoryModal(true);
+    }
 
     const handleCloseModal = () => {
         setShowModal(false);
@@ -176,7 +205,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                             </InputGroup>
                         </Form.Group>
                     </Col>
-                    <Col md={4} className="text-end">
+                    <Col md={4} className="d-flex justify-content-end gap-2">
                         {uiPermissions.canCreate && (
                             <Button
                                 variant="primary"
@@ -185,6 +214,16 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                             >
                                 <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                 Add Currency
+                            </Button>
+                        )}
+                        {uiPermissions.canAuditView && (
+                            <Button
+                                variant="secondary"
+                                onClick={handleShowHistoryModal}
+                                disabled={submitting}
+                            >
+                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                History
                             </Button>
                         )}
                     </Col>
@@ -263,6 +302,16 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                                                     <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
                                                 </Button>
                                             )}
+                                            {uiPermissions.canAuditView && (
+                                                <Button
+                                                    variant='soft-secondary'
+                                                    onClick={()=>handleShowRecordHistoryModal(currency)}
+                                                    disabled={false}
+                                                    title="View Edit Hostory"
+                                                >
+                                                    <IconifyIcon icon="solar:history-broken" />
+                                                </Button>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
@@ -300,6 +349,24 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                 itemName={currencyToDelete ? `${currencyToDelete.code} - ${currencyToDelete.name}` : ''}
                 submitting={submitting}
                 error={deleteError} // Add this line
+            />
+
+            {/* History View Modal*/}
+            <HistoryViewModal
+                show={showHistoryModal}
+                fetchData = {fetchHistory}
+                onHide={() => setShowHistoryModal(false)}
+                
+            />
+
+            <RecordHistoryModal
+                show={showRecordHistoryModal}
+                fetchData = {() => fetchHistory(selectedCurrency.id)}
+                onHide={() => {
+                    setShowRecordHistoryModal(false);
+                    setSelectedCurrency(null);
+                }}
+                modelName="Currency Configuration"
             />
         </>
     );
