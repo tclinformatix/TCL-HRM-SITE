@@ -59,9 +59,9 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
         }
     };
 
-    const fetchHistory = async (historyId = null) => {
-        return (historyId) ? 
-            await fiscalPeriodApi.getHistory(historyId) :
+    const fetchHistory = async (fpid = null) => {
+        return (fpid) ? 
+            await fiscalPeriodApi.getHistory(fpid) :
             await fiscalPeriodApi.getHistory();
     }
 
