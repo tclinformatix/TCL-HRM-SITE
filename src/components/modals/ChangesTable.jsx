@@ -6,7 +6,7 @@ const ChangesTable = ({ changes }) => {
     }
 
     return (
-        <Table size="sm" bordered className="mb-0 small">
+        <Table size="sm" bordered className="mb-0 small table-responsive">
             <thead className="table-light">
                 <tr>
                     <th>Field</th>

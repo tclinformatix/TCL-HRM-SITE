@@ -342,12 +342,12 @@ const HistoryViewModal = ({
             </Modal.Body>
 
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide}>
+                <Button variant="soft-danger" onClick={onHide}>
                     <IconifyIcon icon="solar:close-circle-bold" className="me-1" />
                     Close
                 </Button>
                 {!loading && historyData && (
-                    <Button variant="primary" onClick={loadHistoryData}>
+                    <Button variant="soft-primary" onClick={loadHistoryData}>
                         <IconifyIcon icon="solar:refresh-bold" className="me-1" />
                         Refresh
                     </Button>

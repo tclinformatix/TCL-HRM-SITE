@@ -238,12 +238,12 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
             </Modal.Body>
 
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide}>
+                <Button variant="soft-danger" onClick={onHide}>
                     <IconifyIcon icon="solar:close-circle-bold" className="me-1" />
                     Close
                 </Button>
                 {!loading && (
-                    <Button variant="primary" onClick={loadHistory}>
+                    <Button variant="soft-primary" onClick={loadHistory}>
                         <IconifyIcon icon="solar:refresh-bold" className="me-1" />
                         Refresh
                     </Button>
