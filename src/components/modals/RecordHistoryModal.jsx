@@ -96,18 +96,6 @@ const HistoryRecord = ({ record, isExpanded, onToggle }) => {
                         {record.changes_made && record.changes_made.length > 0 && (
                             <>
                                 <ChangesTable changes={record.changes_made} />
-                                {/* <div className="mt-2 ps-3">
-                                    <small className="text-muted d-block mb-1">
-                                        <strong>Changes ({record.changes_count}):</strong>
-                                    </small>
-                                    <ul className="mb-0" style={{ fontSize: '0.85rem' }}>
-                                        {record.changes_made.map((change, idx) => (
-                                            <li key={idx} className="mb-1">
-                                                <span className="text-muted">{change.display}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div> */}
                             </>
                         )}
                     </div>
