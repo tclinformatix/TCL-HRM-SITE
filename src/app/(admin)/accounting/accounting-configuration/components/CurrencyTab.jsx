@@ -306,7 +306,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                                                 <Button
                                                     variant='soft-secondary'
                                                     onClick={()=>handleShowRecordHistoryModal(currency)}
-                                                    disabled={false}
+                                                    disabled={submitting}
                                                     title="View Edit Hostory"
                                                 >
                                                     <IconifyIcon icon="solar:history-broken" />

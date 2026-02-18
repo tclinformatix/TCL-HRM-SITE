@@ -5,6 +5,7 @@ import { journalApi, utilsApi } from '../utils/journalApi';
 import JournalModal from '../modals/JournalModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 
 const JournalTab = ({ uiPermissions, showAlert }) => {
     const [journals, setJournals] = useState([]);
@@ -86,6 +87,16 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
             return;
         }
         setShowHistoryModal(true);
+    }
+
+    const handleShowRecordHistoryModal = (journal = null) => {
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setSelectedJournal(journal);
+        setModalError('');
+        setShowRecordHistoryModal(true);
     }
 
     const handleEditJournal = (journal) => {
@@ -248,6 +259,16 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
                                                     </Button>
                                                 )}
+                                                {uiPermissions.canAuditView && (
+                                                    <Button
+                                                        variant='soft-secondary'
+                                                        onClick={()=>handleShowRecordHistoryModal(journal)}
+                                                        disabled={submitting}
+                                                        title="View Edit Hostory"
+                                                    >
+                                                        <IconifyIcon icon="solar:history-broken" />
+                                                    </Button>
+                                                )}
                                             </div>
                                         </td>
                                     </tr>
@@ -293,6 +314,16 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 show={showHistoryModal}
                 fetchData = {fetchHistory}
                 onHide={() => setShowHistoryModal(false)}
+            />
+
+            <RecordHistoryModal
+                show={showRecordHistoryModal}
+                fetchData = {() => fetchHistory(selectedJournal.id)}
+                onHide={() => {
+                    setShowRecordHistoryModal(false);
+                    setSelectedJournal(null);
+                }}
+                modelName="Currency Configuration"
             />
         </>
     );
