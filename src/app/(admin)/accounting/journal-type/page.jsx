@@ -19,13 +19,14 @@ const JournalTypeManagementPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('journal-type', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('journal-type', ['view', 'create', 'update', 'delete', 'audit_view']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
+        canAuditView: hasPermission('audit_view'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
 
@@ -77,7 +78,6 @@ const JournalTypeManagementPage = () => {
                 <Row>
                     <Col xl={12}>
                         <Card>
-
                             <CardBody className="p-0">
                                 <JournalTab
                                     uiPermissions={uiPermissions}

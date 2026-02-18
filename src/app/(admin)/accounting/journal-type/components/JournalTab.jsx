@@ -4,6 +4,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { journalApi, utilsApi } from '../utils/journalApi';
 import JournalModal from '../modals/JournalModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 
 const JournalTab = ({ uiPermissions, showAlert }) => {
     const [journals, setJournals] = useState([]);
@@ -27,6 +29,10 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     const [journalToDelete, setJournalToDelete] = useState(null);
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState('');
+
+    //History modal states
+    const [showHistoryModal, setShowHistoryModal] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
 
     // Fetch utils and journals on component mount
     useEffect(() => {
@@ -61,12 +67,37 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         }
     };
 
+    const fetchHistory = async (id = null) => {
+        return (id) ? 
+            await journalApi.getHistory(id) :
+            await journalApi.getHistory();
+    }
+
     const handleCreateJournal = () => {
         setModalMode('create');
         setSelectedJournal(null);
         setModalError('');
         setShowJournalModal(true);
     };
+
+    // Hnadle History Modal
+    const handleShowHistoryModal = ()=>{
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setShowHistoryModal(true);
+    }
+
+    const handleShowRecordHistoryModal = (journal = null) => {
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setSelectedJournal(journal);
+        setModalError('');
+        setShowRecordHistoryModal(true);
+    }
 
     const handleEditJournal = (journal) => {
         setModalMode('edit');
@@ -141,12 +172,25 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 {/* Header */}
                 <div className="d-flex justify-content-between align-items-center mb-3">
                     <h5 className="mb-0">Journal Types</h5>
-                    {uiPermissions.canCreate && (
-                        <Button variant="primary" size="sm" onClick={handleCreateJournal}>
-                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                            Create Journal
-                        </Button>
-                    )}
+                    <div className='d-flex gap-2'>
+                        {uiPermissions.canCreate && (
+                            <Button variant="primary" size="sm" onClick={handleCreateJournal}>
+                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                Create Journal
+                            </Button>
+                        )}
+                        {uiPermissions.canAuditView && (
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={handleShowHistoryModal}
+                                disabled={submitting}
+                            >
+                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                History
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {/* Error Alert */}
@@ -215,6 +259,16 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
                                                     </Button>
                                                 )}
+                                                {uiPermissions.canAuditView && (
+                                                    <Button
+                                                        variant='soft-secondary'
+                                                        onClick={()=>handleShowRecordHistoryModal(journal)}
+                                                        disabled={submitting}
+                                                        title="View Edit Hostory"
+                                                    >
+                                                        <IconifyIcon icon="solar:history-broken" />
+                                                    </Button>
+                                                )}
                                             </div>
                                         </td>
                                     </tr>
@@ -253,6 +307,23 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 itemName={journalToDelete?.name}
                 submitting={deleting}
                 error={deleteError}
+            />
+
+            {/* History View Modal*/}
+            <HistoryViewModal
+                show={showHistoryModal}
+                fetchData = {fetchHistory}
+                onHide={() => setShowHistoryModal(false)}
+            />
+
+            <RecordHistoryModal
+                show={showRecordHistoryModal}
+                fetchData = {() => fetchHistory(selectedJournal.id)}
+                onHide={() => {
+                    setShowRecordHistoryModal(false);
+                    setSelectedJournal(null);
+                }}
+                modelName="Currency Configuration"
             />
         </>
     );

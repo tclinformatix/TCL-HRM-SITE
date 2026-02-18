@@ -62,6 +62,16 @@ export const journalApi = {
         return handleApiError(response);
     },
 
+    getHistory: async (id = null) => {
+        const url = id? `${API_BASE_URL}/api/accounting/journal/${id}/get-journal-history/`
+                        :`${API_BASE_URL}/api/accounting/journal/get-journal-model-history/`;
+        const response = await fetch(url, {
+            headers: getHeaders(),
+        });
+
+        return handleApiError(response);
+    },
+
     /**
      * Create journal
      */

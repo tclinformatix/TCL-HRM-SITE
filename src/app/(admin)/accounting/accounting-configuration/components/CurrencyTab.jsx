@@ -47,11 +47,11 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
         }
     };
 
-    const fetchHistory = async (historyId = null) => {
-        return (historyId) ? 
-            await currencyApi.getHistory(historyId) :
+    const fetchHistory = async (currId = null) => {
+        return (currId) ? 
+            await currencyApi.getHistory(currId) :
             await currencyApi.getHistory();
-        }
+    }
 
     useEffect(() => {
         if (uiPermissions.canView && companyId) {
@@ -306,7 +306,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                                                 <Button
                                                     variant='soft-secondary'
                                                     onClick={()=>handleShowRecordHistoryModal(currency)}
-                                                    disabled={false}
+                                                    disabled={submitting}
                                                     title="View Edit Hostory"
                                                 >
                                                     <IconifyIcon icon="solar:history-broken" />
