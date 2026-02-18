@@ -7,6 +7,7 @@ import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
+import RecordHistoryModal from '../../../../../components/modals/RecordHistoryModal';
 
 const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
@@ -29,6 +30,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
 
     // History Modal States
     const [showHistoryModal, setShowHistoryModal] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
 
     // Fetch currencies
     const fetchCurrencies = async () => {
@@ -90,6 +92,16 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
         setModalError('');
         setShowModal(true);
     };
+
+    const handleShowRecordHistoryModal = (currency = null) => {
+        if(!uiPermissions.canAuditView){
+            showAlert('You do not have permission to view history', 'warning');
+            return;
+        }
+        setSelectedCurrency(currency);
+        setModalError('');
+        setShowRecordHistoryModal(true);
+    }
 
     const handleShowHistoryModal = ()=>{
         if(!uiPermissions.canAuditView){
@@ -273,7 +285,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                                             {uiPermissions.canAuditView && (
                                                 <Button
                                                     variant='soft-secondary'
-                                                    onClick={()=>{}}
+                                                    onClick={()=>handleShowRecordHistoryModal(currency)}
                                                     disabled={false}
                                                     title="View Edit Hostory"
                                                 >
@@ -344,6 +356,16 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                 show={showHistoryModal}
                 fetchData = {fetchHistory}
                 onHide={() => setShowHistoryModal(false)}
+                
+            />
+
+            <RecordHistoryModal
+                show={showRecordHistoryModal}
+                fetchData = {() => fetchHistory(selectedCurrency.id)}
+                onHide={() => {
+                    setShowRecordHistoryModal(false);
+                    setSelectedCurrency(null);
+                }}
                 modelName="Currency Configuration"
             />
         </>
