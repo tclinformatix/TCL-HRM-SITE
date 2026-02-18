@@ -9,6 +9,7 @@ const AccountTreeNode = ({
     onAddChild,
     onEdit,
     onView,
+    onViewHistory,
     onDelete,
     accountTypeColors,
     expandAll
@@ -112,6 +113,16 @@ const AccountTreeNode = ({
                         >
                             <IconifyIcon icon="solar:eye-broken" />
                         </Button>
+                        {uiPermissions.canAuditView && (
+                            <Button
+                                variant='soft-secondary'
+                                onClick={()=>onViewHistory(account)}
+                                disabled={false}
+                                title="View Edit Hostory"
+                            >
+                                <IconifyIcon icon="solar:history-broken" />
+                            </Button>
+                        )} 
                         {uiPermissions.canUpdate && (
                             <Button
                                 variant="soft-primary"
