@@ -168,7 +168,7 @@ export const updateEmployee = async (employeeId, employeeData, photoFile = null)
 
         // Append all employee data
         Object.keys(employeeData).forEach(key => {
-            if (employeeData[key] !== null && employeeData[key] !== '' && employeeData[key] !== undefined) {
+            if (employeeData[key] !== null && employeeData[key] !== undefined) {
                 formData.append(key, employeeData[key]);
             }
         });
