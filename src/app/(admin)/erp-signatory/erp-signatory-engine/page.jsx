@@ -123,7 +123,8 @@ const SignatoryEngine = () => {
         return signatoryEngineApi.getHistory(id);
     }
 
-    // Handle Modal View
+    // ____Handle Modal View_______________________________________________________
+
     const handleShowRecordHistoryModal = (engine = null) => {
         if(!can.auditView){
             showMessage('You do not have permission to view history', 'warning');
@@ -131,6 +132,14 @@ const SignatoryEngine = () => {
         }
         setSelectedEngine(engine);
         setShowRecordHistoryModal(true);
+    }
+
+    const handleShowHistoryModal = ()=>{
+        if(!can.auditView){
+            showMessage('You do not have permission to view history', 'warning');
+            return;
+        }
+        setShowHistoryModal(true);
     }
 
     // ── Filtering ─────────────────────────────────────────────────────────────
@@ -267,7 +276,7 @@ const SignatoryEngine = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Select
-                                            value={contentFilter}
+                                            value={contentFilter || ""}
                                             onChange={(e) => setContentFilter(e.target.value)}
                                         >
                                             <option value="">All Content</option>
@@ -307,8 +316,7 @@ const SignatoryEngine = () => {
                                             {can.auditView && (
                                                 <Button
                                                     variant="secondary"
-                                                    // size="sm"
-                                                    onClick={() => { /* TODO: open audit history modal */ }}
+                                                    onClick={handleShowHistoryModal}
                                                 >
                                                     <IconifyIcon icon="solar:history-broken" className="me-1 fs-16" />
                                                     Audit History
