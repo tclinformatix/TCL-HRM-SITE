@@ -7,10 +7,9 @@ import {
 } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 
-const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
-
 const EngineViewTable = ({
     records = [],
+    tableHeaders = [],
     loading = false,
     uiPermissions = {},
     onEdit = undefined,
