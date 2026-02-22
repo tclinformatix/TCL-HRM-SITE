@@ -90,7 +90,7 @@ const SignatoryEngineModal = ({
             // Map record fields → formData (safe fallback to "" if a field is missing)
             setFormData({
                 company:           record.company           ?? "",
-                task_content_type: record.task_content_type ?? "",
+                task_content_type: record.task_type ?? "",
                 name:              record.name              ?? "",
                 description:       record.description       ?? "",
             });
@@ -175,7 +175,7 @@ const SignatoryEngineModal = ({
                                     value={formData.company}
                                     onChange={(e) => handleChange("company", e.target.value)}
                                     isInvalid={!!validationErrors.company}
-                                    disabled={isReadOnly}
+                                    disabled={isReadOnly || mode === "edit"} // company cannot be changed in edit mode
                                     aria-label="Select company"
                                 >
                                     <option value="">— Select Company —</option>

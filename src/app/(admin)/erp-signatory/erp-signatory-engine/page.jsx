@@ -99,35 +99,67 @@ const SignatoryEngine = () => {
     const dismissMessage = useCallback(() => setMessage(EMPTY_MESSAGE), []);
 
     // ── Fetch on mount ────────────────────────────────────────────────────────
+
+    const fetchAll = async () => {
+        setDataLoading(true);
+
+        try {
+            const [recordsRes, utilsRes] = await Promise.allSettled([
+                signatoryEngineApi.getData(),
+                signatoryUtilsApi.getUtils(),
+            ]);
+
+            console.log(recordsRes, utilsRes);
+
+            setEngineRecords(Array.isArray(recordsRes.value) ? recordsRes.value : []);
+            if (utilsRes.value && Array.isArray(utilsRes.value.companies)) setCompanies(utilsRes.value.companies);
+            if (utilsRes.value && Array.isArray(utilsRes.value.contents))  setContents(utilsRes.value.contents);
+
+        }catch (error) {
+            showMessage(`Failed to load records. ${error.message}`, 'danger');
+        } finally {
+            setDataLoading(false);
+        }
+    };
+
+    const fetchRecordDetails = async (id) => {
+        try {
+            const response = await signatoryEngineApi.getData(id);
+            setSelectedEngine(response);
+        } catch (error) {
+            showMessage(`Failed to fetch record details. ${error.message}`, 'danger');
+        }
+    };
+
     useEffect(() => {
-        const fetchAll = async () => {
-            setDataLoading(true);
-
-            try {
-                const [recordsRes, utilsRes] = await Promise.allSettled([
-                    signatoryEngineApi.getData(),
-                    signatoryUtilsApi.getUtils(),
-                ]);
-
-                console.log(recordsRes, utilsRes);
-
-                setEngineRecords(Array.isArray(recordsRes.value) ? recordsRes.value : []);
-                if (utilsRes.value && Array.isArray(utilsRes.value.companies)) setCompanies(utilsRes.value.companies);
-                if (utilsRes.value && Array.isArray(utilsRes.value.contents))  setContents(utilsRes.value.contents);
-
-            }catch (error) {
-                showMessage(`Failed to load records. ${error.message}`, 'danger');
-            } finally {
-                setDataLoading(false);
-            }
-        };
-
         fetchAll();
     }, []);
 
     const fetchHistory = async (id = null)=>{
         return signatoryEngineApi.getHistory(id);
     }
+
+    // ____Handle Events_______________________________________________________
+
+    const handleSave = async (formData) => {
+        if(!formData) return;
+        setSubmitting(true);
+        try {
+            if(modalMode === "create"){ 
+                await signatoryEngineApi.create(formData);
+                showMessage("Signatory Engine saved successfully", "success");
+            } else if(modalMode === "edit" && selectedEngine) {
+                await signatoryEngineApi.update(selectedEngine.id, formData);
+                showMessage("Signatory Engine Updated successfully", "success");
+            }
+            setShowModal(false);
+        } catch (error) {
+            showMessage(`Failed to save signatory engine. ${error.message}`, 'danger');
+        } finally {
+            await fetchAll();
+            setSubmitting(false);
+        }
+    };
 
     // ____Handle Modal View_______________________________________________________
 
@@ -136,7 +168,7 @@ const SignatoryEngine = () => {
             showMessage('You do not have permission to view history', 'warning');
             return;
         }
-        setSelectedEngine(engine);
+        fetchRecordDetails(engine.id);
         setShowRecordHistoryModal(true);
     }
 
@@ -176,7 +208,7 @@ const SignatoryEngine = () => {
             icon:    "solar:eye-broken",
             variant: "soft-info",
             visible: can.view,
-            onClick: (record) => { setSelectedEngine(record); setModalMode("view"); setShowModal(true); },
+            onClick: (record) => { fetchRecordDetails(record.id); setModalMode("view"); setShowModal(true); },
         },
         {
             key:     "edit",
@@ -184,7 +216,7 @@ const SignatoryEngine = () => {
             icon:    "solar:pen-2-broken",
             variant: "soft-primary",
             visible: can.update,
-            onClick: (record) => { setSelectedEngine(record); setModalMode("edit"); setShowModal(true); },
+            onClick: (record) => { fetchRecordDetails(record.id); setModalMode("edit"); setShowModal(true); },
         },
         {
             key:     "delete",
@@ -192,7 +224,7 @@ const SignatoryEngine = () => {
             icon:    "solar:trash-bin-minimalistic-2-broken",
             variant: "soft-danger",
             visible: can.delete,
-            onClick: (record) => { setSelectedEngine(record); setShowDeleteModal(true); },
+            onClick: (record) => { fetchRecordDetails(record.id); setShowDeleteModal(true); },
         },
         {
             key:     "audit",
@@ -313,7 +345,7 @@ const SignatoryEngine = () => {
                                                 <Button
                                                     variant="primary"
                                                     // size="sm"
-                                                    onClick={() => { /* TODO: open create modal */ }}
+                                                    onClick={() => { setModalMode("create"); setShowModal(true); }}
                                                 >
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1 fs-16" />
                                                     Create Engine
@@ -359,7 +391,7 @@ const SignatoryEngine = () => {
                     companies={companies} 
                     contents={contents} 
                     onHide={() => { setShowModal(false); setSelectedEngine(null); setModalMode("create"); }} 
-                    onSave={()=>{}} 
+                    onSave={handleSave} 
                     submitting={submitting}
                 />
 
