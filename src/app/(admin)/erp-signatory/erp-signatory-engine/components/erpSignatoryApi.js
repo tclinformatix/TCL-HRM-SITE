@@ -34,7 +34,20 @@ export const signatoryEngineApi = {
             ? `${API_BASE_URL}/api/system-manager/signatory-engine/${id}/get-erp-signatory-engine/`
             : `${API_BASE_URL}/api/system-manager/signatory-engine/fetch-erp-signatory-engine/`;
         const response = await fetch(url, {
-            method: 'GET',
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    /**
+     * 
+     * @returns 
+     */
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/system-manager/signatory-engine/${id}/get-erp-signatory-engine-history`
+            : `${API_BASE_URL}/api/system-manager/signatory-engine/get-erp-signatory-engine-model-history/`;
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);
