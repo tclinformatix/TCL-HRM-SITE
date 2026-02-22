@@ -207,7 +207,7 @@ const SignatoryEngineModal = ({
                                 >
                                     <option value="">— Select Content Type —</option>
                                     {contents.map((c) => (
-                                        <option key={c.id} value={c.id}>
+                                        <option key={c.model_name} value={c.model_name}>
                                             {c.model_name}
                                         </option>
                                     ))}
