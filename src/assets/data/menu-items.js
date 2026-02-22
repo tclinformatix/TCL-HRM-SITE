@@ -553,24 +553,12 @@ export const MENU_ITEMS = [
         url: "/erp-signatory/erp-signatory-engine",
         parentKey: "erp-signatory"
       },
-      // {
-      //   key: 'chart-of-accounts',
-      //   label: 'Chart of Accounts',
-      //   url: "/accounting/chart-of-accounts",
-      //   parentKey: "accounting"
-      // },
-      // {
-      //   key: 'journal-type',
-      //   label: "Journal Type",
-      //   url: "/accounting/journal-type",
-      //   parentKey: "accounting"
-      // },
-      // {
-      //   key: 'journal-list',
-      //   label: "Journal List",
-      //   url: "/accounting/journal-list",
-      //   parentKey: "accounting"
-      // },
+      {
+        key: 'erp-signatory-layers',
+        label: "Layers",
+        url: "/erp-signatory/layers",
+        parentKey: "erp-signatory"
+      },
     ]
   },
   {
