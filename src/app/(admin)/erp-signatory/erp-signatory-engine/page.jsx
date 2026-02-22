@@ -15,7 +15,7 @@ import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
 import SignatoryEngineModal from "./components/SignatoryEngineModal";
-import DeleteConfirmModal from '../../../../components/modals/DeleteConfirmModal';
+import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
 
 const EMPTY_MESSAGE = { show: false, text: "", variant: "success" };
 
@@ -160,6 +160,22 @@ const SignatoryEngine = () => {
             setSubmitting(false);
         }
     };
+
+    const handleDelete = async () => {
+        if(!selectedEngine) return;
+        setSubmitting(true);
+        try {
+            await signatoryEngineApi.delete(selectedEngine.id);
+            showMessage("Signatory Engine deleted successfully", "success");
+            setShowDeleteModal(false);
+            setSelectedEngine(null);
+        } catch (error) {
+            showMessage(`Failed to delete signatory engine. ${error.message}`, 'danger');
+        } finally {
+            await fetchAll();
+            setSubmitting(false);
+        }
+    }
 
     // ____Handle Modal View_______________________________________________________
 
@@ -399,7 +415,7 @@ const SignatoryEngine = () => {
                 <DeleteConfirmModal
                     show={showDeleteModal}
                     onHide={() => { setShowDeleteModal(false); setSelectedEngine(null); }}
-                    onConfirm={() => {}}
+                    onConfirm={handleDelete}
                     title="Delete Signatory Engine"
                     message="Are you sure you want to delete this signatory engine?"
                     itemName={selectedEngine ? (selectedEngine.name || selectedEngine.engine_name) : ''}
