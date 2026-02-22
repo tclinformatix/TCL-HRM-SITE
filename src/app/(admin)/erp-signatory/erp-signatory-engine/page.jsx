@@ -14,6 +14,8 @@ import {
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
+import SignatoryEngineModal from "./components/SignatoryEngineModal";
+import DeleteConfirmModal from '../../../../components/modals/DeleteConfirmModal';
 
 const EMPTY_MESSAGE = { show: false, text: "", variant: "success" };
 
@@ -80,6 +82,10 @@ const SignatoryEngine = () => {
     // ── UI state ──────────────────────────────────────────────────────────────
     const [message,                 setMessage]                 = useState(EMPTY_MESSAGE);
     const [search,                  setSearch]                  = useState("");
+    const [submitting,              setSubmitting]              = useState(false);
+    const [showModal,               setShowModal]               = useState(false);
+    const [modalMode,               setModalMode]               = useState("create"); // or "edit"
+    const [showDeleteModal,         setShowDeleteModal]         = useState(false);
     const [showHistoryModal,        setShowHistoryModal]        = useState(false);
     const [showRecordHistoryModal,  setShowRecordHistoryModal]  = useState(false);
 
@@ -170,7 +176,7 @@ const SignatoryEngine = () => {
             icon:    "solar:eye-broken",
             variant: "soft-info",
             visible: can.view,
-            onClick: (record) => { /* TODO: open view modal */ console.log("View", record); },
+            onClick: (record) => { setSelectedEngine(record); setModalMode("view"); setShowModal(true); },
         },
         {
             key:     "edit",
@@ -178,7 +184,7 @@ const SignatoryEngine = () => {
             icon:    "solar:pen-2-broken",
             variant: "soft-primary",
             visible: can.update,
-            onClick: (record) => { /* TODO: open edit modal */ console.log("Edit", record); },
+            onClick: (record) => { setSelectedEngine(record); setModalMode("edit"); setShowModal(true); },
         },
         {
             key:     "delete",
@@ -186,7 +192,7 @@ const SignatoryEngine = () => {
             icon:    "solar:trash-bin-minimalistic-2-broken",
             variant: "soft-danger",
             visible: can.delete,
-            onClick: (record) => { /* TODO: confirm + delete API call */ console.log("Delete", record); },
+            onClick: (record) => { setSelectedEngine(record); setShowDeleteModal(true); },
         },
         {
             key:     "audit",
@@ -344,6 +350,30 @@ const SignatoryEngine = () => {
                         </Card>
                     </Col>
                 </Row>
+
+                {/* Modal View for -> Create, Edit, View */}
+                <SignatoryEngineModal 
+                    show={showModal} 
+                    mode={modalMode} 
+                    record={selectedEngine} 
+                    companies={companies} 
+                    contents={contents} 
+                    onHide={() => { setShowModal(false); setSelectedEngine(null); setModalMode("create"); }} 
+                    onSave={()=>{}} 
+                    submitting={submitting}
+                />
+
+                {/* Delete Confirmation Modal */}
+                <DeleteConfirmModal
+                    show={showDeleteModal}
+                    onHide={() => { setShowDeleteModal(false); setSelectedEngine(null); }}
+                    onConfirm={() => {}}
+                    title="Delete Signatory Engine"
+                    message="Are you sure you want to delete this signatory engine?"
+                    itemName={selectedEngine ? (selectedEngine.name || selectedEngine.engine_name) : ''}
+                    submitting={submitting}
+                />
+
                 {/* History View Modal*/}
                 <HistoryViewModal
                     show={showHistoryModal}
