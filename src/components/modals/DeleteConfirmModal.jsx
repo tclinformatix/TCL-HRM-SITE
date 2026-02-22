@@ -20,14 +20,6 @@ const DeleteConfirmModal = ({
                 </Modal.Title>
             </Modal.Header>
             <Modal.Body className="pt-2">
-                {/* Add error alert */}
-                {error && (
-                    <Alert variant="danger" dismissible onClose={() => { }} className="mb-3">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                        {error}
-                    </Alert>
-                )}
-
                 <p className="mb-2">{message}</p>
                 {itemName && (
                     <div className="bg-light p-3 rounded">

@@ -5,7 +5,7 @@ import {
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { accountingUtilityApi, fiscalPeriodApi } from '../utils/accountingConfigApi';
 import FiscalPeriodModal from '../modals/FiscalPeriodModal';
-import DeleteConfirmModal from '../modals/DeleteConfirmModal';
+import DeleteConfirmModal from '../../../../../components/modals/DeleteConfirmModal';
 import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
 import formatDate from '@/utils/formatDate';
 import RecordHistoryModal from '../../../../../components/modals/RecordHistoryModal';

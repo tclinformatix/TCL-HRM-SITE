@@ -5,7 +5,7 @@ import {
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
-import DeleteConfirmModal from '../modals/DeleteConfirmModal';
+import DeleteConfirmModal from '../../../../../components/modals/DeleteConfirmModal';
 import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../../components/modals/RecordHistoryModal';
 
