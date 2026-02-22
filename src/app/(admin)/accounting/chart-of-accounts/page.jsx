@@ -11,7 +11,7 @@ import PageAccessGuard from '@/components/PageAccessGuard';
 import { accountApi } from './utils/accountApi';
 import AccountModal from './modals/AccountModal';
 import AccountTreeNode from './components/AccountTreeNode';
-import DeleteConfirmModal from '../accounting-configuration/modals/DeleteConfirmModal';
+import DeleteConfirmModal from '../../../../components/modals/DeleteConfirmModal';
 import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
 
