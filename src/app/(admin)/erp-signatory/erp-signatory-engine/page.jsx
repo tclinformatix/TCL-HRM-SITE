@@ -124,10 +124,13 @@ const SignatoryEngine = () => {
 
     const fetchRecordDetails = async (id) => {
         try {
+            setDataLoading(true);
             const response = await signatoryEngineApi.getData(id);
             setSelectedEngine(response);
         } catch (error) {
             showMessage(`Failed to fetch record details. ${error.message}`, 'danger');
+        } finally {
+            setDataLoading(false);
         }
     };
 
