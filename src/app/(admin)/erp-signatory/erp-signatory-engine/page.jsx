@@ -72,6 +72,8 @@ const SignatoryEngine = () => {
     const [contents,      setContents]      = useState([]);
     const [dataLoading,   setDataLoading]   = useState(false);
     const [dataError,     setDataError]     = useState(null);
+    const [companyFilter, setCompanyFilter] = useState();
+    const [contentFilter, setContentFilter] = useState();
 
     // ── UI state ──────────────────────────────────────────────────────────────
     const [message,     setMessage]     = useState(EMPTY_MESSAGE);
@@ -98,9 +100,11 @@ const SignatoryEngine = () => {
                     signatoryUtilsApi.getUtils(),
                 ]);
 
+                console.log(recordsRes, utilsRes);
+
                 setEngineRecords(Array.isArray(recordsRes.value) ? recordsRes.value : []);
-                if (Array.isArray(utils.companies)) setCompanies(utils.companies);
-                if (Array.isArray(utils.contents))  setContents(utils.contents);
+                if (utilsRes.value && Array.isArray(utilsRes.value.companies)) setCompanies(utilsRes.value.companies);
+                if (utilsRes.value && Array.isArray(utilsRes.value.contents))  setContents(utilsRes.value.contents);
 
             }catch (error) {
                 showMessage(`Failed to load records. ${error.message}`, 'danger');
@@ -115,13 +119,22 @@ const SignatoryEngine = () => {
     // ── Filtering ─────────────────────────────────────────────────────────────
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
-        if (!q) return engineRecords;
-        return engineRecords.filter((r) =>
+        let filteredRecord = engineRecords;
+        if (q) filteredRecord = filteredRecord.filter((r) =>
             Object.values(r).some((v) =>
                 String(v ?? "").toLowerCase().includes(q)
             )
         );
-    }, [engineRecords, search]);
+        if(contentFilter) filteredRecord = filteredRecord.filter(r => r.task_content_type === contentFilter);
+        if(companyFilter) filteredRecord = filteredRecord.filter(r => r.company === companyFilter);
+        return filteredRecord;
+    }, [engineRecords, search, companyFilter, contentFilter]);
+
+    const clearFilters = ()=>{
+        setSearch('');
+        setCompanyFilter(undefined);
+        setContentFilter(undefined);
+    }
 
     // ── Action definitions ────────────────────────────────────────────────────
     const tableActions = useMemo(() => [
@@ -219,7 +232,7 @@ const SignatoryEngine = () => {
                                 <Row className="align-items-center g-2">
 
                                     {/* Search */}
-                                    <Col xs={12} sm={6} md={4}>
+                                    <Col md={2}>
                                         <InputGroup size="sm">
                                             <InputGroup.Text className="bg-light border-end-0">
                                                 <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
@@ -234,23 +247,44 @@ const SignatoryEngine = () => {
                                         </InputGroup>
                                     </Col>
 
-                                    {/* Rows per page
-                                    <Col xs="auto">
-                                        <div className="d-flex align-items-center gap-2">
-                                            <span className="text-muted fs-13 text-nowrap">Rows:</span>
-                                            <Form.Select
-                                                size="sm"
-                                                style={{ width: 70 }}
-                                                value={pageSize}
-                                                onChange={handlePageSizeChange}
-                                                aria-label="Rows per page"
-                                            >
-                                                {PAGE_SIZE_OPTIONS.map((n) => (
-                                                    <option key={n} value={n}>{n}</option>
-                                                ))}
-                                            </Form.Select>
-                                        </div>
-                                    </Col> */}
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={companyFilter || ""}
+                                            onChange={(e)=>setCompanyFilter(e.target.value)}
+                                        >
+                                            <option value="">{"All Companies"}</option>
+                                            {companies.map(comp => (
+                                                <option key={comp.id} value={comp.id}>
+                                                    {comp.company_name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={contentFilter}
+                                            onChange={(e) => setContentFilter(e.target.value)}
+                                        >
+                                            <option value="">All Content</option>
+                                            {contents.map(type => (
+                                                <option key={type.id} value={type.id}>
+                                                    {type.model_name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Button
+                                            variant="outline-secondary"
+                                            className="w-100"
+                                            onClick={clearFilters}
+                                            disabled={!search && !companyFilter && !contentFilter}
+                                        >
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear Filters
+                                        </Button>
+                                    </Col>
+
 
                                     {/* Buttons */}
                                     <Col xs="auto" className="ms-auto">
@@ -258,7 +292,7 @@ const SignatoryEngine = () => {
                                             {can.create && (
                                                 <Button
                                                     variant="primary"
-                                                    size="sm"
+                                                    // size="sm"
                                                     onClick={() => { /* TODO: open create modal */ }}
                                                 >
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1 fs-16" />
@@ -267,8 +301,8 @@ const SignatoryEngine = () => {
                                             )}
                                             {can.auditView && (
                                                 <Button
-                                                    variant="outline-secondary"
-                                                    size="sm"
+                                                    variant="secondary"
+                                                    // size="sm"
                                                     onClick={() => { /* TODO: open audit history modal */ }}
                                                 >
                                                     <IconifyIcon icon="solar:history-broken" className="me-1 fs-16" />
