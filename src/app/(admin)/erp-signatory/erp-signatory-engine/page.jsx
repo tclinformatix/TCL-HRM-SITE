@@ -12,6 +12,8 @@ import {
     Col, Form, InputGroup, Pagination, Row,
 } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
+import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
+import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
 
 const EMPTY_MESSAGE = { show: false, text: "", variant: "success" };
 
@@ -67,17 +69,19 @@ const SignatoryEngine = () => {
     }), [hasPermission, isSuperUser]);
 
     // ── Data state ────────────────────────────────────────────────────────────
-    const [engineRecords, setEngineRecords] = useState([]);
-    const [companies,     setCompanies]     = useState([]);
-    const [contents,      setContents]      = useState([]);
-    const [dataLoading,   setDataLoading]   = useState(false);
-    const [dataError,     setDataError]     = useState(null);
-    const [companyFilter, setCompanyFilter] = useState();
-    const [contentFilter, setContentFilter] = useState();
+    const [engineRecords,  setEngineRecords]  = useState([]);
+    const [selectedEngine, setSelectedEngine] = useState();
+    const [companies,      setCompanies]      = useState([]);
+    const [contents,       setContents]       = useState([]);
+    const [dataLoading,    setDataLoading]    = useState(false);
+    const [companyFilter,  setCompanyFilter]  = useState();
+    const [contentFilter,  setContentFilter]  = useState();
 
     // ── UI state ──────────────────────────────────────────────────────────────
-    const [message,     setMessage]     = useState(EMPTY_MESSAGE);
-    const [search,      setSearch]      = useState("");
+    const [message,                 setMessage]                 = useState(EMPTY_MESSAGE);
+    const [search,                  setSearch]                  = useState("");
+    const [showHistoryModal,        setShowHistoryModal]        = useState(false);
+    const [showRecordHistoryModal,  setShowRecordHistoryModal]  = useState(false);
 
     // ── Flash message ─────────────────────────────────────────────────────────
     const showMessage = useCallback((text, variant = "success") => {
@@ -90,7 +94,6 @@ const SignatoryEngine = () => {
 
     // ── Fetch on mount ────────────────────────────────────────────────────────
     useEffect(() => {
-
         const fetchAll = async () => {
             setDataLoading(true);
 
@@ -115,6 +118,20 @@ const SignatoryEngine = () => {
 
         fetchAll();
     }, []);
+
+    const fetchHistory = async (id = null)=>{
+        return signatoryEngineApi.getHistory(id);
+    }
+
+    // Handle Modal View
+    const handleShowRecordHistoryModal = (engine = null) => {
+        if(!can.auditView){
+            showMessage('You do not have permission to view history', 'warning');
+            return;
+        }
+        setSelectedEngine(engine);
+        setShowRecordHistoryModal(true);
+    }
 
     // ── Filtering ─────────────────────────────────────────────────────────────
     const filtered = useMemo(() => {
@@ -168,7 +185,7 @@ const SignatoryEngine = () => {
             icon:    "solar:history-broken",
             variant: "soft-secondary",
             visible: can.auditView,
-            onClick: (record) => { /* TODO: open audit modal */ console.log("Audit", record); },
+            onClick: (record) => handleShowRecordHistoryModal(record),
         },
     ].filter((a) => a.visible), [can]);
 
@@ -206,18 +223,6 @@ const SignatoryEngine = () => {
                                     className="fs-18 flex-shrink-0"
                                 />
                                 {message.text}
-                            </Alert>
-                        </Col>
-                    </Row>
-                )}
-
-                {/* Data fetch error */}
-                {dataError && !dataLoading && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert variant="danger" className="d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:danger-circle-broken" className="fs-18 flex-shrink-0" />
-                                {dataError}
                             </Alert>
                         </Col>
                     </Row>
@@ -331,6 +336,22 @@ const SignatoryEngine = () => {
                         </Card>
                     </Col>
                 </Row>
+                {/* History View Modal*/}
+                <HistoryViewModal
+                    show={showHistoryModal}
+                    fetchData = {() => fetchHistory()}
+                    onHide={() => setShowHistoryModal(false)}
+                />
+    
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    fetchData = {() => fetchHistory(selectedEngine.id)}
+                    onHide={() => {
+                        setShowRecordHistoryModal(false);
+                        setSelectedEngine(null);
+                    }}
+                    modelName="Signatory Engine Configuration"
+                />
             </>
         </PageAccessGuard>
     );
