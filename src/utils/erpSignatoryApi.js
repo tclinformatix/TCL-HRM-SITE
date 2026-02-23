@@ -58,10 +58,10 @@ export const signatoryEngineApi = {
      * Get Utils
      */
     getUtils: async ()=> {
-        const response = fetch(`${API_BASE_URL}/api/system-manager/signatory-utils/engine`,
+        const response = await fetch(`${API_BASE_URL}/api/system-manager/signatory-utils/engine`,
             {headers: getHeaders(),}
         );
-        return response;
+        return handleApiError(response);
     },
 
     /**
@@ -102,16 +102,5 @@ export const signatoryEngineApi = {
 
 // ==================== Signatory Layers ====================
 export const signatoryLayerApi = {
-
-}
-
-// ==================== Signatory Utils =====================
-
-export const signatoryUtilsApi = {
-    getUtils: async ()=>{
-        const response = await fetch(`${API_BASE_URL}/api/system-manager/signatory-utils/engine`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    }
+    
 }

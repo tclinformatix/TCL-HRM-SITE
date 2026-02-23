@@ -6,7 +6,7 @@ import PageAccessGuard from "@/components/PageAccessGuard";
 import PageTitle from "@/components/PageTitle";
 import LoadingComponent from "@/components/LoadingComponent";
 import TableView from "@/components/TableView";
-import { signatoryEngineApi, signatoryUtilsApi } from '../../../../utils/erpSignatoryApi';
+import { signatoryEngineApi } from '../../../../utils/erpSignatoryApi';
 import {
     Alert, Button, Card, CardBody, CardHeader,
     Col, Form, InputGroup, Pagination, Row,
@@ -106,7 +106,7 @@ const SignatoryEngine = () => {
         try {
             const [recordsRes, utilsRes] = await Promise.allSettled([
                 signatoryEngineApi.getData(),
-                signatoryUtilsApi.getUtils(),
+                signatoryEngineApi.getUtils(),
             ]);
 
             console.log(recordsRes, utilsRes);
