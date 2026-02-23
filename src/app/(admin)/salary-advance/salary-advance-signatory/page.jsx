@@ -496,7 +496,7 @@ const SalaryAdvanceSignatoryLayer = () => {
     }
 
     return (
-        <PageAccessGuard featureName="salary-advance-signatory-layer" requiredAction="view">
+        <PageAccessGuard featureName="salary-advance-signatory" requiredAction="view">
             <>
                 <PageTitle subName="Salary Advance" title="Signatory Layer Management" />
 
