@@ -512,6 +512,7 @@ const SignatoryLayersPage = () => {
                     loadingEmployees={loadingEmployees}
                     submitting={submitting}
                     onSubmit={handleCreate}
+                    error={message.show ? message.text : ""}
                 />
 
                 <EditLayerModal
@@ -525,6 +526,7 @@ const SignatoryLayersPage = () => {
                     loadingDetail={loadingLayerDetail}   // ← new prop: skeleton while fetching
                     submitting={submitting}
                     onSubmit={handleEdit}
+                    error={message.show ? message.text : ""}
                 />
 
                 <ViewLayerModal
@@ -532,6 +534,7 @@ const SignatoryLayersPage = () => {
                     onHide={() => { setShowView(false); setViewLayerDetail(null); setSelectedLayer(null); }}
                     layer={viewLayerDetail}
                     loading={loadingLayerDetail}
+                    error={message.show ? message.text : ""}
                 />
 
                 <DeleteConfirmModal
@@ -542,12 +545,14 @@ const SignatoryLayersPage = () => {
                     message="Are you sure you want to delete this signatory layer?"
                     itemName={selectedLayer?.name || ""}
                     submitting={submitting}
+                    error={message.show ? message.text : ""}
                 />
 
                 <HistoryViewModal
                     show={showHistory}
                     fetchData={() => fetchHistory()}
                     onHide={() => setShowHistory(false)}
+                    error={message.show ? message.text : ""}
                 />
 
                 <RecordHistoryModal
@@ -555,6 +560,7 @@ const SignatoryLayersPage = () => {
                     fetchData={() => fetchHistory(selectedLayer?.id)}
                     onHide={() => { setShowRecordHistory(false); setSelectedLayer(null); }}
                     modelName="Signatory Layers Configuration"
+                    error={message.show ? message.text : ""}
                 />
             </>
         </PageAccessGuard>

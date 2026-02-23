@@ -15,18 +15,19 @@ const DeleteConfirmModal = ({
         <Modal show={show} onHide={onHide} centered>
             <Modal.Header closeButton className="border-0 pb-0">
                 {error && 
-                <Alert
-                    variant="danger"
-                    //dismissible
-                    //onClose={() => (EMPTY_MESSAGE)}
-                    className="d-flex align-items-center gap-2"
-                >
-                    <IconifyIcon
-                        icon={"solar:danger-circle-broken"}
-                        className="fs-18 flex-shrink-0"
-                    />
-                    {error}
-                </Alert>}
+                    <Alert
+                        variant="danger"
+                        //dismissible
+                        //onClose={() => (EMPTY_MESSAGE)}
+                        className="d-flex align-items-center gap-2"
+                    >
+                        <IconifyIcon
+                            icon={"solar:danger-circle-broken"}
+                            className="fs-18 flex-shrink-0"
+                        />
+                        {error}
+                    </Alert>
+                }
                 <Modal.Title className="text-danger">
                     <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
                     {title}

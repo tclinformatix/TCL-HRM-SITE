@@ -1,7 +1,7 @@
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { Badge, Button, Card, CardBody, CardHeader, Col, Modal, Row, Spinner, Table } from "react-bootstrap";
 
-const ViewLayerModal = ({ show, onHide, layer, loading }) => (
+const ViewLayerModal = ({ show, onHide, layer, loading, error = "" }) => (
     <Modal show={show} onHide={onHide} size="lg" centered>
         <Modal.Header closeButton>
             <Modal.Title>
@@ -11,6 +11,24 @@ const ViewLayerModal = ({ show, onHide, layer, loading }) => (
         </Modal.Header>
 
         <Modal.Body>
+            {error != "" && 
+                <Row>
+                    <Col xl={12}>
+                        <Alert
+                            variant="danger"
+                            //dismissible
+                            //onClose={() => setMessage(EMPTY_MESSAGE)}
+                            className="d-flex align-items-center gap-2"
+                        >
+                            <IconifyIcon
+                                icon={"solar:danger-circle-broken"}
+                                className="fs-18 flex-shrink-0"
+                            />
+                            {error}
+                        </Alert>
+                    </Col>
+                </Row>
+            }
             {loading ? (
                 <div className="text-center py-5">
                     <Spinner animation="border" variant="primary" />

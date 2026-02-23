@@ -107,7 +107,7 @@ const HistoryRecord = ({ record, isExpanded, onToggle }) => {
 
 // ─── Main Modal ──────────────────────────────────────────────────────────────
 
-const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
+const RecordHistoryModal = ({ show, onHide, fetchData, modelName, error="" }) => {
     const [historyData, setHistoryData] = useState(null);
     const [loading, setLoading]         = useState(false);
     const [error, setError]             = useState('');
@@ -160,6 +160,24 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
             </Modal.Header>
 
             <Modal.Body>
+                {error != "" && 
+                    <Row>
+                        <Col xl={12}>
+                            <Alert
+                                variant="danger"
+                                //dismissible
+                                //onClose={() => setMessage(EMPTY_MESSAGE)}
+                                className="d-flex align-items-center gap-2"
+                            >
+                                <IconifyIcon
+                                    icon={"solar:danger-circle-broken"}
+                                    className="fs-18 flex-shrink-0"
+                                />
+                                {error}
+                            </Alert>
+                        </Col>
+                    </Row>
+                }
                 {historyData && !loading && (
                     <Alert variant="light" className="border mb-2 py-2">
                         <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">

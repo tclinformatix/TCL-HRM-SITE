@@ -15,6 +15,7 @@ const CreateLayerModal = ({
     loadingEmployees,
     submitting,
     onSubmit,
+    error = "",
 }) => {
     const { name, layer_number, employee_ids } = formData;
 
@@ -37,10 +38,28 @@ const CreateLayerModal = ({
                 <Modal.Title>
                     <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
                     Create Signatory Layer
-                </Modal.Title>
+                </Modal.Title> 
             </Modal.Header>
 
             <Modal.Body>
+            {error != "" && 
+                <Row>
+                    <Col xl={12}>
+                        <Alert
+                            variant="danger"
+                            //dismissible
+                            //onClose={() => setMessage(EMPTY_MESSAGE)}
+                            className="d-flex align-items-center gap-2"
+                        >
+                            <IconifyIcon
+                                icon={"solar:danger-circle-broken"}
+                                className="fs-18 flex-shrink-0"
+                            />
+                            {error}
+                        </Alert>
+                    </Col>
+                </Row>
+            }
                 <Form>
                     {/* Context: read-only */}
                     <Row className="mb-3">
