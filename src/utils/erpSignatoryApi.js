@@ -144,14 +144,20 @@ export const signatoryLayerApi = {
     /**
      * 
      * Get Utils
+     * With Company_id returns: {
+     *      engine: []
+     *      employees: []
+     *      companies: []
+     *  }
+     * 
+     * Withour Company_id, returns: {
+     *      companies: []
+     * }
      */
-    getUtils: async (location = null, search = null)=> {
+    getUtils: async (company_id)=> {
         let url = `${API_BASE_URL}/api/system-manager/signatory-utils/signatory-layer/`;
-        if( location ){
-            url += `?location=${location}`;
-        }
-        if( search ){
-            location ? url += `&search=${location}` : url += `?search=${location}`;
+        if( company_id ){
+            url += `?company_id=${company_id}`;
         }
         const response = await fetch(url,
             {headers: getHeaders(),}

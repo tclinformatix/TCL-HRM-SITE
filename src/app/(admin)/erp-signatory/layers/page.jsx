@@ -13,6 +13,8 @@ import {
 } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
+import HistoryViewModal from "@/components/modals/HistoryViewModal";
+import RecordHistoryModal from "@/components/modals/RecordHistoryModal";
 
 const EMPTY_MESSAGE = { show: false, text: "", variant: "success" };
 
@@ -64,11 +66,20 @@ const SignatoryLayersPage = ()=>{
     const [selectedCompany, setSelectedCompany] = useState();
     const [selectedEngine,  setSelectedEngine]  = useState();
     const [layers,          setLayers]          = useState([]);
+    const [selectedLayer,   setSelectedLayer]   = useState();
 
     // UI State
     const [message,     setMessage]     = useState(EMPTY_MESSAGE);
     const [loading,     setLoading]     = useState(false);
     const [submitting,  setSubmitting]  = useState(false);
+
+    // Modal State
+    const [showModal,               setShowModal]               = useState(false);
+    const [modalMode,               setModalMode]               = useState("create"); // or "edit"
+    const [showDeleteModal,         setShowDeleteModal]         = useState(false);
+    const [showHistoryModal,        setShowHistoryModal]        = useState(false);
+    const [showRecordHistoryModal,  setShowRecordHistoryModal]  = useState(false);
+
 
     // Helper Functions
     const showAlart = (message, variant)=>{
@@ -79,6 +90,54 @@ const SignatoryLayersPage = ()=>{
     const engineOptions   = useMemo(()=>(engines.map(eng => ({value: eng.id, label: eng.name}))), [engines]);
     const companiesOption = useMemo(()=>(companies.map(comp => ({value: comp.id, label: comp.company_name}))), [companies]);
     
+    // Call API Functions
+    const fetchCompanies = async ()=>{
+        try{
+            setLoading(true);
+            const respo = await signatoryLayerApi.getUtils();
+            
+            if(respo && Array.isArray(respo.companies)) setCompanies(respo.companies);
+            else throw Error();
+
+        } catch(error){
+            showAlart(`Failed to load Comapnies. ${error.message}`, 'danger');
+        } finally{
+            setLoading(false);
+        }
+    }
+
+    const fetchHistory = async (id = null) => (signatoryLayerApi.getHistory(id));
+
+    const fetchEmployees = async (company_id)=>{
+        try{
+            setLoading(true);
+            const respo = await signatoryLayerApi.getUtils(company_id);
+
+            if(respo && Array.isArray(respo.employees)) setEngines(respo.engine);
+            else throw Error();
+
+        } catch(error){
+            showAlart(`Failed to load Engines. ${error.message}`, 'danger');
+        } finally{
+            setLoading(false);
+        }
+    }
+    
+    const fetchEngine = async (company_id)=>{
+        try{
+            setLoading(true);
+            const respo = await signatoryLayerApi.getUtils(company_id);
+
+            if(respo && Array.isArray(respo.engine)) setEngines(respo.engine);
+            else throw Error();
+
+        } catch(error){
+            showAlart(`Failed to load Engines. ${error.message}`, 'danger');
+        } finally{
+            setLoading(false);
+        }
+    }
+
     // ── Action definitions ────────────────────────────────────────────────────
     const tableActions = useMemo(() => [
         {
@@ -111,11 +170,21 @@ const SignatoryLayersPage = ()=>{
             icon:    "solar:history-broken",
             variant: "soft-secondary",
             visible: uiPermissions.canAuditView,
-            onClick: (record) => handleShowRecordHistoryModal(record),
+            onClick: (record) => {setSelectedLayer(record); setShowRecordHistoryModal(true);},
         },
     ].filter((a) => a.visible), [uiPermissions]);
     
     // Event Handlers
+    const handleCompanySelection = async (company_id) =>{
+        const selectedVal = companies.find(comp => String(comp.id) === String(company_id));
+        if( !selectedVal ){
+            setSelectedCompany(undefined);
+            return;
+        }
+
+        setSelectedCompany(selectedVal);
+        fetchEngine(company_id);
+    }
     const handleEngineSelection = async (id) => {
 
         const selectedVal = engines.find(eng => String(eng.id) === String(id));
@@ -138,22 +207,8 @@ const SignatoryLayersPage = ()=>{
         }
     }
 
-    // Call API Functions
-    const fetchUtils = async ()=>{
-        try{
-            setLoading(true);
-            const respo = await signatoryLayerApi.getUtils();
-            if(respo && Array.isArray(respo.engines)) setEngines(respo.engines);
-            else throw Error();
-        } catch(error){
-            showAlart(`Failed to load Utils. ${error.message}`, 'danger');
-        } finally{
-            setLoading(false);
-        }
-    }
-
     // Use Effects
-    useEffect(()=>{console.log("UseEffect Called");fetchUtils()}, []);
+    useEffect(()=>{console.log("UseEffect Called"); fetchCompanies()}, []);
 
     /**
      * View
@@ -224,8 +279,8 @@ const SignatoryLayersPage = ()=>{
                                         <UniversalSearchableDropdown
                                             options={companiesOption}
                                             value={selectedCompany || ""}
-                                            onChange={e => setSelectedCompany(e.target.value)}
-                                            placeholder="Select Engine"
+                                            onChange={e => handleCompanySelection(e.target.value)}
+                                            placeholder="Select Company"
                                             showIcon={false}
                                         />
                                     </Col>
@@ -235,7 +290,7 @@ const SignatoryLayersPage = ()=>{
                                             options={engineOptions}
                                             value={selectedEngine?.id || ""}
                                             onChange={e => handleEngineSelection(e.target.value)}
-                                            placeholder="Select Engine"
+                                            placeholder={selectedCompany? "Select Engine" : "Select Company First"}
                                             disabled={ !selectedCompany }
                                             showIcon={false}
                                         />
@@ -283,7 +338,7 @@ const SignatoryLayersPage = ()=>{
                                             {uiPermissions.canAuditView && (
                                                 <Button
                                                     variant="secondary"
-                                                    onClick={()=>{}}
+                                                    onClick={() => setShowHistoryModal(true)}
                                                 >
                                                     <IconifyIcon icon="solar:history-broken" className="me-1 fs-16" />
                                                     Audit History
@@ -341,21 +396,21 @@ const SignatoryLayersPage = ()=>{
                 /> */}
 
                 {/* History View Modal*/}
-                {/* <HistoryViewModal
+                <HistoryViewModal
                     show={showHistoryModal}
                     fetchData = {() => fetchHistory()}
                     onHide={() => setShowHistoryModal(false)}
-                /> */}
+                />
     
-                {/* <RecordHistoryModal
+                <RecordHistoryModal
                     show={showRecordHistoryModal}
-                    fetchData = {() => fetchHistory(selectedEngine.id)}
+                    fetchData = {() => fetchHistory(selectedLayer.id)}
                     onHide={() => {
                         setShowRecordHistoryModal(false);
-                        setSelectedEngine(null);
+                        setSelectedLayer(null);
                     }}
-                    modelName="Signatory Engine Configuration"
-                /> */}
+                    modelName="Signatory Layers Configuration"
+                />
             </>
         </PageAccessGuard>
     )
