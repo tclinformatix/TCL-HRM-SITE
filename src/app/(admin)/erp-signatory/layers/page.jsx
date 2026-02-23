@@ -20,7 +20,7 @@ import CreateLayerModal from "./components/CreateLayerModal";
 import EditLayerModal from "./components/EditLayerModal";
 import ViewLayerModal from "./components/ViewLayerModal";
 
-// ─── Constants ───────────────────────────────────────────────────────────────
+// ─── Constants ────────────────────────────────────────────────────────────────
 
 const EMPTY_MESSAGE   = { show: false, text: "", variant: "success" };
 const EMPTY_FORM_DATA = { name: "", layer_number: "", employee_ids: [], employeeSearch: "" };
@@ -57,7 +57,7 @@ const SignatoryLayersPage = () => {
         superUser:    isSuperUser,
     }), [hasPermission, isSuperUser]);
 
-    // ── Data ─────────────────────────────────────────────────────────────────
+    // ── Data ──────────────────────────────────────────────────────────────────
     const [companies,       setCompanies]       = useState([]);
     const [engines,         setEngines]         = useState([]);
     const [layers,          setLayers]          = useState([]);
@@ -67,15 +67,15 @@ const SignatoryLayersPage = () => {
     const [selectedLayer,   setSelectedLayer]   = useState(null);
     const [search,          setSearch]          = useState("");
 
-    // ── UI ───────────────────────────────────────────────────────────────────
-    const [message,           setMessage]           = useState(EMPTY_MESSAGE);
-    const [loading,           setLoading]           = useState(false);
-    const [loadingEmployees,  setLoadingEmployees]  = useState(false);
-    const [loadingLayerDetail,setLoadingLayerDetail]= useState(false);
-    const [submitting,        setSubmitting]        = useState(false);
-    const [viewLayerDetail,   setViewLayerDetail]   = useState(null);
+    // ── UI ────────────────────────────────────────────────────────────────────
+    const [message,            setMessage]            = useState(EMPTY_MESSAGE);
+    const [loading,            setLoading]            = useState(false);
+    const [loadingEmployees,   setLoadingEmployees]   = useState(false);
+    const [loadingLayerDetail, setLoadingLayerDetail] = useState(false);
+    const [submitting,         setSubmitting]         = useState(false);
+    const [viewLayerDetail,    setViewLayerDetail]    = useState(null);
 
-    // ── Modal toggles ────────────────────────────────────────────────────────
+    // ── Modal toggles ─────────────────────────────────────────────────────────
     const [showCreate,        setShowCreate]        = useState(false);
     const [showEdit,          setShowEdit]          = useState(false);
     const [showView,          setShowView]          = useState(false);
@@ -83,7 +83,7 @@ const SignatoryLayersPage = () => {
     const [showHistory,       setShowHistory]       = useState(false);
     const [showRecordHistory, setShowRecordHistory] = useState(false);
 
-    // ── Form ─────────────────────────────────────────────────────────────────
+    // ── Form ──────────────────────────────────────────────────────────────────
     const [formData, setFormData] = useState(EMPTY_FORM_DATA);
     const patchForm  = (patch) => setFormData((prev) => ({ ...prev, ...patch }));
     const resetForm  = () => setFormData(EMPTY_FORM_DATA);
@@ -94,22 +94,26 @@ const SignatoryLayersPage = () => {
         setTimeout(() => setMessage(EMPTY_MESSAGE), 4000);
     };
 
-    // filtered employee list for the modal's internal search
+    // Sort: selected employees always appear at top of list
     const filteredEmployees = useMemo(() => {
         const q = (formData.employeeSearch || "").toLowerCase();
-        return q
+        const list = q
             ? employees.filter(
                 (e) =>
                     e.employee_full_name?.toLowerCase().includes(q) ||
                     e.employee_id?.toString().includes(q),
             )
-            : employees;
-    }, [employees, formData.employeeSearch]);
+            : [...employees];
 
-    const engineOptions   = useMemo(() => engines.map((e) => ({ value: e.id, label: e.name })),   [engines]);
+        const selected   = list.filter((e) =>  formData.employee_ids.includes(e.employee_id));
+        const unselected = list.filter((e) => !formData.employee_ids.includes(e.employee_id));
+        return [...selected, ...unselected];
+    }, [employees, formData.employeeSearch, formData.employee_ids]);
+
+    const engineOptions   = useMemo(() => engines.map(  (e) => ({ value: e.id, label: e.name })),         [engines]);
     const companiesOption = useMemo(() => companies.map((c) => ({ value: c.id, label: c.company_name })), [companies]);
 
-    // ── API calls ─────────────────────────────────────────────────────────────
+    // ── API ───────────────────────────────────────────────────────────────────
     const fetchCompanies = async () => {
         try {
             setLoading(true);
@@ -149,18 +153,6 @@ const SignatoryLayersPage = () => {
         }
     };
 
-    const fetchEmployees = async (companyId) => {
-        try {
-            setLoadingEmployees(true);
-            const res = await signatoryLayerApi.getUtils(companyId);
-            if (Array.isArray(res?.employees)) setEmployees(res.employees);
-        } catch (e) {
-            showAlert(`Failed to load employees. ${e.message}`, "danger");
-        } finally {
-            setLoadingEmployees(false);
-        }
-    };
-
     const fetchHistory = (id = null) => signatoryLayerApi.getHistory(id);
 
     // ── Event handlers ────────────────────────────────────────────────────────
@@ -173,7 +165,7 @@ const SignatoryLayersPage = () => {
         if (found) fetchEngines(companyId);
     };
 
-    const handleEngineSelect = async (engineId) => {
+    const handleEngineSelect = (engineId) => {
         const found = engines.find((e) => String(e.id) === String(engineId));
         setSelectedEngine(found || null);
         setLayers([]);
@@ -181,43 +173,62 @@ const SignatoryLayersPage = () => {
     };
 
     // ── Modal openers ─────────────────────────────────────────────────────────
-    const openCreate = async () => {
+
+    /** FIX: open modal immediately — employees load in background, modal shows its own spinner */
+    const openCreate = () => {
+        if (!selectedCompany) {
+            showAlert("No company selected. Please select a company first.", "warning");
+            return;
+        }
+
         resetForm();
-        await fetchEmployees(selectedCompany.id);
         setShowCreate(true);
+        setLoadingEmployees(true);
+        signatoryLayerApi.getUtils(selectedCompany.id)
+            .then((res) => { if (Array.isArray(res?.employees)) setEmployees(res.employees); })
+            .catch((e) => showAlert(`Failed to load employees. ${e.message}`, "danger"))
+            .finally(() => setLoadingEmployees(false));
     };
 
-    const openEdit = async (record) => {
+    /** FIX: open modal immediately — detail + employees load concurrently, modal shows skeleton */
+    const openEdit = (record) => {
+        if (!selectedCompany) {
+            showAlert("No company selected. Please select a company first.", "warning");
+            return;
+        }
+
         setSelectedLayer(record);
-        try {
-            setLoadingLayerDetail(true);
-            const detail = await signatoryLayerApi.getDetailsById(record.id);
-            patchForm({
+        resetForm();
+        setLoadingLayerDetail(true);
+        setShowEdit(true); // ← opens instantly, no waiting
+
+        Promise.all([
+            signatoryLayerApi.getDetailsById(record.id),
+            signatoryLayerApi.getUtils(selectedCompany.id),
+        ]).then(([detail, utils]) => {
+            setFormData({
+                ...EMPTY_FORM_DATA,
                 name:         detail.name,
                 layer_number: detail.layer_number,
                 employee_ids: detail.signatories.map((s) => s.employee_id),
             });
-            await fetchEmployees(selectedCompany.id);
-            setShowEdit(true);
-        } catch (e) {
+            if (Array.isArray(utils?.employees)) setEmployees(utils.employees);
+        }).catch((e) => {
             showAlert(`Failed to load layer details. ${e.message}`, "danger");
-        } finally {
-            setLoadingLayerDetail(false);
-        }
+            setShowEdit(false);
+        }).finally(() => setLoadingLayerDetail(false));
     };
 
-    const openView = async (record) => {
+    const openView = (record) => {
         setSelectedLayer(record);
-        setShowView(true);
-        try {
-            setLoadingLayerDetail(true);
-            const detail = await signatoryLayerApi.getDetailsById(record.id);
-            setViewLayerDetail(detail);
-        } catch (e) {
-            showAlert(`Failed to load layer details. ${e.message}`, "danger");
-        } finally {
-            setLoadingLayerDetail(false);
-        }
+        setViewLayerDetail(null);
+        setLoadingLayerDetail(true);
+        setShowView(true); // ← opens instantly
+
+        signatoryLayerApi.getDetailsById(record.id)
+            .then(setViewLayerDetail)
+            .catch((e) => showAlert(`Failed to load details. ${e.message}`, "danger"))
+            .finally(() => setLoadingLayerDetail(false));
     };
 
     // ── CRUD ──────────────────────────────────────────────────────────────────
@@ -289,43 +300,30 @@ const SignatoryLayersPage = () => {
     // ── Table actions ─────────────────────────────────────────────────────────
     const tableActions = useMemo(() => [
         {
-            key:     "view",
-            label:   "View",
-            icon:    "solar:eye-broken",
-            variant: "soft-info",
-            visible: uiPermissions.canView,
+            key: "view", label: "View", icon: "solar:eye-broken",
+            variant: "soft-info", visible: uiPermissions.canView,
             onClick: openView,
         },
         {
-            key:     "edit",
-            label:   "Edit",
-            icon:    "solar:pen-2-broken",
-            variant: "soft-primary",
-            visible: uiPermissions.canUpdate,
+            key: "edit", label: "Edit", icon: "solar:pen-2-broken",
+            variant: "soft-primary", visible: uiPermissions.canUpdate,
             onClick: openEdit,
         },
         {
-            key:     "delete",
-            label:   "Delete",
-            icon:    "solar:trash-bin-minimalistic-2-broken",
-            variant: "soft-danger",
-            visible: uiPermissions.canDelete,
+            key: "delete", label: "Delete", icon: "solar:trash-bin-minimalistic-2-broken",
+            variant: "soft-danger", visible: uiPermissions.canDelete,
             onClick: (record) => { setSelectedLayer(record); setShowDelete(true); },
         },
         {
-            key:     "audit",
-            label:   "Audit History",
-            icon:    "solar:history-broken",
-            variant: "soft-secondary",
-            visible: uiPermissions.canAuditView,
+            key: "audit", label: "Audit History", icon: "solar:history-broken",
+            variant: "soft-secondary", visible: uiPermissions.canAuditView,
             onClick: (record) => { setSelectedLayer(record); setShowRecordHistory(true); },
         },
-    ].filter((a) => a.visible), [uiPermissions]);
+    ].filter((a) => a.visible), [uiPermissions, selectedCompany, selectedEngine]);
 
     // ── Init ──────────────────────────────────────────────────────────────────
     useEffect(() => { fetchCompanies(); }, []);
 
-    // ── Guard ──────────────────────────────────────────────────────────────────
     if (permissionsLoading) {
         return (
             <LoadingComponent
@@ -367,54 +365,73 @@ const SignatoryLayersPage = () => {
                 <Row>
                     <Col xl={12}>
                         <Card>
-                            {/* Toolbar */}
                             <CardHeader className="border-bottom">
-                                <Row className="align-items-center g-2">
-                                    <Col md={2}>
+                                {/* ── Toolbar ── */}
+                                <Row className="align-items-end g-2">
+                                    
+
+                                    <Col md={3}>
+                                        <Form.Label className="small text-muted mb-1">
+                                            Company <span className="text-danger">*</span>
+                                        </Form.Label>
+                                        <UniversalSearchableDropdown
+                                            required
+                                            options={companiesOption}
+                                            value={selectedCompany?.id || ""}
+                                            onChange={(e) => handleCompanySelect(e.target.value)}
+                                            placeholder="1. Select Company…"
+                                            showIcon={false}
+                                        />
+                                    </Col>
+
+                                    <Col md={3}>
+                                        <Form.Label className="small mb-1">
+                                            {selectedCompany
+                                                ? <span>Engine <span className="text-danger">*</span></span>
+                                                : <span className="text-muted">Engine <small>(select company first)</small></span>
+                                            }
+                                        </Form.Label>
+                                        <UniversalSearchableDropdown
+                                            options={engineOptions}
+                                            value={selectedEngine?.id || ""}
+                                            onChange={(e) => handleEngineSelect(e.target.value)}
+                                            placeholder="2. Select Engine…"
+                                            disabled={!selectedCompany}
+                                            showIcon={false}
+                                        />
+                                    </Col>
+
+                                    <Col md={3}>
+                                        <Form.Label className="small text-muted mb-1">Search</Form.Label>
                                         <InputGroup size="sm">
                                             <InputGroup.Text className="bg-light border-end-0">
                                                 <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
                                             </InputGroup.Text>
                                             <Form.Control
                                                 className="border-start-0 bg-light"
-                                                placeholder="Search records…"
+                                                placeholder="Search layers…"
                                                 value={search}
                                                 onChange={(e) => setSearch(e.target.value)}
                                             />
                                         </InputGroup>
                                     </Col>
 
-                                    <Col md={3}>
-                                        <UniversalSearchableDropdown
-                                            required
-                                            options={companiesOption}
-                                            value={selectedCompany?.id || ""}
-                                            onChange={(e) => handleCompanySelect(e.target.value)}
-                                            placeholder="Select Company"
-                                            showIcon={false}
-                                        />
-                                    </Col>
-
-                                    <Col md={3}>
-                                        <UniversalSearchableDropdown
-                                            options={engineOptions}
-                                            value={selectedEngine?.id || ""}
-                                            onChange={(e) => handleEngineSelect(e.target.value)}
-                                            placeholder="Select Engine"
-                                            disabled={!selectedCompany}
-                                            showIcon={false}
-                                        />
-                                    </Col>
-
-                                    <Col md={2}>
+                                    <Col md={1}>
                                         <Button
                                             variant="outline-secondary"
+                                            size="sm"
                                             className="w-100"
-                                            onClick={() => setSearch("")}
-                                            disabled={!search}
+                                            onClick={() => {
+                                                setSearch("");
+                                                setSelectedCompany(null);
+                                                setSelectedEngine(null);
+                                                setEngines([]);
+                                                setLayers([]);
+                                            }}
+                                            disabled={!search && !selectedCompany}
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Clear
+                                            Reset All
                                         </Button>
                                     </Col>
 
@@ -425,14 +442,18 @@ const SignatoryLayersPage = () => {
                                                     variant="primary"
                                                     onClick={openCreate}
                                                     disabled={!selectedEngine}
-                                                    title={!selectedEngine ? "Select an engine first" : ""}
+                                                    title={
+                                                        !selectedCompany ? "Select a Company first"
+                                                        : !selectedEngine ? "Select an Engine first"
+                                                        : `Add a new layer to "${selectedEngine.name}"`
+                                                    }
                                                 >
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1 fs-16" />
                                                     Create Layer
                                                 </Button>
                                             )}
                                             {uiPermissions.canAuditView && (
-                                                <Button variant="secondary" onClick={() => setShowHistory(true)}>
+                                                <Button variant="soft-secondary" onClick={() => setShowHistory(true)}>
                                                     <IconifyIcon icon="solar:history-broken" className="me-1 fs-16" />
                                                     Audit History
                                                 </Button>
@@ -441,14 +462,19 @@ const SignatoryLayersPage = () => {
                                     </Col>
                                 </Row>
 
-                                <Alert variant="info" className="mt-3 mb-0">
-                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                    Select a Company, then an Engine to load layers.
-                                    Layers define the approval order — Layer 1 approves first.
-                                </Alert>
+                                {/* Contextual help — only when layers not yet loaded */}
+                                {!selectedEngine && (
+                                    <Alert variant="info" className="mt-3 mb-0 d-flex align-items-start gap-2">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="fs-18 flex-shrink-0 mt-1" />
+                                        <div>
+                                            <strong>How signatory layers work:</strong> Each Engine has ordered approval layers.
+                                            Layer 1 approves first, then Layer 2, and so on.
+                                            Select a <strong>Company</strong>, then an <strong>Engine</strong> to view and manage its layers.
+                                        </div>
+                                    </Alert>
+                                )}
                             </CardHeader>
 
-                            {/* Table */}
                             <CardBody className="p-0">
                                 <TableView
                                     data={layers}
@@ -456,9 +482,9 @@ const SignatoryLayersPage = () => {
                                     actions={tableActions}
                                     loading={loading}
                                     emptyText={
-                                        selectedEngine
-                                            ? `No layers found for "${selectedEngine.name}".`
-                                            : `Select a Company and Engine to load layers.`
+                                        !selectedCompany  ? "← Start by selecting a Company above."
+                                        : !selectedEngine ? "← Now select an Engine to load its layers."
+                                        : `No layers yet for "${selectedEngine.name}". Click "Create Layer" to add the first one.`
                                     }
                                 />
                             </CardBody>
@@ -466,7 +492,7 @@ const SignatoryLayersPage = () => {
                     </Col>
                 </Row>
 
-                {/* ── Modals ───────────────────────────────────────────── */}
+                {/* ── Modals ─────────────────────────────────────────────── */}
 
                 <CreateLayerModal
                     show={showCreate}
@@ -489,6 +515,7 @@ const SignatoryLayersPage = () => {
                     onChange={patchForm}
                     employees={filteredEmployees}
                     loadingEmployees={loadingEmployees}
+                    loadingDetail={loadingLayerDetail}   // ← new prop: skeleton while fetching
                     submitting={submitting}
                     onSubmit={handleEdit}
                 />

@@ -302,22 +302,6 @@ const SignatoryEngine = () => {
                             <CardHeader className="border-bottom">
                                 <Row className="align-items-center g-2">
 
-                                    {/* Search */}
-                                    <Col md={2}>
-                                        <InputGroup size="sm">
-                                            <InputGroup.Text className="bg-light border-end-0">
-                                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                className="border-start-0 bg-light"
-                                                placeholder="Search records…"
-                                                value={search}
-                                                onChange={(e) => { setSearch(e.target.value)}}
-                                                aria-label="Search engine records"
-                                            />
-                                        </InputGroup>
-                                    </Col>
-
                                     <Col md={2}>
                                         <Form.Select
                                             value={companyFilter || ""}
@@ -343,6 +327,21 @@ const SignatoryEngine = () => {
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                    </Col>
+                                    {/* Search */}
+                                    <Col md={2}>
+                                        <InputGroup size="sm">
+                                            <InputGroup.Text className="bg-light border-end-0">
+                                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                className="border-start-0 bg-light"
+                                                placeholder="Search records…"
+                                                value={search}
+                                                onChange={(e) => { setSearch(e.target.value)}}
+                                                aria-label="Search engine records"
+                                            />
+                                        </InputGroup>
                                     </Col>
                                     <Col md={3}>
                                         <Button

@@ -1,5 +1,8 @@
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { Alert, Badge, Button, Col, Form, Modal, Row, Spinner } from "react-bootstrap";
+import EmployeeCheckbox from "./EmployeeCheckbox";
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 const CreateLayerModal = ({
     show,
@@ -22,6 +25,10 @@ const CreateLayerModal = ({
         onChange({ employee_ids: updated });
     };
 
+    const hasSelected   = employee_ids.length > 0;
+    const hasUnselected = employees.some((e) => !employee_ids.includes(e.employee_id));
+    const showGroups    = hasSelected && hasUnselected && !formData.employeeSearch;
+
     const isValid = name.trim() && layer_number && employee_ids.length > 0;
 
     return (
@@ -35,7 +42,7 @@ const CreateLayerModal = ({
 
             <Modal.Body>
                 <Form>
-                    {/* Context: Company & Engine (read-only) */}
+                    {/* Context: read-only */}
                     <Row className="mb-3">
                         <Col md={6}>
                             <Form.Group>
@@ -88,13 +95,15 @@ const CreateLayerModal = ({
 
                     {/* Employee Search & Select */}
                     <Form.Group>
-                        <Form.Label>
-                            Signatories{" "}
-                            <span className="text-danger">*</span>{" "}
-                            {employee_ids.length > 0 && (
-                                <Badge bg="primary" className="ms-1">{employee_ids.length} selected</Badge>
+                        <div className="d-flex align-items-center justify-content-between mb-1">
+                            <Form.Label className="mb-0">
+                                Signatories <span className="text-danger">*</span>
+                            </Form.Label>
+                            {hasSelected && (
+                                <Badge bg="primary">{employee_ids.length} selected</Badge>
                             )}
-                        </Form.Label>
+                        </div>
+
                         <Form.Control
                             type="text"
                             placeholder="Search by name or ID…"
@@ -104,35 +113,57 @@ const CreateLayerModal = ({
                             disabled={submitting}
                         />
 
-                        <div className="border rounded p-2" style={{ maxHeight: 220, overflowY: "auto" }}>
+                        <div className="border rounded p-2" style={{ maxHeight: 240, overflowY: "auto" }}>
                             {loadingEmployees ? (
                                 <div className="text-center py-3">
                                     <Spinner animation="border" size="sm" />
-                                    <span className="ms-2 text-muted">Loading employees…</span>
+                                    <span className="ms-2 text-muted small">Loading employees…</span>
                                 </div>
                             ) : employees.length === 0 ? (
-                                <p className="text-muted text-center mb-0 py-2">No employees found.</p>
+                                <p className="text-muted text-center mb-0 py-2 small">No employees found.</p>
+                            ) : showGroups ? (
+                                // ── Grouped view: selected pinned to top ──
+                                <>
+                                    <div className="text-muted small px-1 mb-1 fw-semibold">
+                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
+                                        Selected ({employee_ids.length})
+                                    </div>
+                                    {employees
+                                        .filter((e) => employee_ids.includes(e.employee_id))
+                                        .map((emp) => (
+                                            <EmployeeCheckbox
+                                                key={emp.employee_id}
+                                                emp={emp}
+                                                checked={true}
+                                                onToggle={toggleEmployee}
+                                                disabled={submitting}
+                                            />
+                                        ))
+                                    }
+                                    <hr className="my-2" />
+                                    <div className="text-muted small px-1 mb-1 fw-semibold">Others</div>
+                                    {employees
+                                        .filter((e) => !employee_ids.includes(e.employee_id))
+                                        .map((emp) => (
+                                            <EmployeeCheckbox
+                                                key={emp.employee_id}
+                                                emp={emp}
+                                                checked={false}
+                                                onToggle={toggleEmployee}
+                                                disabled={submitting}
+                                            />
+                                        ))
+                                    }
+                                </>
                             ) : (
+                                // ── Flat view: no selection yet, or searching ──
                                 employees.map((emp) => (
-                                    <Form.Check
+                                    <EmployeeCheckbox
                                         key={emp.employee_id}
-                                        type="checkbox"
-                                        id={`create-emp-${emp.employee_id}`}
+                                        emp={emp}
                                         checked={employee_ids.includes(emp.employee_id)}
-                                        onChange={() => toggleEmployee(emp.employee_id)}
+                                        onToggle={toggleEmployee}
                                         disabled={submitting}
-                                        className="mb-2"
-                                        label={
-                                            <div>
-                                                <div className="fw-medium">{emp.employee_full_name}</div>
-                                                <small className="text-muted">
-                                                    ID: {emp.employee_id}
-                                                    {emp.employee_designation?.title
-                                                        ? ` • ${emp.employee_designation.title}`
-                                                        : ""}
-                                                </small>
-                                            </div>
-                                        }
                                     />
                                 ))
                             )}
@@ -140,8 +171,10 @@ const CreateLayerModal = ({
                     </Form.Group>
 
                     <Alert variant="info" className="mt-3 mb-0">
-                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                        <small>Layers are ordered numerically — Layer 1 approves first, followed by Layer 2, and so on.</small>
+                        <small>
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                            Layers are numbered sequentially — Layer 1 approves first, then Layer 2, and so on.
+                        </small>
                     </Alert>
                 </Form>
             </Modal.Body>

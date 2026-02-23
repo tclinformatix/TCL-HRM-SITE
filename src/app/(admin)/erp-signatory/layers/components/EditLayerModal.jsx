@@ -1,14 +1,18 @@
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import { Alert, Badge, Button, Col, Form, Modal, Row, Spinner } from "react-bootstrap";
+import { Alert, Badge, Button, Col, Form, Modal, Placeholder, Row, Spinner } from "react-bootstrap";
+import EmployeeCheckbox from "./EmployeeCheckbox";
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 const EditLayerModal = ({
     show,
     onHide,
-    layer,           // the full layer object being edited
+    layer,
     formData,
     onChange,
     employees,
     loadingEmployees,
+    loadingDetail,      // true while API calls are in-flight after modal opens
     submitting,
     onSubmit,
 }) => {
@@ -21,7 +25,7 @@ const EditLayerModal = ({
         onChange({ employee_ids: updated });
     };
 
-    const isValid = name?.trim() && layer_number && employee_ids.length > 0;
+    const isValid = !loadingDetail && name?.trim() && layer_number && employee_ids.length > 0;
 
     return (
         <Modal show={show} onHide={onHide} size="lg" centered>
@@ -29,6 +33,9 @@ const EditLayerModal = ({
                 <Modal.Title>
                     <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
                     Edit Signatory Layer
+                    {loadingDetail && (
+                        <Spinner animation="border" size="sm" className="ms-2 text-muted" />
+                    )}
                 </Modal.Title>
             </Modal.Header>
 
@@ -38,14 +45,17 @@ const EditLayerModal = ({
                     <Row className="mb-3">
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Company</Form.Label>
+                                <Form.Label>Engine</Form.Label>
                                 <Form.Control value={layer?.engine_name || ""} disabled readOnly />
                             </Form.Group>
                         </Col>
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Engine</Form.Label>
-                                <Form.Control value={layer?.engine_name || ""} disabled readOnly />
+                                <Form.Label>Current Layer #</Form.Label>
+                                <Form.Control
+                                    value={layer ? `Layer ${layer.layer_number}` : ""}
+                                    disabled readOnly
+                                />
                             </Form.Group>
                         </Col>
                     </Row>
@@ -67,7 +77,7 @@ const EditLayerModal = ({
                         <Col md={4}>
                             <Form.Group>
                                 <Form.Label>
-                                    Layer Number <span className="text-danger">*</span>
+                                    New Layer Number <span className="text-danger">*</span>
                                 </Form.Label>
                                 <Form.Control
                                     type="number"
@@ -77,57 +87,77 @@ const EditLayerModal = ({
                                     placeholder="e.g. 1"
                                     disabled={submitting}
                                 />
+                                <Form.Text className="text-muted">Layer 1 approves first.</Form.Text>
                             </Form.Group>
                         </Col>
                     </Row>
 
-                    {/* Employee Select */}
+                    {/* Employee list */}
                     <Form.Group>
-                        <Form.Label>
-                            Signatories <span className="text-danger">*</span>{" "}
+                        <div className="d-flex align-items-center justify-content-between mb-1">
+                            <Form.Label className="mb-0">
+                                Signatories <span className="text-danger">*</span>
+                            </Form.Label>
                             {employee_ids.length > 0 && (
-                                <Badge bg="primary" className="ms-1">{employee_ids.length} selected</Badge>
+                                <Badge bg="primary">{employee_ids.length} selected</Badge>
                             )}
-                        </Form.Label>
+                        </div>
+
                         <Form.Control
                             type="text"
                             placeholder="Search by name or ID…"
                             onChange={(e) => onChange({ employeeSearch: e.target.value })}
                             value={formData.employeeSearch || ""}
                             className="mb-2"
-                            disabled={submitting}
+                            disabled={submitting || loadingDetail}
                         />
-                        <div className="border rounded p-2" style={{ maxHeight: 220, overflowY: "auto" }}>
-                            {loadingEmployees ? (
-                                <div className="text-center py-3">
-                                    <Spinner animation="border" size="sm" />
-                                    <span className="ms-2 text-muted">Loading employees…</span>
-                                </div>
+
+                        <div className="border rounded p-2" style={{ maxHeight: 240, overflowY: "auto" }}>
+                            {loadingDetail || loadingEmployees ? (
+                                // Skeleton rows while loading
+                                <Spinner animation="border" className="ms-2 text-muted" />
                             ) : employees.length === 0 ? (
-                                <p className="text-muted text-center mb-0 py-2">No employees found.</p>
+                                <p className="text-muted text-center mb-0 py-2 small">No employees found.</p>
                             ) : (
-                                employees.map((emp) => (
-                                    <Form.Check
-                                        key={emp.employee_id}
-                                        type="checkbox"
-                                        id={`edit-emp-${emp.employee_id}`}
-                                        checked={employee_ids.includes(emp.employee_id)}
-                                        onChange={() => toggleEmployee(emp.employee_id)}
-                                        disabled={submitting}
-                                        className="mb-2"
-                                        label={
-                                            <div>
-                                                <div className="fw-medium">{emp.employee_full_name}</div>
-                                                <small className="text-muted">
-                                                    ID: {emp.employee_id}
-                                                    {emp.employee_designation?.title
-                                                        ? ` • ${emp.employee_designation.title}`
-                                                        : ""}
-                                                </small>
+                                <>
+                                    {/* Visual separator between selected and unselected */}
+                                    {employee_ids.length > 0 && employees.some(e => !employee_ids.includes(e.employee_id)) && (
+                                        <>
+                                            <div className="text-muted small px-1 mb-1 fw-semibold">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
+                                                Selected ({employee_ids.length})
                                             </div>
-                                        }
-                                    />
-                                ))
+                                            {employees
+                                                .filter((e) => employee_ids.includes(e.employee_id))
+                                                .map((emp) => <EmployeeCheckbox 
+                                                                key={emp.employee_id} 
+                                                                emp={emp} 
+                                                                checked={true}  
+                                                                onToggle={toggleEmployee} 
+                                                                disabled={submitting} 
+                                                                />)
+                                            }
+                                            <hr className="my-2" />
+                                            <div className="text-muted small px-1 mb-1 fw-semibold">Others</div>
+                                            {employees
+                                                .filter((e) => !employee_ids.includes(e.employee_id))
+                                                .map((emp) => <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={false} onToggle={toggleEmployee} disabled={submitting} />)
+                                            }
+                                        </>
+                                    )}
+                                    {/* No selection yet or search active — show flat list */}
+                                    {(employee_ids.length === 0 || !employees.some(e => !employee_ids.includes(e.employee_id))) &&
+                                        employees.map((emp) => (
+                                            <EmployeeCheckbox
+                                                key={emp.employee_id}
+                                                emp={emp}
+                                                checked={employee_ids.includes(emp.employee_id)}
+                                                onToggle={toggleEmployee}
+                                                disabled={submitting}
+                                            />
+                                        ))
+                                    }
+                                </>
                             )}
                         </div>
                     </Form.Group>
@@ -156,5 +186,6 @@ const EditLayerModal = ({
         </Modal>
     );
 };
+
 
 export default EditLayerModal;
