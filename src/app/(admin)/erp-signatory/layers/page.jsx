@@ -94,6 +94,13 @@ const SignatoryLayersPage = () => {
         setTimeout(() => setMessage(EMPTY_MESSAGE), 4000);
     };
 
+    const filteredLayers = useMemo(()=>{
+        let result = layers;
+        const q = search.trim().toLocaleLowerCase();
+        if(q) result = result.filter(r => r.name.toLocaleLowerCase().includes(q) )
+        return result;
+    }, [search, layers])
+
     // Sort: selected employees always appear at top of list
     const filteredEmployees = useMemo(() => {
         const q = (formData.employeeSearch || "").toLowerCase();
@@ -403,13 +410,13 @@ const SignatoryLayersPage = () => {
 
                                     <Col md={3}>
                                         <Form.Label className="small text-muted mb-1">Search</Form.Label>
-                                        <InputGroup size="sm">
+                                        <InputGroup >
                                             <InputGroup.Text className="bg-light border-end-0">
                                                 <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
                                             </InputGroup.Text>
                                             <Form.Control
                                                 className="border-start-0 bg-light"
-                                                placeholder="Search layers…"
+                                                placeholder="Search layers by name…"
                                                 value={search}
                                                 onChange={(e) => setSearch(e.target.value)}
                                             />
@@ -419,7 +426,7 @@ const SignatoryLayersPage = () => {
                                     <Col md={1}>
                                         <Button
                                             variant="outline-secondary"
-                                            size="sm"
+                                            
                                             className="w-100"
                                             onClick={() => {
                                                 setSearch("");
@@ -477,7 +484,7 @@ const SignatoryLayersPage = () => {
 
                             <CardBody className="p-0">
                                 <TableView
-                                    data={layers}
+                                    data={filteredLayers}
                                     columns={LAYER_COLUMNS}
                                     actions={tableActions}
                                     loading={loading}
