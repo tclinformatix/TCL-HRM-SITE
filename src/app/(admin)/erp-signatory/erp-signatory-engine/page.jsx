@@ -5,8 +5,8 @@ import { usePagePermissions } from "@/hooks/usePermissions";
 import PageAccessGuard from "@/components/PageAccessGuard";
 import PageTitle from "@/components/PageTitle";
 import LoadingComponent from "@/components/LoadingComponent";
-import EngineViewTable from "./components/EngineViewTable";
-import { signatoryEngineApi, signatoryUtilsApi } from "./components/erpSignatoryApi";
+import TableView from "@/components/TableView";
+import { signatoryEngineApi, signatoryUtilsApi } from '../../../../utils/erpSignatoryApi';
 import {
     Alert, Button, Card, CardBody, CardHeader,
     Col, Form, InputGroup, Pagination, Row,
@@ -386,7 +386,7 @@ const SignatoryEngine = () => {
 
                             {/* ── Table ─────────────────────────────────────── */}
                             <CardBody className="p-0">
-                                <EngineViewTable
+                                <TableView
                                     data={filtered}
                                     columns={ENGINE_COLUMNS}
                                     actions={tableActions}

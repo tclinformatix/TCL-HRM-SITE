@@ -41,7 +41,7 @@ export const signatoryEngineApi = {
 
     /**
      * 
-     * @returns 
+     * Modal / Record History 
      */
     getHistory: async (id = null) => {
         const url = id
@@ -99,6 +99,13 @@ export const signatoryEngineApi = {
         return handleApiError(response);
     },
 }
+
+// ==================== Signatory Layers ====================
+export const signatoryLayerApi = {
+
+}
+
+// ==================== Signatory Utils =====================
 
 export const signatoryUtilsApi = {
     getUtils: async ()=>{
