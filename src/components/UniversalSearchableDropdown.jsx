@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Form } from "react-bootstrap"; // for Form.Label
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 
@@ -22,10 +22,22 @@ const UniversalSearchableDropdown = ({
     searchByBothKeys = true,
     showLabelAndValue = false,
 }) => {
+    const dropdownRef = useRef(null);
+
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
     const [selected, setSelected] = useState(isMulti ? [] : null);
     const [showAssigned, setShowAssigned] = useState("all");
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     // Sync external value changes
     useEffect(() => {
@@ -106,7 +118,7 @@ const UniversalSearchableDropdown = ({
     };
 
     return (
-        <div className="mb-3 position-relative w-100">
+        <div className="mb-3 position-relative w-100" ref={dropdownRef}>
             {/* 🏷️ Label Section */}
             {label ? (
                 typeof label === "string" ? (
