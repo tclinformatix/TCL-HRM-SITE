@@ -118,7 +118,7 @@ const UniversalSearchableDropdown = ({
     };
 
     return (
-        <div className="mb-3 position-relative w-100" ref={dropdownRef}>
+        <div className="position-relative w-100" ref={dropdownRef}>
             {/* 🏷️ Label Section */}
             {label ? (
                 typeof label === "string" ? (
