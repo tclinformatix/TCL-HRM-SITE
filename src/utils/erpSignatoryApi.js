@@ -101,6 +101,96 @@ export const signatoryEngineApi = {
 }
 
 // ==================== Signatory Layers ====================
+
 export const signatoryLayerApi = {
-    
+    /**
+     * Get Layers by Engine Id
+     * @param {*} id 
+     * @returns 
+     */
+    getLayers: async (id) => {
+        const response = await fetch(`${API_BASE_URL}/api/system-manager/signatory-layer/fetch-erp-signatory-layers/?engine_pk=${id}`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    /**
+     * 
+     * @param {*} id 
+     * @returns 
+     */
+    getDetailsById: async (id) => {
+        const response = await fetch(`${API_BASE_URL}/api/system-manager/signatory-layer/${id}/get-erp-signatory-layer/`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    /**
+     * 
+     * Modal / Record History 
+     */
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/system-manager/signatory-layer/${id}/get-erp-signatory-layer-history/`
+            : `${API_BASE_URL}/api/system-manager/signatory-layer/get-erp-signatory-layer-model-history/`;
+        const response = await fetch(url, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    /**
+     * 
+     * Get Utils
+     */
+    getUtils: async (location = null, search = null)=> {
+        let url = `${API_BASE_URL}/api/system-manager/signatory-utils/signatory-layer/`;
+        if( location ){
+            url += `?location=${location}`;
+        }
+        if( search ){
+            location ? url += `&search=${location}` : url += `?search=${location}`;
+        }
+        const response = await fetch(url,
+            {headers: getHeaders(),}
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Create account
+     */
+    create: async (data) => {
+        const response = await fetch(`${API_BASE_URL}/api/system-manager/signatory-layer/create-erp-signatory-layer/`, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(response);
+    },
+
+    /**
+     * Update account
+     */
+    update: async (id, data) => {
+        const response = await fetch(`${API_BASE_URL}/api/system-manager/signatory-layer/${id}/update-erp-signatory-layer/`, {
+            method: 'PUT',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(response);
+    },
+
+    /**
+     * Delete account
+     */
+    delete: async (id) => {
+        const response = await fetch(`${API_BASE_URL}/api/system-manager/signatory-layer/${id}/delete-erp-signatory-layer/`, {
+            method: 'DELETE',
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
 }
