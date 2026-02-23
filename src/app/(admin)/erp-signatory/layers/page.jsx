@@ -552,7 +552,6 @@ const SignatoryLayersPage = () => {
                     show={showHistory}
                     fetchData={() => fetchHistory()}
                     onHide={() => setShowHistory(false)}
-                    error={message.show ? message.text : ""}
                 />
 
                 <RecordHistoryModal
@@ -560,7 +559,6 @@ const SignatoryLayersPage = () => {
                     fetchData={() => fetchHistory(selectedLayer?.id)}
                     onHide={() => { setShowRecordHistory(false); setSelectedLayer(null); }}
                     modelName="Signatory Layers Configuration"
-                    error={message.show ? message.text : ""}
                 />
             </>
         </PageAccessGuard>
