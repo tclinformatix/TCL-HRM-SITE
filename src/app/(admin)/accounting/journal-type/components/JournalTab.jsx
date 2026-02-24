@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Button, Table, Spinner, Alert } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { journalApi, utilsApi } from '../utils/journalApi';
@@ -6,6 +6,7 @@ import JournalModal from '../modals/JournalModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 
 const JournalTab = ({ uiPermissions, showAlert }) => {
     const [journals, setJournals] = useState([]);
@@ -14,6 +15,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
 
     // Utils data (fetched once)
     const [companies, setCompanies] = useState([]);
+    const [selectedCompany, setSelectedComapany] = useState();
     const [journalCategories, setJournalCategories] = useState([]);
     const [utilsLoading, setUtilsLoading] = useState(false);
 
@@ -37,7 +39,6 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     // Fetch utils and journals on component mount
     useEffect(() => {
         fetchUtils();
-        fetchJournals();
     }, []);
 
     const fetchUtils = async () => {
@@ -53,11 +54,12 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         }
     };
 
-    const fetchJournals = async () => {
+    const fetchJournals = async (companyId) => {
         setLoading(true);
         setError('');
         try {
-            const data = await journalApi.getAll();
+            let data = [];
+            if(companyId) data = await journalApi.getAll(companyId);
             setJournals(data);
         } catch (err) {
             setError(err.message || 'Failed to fetch journals');
@@ -125,13 +127,18 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 showAlert('Journal updated successfully', 'success');
             }
             setShowJournalModal(false);
-            fetchJournals();
+            if(selectedCompany) fetchJournals(selectedCompany);
         } catch (err) {
             setModalError(err.message || 'Failed to save journal');
         } finally {
             setSubmitting(false);
         }
     };
+
+    const handleCompanySelection = async (id) => {
+        setSelectedComapany(id);
+        await fetchJournals(id);
+    }
 
     const handleDeleteClick = (journal) => {
         setJournalToDelete(journal);
@@ -149,13 +156,15 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
             showAlert('Journal deleted successfully', 'success');
             setShowDeleteModal(false);
             setJournalToDelete(null);
-            fetchJournals();
+            if(selectedCompany) fetchJournals(selectedCompany);
         } catch (err) {
             setDeleteError(err.message || 'Failed to delete journal');
         } finally {
             setDeleting(false);
         }
     };
+
+    const companyOptions = useMemo(()=>(companies.map(comp => ({value: comp.id, label: comp.company_name}))), [companies]);
 
     if (loading && journals.length === 0) {
         return (
@@ -166,12 +175,23 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         );
     }
 
+
     return (
         <>
             <div className="p-3">
                 {/* Header */}
                 <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h5 className="mb-0">Journal Types</h5>
+                    <div style={{ minWidth: "250px" }}>
+                        <h5 className="mb-2">Journal Types</h5>
+                        <UniversalSearchableDropdown 
+                            required
+                            options={companyOptions}
+                            value={selectedCompany || ""}
+                            onChange={(e) => handleCompanySelection(e.target.value)}
+                            placeholder="Select Company…"
+                            showIcon={false}
+                        />
+                    </div>
                     <div className='d-flex gap-2'>
                         {uiPermissions.canCreate && (
                             <Button variant="primary" size="sm" onClick={handleCreateJournal}>
@@ -217,7 +237,10 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                             {journals.length === 0 ? (
                                 <tr>
                                     <td colSpan="6" className="text-center py-4 text-muted">
-                                        No journals found. Create your first journal to get started.
+                                        {selectedCompany ? 
+                                            "No Types found for the selected company. Create the first one. " :
+                                            "Select Company to load Types." 
+                                        }
                                     </td>
                                 </tr>
                             ) : (

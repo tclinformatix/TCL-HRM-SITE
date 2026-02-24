@@ -55,8 +55,8 @@ export const journalApi = {
     /**
      * Get all journals
      */
-    getAll: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal/fetch-journals/`, {
+    getAll: async (companyId) => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/journal/fetch-journals/?company_id=${companyId}`, {
             headers: getHeaders(),
         });
         return handleApiError(response);
