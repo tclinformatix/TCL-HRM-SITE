@@ -536,9 +536,9 @@ export const MENU_ITEMS = [
         parentKey: "accounting"
       },
       {
-        key: 'journal-list',
-        label: "Journal List",
-        url: "/accounting/journal-list",
+        key: 'journal-entry',
+        label: "Journal Entry",
+        url: "/accounting/journal-entry",
         parentKey: "accounting"
       },]
   },

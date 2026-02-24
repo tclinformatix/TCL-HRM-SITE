@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Button, Table, Spinner, Alert, Form, Row, Col, Nav, InputGroup } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { journalEntryApi, journalApi, journalLineApi, utilsApi } from '../utils/journalApi';
@@ -6,10 +6,11 @@ import JournalEntryModal from '../modals/JournalEntryModal';
 import JournalLineModal from '../modals/JournalLineModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import JournalHistoryModal from '../modals/JournalHistoryModal';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 
 const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     const [entries, setEntries] = useState([]);
-    const [filteredEntries, setFilteredEntries] = useState([]);
+    //const [filteredEntries, setFilteredEntries] = useState([]);
     const [journals, setJournals] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -66,11 +67,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             fetchEntries();
         }
     }, [activeStatus]);
-
-    // Filter entries when search term changes
-    useEffect(() => {
-        filterEntries();
-    }, [searchTerm, entries]);
 
     const fetchUtils = async () => {
         setUtilsLoading(true);
@@ -139,10 +135,9 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         }
     };
 
-    const filterEntries = () => {
+    const filteredEntries = useMemo(() => {
         if (!searchTerm.trim()) {
-            setFilteredEntries(entries);
-            return;
+            return entries;
         }
 
         const term = searchTerm.toLowerCase();
@@ -157,8 +152,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                     entry.journal_entry_history.company.toLowerCase().includes(term))
             );
         });
-        setFilteredEntries(filtered);
-    };
+        return filtered;
+    }, [searchTerm, entries]);
 
     const handleStatusChange = (status) => {
         setActiveStatus(status);
@@ -359,13 +354,24 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         );
     }
 
-    const displayEntries = filteredEntries;
-
     return (
         <>
             <div className="p-3">
+                {/* <div> 
+                    <Form.Label className="small text-muted mb-1">
+                        Company <span className="text-danger">*</span>
+                    </Form.Label>
+                    <UniversalSearchableDropdown
+                        required
+                        options={}
+                        value={selectedCompany?.id || ""}
+                        onChange={(e) => handleCompanySelect(e.target.value)}
+                        placeholder="1. Select Company…"
+                        showIcon={false}
+                    /></div> */}
                 {/* Status Tabs */}
                 <Nav variant="pills" className="mb-3">
+                    
                     {statuses.map(status => (
                         <Nav.Item key={status}>
                             <Nav.Link
@@ -382,51 +388,53 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                 {/* Action Bar with Search */}
                 <div className="d-flex justify-content-between align-items-center mb-3 gap-3">
                     <h6 className="mb-0">
-                        {activeStatus} Entries ({displayEntries.length})
+                        {activeStatus} Entries ({filteredEntries.length})
                     </h6>
 
-                    {/* Search Filter */}
-                    <div style={{ flex: '1', maxWidth: '400px' }}>
-                        <InputGroup>
-                            <InputGroup.Text>
-                                <IconifyIcon icon="solar:magnifer-broken" />
-                            </InputGroup.Text>
-                            <Form.Control
-                                type="text"
-                                placeholder="Search by doc no, reference, journal, company..."
-                                value={searchTerm}
-                                onChange={handleSearchChange}
-                            />
-                            {searchTerm && (
-                                <Button
-                                    variant="outline-secondary"
-                                    onClick={handleClearSearch}
-                                >
-                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                </Button>
-                            )}
-                        </InputGroup>
-                    </div>
+                    <div className='d-flex gap-2'>
+                        {/* Search Filter */}
+                        <div style={{ flex: '1', maxWidth: '400px' }}>
+                            <InputGroup>
+                                <InputGroup.Text>
+                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                </InputGroup.Text>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Search by doc no, reference, journal, company..."
+                                    value={searchTerm}
+                                    onChange={handleSearchChange}
+                                />
+                                {searchTerm && (
+                                    <Button
+                                        variant="outline-secondary"
+                                        onClick={handleClearSearch}
+                                    >
+                                        <IconifyIcon icon="solar:close-circle-broken" />
+                                    </Button>
+                                )}
+                            </InputGroup>
+                        </div>
 
-                    {/* Show Create button only in Draft tab */}
-                    {uiPermissions.canCreate && activeStatus === 'DRAFT' && (
-                        <Button
-                            variant="primary"
-                            onClick={handleCreateEntry}
-                        >
-                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                            Create Entry
-                        </Button>
-                    )}
+                        {/* Show Create button only in Draft tab */}
+                        {uiPermissions.canCreate && activeStatus === 'DRAFT' && (
+                            <Button
+                                variant="primary"
+                                onClick={handleCreateEntry}
+                            >
+                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                Create Entry
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {/* Error State */}
-                {error && !loading && (
+                {/* {error && !loading && (
                     <Alert variant="danger">
                         <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
                         {error}
                     </Alert>
-                )}
+                )} */}
 
                 {/* Entries Table */}
                 <div className="table-responsive">
@@ -457,7 +465,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                 </tr>
                             )}
 
-                            {!loading && displayEntries.length === 0 && (
+                            {!loading && filteredEntries.length === 0 && (
                                 <tr>
                                     <td colSpan="9" className="text-center py-4">
                                         <IconifyIcon icon="solar:inbox-broken" className="fs-1 text-muted mb-2" />
@@ -471,7 +479,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                 </tr>
                             )}
 
-                            {!loading && displayEntries.map(entry => (
+                            {!loading && filteredEntries.map(entry => (
                                 <>
                                     <tr key={entry.id}>
                                         <td>

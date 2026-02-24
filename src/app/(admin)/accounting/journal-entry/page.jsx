@@ -42,7 +42,7 @@ const JournalManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Accounting" title="Journal List" />
+                <PageTitle subName="Accounting" title="Journal Entry" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -58,9 +58,9 @@ const JournalManagementPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="journal-list" requiredAction="view">
+        <PageAccessGuard featureName="journal-entry" requiredAction="view">
             <>
-                <PageTitle subName="Accounting" title="Journal List" />
+                <PageTitle subName="Accounting" title="Journal Entry" />
 
                 {/* Alert */}
                 {alert.show && (

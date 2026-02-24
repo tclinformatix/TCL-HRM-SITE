@@ -113,7 +113,7 @@ export const journalEntryApi = {
         if (params.date_from) queryParams.append('date_from', params.date_from);
         if (params.date_to) queryParams.append('date_to', params.date_to);
 
-        const url = `${API_BASE_URL}/api/accounting/journal-entry/fetch-entries/${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
+        const url = `${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entries/${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
         const response = await fetch(url, {
             headers: getHeaders(),
         });
@@ -124,7 +124,7 @@ export const journalEntryApi = {
      * Get single journal entry
      */
     get: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/get-journal-entry/`, {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entries/?journal_id=${id}`, {
             headers: getHeaders(),
         });
         return handleApiError(response);
