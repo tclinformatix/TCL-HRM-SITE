@@ -25,6 +25,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     const [utilsLoading, setUtilsLoading] = useState(false);
 
     // Search filter
+    const [searchView, setSearchView] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
     const [pageInfo, setPageInfo] = useState(PAGE_INFO_INIT);
 
@@ -65,6 +66,13 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         fetchUtils();
     }, []);
 
+    useEffect(() => {
+        const a = setTimeout(()=>setSearchTerm(searchView), 500);
+        return ()=>clearTimeout(a);
+    }, [searchView])
+
+    useEffect(()=>{fetchEntries(selectedCompany, 0, searchTerm)}, [searchTerm])
+
     // Fetch entries when status changes
     useEffect(() => {
         if (activeStatus) {
@@ -94,13 +102,13 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         }
     };
 
-    const fetchEntries = async (comapnyId, pageNo=null) => {
+    const fetchEntries = async (comapnyId, pageNo=null, search=null) => {
         setLoading(true);
-        setError('');
         try {
             const filterParams = {
                 status: activeStatus,
-                pageNo: pageNo || 1
+                pageNo: pageNo || 1,
+                search: search || ""
             };
 
             const data = !comapnyId ? [] : await journalEntryApi.getAll(comapnyId, filterParams);
@@ -117,7 +125,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             }));
             setEntryLines({});
         } catch (err) {
-            setError(err.message || 'Failed to fetch journal entries');
             showAlert(err.message || 'Failed to fetch journal entries', 'danger');
         } finally {
             setLoading(false);
@@ -144,25 +151,25 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         }
     };
 
-    const filteredEntries = useMemo(() => {
-        if (!searchTerm.trim()) {
-            return entries;
-        }
+    // const filteredEntries = useMemo(() => {
+    //     if (!searchTerm.trim()) {
+    //         return entries;
+    //     }
 
-        const term = searchTerm.toLowerCase();
-        const filtered = entries.filter(entry => {
-            return (
-                (entry.doc_no && entry.doc_no.toLowerCase().includes(term)) ||
-                (entry.reference && entry.reference.toLowerCase().includes(term)) ||
-                (entry.narration && entry.narration.toLowerCase().includes(term)) ||
-                (entry.journal_name && entry.journal_name.toLowerCase().includes(term)) ||
-                (entry.journal_code && entry.journal_code.toLowerCase().includes(term)) ||
-                (entry.journal_entry_history?.company &&
-                    entry.journal_entry_history.company.toLowerCase().includes(term))
-            );
-        });
-        return filtered;
-    }, [searchTerm, entries]);
+    //     const term = searchTerm.toLowerCase();
+    //     const filtered = entries.filter(entry => {
+    //         return (
+    //             (entry.doc_no && entry.doc_no.toLowerCase().includes(term)) ||
+    //             (entry.reference && entry.reference.toLowerCase().includes(term)) ||
+    //             (entry.narration && entry.narration.toLowerCase().includes(term)) ||
+    //             (entry.journal_name && entry.journal_name.toLowerCase().includes(term)) ||
+    //             (entry.journal_code && entry.journal_code.toLowerCase().includes(term)) ||
+    //             (entry.journal_entry_history?.company &&
+    //                 entry.journal_entry_history.company.toLowerCase().includes(term))
+    //         );
+    //     });
+    //     return filtered;
+    // }, [searchTerm, entries]);
 
     const handleStatusChange = (status) => {
         setActiveStatus(status);
@@ -171,10 +178,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         setExpandedEntries(new Set());
         // Clear lines cache
         setEntryLines({});
-    };
-
-    const handleSearchChange = (e) => {
-        setSearchTerm(e.target.value);
     };
 
     const handleClearSearch = () => {
@@ -422,9 +425,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                 </InputGroup.Text>
                                 <Form.Control
                                     type="text"
-                                    placeholder="Search by doc no, reference, journal, company..."
-                                    value={searchTerm}
-                                    onChange={handleSearchChange}
+                                    placeholder="Search by doc no, journal ..."
+                                    value={searchView}
+                                    onChange={(e) => 
+                                        setSearchView(e.target.value)
+                                    }
                                 />
                                 {searchTerm && (
                                     <Button
@@ -459,8 +464,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                 <th>Doc No</th>
                                 <th>Date</th>
                                 <th>Journal</th>
-                                <th>Company</th>
-                                <th>Reference</th>
+                                <th>Period Name</th>
                                 <th className="text-end">Total Debit</th>
                                 <th className="text-end">Total Credit</th>
                                 <th className="text-end">Actions</th>
@@ -479,7 +483,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                 </tr>
                             )}
 
-                            {!loading && filteredEntries.length === 0 && (
+                            {!loading &&  entries.length === 0 && (
                                 <tr>
                                     <td colSpan="9" className="text-center py-4">
                                         <IconifyIcon icon="solar:inbox-broken" className="fs-1 text-muted mb-2" />
@@ -495,7 +499,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                 </tr>
                             )}
 
-                            {!loading && filteredEntries.map(entry => (
+                            {!loading &&  entries.map(entry => (
                                 <>
                                     <tr key={entry.id}>
                                         <td>
@@ -521,9 +525,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                             <small>{entry.journal_name || entry.journal_code}</small>
                                         </td>
                                         <td>
-                                            <small>{entry.journal_entry_history?.company || '-'}</small>
+                                            <small>{entry.period_name || '-'}</small>
                                         </td>
-                                        <td>{entry.reference || '-'}</td>
                                         <td className="text-end">
                                             {parseFloat(entry.total_debit || 0).toFixed(2)}
                                         </td>
@@ -677,7 +680,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                             ))}
                         </tbody>
                     </Table>
-                    
+
                     <Pagination className="mb-2 me-2 d-flex justify-content-end" size="sm">
                         {/* Previous Button */}
                         <Pagination.Prev
