@@ -20,7 +20,7 @@ const JournalManagementPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('journal-list', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('journal-entry', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),

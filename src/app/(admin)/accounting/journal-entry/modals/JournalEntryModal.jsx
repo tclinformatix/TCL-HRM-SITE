@@ -7,7 +7,7 @@ import { secureTokenManager } from '@/utils/secureTokenManager';
 import formatDate from '@/utils/formatDate';
 
 const JournalEntryModal = ({
-    show, mode, entry, onHide, onSave, submitting, error
+    show, mode, entry, onHide, onSave, submitting, error, companies
 }) => {
     const [formData, setFormData] = useState({
         company: '',
@@ -23,7 +23,7 @@ const JournalEntryModal = ({
         reference_id: ''
     });
 
-    const [companies, setCompanies] = useState([]);
+    //const [companies, setCompanies] = useState([]);
     const [journals, setJournals] = useState([]);
     const [periods, setPeriods] = useState([]);
     const [currencies, setCurrencies] = useState([]);
@@ -32,12 +32,6 @@ const JournalEntryModal = ({
     const [coaConfig, setCoaConfig] = useState(null);
     const [showCoaFields, setShowCoaFields] = useState(false);
 
-    // Fetch initial data (companies only) when modal opens
-    useEffect(() => {
-        if (show) {
-            fetchInitialData();
-        }
-    }, [show]);
 
     // Populate form when editing or viewing
     useEffect(() => {
@@ -97,18 +91,6 @@ const JournalEntryModal = ({
             }
         }
     }, [formData.journal, journals]);
-
-    const fetchInitialData = async () => {
-        setLoading(true);
-        try {
-            const utilsData = await utilsApi.getJournalUtils();
-            setCompanies(utilsData.companies || []);
-        } catch (error) {
-            console.error('Error fetching initial data:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const fetchCompanyData = async (companyId) => {
         if (!companyId) return;

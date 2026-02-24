@@ -15,6 +15,10 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
+    // Data
+    const [companies, setCompanies] = useState([]);
+    const [selectedCompany, setSelectedComapny] = useState();
+
     // Status tabs
     const [statuses, setStatuses] = useState([]);
     const [activeStatus, setActiveStatus] = useState('');
@@ -64,7 +68,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     // Fetch entries when status changes
     useEffect(() => {
         if (activeStatus) {
-            fetchEntries();
+            fetchEntries(selectedCompany);
         }
     }, [activeStatus]);
 
@@ -73,7 +77,10 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         try {
             const data = await utilsApi.getJournalUtils();
             const statusList = data.journal_entry_statuses || [];
+            const companyList = data.companies || [];
+
             setStatuses(statusList);
+            setCompanies(companyList);
 
             // Set first status (Draft) as default
             if (statusList.length > 0) {
@@ -96,14 +103,14 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         }
     };
 
-    const fetchEntries = async () => {
+    const fetchEntries = async (comapnyId) => {
         setLoading(true);
         setError('');
         try {
             const filterParams = {
                 status: activeStatus
             };
-            const data = await journalEntryApi.getAll(filterParams);
+            const data = !comapnyId ? [] : await journalEntryApi.getAll(comapnyId, filterParams);
             setEntries(data);
             // Clear lines cache when fetching new entries
             setEntryLines({});
@@ -226,7 +233,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                 showAlert('Journal entry updated successfully', 'success');
             }
             setShowEntryModal(false);
-            fetchEntries();
+            fetchEntries(selectedCompany);
         } catch (err) {
             setModalError(err.message || 'Failed to save journal entry');
         } finally {
@@ -242,7 +249,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         try {
             await journalEntryApi.post(entry.id);
             showAlert('Journal entry posted successfully', 'success');
-            fetchEntries();
+            fetchEntries(selectedCompany);
         } catch (err) {
             showAlert(err.message || 'Failed to post journal entry', 'danger');
         }
@@ -291,7 +298,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             await fetchEntryLines(entryId);
 
             // Also refresh entries to update totals
-            fetchEntries();
+            fetchEntries(selectedCompany);
         } catch (err) {
             setLineError(err.message || 'Failed to save journal line');
         } finally {
@@ -326,7 +333,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             }
             setShowDeleteModal(false);
             setItemToDelete(null);
-            fetchEntries();
+            fetchEntries(selectedCompany);
         } catch (err) {
             setDeleteError(err.message || `Failed to delete ${deleteType}`);
         } finally {
@@ -345,6 +352,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         return statusColors[status] || 'secondary';
     };
 
+    const companyOptions = useMemo(()=>companies.map(comp => ({value: comp.id, label: comp.company_name})), [companies]);
+
     if (utilsLoading) {
         return (
             <div className="text-center py-5">
@@ -357,18 +366,22 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     return (
         <>
             <div className="p-3">
-                {/* <div> 
+                <div className='mb-2' style={{ width: 300 }}> 
                     <Form.Label className="small text-muted mb-1">
                         Company <span className="text-danger">*</span>
                     </Form.Label>
                     <UniversalSearchableDropdown
                         required
-                        options={}
-                        value={selectedCompany?.id || ""}
-                        onChange={(e) => handleCompanySelect(e.target.value)}
-                        placeholder="1. Select Company…"
+                        options={companyOptions}
+                        value={selectedCompany || ""}
+                        onChange={(e) => {
+                            setSelectedComapny(e.target.value);
+                            fetchEntries(e.target.value);
+                        }}
+                        placeholder="Select Company First"
                         showIcon={false}
-                    /></div> */}
+                    />
+                </div>
                 {/* Status Tabs */}
                 <Nav variant="pills" className="mb-3">
                     
@@ -378,6 +391,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                 active={activeStatus === status.toUpperCase()}
                                 onClick={() => handleStatusChange(status.toUpperCase())}
                                 className="cursor-pointer"
+                                disabled= {!selectedCompany}
                             >
                                 {status}
                             </Nav.Link>
@@ -428,14 +442,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                     </div>
                 </div>
 
-                {/* Error State */}
-                {/* {error && !loading && (
-                    <Alert variant="danger">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                        {error}
-                    </Alert>
-                )} */}
-
                 {/* Entries Table */}
                 <div className="table-responsive">
                     <Table hover className="mb-0">
@@ -470,9 +476,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                     <td colSpan="9" className="text-center py-4">
                                         <IconifyIcon icon="solar:inbox-broken" className="fs-1 text-muted mb-2" />
                                         <p className="text-muted mb-0">
-                                            {searchTerm
-                                                ? `No entries found matching "${searchTerm}"`
-                                                : `No ${activeStatus.toLowerCase()} entries found`
+                                            {!selectedCompany ? 
+                                            "Select Company First to load Entry" :
+                                                searchTerm
+                                                    ? `No entries found matching "${searchTerm}"`
+                                                    : `No ${activeStatus.toLowerCase()} entries found`
                                             }
                                         </p>
                                     </td>
@@ -673,6 +681,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                 onSave={handleSaveEntry}
                 submitting={submitting}
                 error={modalError}
+                companies={companies}
             />
 
             {/* Line Modal */}

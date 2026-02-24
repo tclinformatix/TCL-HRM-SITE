@@ -106,8 +106,9 @@ export const journalEntryApi = {
     /**
      * Get all journal entries
      */
-    getAll: async (params = {}) => {
+    getAll: async (companyId, params = {}) => {
         const queryParams = new URLSearchParams();
+        if (companyId) queryParams.append('company_id', companyId)
         if (params.journal_id) queryParams.append('journal_id', params.journal_id);
         if (params.status) queryParams.append('status', params.status);
         if (params.date_from) queryParams.append('date_from', params.date_from);
