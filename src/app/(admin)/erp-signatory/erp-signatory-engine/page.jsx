@@ -99,19 +99,33 @@ const SignatoryEngine = () => {
     const dismissMessage = useCallback(() => setMessage(EMPTY_MESSAGE), []);
 
     // ── Fetch on mount ────────────────────────────────────────────────────────
-
-    const fetchAll = async () => {
+    const fetchUtils = async () => {
         setDataLoading(true);
 
         try {
-            const [recordsRes, utilsRes] = await Promise.allSettled([
-                signatoryEngineApi.getData(),
+            const [utilsRes] = await Promise.allSettled([
                 signatoryEngineApi.getUtils(),
             ]);
 
-            setEngineRecords(Array.isArray(recordsRes.value) ? recordsRes.value : []);
             if (utilsRes.value && Array.isArray(utilsRes.value.companies)) setCompanies(utilsRes.value.companies);
             if (utilsRes.value && Array.isArray(utilsRes.value.contents))  setContents(utilsRes.value.contents);
+
+        }catch (error) {
+            showMessage(`Failed to load records. ${error.message}`, 'danger');
+        } finally {
+            setDataLoading(false);
+        }
+    }
+
+    const fetchDatas = async (companyId) => {
+        setDataLoading(true);
+
+        try {
+            const [recordsRes] = await Promise.allSettled([
+                signatoryEngineApi.getData(companyId),
+            ]);
+
+            setEngineRecords(Array.isArray(recordsRes.value) ? recordsRes.value : []);
 
         }catch (error) {
             showMessage(`Failed to load records. ${error.message}`, 'danger');
@@ -123,7 +137,7 @@ const SignatoryEngine = () => {
     const fetchRecordDetails = async (id) => {
         try {
             setDataLoading(true);
-            const response = await signatoryEngineApi.getData(id);
+            const response = await signatoryEngineApi.getData(null, id);
             setSelectedEngine(response);
         } catch (error) {
             showMessage(`Failed to fetch record details. ${error.message}`, 'danger');
@@ -133,7 +147,7 @@ const SignatoryEngine = () => {
     };
 
     useEffect(() => {
-        fetchAll();
+        fetchUtils();
     }, []);
 
     const fetchHistory = async (id = null)=>{
@@ -157,10 +171,15 @@ const SignatoryEngine = () => {
         } catch (error) {
             showMessage(`Failed to save signatory engine. ${error.message}`, 'danger');
         } finally {
-            await fetchAll();
+            await fetchDatas(companyFilter);
             setSubmitting(false);
         }
     };
+
+    const handleCompanySelection = (id) => {
+        setCompanyFilter(id);
+        fetchDatas(id);
+    }
 
     const handleDelete = async () => {
         if(!selectedEngine) return;
@@ -173,7 +192,7 @@ const SignatoryEngine = () => {
         } catch (error) {
             showMessage(`Failed to delete signatory engine. ${error.message}`, 'danger');
         } finally {
-            await fetchAll();
+            await fetchDatas(companyFilter);
             setSubmitting(false);
         }
     }
@@ -213,7 +232,6 @@ const SignatoryEngine = () => {
 
     const clearFilters = ()=>{
         setSearch('');
-        setCompanyFilter(undefined);
         setContentFilter(undefined);
     }
 
@@ -303,9 +321,10 @@ const SignatoryEngine = () => {
                                     <Col md={2}>
                                         <Form.Select
                                             value={companyFilter || ""}
-                                            onChange={(e)=>setCompanyFilter(e.target.value)}
+                                            required
+                                            onChange={(e)=>handleCompanySelection(e.target.value)}
                                         >
-                                            <option value="">{"All Companies"}</option>
+                                            <option value="">{"Select Company *"}</option>
                                             {companies.map(comp => (
                                                 <option key={comp.id} value={comp.id}>
                                                     {comp.company_name}
@@ -317,6 +336,7 @@ const SignatoryEngine = () => {
                                         <Form.Select
                                             value={contentFilter || ""}
                                             onChange={(e) => setContentFilter(e.target.value)}
+                                            disabled={!companyFilter}
                                         >
                                             <option value="">All Content</option>
                                             {contents.map(type => (
@@ -346,7 +366,7 @@ const SignatoryEngine = () => {
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
-                                            disabled={!search && !companyFilter && !contentFilter}
+                                            disabled={!search && !contentFilter}
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear Filters
@@ -389,6 +409,8 @@ const SignatoryEngine = () => {
                                     actions={tableActions}
                                     loading={dataLoading}
                                     emptyText={
+                                        !companyFilter ?
+                                            `Select Comapny to load Data` :
                                         search
                                             ? `No records match "${search}".`
                                             : `No engine records found. Click "Create Engine" to add one.`

@@ -29,10 +29,10 @@ const handleApiError = async (response) => {
 // ==================== Signatory Engine ====================
 
 export const signatoryEngineApi = {
-    getData: async (id = null) => {
+    getData: async (companyId, id = null) => {
         const url = id
-            ? `${API_BASE_URL}/api/system-manager/signatory-engine/${id}/get-erp-signatory-engine/`
-            : `${API_BASE_URL}/api/system-manager/signatory-engine/fetch-erp-signatory-engine/`;
+            ? `${API_BASE_URL}/api/system-manager/signatory-engine/${id}/get-erp-signatory-engine/?company_id=${companyId}`
+            : `${API_BASE_URL}/api/system-manager/signatory-engine/fetch-erp-signatory-engine/?company_id=${companyId}`;
         const response = await fetch(url, {
             headers: getHeaders(),
         });
