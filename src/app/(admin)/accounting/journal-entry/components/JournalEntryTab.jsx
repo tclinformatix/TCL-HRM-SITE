@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Button, Table, Spinner, Alert, Form, Row, Col, Nav, InputGroup } from 'react-bootstrap';
+import { Button, Table, Spinner, Alert, Form, Row, Col, Pagination, Nav, InputGroup } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { journalEntryApi, journalApi, journalLineApi, utilsApi } from '../utils/journalApi';
 import JournalEntryModal from '../modals/JournalEntryModal';
@@ -8,10 +8,10 @@ import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import JournalHistoryModal from '../modals/JournalHistoryModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 
+const PAGE_INFO_INIT = {totalData: 0, totalPage: 1, currentPage: 1, nextPage: null, previousPage: null}
+
 const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     const [entries, setEntries] = useState([]);
-    //const [filteredEntries, setFilteredEntries] = useState([]);
-    const [journals, setJournals] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -26,6 +26,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
 
     // Search filter
     const [searchTerm, setSearchTerm] = useState('');
+    const [pageInfo, setPageInfo] = useState(PAGE_INFO_INIT);
 
     // Journal lines storage (keyed by entry ID)
     const [entryLines, setEntryLines] = useState({});
@@ -62,7 +63,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     // Fetch utils and journals on component mount
     useEffect(() => {
         fetchUtils();
-        fetchJournals();
     }, []);
 
     // Fetch entries when status changes
@@ -94,25 +94,27 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         }
     };
 
-    const fetchJournals = async () => {
-        try {
-            const data = await journalApi.getAll();
-            setJournals(data);
-        } catch (err) {
-            console.error('Error fetching journals:', err);
-        }
-    };
-
-    const fetchEntries = async (comapnyId) => {
+    const fetchEntries = async (comapnyId, pageNo=null) => {
         setLoading(true);
         setError('');
         try {
             const filterParams = {
-                status: activeStatus
+                status: activeStatus,
+                pageNo: pageNo || 1
             };
+
             const data = !comapnyId ? [] : await journalEntryApi.getAll(comapnyId, filterParams);
-            setEntries(data);
+            
+            setEntries(data.results || []);
             // Clear lines cache when fetching new entries
+            console.log(data);
+            setPageInfo(() => ({
+                totalData: data.count, 
+                totalPage: data.total_pages, 
+                currentPage: data.current_page, 
+                nextPage: data.next, 
+                previousPage: data.previous
+            }));
             setEntryLines({});
         } catch (err) {
             setError(err.message || 'Failed to fetch journal entries');
@@ -401,9 +403,15 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
 
                 {/* Action Bar with Search */}
                 <div className="d-flex justify-content-between align-items-center mb-3 gap-3">
-                    <h6 className="mb-0">
-                        {activeStatus} Entries ({filteredEntries.length})
-                    </h6>
+                    <div>
+                        <h5 className="mb-2">
+                            {activeStatus} Entries ({pageInfo.totalData || 0})
+                        </h5>
+
+                        <span className="text-muted me-3 small">
+                            Page <strong>{pageInfo.currentPage}</strong> out of <strong>{pageInfo.totalPage}</strong>
+                        </span>
+                    </div>
 
                     <div className='d-flex gap-2'>
                         {/* Search Filter */}
@@ -669,6 +677,67 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                             ))}
                         </tbody>
                     </Table>
+                    
+                    <Pagination className="mb-2 me-2 d-flex justify-content-end" size="sm">
+                        {/* Previous Button */}
+                        <Pagination.Prev
+                            disabled={!pageInfo.previousPage}
+                            onClick={() => fetchEntries(selectedCompany, pageInfo.currentPage - 1)}
+                        />
+
+                        {/* First Page */}
+                        <Pagination.Item
+                            active={pageInfo.currentPage === 1}
+                            onClick={() => fetchEntries(selectedCompany, 1)}
+                        >
+                            1
+                        </Pagination.Item>
+
+                        {/* Ellipsis before last page */}
+                        {pageInfo.currentPage  >  4 && (
+                            <Pagination.Ellipsis disabled />
+                        )}
+
+                        {/* Show pages around current page */}
+                        {Array.from({ length: pageInfo.totalPage }, (_, index) => index + 1)
+                            .filter(page =>
+                                page !== 1 &&
+                                page !== pageInfo.totalPage &&
+                                page >= pageInfo.currentPage - 2 &&
+                                page <= pageInfo.currentPage + 2
+                            )
+                            .map(page => (console.log(page) ||
+                                <Pagination.Item
+                                    key={page}
+                                    active={pageInfo.currentPage === page}
+                                    onClick={() => fetchEntries(selectedCompany, page)}
+                                >
+                                    {page}
+                                </Pagination.Item>
+                            ))}
+
+                        {/* Ellipsis before last page */}
+                        {pageInfo.currentPage + 2 < pageInfo.totalPage - 1 && (
+                            <Pagination.Ellipsis disabled />
+                        )}
+
+                        {/* Last Page */}
+                        {pageInfo.totalPage > 1 && (
+                            <Pagination.Item
+                                active={pageInfo.currentPage === pageInfo.totalPage}
+                                onClick={() => fetchEntries(selectedCompany, pageInfo.totalPage)}
+                            >
+                                {pageInfo.totalPage}
+                            </Pagination.Item>
+                        )}
+
+                        {/* Next Button */}
+                        <Pagination.Next
+                            disabled={!pageInfo.nextPage}
+                            onClick={() => fetchEntries(selectedCompany, pageInfo.currentPage + 1)}
+                        />
+
+                    </Pagination>
                 </div>
             </div>
 
