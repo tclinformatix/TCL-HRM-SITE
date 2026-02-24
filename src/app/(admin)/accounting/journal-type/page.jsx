@@ -11,6 +11,7 @@ import PageAccessGuard from '@/components/PageAccessGuard';
 
 // Import tab components
 import JournalTab from './components/JournalTab';
+import LoadingComponent from '@/components/LoadingComponent';
 
 const JournalTypeManagementPage = () => {
     // Permissions
@@ -42,19 +43,7 @@ const JournalTypeManagementPage = () => {
     // Permission loading check
     if (permissionsLoading) {
         return (
-            <>
-                <PageTitle subName="Accounting" title="Journal Type Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Checking permissions...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
+            <LoadingComponent subName="Accounting" title="Journal Type Management" message='Checking Permissions ...' />
         );
     }
 
