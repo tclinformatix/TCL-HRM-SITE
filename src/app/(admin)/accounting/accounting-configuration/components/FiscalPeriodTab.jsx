@@ -367,7 +367,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
                                                         <IconifyIcon icon="solar:pen-2-broken" />
                                                     </Button>
                                                 )}
-                                                { uiPermissions.canDelete && (
+                                                { uiPermissions.canDelete && (fp.status === 'CLOSED') && (
                                                     <Button
                                                         variant="soft-danger"
                                                         onClick={() => handleShowDeleteModal(fp)}
