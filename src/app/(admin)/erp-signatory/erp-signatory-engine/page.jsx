@@ -109,8 +109,6 @@ const SignatoryEngine = () => {
                 signatoryEngineApi.getUtils(),
             ]);
 
-            console.log(recordsRes, utilsRes);
-
             setEngineRecords(Array.isArray(recordsRes.value) ? recordsRes.value : []);
             if (utilsRes.value && Array.isArray(utilsRes.value.companies)) setCompanies(utilsRes.value.companies);
             if (utilsRes.value && Array.isArray(utilsRes.value.contents))  setContents(utilsRes.value.contents);
