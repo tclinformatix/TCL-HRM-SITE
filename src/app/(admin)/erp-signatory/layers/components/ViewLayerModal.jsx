@@ -1,5 +1,5 @@
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import { Badge, Button, Card, CardBody, CardHeader, Col, Modal, Row, Spinner, Table } from "react-bootstrap";
+import { Badge, Button, Card, CardBody, CardHeader, Col, Modal, Row, Spinner, Table, Alert } from "react-bootstrap";
 
 const ViewLayerModal = ({ show, onHide, layer, loading, error = "" }) => (
     <Modal show={show} onHide={onHide} size="lg" centered>
