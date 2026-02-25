@@ -1,9 +1,8 @@
 'use client';
 
 import PageTitle from '@/components/PageTitle';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
-    Card, CardBody, CardHeader, Col, Row, Alert, Nav, Spinner
+    Card, CardBody, CardHeader, Col, Row, Alert
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';

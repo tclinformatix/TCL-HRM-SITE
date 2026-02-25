@@ -8,7 +8,6 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import TableView from '@/components/TableView';
 import JournalEntryDetailsModal from '../modals/JournalEntryDetailsModal';
-import { currency } from '@/context/constants';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -40,7 +39,7 @@ const ENTRY_COLUMNS = [
     {
         key:   'total_debit',
         label: 'Total Debit',
-        render: (value) => <span className="text-end d-block">{parseFloat(value || 0).toFixed(2)}</span>,
+        render: (value, record) => <span className={`text-end d-block`}>{parseFloat(value || 0).toFixed(2)}</span>,
     },
     {
         key:   'total_credit',
@@ -51,13 +50,14 @@ const ENTRY_COLUMNS = [
 
 const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     // ── Data state ────────────────────────────────────────────────────────────
-    const [entries,         setEntries]         = useState([]);
-    const [companies,       setCompanies]       = useState([]);
-    const [statuses,        setStatuses]        = useState([]);
-    const [selectedCompany, setSelectedCompany] = useState('');
-    const [activeStatus,    setActiveStatus]    = useState('');
-    const [pageInfo,        setPageInfo]        = useState(PAGE_INFO_INIT);
-    const [selectedEntry,   setSelectedEntry]   = useState(null);
+    const [entries,                setEntries]         = useState([]);
+    const [companies,              setCompanies]       = useState([]);
+    const [statuses,               setStatuses]        = useState([]);
+    const [entityTypesForMultiCOA, setEntityTypesForMultiCOA] = useState(null);
+    const [selectedCompany,        setSelectedCompany] = useState('');
+    const [activeStatus,           setActiveStatus]    = useState('');
+    const [pageInfo,               setPageInfo]        = useState(PAGE_INFO_INIT);
+    const [selectedEntry,          setSelectedEntry]   = useState(null);
 
     // ── UI state ──────────────────────────────────────────────────────────────
     const [loading,                setLoading]                = useState(false);
@@ -81,7 +81,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         return () => clearTimeout(id);
     }, []);
 
-    // ── Debounced search ──────────────────────────────────────────────────────
+    // ── Debounced search ─────────────────────────────────────────────────────
     useEffect(() => {
         const timer = setTimeout(() => setSearchTerm(searchView), 500);
         return () => clearTimeout(timer);
@@ -109,12 +109,27 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             setStatuses(statusList);
             setCompanies(companyList);
             if (statusList.length > 0) setActiveStatus(statusList[0].toUpperCase());
+
+            if(data) setEntityTypesForMultiCOA(data.entity_types);
         } catch (err) {
             showMessage('Failed to load status options', 'danger');
         } finally {
             setUtilsLoading(false);
         }
     };
+
+    const fetchEntityTypeForMultiCOA = async (companyId) => {
+        try {
+            const data = await utilsApi.getCompanyCurrencies(companyId);
+            if(data.accounting_condigurations &&
+                data.accounting_condigurations.coa_type != "Single COA" &&
+                Array.isArray(data.accounting_condigurations.entity_types)
+            ) setEntityTypesForMultiCOA(data.accounting_condigurations.entity_types);
+            console.log(data.accounting_condigurations.entity_types);
+        } catch (err) {
+            showMessage('Failed to load status options', 'danger');
+        }
+    }
 
     const fetchEntries = async (companyId, pageNo = 1, search = '') => {
         if (!companyId) return;
@@ -139,6 +154,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     // ─── Handlers ─────────────────────────────────────────────────────────────
     const handleCompanyChange = (id) => {
         setSelectedCompany(id);
+        if(id) fetchEntityTypeForMultiCOA(id);
         fetchEntries(id);
     };
 
@@ -197,47 +213,65 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
 
     const tableActions = useMemo(() => [
         {
-            key:     'view',
-            label:   'View',
-            icon:    'solar:eye-broken',
-            variant: 'soft-info',
-            visible: true,
-            onClick: (record) => { setSelectedEntry(record); setShowDetailsModal(true)},
+            key:         'view',
+            label:       'View Details',
+            icon:        'solar:eye-broken',
+            variant:     'soft-info',
+            visible:     true,
+            onClick:     (record) => { setSelectedEntry(record); setShowDetailsModal(true); },
         },
         {
-            key:     'edit',
-            label:   'Edit',
-            icon:    'solar:pen-2-broken',
-            variant: 'soft-primary',
-            visible: uiPermissions.canUpdate,
+            key:         'add-lines',
+            label:       'Add / Edit Lines',
+            icon:        'solar:add-circle-broken',
+            variant:     'soft-primary',
+            visible:     uiPermissions.canCreate,
             visibleWhen: (record) => record.status === 'DRAFT',
-            onClick: (record) => { setSelectedEntry(record); setModalMode('edit'); setModalError(''); setShowEntryModal(true); },
+            onClick:     (record) => { setSelectedEntry(record); setModalMode('lines'); setModalError(''); setShowEntryModal(true); },
         },
         {
-            key:     'post',
-            label:   'Post',
-            icon:    'solar:check-circle-broken',
-            variant: 'soft-success',
-            visible: uiPermissions.canUpdate,
+            key:         'edit',
+            label:       'Edit Entry',
+            icon:        'solar:pen-2-broken',
+            variant:     'soft-warning',
+            visible:     uiPermissions.canUpdate,
             visibleWhen: (record) => record.status === 'DRAFT',
-            onClick: handlePostEntry,
+            onClick:     (record) => { setSelectedEntry(record); setModalMode('edit'); setModalError(''); setShowEntryModal(true); },
         },
         {
-            key:     'delete',
-            label:   'Delete',
-            icon:    'solar:trash-bin-minimalistic-broken',
-            variant: 'soft-danger',
-            visible: uiPermissions.canDelete,
+            key:         'post',
+            label:       'Post Entry',
+            icon:        'solar:check-circle-broken',
+            variant:     'soft-success',
+            visible:     uiPermissions.canUpdate,
             visibleWhen: (record) => record.status === 'DRAFT',
-            onClick: (record) => { setSelectedEntry(record); setShowDeleteModal(true); },
+            onClick:     handlePostEntry,
         },
         {
-            key:     'history',
-            label:   'History',
-            icon:    'solar:history-broken',
-            variant: 'soft-secondary',
-            visible: true,
-            onClick: (record) => { setSelectedEntry(record); setShowRecordHistoryModal(true); },
+            key:         'resubmite',
+            label:       'Resubmit Entry',
+            icon:        'solar:restart-broken',
+            variant:     'soft-teal',
+            visible:     uiPermissions.canUpdate,
+            visibleWhen: (record) => record.can_be_resubmitted,
+            onClick:     (record) => { handlePostEntry(record); },
+        },
+        {
+            key:         'delete',
+            label:       'Delete Entry',
+            icon:        'solar:trash-bin-minimalistic-broken',
+            variant:     'soft-danger',
+            visible:     uiPermissions.canDelete,
+            visibleWhen: (record) => record.status === 'DRAFT',
+            onClick:     (record) => { setSelectedEntry(record); setShowDeleteModal(true); },
+        },
+        {
+            key:         'history',
+            label:       'Audit History',
+            icon:        'solar:history-broken',
+            variant:     'soft-secondary',
+            visible:     uiPermissions.canAuditView,
+            onClick:     (record) => { setSelectedEntry(record); setShowRecordHistoryModal(true); },
         },
     ].filter((a) => a.visible), [uiPermissions]);
 
@@ -368,7 +402,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                 </div>
 
                 {/* Entries Table */}
-                <CardBody className="p-0">
+                <CardBody className="p-0 overflow-auto">
                     <TableView
                         data={entries}
                         columns={ENTRY_COLUMNS}
@@ -391,9 +425,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                     />
                     <Pagination.Item 
                         active={pageInfo.currentPage === 1} 
-                        onClick={() => {
-                            if(currentPage !== 1) fetchEntries(selectedCompany, 1, searchTerm)
-                        }}
+                        onClick={() =>  fetchEntries(selectedCompany, 1, searchTerm)}
                     >1</Pagination.Item>
 
                     {pageInfo.currentPage > 4 && <Pagination.Ellipsis disabled />}
@@ -424,8 +456,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                 </Pagination>
             </div>
 
-
-
             {/* Entry Modal */}
             <JournalEntryModal
                 show={showEntryModal}
@@ -443,17 +473,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                 show={showDetailsModal}
                 fetchEntry={()=> journalEntryApi.get(selectedEntry.id)}
                 onHide={() => { setShowDetailsModal(false); setSelectedEntry(null); }}
-            />
-
-            {/* History Modal */}
-            <RecordHistoryModal 
-                show = {showHistoryModal}
-                onHide = {()=>{
-                    setShowHistoryModal(null);
-                    setSelectedEntry(null);
-                }} 
-                fetchData = {()=>{}} 
-                modelName ="Journal Entry History"
             />
 
             {/* Delete Confirmation Modal */}

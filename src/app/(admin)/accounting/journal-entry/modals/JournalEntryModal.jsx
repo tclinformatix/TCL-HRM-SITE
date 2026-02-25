@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { utilsApi } from '../utils/journalApi';
-import { ERP_BASE_URL } from '@/components/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
 import formatDate from '@/utils/formatDate';
 
 const JournalEntryModal = ({
@@ -128,37 +126,17 @@ const JournalEntryModal = ({
             setCurrencies(companyCurrencies);
 
             // Fetch COA config for the company
-            await fetchCoaConfig(companyId);
+            if(utilsData.accounting_condigurations &&
+                utilsData.accounting_condigurations.coa_type != "Single COA" &&
+                Array.isArray(utilsData.accounting_condigurations.entity_types)
+            ) {
+                setCoaConfig(utilsData.accounting_condigurations.entity_types);
+                setShowCoaFields(true);
+            }
         } catch (error) {
             console.error('Error fetching company data:', error);
         } finally {
             setCompanyDataLoading(false);
-        }
-    };
-
-    const fetchCoaConfig = async (companyId) => {
-        try {
-            const token = secureTokenManager.getToken('access_token');
-            const response = await fetch(
-                `${ERP_BASE_URL}/api/accounting/configuration/fetch-accounting-configs/?company_id=${companyId}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json',
-                    }
-                }
-            );
-
-            if (response.ok) {
-                const configs = await response.json();
-                if (configs && configs.length > 0) {
-                    const config = configs[0];
-                    setCoaConfig(config);
-                    setShowCoaFields(config.coa_type === 'MULTIPLE');
-                }
-            }
-        } catch (error) {
-            console.error('Error fetching COA config:', error);
         }
     };
 
