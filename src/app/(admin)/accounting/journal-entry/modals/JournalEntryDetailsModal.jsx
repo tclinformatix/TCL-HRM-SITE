@@ -1,13 +1,13 @@
-import { Modal, Row, Col, Card, CardBody, CardHeader, Badge, Button } from 'react-bootstrap';
+import { useEffect, useState } from 'react';
+import {
+    Modal, Row, Col, Card, CardBody, CardHeader,
+    Badge, Button, Spinner, Table, Alert,
+} from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import formatDate from '@/utils/formatDate';
+
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const formatDate = (value) => {
-    if (!value) return '—';
-    return new Date(value).toLocaleDateString('en-GB', {
-        day: '2-digit', month: 'short', year: 'numeric',
-    });
-};
 
 const formatAmount = (value) => {
     const num = parseFloat(value || 0);
@@ -30,268 +30,279 @@ const StatusBadge = ({ status }) => (
 );
 
 // ─── Info Field ───────────────────────────────────────────────────────────────
-const InfoField = ({ label, value, className = '' }) => (
-    <div className={`mb-2 ${className}`}>
+const Field = ({ label, children }) => (
+    <div className="mb-2">
         <small className="text-muted d-block">{label}</small>
-        <strong>{value ?? '—'}</strong>
+        <span className="fw-medium">{children ?? '—'}</span>
     </div>
 );
 
-// ─── Signatory Card ───────────────────────────────────────────────────────────
-const SignatoryCard = ({ seq, layer }) => {
-    const approver  = layer.sequence_approver_informtion || {};
-    const actionBy  = layer.action_by_information || {};
-    const extra     = layer.extra_informations || {};
-    const hasAction = actionBy && Object.keys(actionBy).length > 0;
+// ─── Signatory Table Row ──────────────────────────────────────────────────────
+const SignatoryRow = ({ seq, layer }) => {
+    const approver = layer.sequence_approver_informtion ?? {};
+    const extra    = layer.extra_informations ?? {};
+    const name     = approver.full_name  || extra.original_approver_name  || '—';
+    const empId    = approver.id         || extra.original_approver_employee_id || '—';
+    const company  = extra.original_approver_company;
+    const actBy    = extra.original_action_by_name;
+    const actById  = extra.original_action_by_employee_id;
 
     return (
-        <Card className="mb-2 border">
-            <CardBody className="p-3">
-                <div className="d-flex justify-content-between align-items-center mb-2">
-                    <div className="d-flex align-items-center gap-2">
-                        <span className="badge bg-light text-dark border">#{seq}</span>
-                        <span className="fw-medium">
-                            {approver.full_name || extra.original_approver_name || '—'}
-                        </span>
-                        <small className="text-muted">
-                            ({approver.id || extra.original_approver_employee_id || '—'})
-                        </small>
-                    </div>
-                    <StatusBadge status={layer.status} />
-                </div>
-
-                <Row className="g-2">
-                    {(approver.designation_title || approver.department_name) && (
-                        <Col xs={6}>
-                            <small className="text-muted d-block">Designation / Department</small>
-                            <small>
-                                {approver.designation_title || '—'}{' '}
-                                {approver.department_name ? `· ${approver.department_name}` : ''}
-                            </small>
-                        </Col>
-                    )}
-                    {extra.original_approver_company && (
-                        <Col xs={6}>
-                            <small className="text-muted d-block">Company</small>
-                            <small>{extra.original_approver_company}</small>
-                        </Col>
-                    )}
-                    {layer.action_at && (
-                        <Col xs={6}>
-                            <small className="text-muted d-block">
-                                {hasAction ? 'Actioned At' : 'Assigned At'}
-                            </small>
-                            <small>{layer.action_at}</small>
-                        </Col>
-                    )}
-                    {hasAction && (
-                        <Col xs={6}>
-                            <small className="text-muted d-block">Action By</small>
-                            <small>
-                                {extra.original_action_by_name || '—'}
-                                {extra.original_action_by_employee_id
-                                    ? ` (${extra.original_action_by_employee_id})`
-                                    : ''}
-                            </small>
-                        </Col>
-                    )}
-                </Row>
-            </CardBody>
-        </Card>
+        <tr>
+            <td className="text-center ps-3">
+                <Badge bg="light" text="dark" className="border">#{seq}</Badge>
+            </td>
+            <td>
+                <div className="fw-medium">{name}</div>
+                <small className="text-muted">{empId}</small>
+            </td>
+            <td><small>{approver.designation_title || '—'}</small></td>
+            <td><small>{company || '—'}</small></td>
+            <td>
+                {actBy
+                    ? <><div className="fw-medium">{actBy}</div><small className="text-muted">{actById}</small></>
+                    : <small className="text-muted">—</small>}
+            </td>
+            <td><small>{layer.action_at || '—'}</small></td>
+            <td className="pe-3"><StatusBadge status={layer.status} /></td>
+        </tr>
     );
 };
 
 // ─── Main Modal ───────────────────────────────────────────────────────────────
-const JournalEntryDetailsModal = ({ show, onHide, entry }) => {
-    if (!entry) return null;
+const JournalEntryDetailsModal = ({ show, onHide, fetchEntry }) => {
+    const [entry,   setEntry]   = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [error,   setError]   = useState('');
 
-    const signatoryEntries = entry.signatory_details
+    useEffect(()=>{
+        if(!show) return;
+        (async ()=>{
+            setLoading(true);
+            setError('');
+            setEntry(null);
+            try{
+                const data = await fetchEntry();
+                if(data) setEntry(data);
+            } 
+            catch(error){
+                setEntry(null);
+                setError(error.message || 'Failed to load entry details.');
+            }
+            finally{
+                setLoading(false);
+            }
+        })();
+    }, [show])
+
+    //console.log(entry);
+
+    const signatories = entry?.signatory_details
         ? Object.entries(entry.signatory_details).sort(([a], [b]) => Number(a) - Number(b))
         : [];
 
-    const totalApproved = signatoryEntries.filter(([, l]) => l.status === 'Approved').length;
-    const approvalProgress = signatoryEntries.length
-        ? Math.round((totalApproved / signatoryEntries.length) * 100)
-        : 0;
+    const totalApproved = signatories.filter(([, l]) => l.status === 'Approved').length;
+    const progressPct   = signatories.length
+        ? Math.round((totalApproved / signatories.length) * 100) : 0;
 
+    const totalDebit  = entry?.lines?.reduce((s, l) => s + parseFloat(l.debit  || 0), 0) ?? 0;
+    const totalCredit = entry?.lines?.reduce((s, l) => s + parseFloat(l.credit || 0), 0) ?? 0;
+    const isBalanced  = Math.abs(totalDebit - totalCredit) < 0.001;
+
+    // ── Render ────────────────────────────────────────────────────────────────
     return (
         <Modal show={show} onHide={onHide} size="xl" scrollable centered>
             <Modal.Header closeButton>
                 <Modal.Title className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:document-text-broken" className="fs-18" />
-                    Journal Entry — {entry.doc_no || 'DRAFT'}
+                    {entry
+                        ? <>{entry.doc_no || 'DRAFT'} <small className="text-muted fw-normal">— {entry.journal_name}</small></>
+                        : 'Journal Entry Details'
+                    }
                 </Modal.Title>
             </Modal.Header>
 
             <Modal.Body>
-                {/* ── Entry Overview ──────────────────────────────── */}
-                <Card className="mb-3">
-                    <CardHeader>
-                        <h6 className="mb-0 d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:notebook-broken" />
-                            Entry Overview
-                        </h6>
-                    </CardHeader>
-                    <CardBody>
-                        <Row>
-                            <Col md={3}>
-                                <InfoField label="Document No" value={entry.doc_no || 'DRAFT'} />
-                            </Col>
-                            <Col md={3}>
-                                <InfoField label="Status" value={<StatusBadge status={entry.status} />} />
-                            </Col>
-                            <Col md={3}>
-                                <InfoField label="Date" value={formatDate(entry.date)} />
-                            </Col>
-                            <Col md={3}>
-                                <InfoField label="Period" value={entry.period_name} />
-                            </Col>
-                        </Row>
-                        <Row>
-                            <Col md={3}>
-                                <InfoField label="Journal" value={`${entry.journal_name || '—'} (${entry.journal_code || '—'})`} />
-                            </Col>
-                            <Col md={3}>
-                                <InfoField label="Currency" value={entry.currency_code} />
-                            </Col>
-                            <Col md={3}>
-                                <InfoField label="Line Count" value={entry.line_count ?? '—'} />
-                            </Col>
-                        </Row>
-                    </CardBody>
-                </Card>
 
-                {/* ── Financials ──────────────────────────────────── */}
-                {(entry.total_debit !== undefined || entry.total_credit !== undefined) && (
-                    <Row className="mb-3">
-                        <Col md={6}>
-                            <Card className="h-100 border">
-                                <CardBody className="d-flex align-items-center gap-3">
-                                    <div className="avatar-sm bg-success-subtle rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:arrow-down-broken" className="text-success fs-20" />
-                                    </div>
-                                    <div>
-                                        <small className="text-muted d-block">Total Debit</small>
-                                        <h5 className="mb-0 text-success">
-                                            {entry.currency_code} {formatAmount(entry.total_debit)}
-                                        </h5>
-                                    </div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                        <Col md={6}>
-                            <Card className="h-100 border">
-                                <CardBody className="d-flex align-items-center gap-3">
-                                    <div className="avatar-sm bg-danger-subtle rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:arrow-up-broken" className="text-danger fs-20" />
-                                    </div>
-                                    <div>
-                                        <small className="text-muted d-block">Total Credit</small>
-                                        <h5 className="mb-0 text-danger">
-                                            {entry.currency_code} {formatAmount(entry.total_credit)}
-                                        </h5>
-                                    </div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
+                {/* ── Loading ──────────────────────────────────────── */}
+                {loading && (
+                    <div className="text-center py-5">
+                        <Spinner animation="border" variant="primary" />
+                        <p className="mt-2 text-muted small">Loading entry details…</p>
+                    </div>
                 )}
 
-                {/* ── Signatory / Approval Hierarchy ─────────────── */}
-                {signatoryEntries.length > 0 && (
-                    <Card className="mb-3">
-                        <CardHeader>
-                            <div className="d-flex justify-content-between align-items-center">
-                                <h6 className="mb-0 d-flex align-items-center gap-2">
-                                    <IconifyIcon icon="solar:chart-2-broken" />
-                                    Approval Hierarchy
-                                </h6>
-                                <small className="text-muted">
-                                    {totalApproved}/{signatoryEntries.length} approved
-                                </small>
-                            </div>
+                {/* ── Error ────────────────────────────────────────── */}
+                {!loading && error && (
+                    <Alert variant="danger" className="d-flex align-items-center gap-2 mb-0">
+                        <IconifyIcon icon="solar:danger-circle-broken" className="fs-18 flex-shrink-0" />
+                        {error}
+                    </Alert>
+                )}
 
-                            {/* Progress bar */}
-                            <div className="mt-2">
-                                <div className="progress" style={{ height: '6px' }}>
-                                    <div
-                                        className={`progress-bar ${approvalProgress === 100 ? 'bg-success' : 'bg-primary'}`}
-                                        style={{ width: `${approvalProgress}%`, transition: 'width .4s ease' }}
-                                    />
-                                </div>
-                                <div className="d-flex justify-content-between mt-1">
-                                    {signatoryEntries.map(([seq, layer]) => (
-                                        <small
-                                            key={seq}
-                                            className={`text-${STATUS_VARIANTS[layer.status] || 'muted'}`}
-                                            style={{ flex: 1, textAlign: 'center', fontSize: '0.7rem' }}
-                                        >
-                                            {layer.sequence_approver_informtion?.full_name?.split(' ')[0]
-                                                || layer.extra_informations?.original_approver_name?.split(' ')[0]
-                                                || `Step ${seq}`}
+                {/* ── Main Content ─────────────────────────────────── */}
+                {!loading && entry && (
+                    <>
+                        {/* ── Entry Summary Card ───────────────────── */}
+                        <Card className="mb-3 border">
+                            <CardBody>
+                                <Row className="g-3">
+                                    <Col xs={6} md={3}>
+                                        <Field label="Document No">
+                                            <strong>{entry.doc_no || 'DRAFT'}</strong>
+                                        </Field>
+                                    </Col>
+                                    <Col xs={6} md={2}>
+                                        <Field label="Status">
+                                            <StatusBadge status={entry.status} />
+                                        </Field>
+                                    </Col>
+                                    <Col xs={6} md={2}>
+                                        <Field label="Date">{formatDate(entry.date)}</Field>
+                                    </Col>
+                                    <Col xs={6} md={2}>
+                                        <Field label="Period">{entry.period_name}</Field>
+                                    </Col>
+                                    <Col xs={6} md={2}>
+                                        <Field label="Currency">{entry.currency_code}</Field>
+                                    </Col>
+                                    <Col xs={6} md={1}>
+                                        <Field label="Lines">{entry.lines?.length ?? 0}</Field>
+                                    </Col>
+                                </Row>
+                                <Row className="g-3 mt-0">
+                                    <Col md={4}>
+                                        <Field label="Journal">
+                                            {entry.journal_name}
+                                            {entry.journal_code &&
+                                                <small className="text-muted ms-1">({entry.journal_code})</small>}
+                                        </Field>
+                                    </Col>
+                                    {entry.reference && (
+                                        <Col md={4}>
+                                            <Field label="Reference">{entry.reference}</Field>
+                                        </Col>
+                                    )}
+                                    {entry.narration && (
+                                        <Col md={entry.reference ? 4 : 8}>
+                                            <Field label="Narration">{entry.narration}</Field>
+                                        </Col>
+                                    )}
+                                </Row>
+                            </CardBody>
+                        </Card>
+
+                        {/* ── Journal Lines ────────────────────────── */}
+                        {entry.lines?.length > 0 && (
+                            <Card className="mb-3 border">
+                                <CardHeader className="d-flex justify-content-between align-items-center">
+                                    <h6 className="mb-0 d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:list-broken" />
+                                        Journal Lines
+                                    </h6>
+                                    <Badge bg={isBalanced ? 'success' : 'danger'} className="d-flex align-items-center gap-1">
+                                        <IconifyIcon icon={isBalanced
+                                            ? 'solar:check-circle-broken'
+                                            : 'solar:danger-circle-broken'}
+                                        />
+                                        {isBalanced ? 'Balanced' : 'Unbalanced'}
+                                    </Badge>
+                                </CardHeader>
+                                <CardBody className="p-0">
+                                    <Table hover size="sm" className="mb-0 align-middle">
+                                        <thead className="table-light">
+                                            <tr>
+                                                <th className="ps-3" style={{ width: 40 }}>#</th>
+                                                <th>Account</th>
+                                                <th>Cost Center</th>
+                                                <th>Description</th>
+                                                <th className="text-end">Debit</th>
+                                                <th className="text-end pe-3">Credit</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {entry.lines.map((line) => (
+                                                <tr key={line.id}>
+                                                    <td className="ps-3 text-muted">{line.line_no}</td>
+                                                    <td>
+                                                        <div>{line.account_name}</div>
+                                                        <small className="text-muted">{line.account_code}</small>
+                                                    </td>
+                                                    <td><small>{line.cost_center_name || '—'}</small></td>
+                                                    <td><small className="text-muted">{line.description || '—'}</small></td>
+                                                    <td className="text-end">
+                                                        {parseFloat(line.debit) > 0
+                                                            ? <span className="text-success fw-medium">{formatAmount(line.debit)}</span>
+                                                            : <span className="text-muted">—</span>}
+                                                    </td>
+                                                    <td className="text-end pe-3">
+                                                        {parseFloat(line.credit) > 0
+                                                            ? <span className="text-danger fw-medium">{formatAmount(line.credit)}</span>
+                                                            : <span className="text-muted">—</span>}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                        <tfoot className="table-light fw-semibold">
+                                            <tr>
+                                                <td colSpan={4} className="text-end ps-3">Total ({entry.currency_code})</td>
+                                                <td className="text-end text-success">{formatAmount(totalDebit)}</td>
+                                                <td className="text-end pe-3 text-danger">{formatAmount(totalCredit)}</td>
+                                            </tr>
+                                        </tfoot>
+                                    </Table>
+                                </CardBody>
+                            </Card>
+                        )}
+
+                        {/* ── Approval Hierarchy ───────────────────── */}
+                        {signatories.length > 0 && (
+                            <Card className="border">
+                                <CardHeader>
+                                    <div className="d-flex justify-content-between align-items-center mb-2">
+                                        <h6 className="mb-0 d-flex align-items-center gap-2">
+                                            <IconifyIcon icon="solar:chart-2-broken" />
+                                            Approval Hierarchy
+                                        </h6>
+                                        <small className="text-muted">
+                                            {totalApproved}/{signatories.length} approved
                                         </small>
-                                    ))}
-                                </div>
-                            </div>
-                        </CardHeader>
-                        <CardBody>
-                            {signatoryEntries.map(([seq, layer]) => (
-                                <SignatoryCard key={seq} seq={seq} layer={layer} />
-                            ))}
-                        </CardBody>
-                    </Card>
-                )}
-
-                {/* ── Narration / Reference ───────────────────────── */}
-                {(entry.narration || entry.reference) && (
-                    <Row className="mb-3">
-                        {entry.reference && (
-                            <Col md={entry.narration ? 6 : 12}>
-                                <Card className="border h-100">
-                                    <CardHeader><h6 className="mb-0">Reference</h6></CardHeader>
-                                    <CardBody>
-                                        <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>{entry.reference}</p>
-                                    </CardBody>
-                                </Card>
-                            </Col>
+                                    </div>
+                                    <div className="progress" style={{ height: '5px' }}>
+                                        <div
+                                            className={`progress-bar ${progressPct === 100 ? 'bg-success' : 'bg-primary'}`}
+                                            style={{ width: `${progressPct}%`, transition: 'width .4s ease' }}
+                                        />
+                                    </div>
+                                </CardHeader>
+                                <CardBody className="p-0">
+                                    <Table hover size="sm" className="mb-0 align-middle">
+                                        <thead className="table-light">
+                                            <tr>
+                                                <th className="ps-3 text-center" style={{ width: 60 }}>Step</th>
+                                                <th>Approver</th>
+                                                <th>Designation</th>
+                                                <th>Company</th>
+                                                <th>Action By</th>
+                                                <th>Timestamp</th>
+                                                <th className="pe-3">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {signatories.map(([seq, layer]) => (
+                                                <SignatoryRow key={seq} seq={seq} layer={layer} />
+                                            ))}
+                                        </tbody>
+                                    </Table>
+                                </CardBody>
+                            </Card>
                         )}
-                        {entry.narration && (
-                            <Col md={entry.reference ? 6 : 12}>
-                                <Card className="border h-100">
-                                    <CardHeader><h6 className="mb-0">Narration</h6></CardHeader>
-                                    <CardBody>
-                                        <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>{entry.narration}</p>
-                                    </CardBody>
-                                </Card>
-                            </Col>
-                        )}
-                    </Row>
-                )}
-
-                {/* ── Timeline ────────────────────────────────────── */}
-                {(entry.created_at || entry.updated_at) && (
-                    <Card className="border">
-                        <CardHeader><h6 className="mb-0">Timeline</h6></CardHeader>
-                        <CardBody>
-                            <Row>
-                                {entry.created_at && (
-                                    <Col md={6}>
-                                        <InfoField label="Created At" value={formatDate(entry.created_at)} />
-                                    </Col>
-                                )}
-                                {entry.updated_at && (
-                                    <Col md={6}>
-                                        <InfoField label="Last Updated" value={formatDate(entry.updated_at)} />
-                                    </Col>
-                                )}
-                            </Row>
-                        </CardBody>
-                    </Card>
+                    </>
                 )}
             </Modal.Body>
 
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide}>
+                <Button variant="secondary" onClick={onHide} disabled={loading}>
                     <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                     Close
                 </Button>

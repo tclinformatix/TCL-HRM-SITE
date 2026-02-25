@@ -441,7 +441,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             {/* Entry Details Modal (view) */}
             <JournalEntryDetailsModal
                 show={showDetailsModal}
-                entry={selectedEntry}
+                fetchEntry={()=> journalEntryApi.get(selectedEntry.id)}
                 onHide={() => { setShowDetailsModal(false); setSelectedEntry(null); }}
             />
 
