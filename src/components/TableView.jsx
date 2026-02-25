@@ -286,6 +286,7 @@ const TableView = ({
     emptyText = "No records found.",
     striped   = false,
     bordered  = false,
+    onRowClick = (record) => {}
 }) => {
     const hasActions = actions.length > 0;
     const colSpan    = columns.length + (hasActions ? 1 : 0) + 1; // +1 for # column
@@ -329,8 +330,8 @@ const TableView = ({
         }
 
         return data.map((record, idx) => (
-            <tr key={record.id ?? idx} style={{ verticalAlign: "middle" }}>
-                <td className="text-muted" style={{ width: 40 }}>{idx + 1}</td>
+            <tr key={record.id ?? idx} style={{ verticalAlign: "middle" }} >
+                <td className="text-muted" style={{ width: 40 }} onClick={() => onRowClick(record)}>{idx + 1}</td>
 
                 {columns.map((col) => {
                     const value = col.key != null ? record[col.key] : undefined;
@@ -343,6 +344,7 @@ const TableView = ({
                                 whiteSpace:    "nowrap",
                                 verticalAlign: "middle",
                             }}
+                            onClick={()=>onRowClick(record)}
                         >
                             {typeof col.render === "function"
                                 ? col.render(value, record)

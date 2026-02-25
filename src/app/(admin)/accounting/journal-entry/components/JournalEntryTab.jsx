@@ -1,71 +1,86 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Button, Alert, Form, Row, Col, Nav, InputGroup, Card, CardBody, CardHeader, Pagination, Spinner } from 'react-bootstrap';
+import {
+    Button, Alert, Form, Row, Col, InputGroup,
+    Card, CardBody, CardHeader, Pagination, Spinner, Badge,
+} from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { journalEntryApi, utilsApi } from '../utils/journalApi';
 import JournalEntryModal from '../modals/JournalEntryModal';
+import JournalEntryDetailsModal from '../modals/JournalEntryDetailsModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import TableView from '@/components/TableView';
-import JournalEntryDetailsModal from '../modals/JournalEntryDetailsModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const EMPTY_MESSAGE = { show: false, text: '', variant: 'success' };
-const PAGE_INFO_INIT = { totalData: 0, totalPage: 1, currentPage: 1, nextPage: null, previousPage: null };
+const EMPTY_MESSAGE   = { show: false, text: '', variant: 'success' };
+const PAGE_INFO_INIT  = { totalData: 0, totalPage: 1, currentPage: 1, nextPage: null, previousPage: null };
+const DEFAULT_FILTERS = { status: '', journal_id: '', start_date: '', end_date: '', search: '' };
 
 // ─── Column Definitions ───────────────────────────────────────────────────────
 const ENTRY_COLUMNS = [
     {
-        key:   'doc_no',
-        label: 'Doc No',
-        render: (value) => <strong>{value || 'DRAFT'}</strong>,
+        key:    'doc_no',
+        label:  'Doc No',
+        render: (v) => <strong>{v || 'DRAFT'}</strong>,
     },
     {
-        key:   'date',
-        label: 'Date',
-        render: (value) => value ? new Date(value).toLocaleDateString() : '—',
+        key:    'date',
+        label:  'Date',
+        render: (v) => v ? new Date(v).toLocaleDateString() : '—',
     },
     {
-        key:   'journal_name',
-        label: 'Journal',
-        render: (value, record) => <small>{value || record.journal_code || '—'}</small>,
+        key:    'journal_name',
+        label:  'Journal',
+        render: (v, r) => <small className="text-muted">{v || r.journal_code || '—'}</small>,
     },
     {
-        key:   'period_name',
-        label: 'Period',
-        render: (value) => <small>{value || '—'}</small>,
+        key:    'period_name',
+        label:  'Period',
+        render: (v) => <small className="text-muted">{v || '—'}</small>,
     },
     {
-        key:   'total_debit',
-        label: 'Total Debit',
-        render: (value, record) => <span className={`text-end d-block`}>{parseFloat(value || 0).toFixed(2)}</span>,
+        key:    'status',
+        label:  'Status',
+        render: (v) => {
+            const colors = { DRAFT: 'secondary', SUBMITTED: 'info', POSTED: 'success', REVERSED: 'danger', ARCHIVED: 'dark' };
+            return <Badge bg={colors[v] ?? 'secondary'}>{v}</Badge>;
+        },
     },
     {
-        key:   'total_credit',
-        label: 'Total Credit',
-        render: (value) => <span className="text-end d-block">{parseFloat(value || 0).toFixed(2)}</span>,
+        key:    'total_debit',
+        label:  'Debit',
+        align:  'end',
+        render: (v) => <span>{parseFloat(v || 0).toFixed(2)}</span>,
+    },
+    {
+        key:    'total_credit',
+        label:  'Credit',
+        align:  'end',
+        render: (v) => <span>{parseFloat(v || 0).toFixed(2)}</span>,
     },
 ];
 
+// ─── Component ────────────────────────────────────────────────────────────────
 const JournalEntryTab = ({ uiPermissions, showAlert }) => {
-    // ── Data state ────────────────────────────────────────────────────────────
-    const [entries,                setEntries]         = useState([]);
-    const [companies,              setCompanies]       = useState([]);
-    const [statuses,               setStatuses]        = useState([]);
-    const [entityTypesForMultiCOA, setEntityTypesForMultiCOA] = useState(null);
-    const [selectedCompany,        setSelectedCompany] = useState('');
-    const [activeStatus,           setActiveStatus]    = useState('');
-    const [pageInfo,               setPageInfo]        = useState(PAGE_INFO_INIT);
-    const [selectedEntry,          setSelectedEntry]   = useState(null);
 
-    // ── UI state ──────────────────────────────────────────────────────────────
+    // ── Data ─────────────────────────────────────────────────────────────────
+    const [entries,         setEntries]         = useState([]);
+    const [companies,       setCompanies]       = useState([]);
+    const [statuses,        setStatuses]        = useState([]);
+    const [journals,        setJournals]        = useState([]);
+    const [selectedCompany, setSelectedCompany] = useState('');
+    const [filters,         setFilters]         = useState(DEFAULT_FILTERS);  // all filter fields in one object
+    const [pageInfo,        setPageInfo]        = useState(PAGE_INFO_INIT);
+    const [selectedEntry,   setSelectedEntry]   = useState(null);
+
+    // ── UI ───────────────────────────────────────────────────────────────────
     const [loading,                setLoading]                = useState(false);
     const [utilsLoading,           setUtilsLoading]           = useState(false);
     const [submitting,             setSubmitting]             = useState(false);
     const [message,                setMessage]                = useState(EMPTY_MESSAGE);
-    const [searchView,             setSearchView]             = useState('');
-    const [searchTerm,             setSearchTerm]             = useState('');
+    const [searchView,             setSearchView]             = useState('');   // raw input (debounced → filters.search)
     const [modalMode,              setModalMode]              = useState('create');
     const [showEntryModal,         setShowEntryModal]         = useState(false);
     const [showDetailsModal,       setShowDetailsModal]       = useState(false);
@@ -74,74 +89,66 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     const [showHistoryModal,       setShowHistoryModal]       = useState(false);
     const [modalError,             setModalError]             = useState('');
 
-    // ── Flash message ─────────────────────────────────────────────────────────
+    // ── Flash ────────────────────────────────────────────────────────────────
     const showMessage = useCallback((text, variant = 'success') => {
         setMessage({ show: true, text, variant });
-        const id = setTimeout(() => setMessage(EMPTY_MESSAGE), 4000);
-        return () => clearTimeout(id);
+        const t = setTimeout(() => setMessage(EMPTY_MESSAGE), 4000);
+        return () => clearTimeout(t);
     }, []);
 
-    // ── Debounced search ─────────────────────────────────────────────────────
+    // ── Debounce search input → filters.search ────────────────────────────────
     useEffect(() => {
-        const timer = setTimeout(() => setSearchTerm(searchView), 500);
-        return () => clearTimeout(timer);
+        const t = setTimeout(() => setFilters(f => ({ ...f, search: searchView })), 500);
+        return () => clearTimeout(t);
     }, [searchView]);
 
+    // ── Re-fetch whenever filters change (if company is set) ──────────────────
     useEffect(() => {
-        if (selectedCompany) fetchEntries(selectedCompany, 1, searchTerm);
-    }, [searchTerm]);
+        if (selectedCompany) fetchEntries(selectedCompany, 1, filters);
+    }, [filters]);     // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── On mount: load utils ──────────────────────────────────────────────────
-    useEffect(() => { fetchUtils(); }, []);
+    // ── Load companies + statuses on mount ────────────────────────────────────
+    useEffect(() => { fetchStatusAndCompanies(); }, []);
 
-    // ── Re-fetch on status change ─────────────────────────────────────────────
-    useEffect(() => {
-        if (activeStatus && selectedCompany) fetchEntries(selectedCompany);
-    }, [activeStatus]);
-
-    // ─── API Calls ────────────────────────────────────────────────────────────
-    const fetchUtils = async () => {
+    // ─── API helpers ──────────────────────────────────────────────────────────
+    const fetchStatusAndCompanies = async () => {
         setUtilsLoading(true);
         try {
-            const data = await utilsApi.getJournalUtils();
-            const statusList  = data.journal_entry_statuses || [];
-            const companyList = data.companies || [];
+            const data       = await utilsApi.getJournalUtils();
+            const statusList = data.journal_entry_statuses || [];
             setStatuses(statusList);
-            setCompanies(companyList);
-            if (statusList.length > 0) setActiveStatus(statusList[0].toUpperCase());
-
-            if(data) setEntityTypesForMultiCOA(data.entity_types);
-        } catch (err) {
-            showMessage('Failed to load status options', 'danger');
+            setCompanies(data.companies || []);
+        } catch {
+            showMessage('Failed to load filter options', 'danger');
         } finally {
             setUtilsLoading(false);
         }
     };
 
-    const fetchEntityTypeForMultiCOA = async (companyId) => {
+    const fetchCompanyUtils = async (companyId) => {
         try {
             const data = await utilsApi.getCompanyCurrencies(companyId);
-            if(data.accounting_condigurations &&
-                data.accounting_condigurations.coa_type != "Single COA" &&
-                Array.isArray(data.accounting_condigurations.entity_types)
-            ) setEntityTypesForMultiCOA(data.accounting_condigurations.entity_types);
-            console.log(data.accounting_condigurations.entity_types);
-        } catch (err) {
-            showMessage('Failed to load status options', 'danger');
+            setJournals(Array.isArray(data.company_journals) ? data.company_journals : []);
+        } catch {
+            showMessage('Failed to load journals', 'danger');
         }
-    }
+    };
 
-    const fetchEntries = async (companyId, pageNo = 1, search = '') => {
+    // Single canonical fetchEntries — all params via one object
+    const fetchEntries = async (companyId, pageNo = 1, activeFilters = filters) => {
         if (!companyId) return;
         setLoading(true);
         try {
-            const data = await journalEntryApi.getAll(companyId, { status: activeStatus, pageNo, search });
+            const data = await journalEntryApi.getAll(companyId, {
+                ...activeFilters,
+                pageNo,
+            });
             setEntries(data.results || []);
             setPageInfo({
-                totalData:   data.count,
-                totalPage:   data.total_pages,
-                currentPage: data.current_page,
-                nextPage:    data.next,
+                totalData:    data.count,
+                totalPage:    data.total_pages,
+                currentPage:  data.current_page,
+                nextPage:     data.next,
                 previousPage: data.previous,
             });
         } catch (err) {
@@ -154,14 +161,20 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     // ─── Handlers ─────────────────────────────────────────────────────────────
     const handleCompanyChange = (id) => {
         setSelectedCompany(id);
-        if(id) fetchEntityTypeForMultiCOA(id);
-        fetchEntries(id);
+        setFilters(DEFAULT_FILTERS);
+        setSearchView('');
+        setJournals([]);
+        if (id) fetchCompanyUtils(id);
+        fetchEntries(id, 1, DEFAULT_FILTERS);
     };
 
-    const handleStatusChange = (status) => {
-        setActiveStatus(status);
+    const handleFilterChange = (key, value) => {
+        setFilters(f => ({ ...f, [key]: value }));
+    };
+
+    const handleClearFilters = () => {
+        setFilters(DEFAULT_FILTERS);
         setSearchView('');
-        setSearchTerm('');
     };
 
     const handleSaveEntry = async (data) => {
@@ -176,7 +189,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                 showMessage('Journal entry updated successfully');
             }
             setShowEntryModal(false);
-            fetchEntries(selectedCompany, pageInfo.currentPage, searchTerm);
+            fetchEntries(selectedCompany, pageInfo.currentPage);
         } catch (err) {
             setModalError(err.message || 'Failed to save journal entry');
         } finally {
@@ -185,11 +198,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     };
 
     const handlePostEntry = async (entry) => {
-        if (!window.confirm(`Post entry ${entry.doc_no || 'DRAFT'}?`)) return;
+        if (!window.confirm(`Post entry "${entry.doc_no || 'DRAFT'}"?`)) return;
         try {
             await journalEntryApi.post(entry.id);
             showMessage('Journal entry posted successfully');
-            fetchEntries(selectedCompany, pageInfo.currentPage, searchTerm);
+            fetchEntries(selectedCompany, pageInfo.currentPage);
         } catch (err) {
             showMessage(err.message || 'Failed to post journal entry', 'danger');
         }
@@ -203,7 +216,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             showMessage('Journal entry deleted successfully');
             setShowDeleteModal(false);
             setSelectedEntry(null);
-            fetchEntries(selectedCompany, pageInfo.currentPage, searchTerm);
+            fetchEntries(selectedCompany, pageInfo.currentPage);
         } catch (err) {
             showMessage(err.message || 'Failed to delete journal entry', 'danger');
         } finally {
@@ -211,14 +224,24 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         }
     };
 
+    // ─── Derived ──────────────────────────────────────────────────────────────
+    const activeFilterCount = useMemo(() =>
+        Object.entries(filters).filter(([k, v]) => k !== 'search' && v).length,
+    [filters]);
+
+    const companyOptions = useMemo(() => companies.map(c => ({ value: c.id,    label: c.company_name })),              [companies]);
+    const statusOptions  = useMemo(() => statuses.map(s  => ({ value: s.toUpperCase(),       label: s })),                          [statuses]);
+    const journalOptions = useMemo(() => journals.map(j  => ({ value: j.id,    label: `${j.name} (${j.code})` })),    [journals]);
+
+    // ─── Table actions ────────────────────────────────────────────────────────
     const tableActions = useMemo(() => [
         {
-            key:         'view',
-            label:       'View Details',
-            icon:        'solar:eye-broken',
-            variant:     'soft-info',
-            visible:     true,
-            onClick:     (record) => { setSelectedEntry(record); setShowDetailsModal(true); },
+            key:     'view',
+            label:   'View Details',
+            icon:    'solar:eye-broken',
+            variant: 'soft-info',
+            visible: true,
+            onClick: (r) => { setSelectedEntry(r); setShowDetailsModal(true); },
         },
         {
             key:         'add-lines',
@@ -226,8 +249,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             icon:        'solar:add-circle-broken',
             variant:     'soft-primary',
             visible:     uiPermissions.canCreate,
-            visibleWhen: (record) => record.status === 'DRAFT',
-            onClick:     (record) => { setSelectedEntry(record); setModalMode('lines'); setModalError(''); setShowEntryModal(true); },
+            visibleWhen: (r) => r.status === 'DRAFT',
+            onClick:     (r) => { setSelectedEntry(r); setModalMode('lines'); setModalError(''); setShowEntryModal(true); },
         },
         {
             key:         'edit',
@@ -235,8 +258,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             icon:        'solar:pen-2-broken',
             variant:     'soft-warning',
             visible:     uiPermissions.canUpdate,
-            visibleWhen: (record) => record.status === 'DRAFT',
-            onClick:     (record) => { setSelectedEntry(record); setModalMode('edit'); setModalError(''); setShowEntryModal(true); },
+            visibleWhen: (r) => r.status === 'DRAFT',
+            onClick:     (r) => { setSelectedEntry(r); setModalMode('edit'); setModalError(''); setShowEntryModal(true); },
         },
         {
             key:         'post',
@@ -244,17 +267,17 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             icon:        'solar:check-circle-broken',
             variant:     'soft-success',
             visible:     uiPermissions.canUpdate,
-            visibleWhen: (record) => record.status === 'DRAFT',
+            visibleWhen: (r) => r.status === 'DRAFT',
             onClick:     handlePostEntry,
         },
         {
-            key:         'resubmite',
+            key:         'resubmit',
             label:       'Resubmit Entry',
             icon:        'solar:restart-broken',
             variant:     'soft-teal',
             visible:     uiPermissions.canUpdate,
-            visibleWhen: (record) => record.can_be_resubmitted,
-            onClick:     (record) => { handlePostEntry(record); },
+            visibleWhen: (r) => r.can_be_resubmitted,
+            onClick:     handlePostEntry,
         },
         {
             key:         'delete',
@@ -262,34 +285,33 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             icon:        'solar:trash-bin-minimalistic-broken',
             variant:     'soft-danger',
             visible:     uiPermissions.canDelete,
-            visibleWhen: (record) => record.status === 'DRAFT',
-            onClick:     (record) => { setSelectedEntry(record); setShowDeleteModal(true); },
+            visibleWhen: (r) => r.status === 'DRAFT',
+            onClick:     (r) => { setSelectedEntry(r); setShowDeleteModal(true); },
         },
         {
-            key:         'history',
-            label:       'Audit History',
-            icon:        'solar:history-broken',
-            variant:     'soft-secondary',
-            visible:     uiPermissions.canAuditView,
-            onClick:     (record) => { setSelectedEntry(record); setShowRecordHistoryModal(true); },
+            key:     'history',
+            label:   'Audit History',
+            icon:    'solar:history-broken',
+            variant: 'soft-secondary',
+            visible: uiPermissions.canAuditView,
+            onClick: (r) => { setSelectedEntry(r); setShowRecordHistoryModal(true); },
         },
-    ].filter((a) => a.visible), [uiPermissions]);
+    ].filter(a => a.visible), [uiPermissions]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-    const companyOptions = useMemo(()=>companies.map(comp => ({value: comp.id, label: comp.company_name})), [companies]);
+    // ─── Loading screen ───────────────────────────────────────────────────────
+    if (utilsLoading) return (
+        <div className="text-center py-5">
+            <Spinner animation="border" variant="primary" />
+            <p className="mt-2 text-muted small">Loading…</p>
+        </div>
+    );
 
-    if (utilsLoading) {
-        return (
-            <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-2">Loading status options...</p>
-            </div>
-        );
-    }
-
+    // ─── Render ───────────────────────────────────────────────────────────────
     return (
         <>
             <div className="p-3">
-                {/* Flash message */}
+
+                {/* ── Flash message ────────────────────────────────── */}
                 {message.show && (
                     <Alert
                         variant={message.variant}
@@ -304,138 +326,205 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                         {message.text}
                     </Alert>
                 )}
-                <div className={`d-flex align-items-center ${uiPermissions.canAuditView && "justify-content-between"}`}>
-                    <div className='mb-2' style={{ width: 300 }}> 
-                        <Form.Label className="small text-muted mb-1">
-                            Company <span className="text-danger">*</span>
-                        </Form.Label>
-                        <UniversalSearchableDropdown
-                            required
-                            options={companyOptions}
-                            value={selectedCompany}
-                            onChange={(e) => handleCompanyChange(e.target.value)}
-                            placeholder="Select Company First"
-                            showIcon={false}
-                        />
-                    </div>
+
+                {/* ── Filter Card ───────────────────────────────────── */}
+                <Card className="mb-3 border">
+                    <CardHeader className="py-2 border-bottom">
+                        <div className="d-flex justify-content-between align-items-center">
+                            <span className="fw-medium d-flex align-items-center gap-2">
+                                <IconifyIcon icon="solar:filter-broken" className="fs-16" />
+                                Filters
+                                {activeFilterCount > 0 && (
+                                    <Badge bg="primary" pill>{activeFilterCount}</Badge>
+                                )}
+                            </span>
+                            <div className="d-flex gap-2 align-items-center">
+                                {(activeFilterCount > 0 || searchView) && (
+                                    <Button
+                                        variant="outline-secondary"
+                                        size="sm"
+                                        onClick={handleClearFilters}
+                                    >
+                                        <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                        Clear Filters
+                                    </Button>
+                                )}
+                                {uiPermissions.canAuditView && (
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={() => setShowHistoryModal(true)}
+                                        disabled={submitting}
+                                    >
+                                        <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                        History
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardBody className="py-2">
+                        <Row className="g-2 align-items-end">
+
+                            {/* Company — required */}
+                            <Col xs={12} sm={6} md={4} lg={3}>
+                                <Form.Label className="small text-muted mb-1">
+                                    Company <span className="text-danger">*</span>
+                                </Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={companyOptions}
+                                    value={selectedCompany}
+                                    onChange={(e) => handleCompanyChange(e.target.value)}
+                                    placeholder="Select company…"
+                                    showIcon={false}
+                                />
+                            </Col>
+
+                            {/* Journal */}
+                            <Col xs={6} sm={4} md={3} lg={2}>
+                                <Form.Label className="small text-muted mb-1">Journal</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={journalOptions}
+                                    value={filters.journal_id}
+                                    onChange={(e) => handleFilterChange('journal_id', e.target.value)}
+                                    placeholder="All journals"
+                                    showIcon={false}
+                                    disabled={!selectedCompany}
+                                />
+                            </Col>
+
+                            {/* Date From */}
+                            <Col xs={6} sm={4} md={2} lg={2}>
+                                <Form.Label className="small text-muted mb-1">Date From</Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    size="sm"
+                                    value={filters.start_date}
+                                    onChange={(e) => handleFilterChange('start_date', e.target.value)}
+                                    disabled={!selectedCompany}
+                                />
+                            </Col>
+
+                            {/* Date To */}
+                            <Col xs={6} sm={4} md={2} lg={2}>
+                                <Form.Label className="small text-muted mb-1">Date To</Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    size="sm"
+                                    value={filters.end_date}
+                                    onChange={(e) => handleFilterChange('end_date', e.target.value)}
+                                    disabled={!selectedCompany}
+                                />
+                            </Col>
+
+                            {/* Status */}
+                            <Col xs={6} sm={4} md={3} lg={2}>
+                                <Form.Label className="small text-muted mb-1">Status</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={statusOptions}
+                                    value={filters.status}
+                                    onChange={(e) => handleFilterChange('status', e.target.value)}
+                                    placeholder="All statuses"
+                                    showIcon={false}
+                                    disabled={!selectedCompany}
+                                />
+                            </Col>
+
+                        </Row>
+                    </CardBody>
+                </Card>
+
+                {/* ── Toolbar row ───────────────────────────────────── */}
+                <div className="d-flex justify-content-between align-items-center mb-2 gap-3">
                     <div>
-                    {uiPermissions.canAuditView &&  (
-                    <Button
-                        variant="secondary"
-                        onClick={()=>setShowHistoryModal(true)}
-                        disabled={submitting}
-                    >
-                        <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
-                        History
-                    </Button>
-                    )}
-                    </div>
-                </div>
-
-                {/* Status Tabs */}
-                <Nav variant="pills" className="mb-3">
-                    
-                    {statuses.map(status => (
-                        <Nav.Item key={status}>
-                            <Nav.Link
-                                active={activeStatus === status.toUpperCase()}
-                                onClick={() => handleStatusChange(status.toUpperCase())}
-                                className="cursor-pointer"
-                                disabled= {!selectedCompany}
-                            >
-                                {status}
-                            </Nav.Link>
-                        </Nav.Item>
-                    ))}
-                </Nav>
-
-                {/* Action Bar with Search */}
-                <div className="d-flex justify-content-between align-items-center mb-3 gap-3">
-                    <div>
-                        <h5 className="mb-2">
-                            {activeStatus} Entries ({pageInfo.totalData || 0})
-                        </h5>
-
-                        <span className="text-muted me-3 small">
-                            Page <strong>{pageInfo.currentPage}</strong> out of <strong>{pageInfo.totalPage}</strong>
+                        <span className="fw-medium">
+                            {filters.status || 'All'} Entries
+                        </span>
+                        <span className="text-muted ms-2 small">
+                            ({pageInfo.totalData || 0} total · page {pageInfo.currentPage}/{pageInfo.totalPage})
                         </span>
                     </div>
 
-                    <div className='d-flex gap-2'>
-                        {/* Search Filter */}
-                        <div style={{ flex: '1', maxWidth: '400px' }}>
-                            <InputGroup>
-                                <InputGroup.Text>
-                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                </InputGroup.Text>
-                                <Form.Control
-                                    type="text"
-                                    placeholder="Search by doc no, journal ..."
-                                    value={searchView}
-                                    onChange={(e) => 
-                                        setSearchView(e.target.value)
-                                    }
-                                />
-                                {searchTerm && (
-                                    <Button
-                                        variant="outline-secondary"
-                                        onClick={() => { setSearchView(''); setSearchTerm(''); }}
-                                    >
-                                        <IconifyIcon icon="solar:close-circle-broken" />
-                                    </Button>
-                                )}
-                            </InputGroup>
-                        </div>
+                    <div className="d-flex gap-2">
+                        {/* Search */}
+                        <InputGroup size="sm" style={{ width: 280 }}>
+                            <InputGroup.Text className="bg-light border-end-0">
+                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                            </InputGroup.Text>
+                            <Form.Control
+                                className="border-start-0 bg-light"
+                                placeholder="Search doc no, journal…"
+                                value={searchView}
+                                onChange={(e) => setSearchView(e.target.value)}
+                                disabled={!selectedCompany}
+                            />
+                            {searchView && (
+                                <Button
+                                    variant="outline-secondary"
+                                    onClick={() => { setSearchView(''); setFilters(f => ({ ...f, search: '' })); }}
+                                >
+                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                </Button>
+                            )}
+                        </InputGroup>
 
-                        {/* Show Create button only in Draft tab */}
-                        {uiPermissions.canCreate && activeStatus === 'DRAFT' && (
+                        {/* Create — only when company is selected */}
+                        {uiPermissions.canCreate && (
                             <Button
                                 variant="primary"
+                                size="sm"
                                 disabled={!selectedCompany}
                                 onClick={() => { setModalMode('create'); setSelectedEntry(null); setModalError(''); setShowEntryModal(true); }}
                             >
-                                <IconifyIcon icon="solar:add-circle-broken" className="me-1 fs-16" />
+                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                 Create Entry
                             </Button>
                         )}
                     </div>
                 </div>
 
-                {/* Entries Table */}
-                <CardBody className="p-0 overflow-auto">
-                    <TableView
-                        data={entries}
-                        columns={ENTRY_COLUMNS}
-                        actions={tableActions}
-                        loading={loading}
-                        emptyText={
-                            !selectedCompany
-                                ? 'Select a company to load entries.'
-                                : searchTerm
-                                    ? `No entries match "${searchTerm}".`
-                                    : `No ${activeStatus.toLowerCase()} entries found.`
-                        }
-                    />
-                </CardBody>
-                {/* Pagination */}
-                <Pagination className="mt-2 d-flex justify-content-end" size="sm">
+                {/* ── Table ─────────────────────────────────────────── */}
+                <Card className="border mb-2">
+                    <CardBody className="p-0">
+                        <TableView
+                            data={entries}
+                            columns={ENTRY_COLUMNS}
+                            actions={tableActions}
+                            loading={loading}
+                            bordered
+                            emptyText={
+                                !selectedCompany
+                                    ? 'Select a company to load entries.'
+                                    : filters.search
+                                        ? `No entries match "${filters.search}".`
+                                        : 'No entries found for the selected filters.'
+                            }
+                        />
+                    </CardBody>
+                </Card>
+
+                {/* ── Pagination ────────────────────────────────────── */}
+                <Pagination className="d-flex justify-content-end mb-0" size="sm">
                     <Pagination.Prev
                         disabled={!pageInfo.previousPage}
-                        onClick={() => fetchEntries(selectedCompany, pageInfo.currentPage - 1, searchTerm)}
+                        onClick={() => fetchEntries(selectedCompany, pageInfo.currentPage - 1)}
                     />
-                    <Pagination.Item 
-                        active={pageInfo.currentPage === 1} 
-                        onClick={() =>  fetchEntries(selectedCompany, 1, searchTerm)}
+
+                    <Pagination.Item
+                        active={pageInfo.currentPage === 1}
+                        onClick={() => fetchEntries(selectedCompany, 1)}
                     >1</Pagination.Item>
 
                     {pageInfo.currentPage > 4 && <Pagination.Ellipsis disabled />}
 
                     {Array.from({ length: pageInfo.totalPage }, (_, i) => i + 1)
-                        .filter(p => p !== 1 && p !== pageInfo.totalPage && p >= pageInfo.currentPage - 2 && p <= pageInfo.currentPage + 2)
+                        .filter(p => p !== 1 && p !== pageInfo.totalPage && Math.abs(p - pageInfo.currentPage) <= 2)
                         .map(p => (
-                            <Pagination.Item key={p} active={pageInfo.currentPage === p} onClick={() => fetchEntries(selectedCompany, p, searchTerm)}>
-                                {p}
-                            </Pagination.Item>
+                            <Pagination.Item
+                                key={p}
+                                active={pageInfo.currentPage === p}
+                                onClick={() => fetchEntries(selectedCompany, p)}
+                            >{p}</Pagination.Item>
                         ))}
 
                     {pageInfo.currentPage + 2 < pageInfo.totalPage - 1 && <Pagination.Ellipsis disabled />}
@@ -443,20 +532,18 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                     {pageInfo.totalPage > 1 && (
                         <Pagination.Item
                             active={pageInfo.currentPage === pageInfo.totalPage}
-                            onClick={() => fetchEntries(selectedCompany, pageInfo.totalPage, searchTerm)}
-                        >
-                            {pageInfo.totalPage}
-                        </Pagination.Item>
+                            onClick={() => fetchEntries(selectedCompany, pageInfo.totalPage)}
+                        >{pageInfo.totalPage}</Pagination.Item>
                     )}
 
                     <Pagination.Next
                         disabled={!pageInfo.nextPage}
-                        onClick={() => fetchEntries(selectedCompany, pageInfo.currentPage + 1, searchTerm)}
+                        onClick={() => fetchEntries(selectedCompany, pageInfo.currentPage + 1)}
                     />
                 </Pagination>
             </div>
 
-            {/* Entry Modal */}
+            {/* ── Modals ────────────────────────────────────────────── */}
             <JournalEntryModal
                 show={showEntryModal}
                 mode={modalMode}
@@ -468,14 +555,12 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                 companies={companies}
             />
 
-            {/* Entry Details Modal (view) */}
             <JournalEntryDetailsModal
                 show={showDetailsModal}
-                fetchEntry={()=> journalEntryApi.get(selectedEntry.id)}
+                fetchEntry={() => journalEntryApi.get(selectedEntry?.id)}
                 onHide={() => { setShowDetailsModal(false); setSelectedEntry(null); }}
             />
 
-            {/* Delete Confirmation Modal */}
             <DeleteConfirmModal
                 show={showDeleteModal}
                 onHide={() => { setShowDeleteModal(false); setSelectedEntry(null); }}
@@ -493,14 +578,10 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                 modelName="Journal Entry History"
             />
 
-            {/* Single-record Audit History */}
             <RecordHistoryModal
                 show={showRecordHistoryModal}
-                fetchData={() => journalEntryApi.getHistory(selectedEntry.id)}
-                onHide={() => {
-                    setShowRecordHistoryModal(false);
-                    setSelectedEntry(null);
-                }}
+                fetchData={() => journalEntryApi.getHistory(selectedEntry?.id)}
+                onHide={() => { setShowRecordHistoryModal(false); setSelectedEntry(null); }}
                 modelName="Journal Entry"
             />
         </>

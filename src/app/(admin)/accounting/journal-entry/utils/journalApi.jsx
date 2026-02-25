@@ -55,15 +55,16 @@ export const journalEntryApi = {
     /**
      * Get all journal entries
      */
-    getAll: async (companyId, params = {},) => {
+    getAll: async (companyId, params = {}) => {
+        params = params || {};
         const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId)
-        if (params.search && params.search != '') queryParams.append('search', params.search);
+        if (companyId) queryParams.append('company_id', companyId);
+        if (params.search) queryParams.append('search', params.search);
         if (params.journal_id) queryParams.append('journal_id', params.journal_id);
         if (params.status) queryParams.append('status', params.status);
         if (params.pageNo && params.pageNo != 0) queryParams.append('page', params.pageNo)
-        if (params.date_from) queryParams.append('date_from', params.date_from);
-        if (params.date_to) queryParams.append('date_to', params.date_to);
+        if (params.start_date) queryParams.append('start_date', params.start_date);
+        if (params.end_date) queryParams.append('end_date', params.end_date);
 
         const url = `${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entries/${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
         const response = await fetch(url, {
