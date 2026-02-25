@@ -49,58 +49,7 @@ export const utilsApi = {
     },
 };
 
-// ==================== JOURNAL ====================
-
-// export const journalApi = {
-//     /**
-//      * Get all journals
-//      */
-//     getAll: async () => {
-//         const response = await fetch(`${API_BASE_URL}/api/accounting/journal/fetch-journals/`, {
-//             headers: getHeaders(),
-//         });
-//         return handleApiError(response);
-//     },
-
-//     /**
-//      * Create journal
-//      */
-//     create: async (data) => {
-//         const response = await fetch(`${API_BASE_URL}/api/accounting/journal/create-journal/`, {
-//             method: 'POST',
-//             headers: getHeaders(),
-//             body: JSON.stringify(data),
-//         });
-//         return handleApiError(response);
-//     },
-
-//     /**
-//      * Update journal
-//      */
-//     update: async (id, data) => {
-//         const response = await fetch(`${API_BASE_URL}/api/accounting/journal/${id}/update-journal/`, {
-//             method: 'PUT',
-//             headers: getHeaders(),
-//             body: JSON.stringify(data),
-//         });
-//         return handleApiError(response);
-//     },
-
-//     /**
-//      * Delete journal
-//      */
-//     delete: async (id) => {
-//         console.log('Deleting journal with ID:', id);
-//         const response = await fetch(`${API_BASE_URL}/api/accounting/journal/${id}/delete-journal/`, {
-//             method: 'DELETE',
-//             headers: getHeaders(),
-//         });
-//         console.log('Delete response:', response);
-//         return handleApiError(response);
-//     },
-// };
-
-// ==================== JOURNAL ENTRY ====================
+// ============================ Journal Entry ====================================
 
 export const journalEntryApi = {
     /**
@@ -127,10 +76,26 @@ export const journalEntryApi = {
      * Get single journal entry
      */
     get: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entries/?journal_id=${id}`, {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/fetch-journal-entry/`, {
             headers: getHeaders(),
         });
         return handleApiError(response);
+    },
+
+    /**
+     * 
+     * @param {*} id 
+     * @returns 
+     */
+    getHistory: async (id = null) => {
+        const url = id 
+            ? `${API_BASE_URL}/api/accounting/journal-entry/${id}/fetch-journal-entry-history/`
+            : `${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entry-model-history/`;
+        
+        const respo = await fetch(url, {
+            headers: getHeaders(),
+        });
+        return handleApiError(respo);
     },
 
     /**
@@ -201,6 +166,7 @@ export const journalEntryApi = {
         });
         return handleApiError(response);
     },
+
 };
 
 // ==================== JOURNAL LINE ====================
