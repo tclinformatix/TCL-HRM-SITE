@@ -161,12 +161,12 @@ const UniversalSearchableDropdown = ({
                             </span>
                         ))
                     ) : selected ? (
-                        <span className="text-dark d-flex align-items-center gap-1">
+                        <span className="text-dark d-flex align-items-center justify-content-between gap-1 w-100">
                             {showIcon && <IconifyIcon icon={icon} className="fs-14" />}
                             {getDisplayText(selected)}
                             <IconifyIcon
                                 icon="solar:close-circle-bold-duotone"
-                                className="ms-1 cursor-pointer text-muted"
+                                className="ms-1 cursor-pointer text-danger fs-18"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     removeSelection(selected);

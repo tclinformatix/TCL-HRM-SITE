@@ -34,9 +34,10 @@ const JournalManagementPage = () => {
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
     // Helper function to show alerts
-    const showAlert = (message, type) => {
+    const showAlert = (message, type = 'success') => {
         setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        const t = setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        return () => clearTimeout(t);
     };
 
     // Permission loading check

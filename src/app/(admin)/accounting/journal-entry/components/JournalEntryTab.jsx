@@ -89,13 +89,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
     const [showHistoryModal,       setShowHistoryModal]       = useState(false);
     const [modalError,             setModalError]             = useState('');
 
-    // ── Flash ────────────────────────────────────────────────────────────────
-    const showMessage = useCallback((text, variant = 'success') => {
-        setMessage({ show: true, text, variant });
-        const t = setTimeout(() => setMessage(EMPTY_MESSAGE), 4000);
-        return () => clearTimeout(t);
-    }, []);
-
     // ── Debounce search input → filters.search ────────────────────────────────
     useEffect(() => {
         const t = setTimeout(() => setFilters(f => ({ ...f, search: searchView })), 500);
@@ -119,7 +112,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             setStatuses(statusList);
             setCompanies(data.companies || []);
         } catch {
-            showMessage('Failed to load filter options', 'danger');
+            showAlert('Failed to load filter options', 'danger');
         } finally {
             setUtilsLoading(false);
         }
@@ -130,7 +123,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
             const data = await utilsApi.getCompanyCurrencies(companyId);
             setJournals(Array.isArray(data.company_journals) ? data.company_journals : []);
         } catch {
-            showMessage('Failed to load journals', 'danger');
+            showAlert('Failed to load journals', 'danger');
         }
     };
 
@@ -152,7 +145,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                 previousPage: data.previous,
             });
         } catch (err) {
-            showMessage(err.message || 'Failed to fetch journal entries', 'danger');
+            showAlert(err.message || 'Failed to fetch journal entries', 'danger');
         } finally {
             setLoading(false);
         }
@@ -164,8 +157,12 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         setFilters(DEFAULT_FILTERS);
         setSearchView('');
         setJournals([]);
-        if (id) fetchCompanyUtils(id);
-        fetchEntries(id, 1, DEFAULT_FILTERS);
+        if (id) {
+            fetchCompanyUtils(id);
+            fetchEntries(id, 1, DEFAULT_FILTERS);
+        } else{
+            setEntries([]);
+        }
     };
 
     const handleFilterChange = (key, value) => {
@@ -183,10 +180,10 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         try {
             if (modalMode === 'create') {
                 await journalEntryApi.create(data);
-                showMessage('Journal entry created successfully');
+                showAlert('Journal entry created successfully');
             } else {
                 await journalEntryApi.update(selectedEntry.id, data);
-                showMessage('Journal entry updated successfully');
+                showAlert('Journal entry updated successfully');
             }
             setShowEntryModal(false);
             fetchEntries(selectedCompany, pageInfo.currentPage);
@@ -201,10 +198,10 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         if (!window.confirm(`Post entry "${entry.doc_no || 'DRAFT'}"?`)) return;
         try {
             await journalEntryApi.post(entry.id);
-            showMessage('Journal entry posted successfully');
+            showAlert('Journal entry posted successfully');
             fetchEntries(selectedCompany, pageInfo.currentPage);
         } catch (err) {
-            showMessage(err.message || 'Failed to post journal entry', 'danger');
+            showAlert(err.message || 'Failed to post journal entry', 'danger');
         }
     };
 
@@ -213,12 +210,12 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
         setSubmitting(true);
         try {
             await journalEntryApi.delete(selectedEntry.id);
-            showMessage('Journal entry deleted successfully');
+            showAlert('Journal entry deleted successfully');
             setShowDeleteModal(false);
             setSelectedEntry(null);
             fetchEntries(selectedCompany, pageInfo.currentPage);
         } catch (err) {
-            showMessage(err.message || 'Failed to delete journal entry', 'danger');
+            showAlert(err.message || 'Failed to delete journal entry', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -368,12 +365,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
 
                             {/* Company — required */}
                             <Col xs={12} sm={6} md={4} lg={3}>
-                                <Form.Label className="small text-muted mb-1">
-                                    Company <span className="text-danger">*</span>
-                                </Form.Label>
                                 <UniversalSearchableDropdown
                                     options={companyOptions}
                                     value={selectedCompany}
+                                    label={"Company"}
+                                    required
                                     onChange={(e) => handleCompanyChange(e.target.value)}
                                     placeholder="Select company…"
                                     showIcon={false}
@@ -382,11 +378,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
 
                             {/* Journal */}
                             <Col xs={6} sm={4} md={3} lg={2}>
-                                <Form.Label className="small text-muted mb-1">Journal</Form.Label>
                                 <UniversalSearchableDropdown
                                     options={journalOptions}
                                     value={filters.journal_id}
                                     onChange={(e) => handleFilterChange('journal_id', e.target.value)}
+                                    label={"Journal"}
                                     placeholder="All journals"
                                     showIcon={false}
                                     disabled={!selectedCompany}
@@ -419,11 +415,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
 
                             {/* Status */}
                             <Col xs={6} sm={4} md={3} lg={2}>
-                                <Form.Label className="small text-muted mb-1">Status</Form.Label>
                                 <UniversalSearchableDropdown
                                     options={statusOptions}
                                     value={filters.status}
                                     onChange={(e) => handleFilterChange('status', e.target.value)}
+                                    label={"Status"}
                                     placeholder="All statuses"
                                     showIcon={false}
                                     disabled={!selectedCompany}
@@ -441,13 +437,13 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                             {filters.status || 'All'} Entries
                         </span>
                         <span className="text-muted ms-2 small">
-                            ({pageInfo.totalData || 0} total · page {pageInfo.currentPage}/{pageInfo.totalPage})
+                            ({pageInfo.totalData || 0} total records · page {pageInfo.currentPage}/{pageInfo.totalPage})
                         </span>
                     </div>
 
                     <div className="d-flex gap-2">
                         {/* Search */}
-                        <InputGroup size="sm" style={{ width: 280 }}>
+                        <InputGroup style={{ width: 280 }}>
                             <InputGroup.Text className="bg-light border-end-0">
                                 <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
                             </InputGroup.Text>
@@ -499,6 +495,10 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                         ? `No entries match "${filters.search}".`
                                         : 'No entries found for the selected filters.'
                             }
+                            onRowClick={(record) => console.log(record)}
+                            // rowClassName={(record) => {
+                            //     if(record.total_debit == 0 && record.total_credit == 0 && record.status !== 'ARCHIVED') return "table-warning"
+                            // }}
                         />
                     </CardBody>
                 </Card>
