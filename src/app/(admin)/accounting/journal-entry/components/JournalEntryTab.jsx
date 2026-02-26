@@ -364,7 +364,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                         <Row className="g-2 align-items-end">
 
                             {/* Company — required */}
-                            <Col xs={12} sm={6} md={4} lg={3}>
+                            <Col xs={12} sm={6} md={4} lg={3} className='h-100'>
                                 <UniversalSearchableDropdown
                                     options={companyOptions}
                                     value={selectedCompany}
@@ -377,7 +377,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                             </Col>
 
                             {/* Journal */}
-                            <Col xs={6} sm={4} md={3} lg={2}>
+                            <Col xs={6} sm={4} md={3} lg={2} className='h-100'>
                                 <UniversalSearchableDropdown
                                     options={journalOptions}
                                     value={filters.journal_id}
@@ -390,7 +390,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                             </Col>
 
                             {/* Date From */}
-                            <Col xs={6} sm={4} md={2} lg={2}>
+                            <Col xs={6} sm={4} md={2} lg={2} className='h-100'>
                                 <Form.Label className="small text-muted mb-1">Date From</Form.Label>
                                 <Form.Control
                                     type="date"
@@ -402,7 +402,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                             </Col>
 
                             {/* Date To */}
-                            <Col xs={6} sm={4} md={2} lg={2}>
+                            <Col xs={6} sm={4} md={2} lg={2} className='h-100'>
                                 <Form.Label className="small text-muted mb-1">Date To</Form.Label>
                                 <Form.Control
                                     type="date"
@@ -414,7 +414,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                             </Col>
 
                             {/* Status */}
-                            <Col xs={6} sm={4} md={3} lg={2}>
+                            <Col xs={6} sm={4} md={3} lg={2} className='h-100'>
                                 <UniversalSearchableDropdown
                                     options={statusOptions}
                                     value={filters.status}

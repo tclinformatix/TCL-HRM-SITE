@@ -190,7 +190,7 @@ export const journalLineApi = {
      */
     update: async (lineId, data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/update-journal-line/`, {
-            method: 'PUT',
+            method: 'PATCH',
             headers: getHeaders(),
             body: JSON.stringify(data),
         });

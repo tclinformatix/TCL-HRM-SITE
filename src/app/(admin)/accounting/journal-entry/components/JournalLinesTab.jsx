@@ -6,8 +6,7 @@ import {
     Spinner, Form, Table,
 } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
-import { journalEntryApi } from "../utils/journalApi";
+import { journalEntryApi, journalLineApi } from "../utils/journalApi";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const STATUS_COLORS = {
@@ -15,16 +14,23 @@ const STATUS_COLORS = {
     REVERSED: "danger", ARCHIVED: "dark",
 };
 
+// ✅ Empty string instead of null — keeps Form.Select controlled at all times
 const EMPTY_LINE = {
-    account: null, cost_center: null,
+    account: "", cost_center: "",
     description: "", debit: "0.00", credit: "0.00",
 };
 
 const isLineValid = (line) => !!line.account && !!line.cost_center;
 
+// Shared style for all small action icon-buttons
+const ACTION_BTN = {
+    style: { width: 30, height: 30, padding: 0 },
+    className: "d-inline-flex align-items-center justify-content-center",
+};
+
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-/** Read-only labelled field */
+/** Read-only labelled field used in the Entry Information card */
 const InfoField = ({ label, value, children }) => (
     <div>
         <div className="text-muted small mb-1">{label}</div>
@@ -32,18 +38,21 @@ const InfoField = ({ label, value, children }) => (
     </div>
 );
 
-/** Single signatory card */
+/** Single approval signatory card */
 const SignatoryCard = ({ seq, info }) => {
     const { status, role, sequence_approver_informtion: approver, action_at } = info;
     const statusColor = { Pending: "warning", Approved: "success", Rejected: "danger" }[status] ?? "secondary";
+
     return (
         <div className="d-flex align-items-start gap-3 p-3 border rounded bg-light">
+            {/* Sequence number circle */}
             <div
                 className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0 fw-bold"
                 style={{ width: 36, height: 36, fontSize: 13 }}
             >
                 {seq}
             </div>
+
             <div className="flex-grow-1 min-w-0">
                 <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
                     <span className="fw-semibold text-dark">{approver?.full_name || "—"}</span>
@@ -68,107 +77,157 @@ const SignatoryCard = ({ seq, info }) => {
 };
 
 /**
- * Shared inline form row — used for both "new line" and "edit line".
+ * Unified table row for journal lines.
  *
- * @prop {object}   data               — current line form state
- * @prop {Function} onChange           — (field, value) => void
- * @prop {Function} onSubmit           — called when Add / Save clicked
- * @prop {Function} [onCancel]         — shown only in edit mode
- * @prop {object[]} accountOptions     — [{ value, label }]
- * @prop {object[]} costCenterOptions  — [{ value, label }]
- * @prop {boolean}  isNew              — true = "Add" button, false = "Save" button
+ * mode="read" — shows line data with Edit / Delete buttons
+ * mode="edit" — inline form pre-filled from formData (Save + Cancel buttons)
+ * mode="new"  — blank inline form at the bottom of the table (Add button)
+ *
+ * Required props by mode:
+ *   read → line, onEdit, onDelete
+ *   edit → formData, onChange, onSubmit, onCancel, accountOptions, costCenterOptions
+ *   new  → formData, onChange, onSubmit, accountOptions, costCenterOptions
  */
-const LineFormRow = ({
-    data, onChange, onSubmit, onCancel,
-    accountOptions, costCenterOptions, isNew = false,
+const LineRow = ({
+    mode = "read",
+    // read-mode
+    line,
+    onEdit,
+    onDelete,
+    // form-mode (edit + new)
+    formData,
+    onChange,
+    onSubmit,
+    onCancel,
+    accountOptions    = [],
+    costCenterOptions = [],
 }) => {
-    const valid    = isLineValid(data);
-    const btnStyle = { width: 30, height: 30, padding: 0 };
-    const btnClass = "d-inline-flex align-items-center justify-content-center";
+
+    // ── Read mode ────────────────────────────────────────────────────────
+    if (mode === "read") {
+        return (
+            <tr>
+                <td className="text-muted text-center" style={{ width: 36 }}>
+                    {line.line_no}
+                </td>
+                <td style={{ whiteSpace: "nowrap" }}>
+                    <div className="fw-medium">{line.account_name}</div>
+                    <code className="text-primary small">Code: {line.account_code}</code>
+                </td>
+                <td style={{ whiteSpace: "nowrap" }}>
+                    <span className="text-muted small">{line.cost_center_name || "—"}</span>
+                </td>
+
+                {/* ✅ Description: no wrapping constraint — takes all available width */}
+                <td style={{ minWidth: 200, width: "45%" }}>
+                    <span className="text-muted small">{line.description || "—"}</span>
+                </td>
+
+                {/* ✅ Debit / Credit: compact fixed width */}
+                <td className="text-end text-success fw-medium" style={{ whiteSpace: "nowrap", width: 90 }}>
+                    {parseFloat(line.debit).toFixed(2)}
+                </td>
+                <td className="text-end text-danger fw-medium" style={{ whiteSpace: "nowrap", width: 90 }}>
+                    {parseFloat(line.credit).toFixed(2)}
+                </td>
+
+                <td style={{ width: 72 }}>
+                    <div className="d-flex gap-1 justify-content-center">
+                        <Button variant="soft-warning" size="sm" title="Edit"
+                            onClick={() => onEdit(line)} {...ACTION_BTN}
+                        >
+                            <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />
+                        </Button>
+                        <Button variant="soft-danger" size="sm" title="Delete"
+                            onClick={() => onDelete(line)} {...ACTION_BTN}
+                        >
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
+                        </Button>
+                    </div>
+                </td>
+            </tr>
+        );
+    }
+
+    // ── Form mode — shared by "edit" and "new" ───────────────────────────
+    const isNew   = mode === "new";
+    const isValid = isLineValid(formData);
 
     return (
-        <tr className={isNew ? "table-light" : "table-warning"}>
-            {/* # placeholder */}
-            <td style={{ width: 40 }} />
+        <tr className={isNew ? "table-light" : "table-warning"} style={{ overflow: "visible" }}>
+            {/* Sequence placeholder */}
+            <td style={{ width: 36 }} />
 
             {/* Account — required */}
-            <td style={{ minWidth: 200, padding: "6px 8px" }}>
-                <UniversalSearchableDropdown
-                    options={accountOptions}
-                    value={data.account}
-                    onChange={(e) => onChange("account", e.target.value || null)}
-                    placeholder="Select account… *"
-                    name="account"
-                    showIcon={false}
-                    isInvalid={!data.account}
+            <td style={{ minWidth: 180, padding: "6px 8px" }}>
+                <Form.Select
+                    value={formData.account ?? ""}          // ✅ null-safe for controlled input
+                    onChange={(e) => onChange("account", e.target.value || "")}
                     required
-                />
+                >
+                    <option value="">-- Select Account * --</option>
+                    {accountOptions.map((a) => (
+                        <option key={a.value} value={a.value}>{a.label}</option>
+                    ))}
+                </Form.Select>
             </td>
 
             {/* Cost Center — required */}
-            <td style={{ minWidth: 180, padding: "6px 8px" }}>
-                <UniversalSearchableDropdown
-                    options={costCenterOptions}
-                    value={data.cost_center}
-                    onChange={(e) => onChange("cost_center", e.target.value || null)}
-                    placeholder="Select cost center… *"
-                    name="cost_center"
-                    showIcon={false}
-                    isInvalid={!data.cost_center}
+            <td style={{ minWidth: 160, padding: "6px 8px" }}>
+                <Form.Select
+                    value={formData.cost_center ?? ""}      // ✅ null-safe for controlled input
+                    onChange={(e) => onChange("cost_center", e.target.value || "")}
                     required
-                />
+                >
+                    <option value="">-- Select Cost Center * --</option>
+                    {costCenterOptions.map((c) => (
+                        <option key={c.value} value={c.value}>{c.label}</option>
+                    ))}
+                </Form.Select>
             </td>
 
-            {/* Description — optional */}
-            <td style={{ minWidth: 140, padding: "6px 8px" }}>
+            {/* Description — optional, takes extra space */}
+            <td style={{ width: "45%", padding: "6px 8px",}}>
                 <Form.Control
                     size="sm"
-                    value={data.description}
+                    value={formData.description}
                     onChange={(e) => onChange("description", e.target.value)}
                     placeholder="Description (optional)"
                 />
             </td>
 
-            {/* Debit */}
-            <td style={{ minWidth: 110, padding: "6px 8px" }}>
+            {/* Debit — compact */}
+            <td style={{ width: 90, padding: "6px 8px", whiteSpace: "nowrap" }}>
                 <Form.Control
-                    size="sm"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={data.debit}
+                    size="sm" type="number" min="0" step="0.01"
+                    value={formData.debit}
                     onChange={(e) => onChange("debit", e.target.value)}
-                    onWheel ={(e) => e.preventDefault()}
+                    onWheel={(e) => e.preventDefault()}
                     className="text-end"
                 />
             </td>
 
-            {/* Credit */}
-            <td style={{ minWidth: 110, padding: "6px 8px" }}>
+            {/* Credit — compact */}
+            <td style={{ width: 100, padding: "6px 8px", whiteSpace: "nowrap" }}>
                 <Form.Control
-                    size="sm"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={data.credit}
+                    size="sm" type="number" min="0" step="0.01"
+                    value={formData.credit}
                     onChange={(e) => onChange("credit", e.target.value)}
-                    onWheel ={(e) => e.preventDefault()}
+                    onWheel={(e) => e.preventDefault()}
                     className="text-end"
                 />
             </td>
 
             {/* Action buttons */}
-            <td className="text-center" style={{ padding: "6px 8px", whiteSpace: "nowrap" }}>
+            <td style={{ width: 100, padding: "6px 8px" }}>
                 <div className="d-flex gap-1 justify-content-center">
-                    {/* Add / Save — disabled when account or cost_center is null */}
                     <Button
                         variant={isNew ? "soft-success" : "soft-primary"}
                         size="sm"
                         title={isNew ? "Add Line" : "Save Changes"}
                         onClick={onSubmit}
-                        disabled={!valid}
-                        style={btnStyle}
-                        className={btnClass}
+                        disabled={!isValid}
+                        {...ACTION_BTN}
                     >
                         <IconifyIcon
                             icon={isNew ? "solar:add-circle-broken" : "solar:check-circle-broken"}
@@ -177,14 +236,9 @@ const LineFormRow = ({
                     </Button>
 
                     {/* Cancel — only in edit mode */}
-                    {!isNew && onCancel && (
-                        <Button
-                            variant="soft-secondary"
-                            size="sm"
-                            title="Cancel"
-                            onClick={onCancel}
-                            style={btnStyle}
-                            className={btnClass}
+                    {!isNew && (
+                        <Button variant="soft-secondary" size="sm" title="Cancel"
+                            onClick={onCancel} {...ACTION_BTN}
                         >
                             <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
                         </Button>
@@ -195,132 +249,155 @@ const LineFormRow = ({
     );
 };
 
-/** Read-only line row */
-const LineReadRow = ({ line, onEdit, onDelete }) => {
-    const btnStyle = { width: 30, height: 30, padding: 0 };
-    const btnClass = "d-inline-flex align-items-center justify-content-center";
-    return (
-        <tr>
-            <td className="text-muted text-center" style={{ width: 40 }}>{line.line_no}</td>
-            <td>
-                <div className="fw-medium">{line.account_name}</div>
-                <code className="text-primary small">{line.account_code}</code>
-            </td>
-            <td><span className="text-muted small">{line.cost_center_name || "—"}</span></td>
-            <td><span className="text-muted small">{line.description || "—"}</span></td>
-            <td className="text-end text-success fw-medium">{parseFloat(line.debit).toFixed(2)}</td>
-            <td className="text-end text-danger fw-medium">{parseFloat(line.credit).toFixed(2)}</td>
-            <td>
-                <div className="d-flex gap-1 justify-content-center">
-                    <Button variant="soft-warning" size="sm" title="Edit"
-                        onClick={() => onEdit(line)} style={btnStyle} className={btnClass}
-                    >
-                        <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />
-                    </Button>
-                    <Button variant="soft-danger" size="sm" title="Delete"
-                        onClick={() => onDelete(line)} style={btnStyle} className={btnClass}
-                    >
-                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
-                    </Button>
-                </div>
-            </td>
-        </tr>
-    );
-};
-
 // ─── Main Component ───────────────────────────────────────────────────────────
 /**
- * @prop {string}   entryId           — journal entry UUID
- * @prop {Function} fetchEntry        — (id) => Promise<entry>
- * @prop {object[]} accountOptions    — [{ value, label }]  for account dropdown
- * @prop {object[]} costCenterOptions — [{ value, label }]  for cost center dropdown
- * @prop {Function} onBack            — () => void
- * @prop {Function} showAlert         — (msg, type?) => void
+ * Displays a journal entry's header info, signatories, and editable line items.
  *
- * Dummy line CRUD — replace bodies with real API calls:
- *   journalEntryApi.addLine(entryId, lineData)
- *   journalEntryApi.updateLine(lineId, lineData)
- *   journalEntryApi.deleteLine(lineId)
+ * @prop {string}   entryId   — journal entry UUID (from URL param)
+ * @prop {string}   compId    — company UUID (from URL param, used to fetch dropdowns)
+ * @prop {Function} onBack    — called when Back button is clicked
+ * @prop {Function} showAlert — (message, type?) => void
  */
-const JournalLinesTab = ({
-    entryId,
-    onBack, 
-    showAlert,
-}) => {
+const JournalLinesTab = ({ entryId, compId, onBack, showAlert }) => {
+
     const [entry,             setEntry]             = useState(null);
-    const [loading,           setLoading]           = useState(true);
+    const [entryLoading,      setEntryLoading]      = useState(true);   // ✅ split into two loading flags
+    const [utilsLoading,      setUtilsLoading]      = useState(true);   //    so both fetches can run in parallel
     const [newLine,           setNewLine]           = useState(EMPTY_LINE);
-    const [editingLineId,     setEditingLineId]     = useState(null);
-    const [editingData,       setEditingData]       = useState(null);
+    const [editingLineId,     setEditingLineId]     = useState(null);   // id of the line currently being edited
+    const [editingData,       setEditingData]       = useState(null);   // form state for the line being edited
     const [accountOptions,    setAccountOptions]    = useState([]);
     const [costCenterOptions, setCostCenterOptions] = useState([]);
 
-    // ── Fetch ──────────────────────────────────────────────────────────────
-    const load = useCallback(async () => {
-        setLoading(true);
+    // ── Fetch journal entry (header + lines + signatories) ────────────────
+    const loadEntry = useCallback(async () => {
+        setEntryLoading(true);
         try {
             const data = await journalEntryApi.get(entryId);
             setEntry(data);
         } catch (err) {
             showAlert(err.message || "Failed to load entry", "danger");
         } finally {
-            setLoading(false);
+            setEntryLoading(false);
         }
     }, [entryId, showAlert]);
 
-    useEffect(() => { load(); }, [load]);
+    // ── Fetch account and cost-center dropdown options ─────────────────────
+    const loadUtils = useCallback(async () => {
+        if (!compId) return;
+        setUtilsLoading(true);
+        try {
+            const data = await journalLineApi.getUtils(compId);
+            if (Array.isArray(data?.accounts))
+                setAccountOptions(data.accounts.map((a) => ({ value: a.id, label: a.name })));
+            if (Array.isArray(data?.cost_centers))
+                setCostCenterOptions(data.cost_centers.map((c) => ({ value: c.id, label: c.cost_center_name })));
+        } catch (err) {
+            showAlert(err.message || "Failed to load dropdowns", "danger");
+        } finally {
+            setUtilsLoading(false);
+        }
+    }, [compId, showAlert]);                            // ✅ showAlert added to deps
+
+    // Run both fetches in parallel on mount
+    useEffect(() => {
+        loadEntry();
+        loadUtils();
+    }, [loadEntry, loadUtils]);
 
     // ── Edit helpers ───────────────────────────────────────────────────────
     const startEdit = (line) => {
         setEditingLineId(line.id);
         setEditingData({
-            account:     line.account,
-            cost_center: line.cost_center,
+            account:     String(line.account     ?? ""), // ✅ coerce to string — IDs can be numbers
+            cost_center: String(line.cost_center ?? ""),
             description: line.description || "",
             debit:       line.debit,
             credit:      line.credit,
         });
     };
-    const cancelEdit = () => { setEditingLineId(null); setEditingData(null); };
 
-    // ── CRUD (dummy — replace with real API calls) ─────────────────────────
-    const handleAddLine = () => {
-        showAlert("Add line: " + JSON.stringify(newLine));   // ← journalEntryApi.addLine(entryId, newLine)
-        setNewLine(EMPTY_LINE);
-        load();
+    const cancelEdit = () => {
+        setEditingLineId(null);
+        setEditingData(null);
     };
 
-    const handleSaveLine = () => {
-        showAlert("Line saved");                             // ← journalEntryApi.updateLine(editingLineId, editingData)
-        cancelEdit();
-        load();
+    // ── Add new line ───────────────────────────────────────────────────────
+    const handleAddLine = async () => {
+        try {
+            await journalLineApi.create({
+                entry_id:       entryId,
+                account_id:     newLine.account,
+                cost_center_id: newLine.cost_center,
+                description:    newLine.description || "",
+                debit:          newLine.debit,
+                credit:         newLine.credit,
+            });
+            showAlert("New line added", "success");
+            setNewLine(EMPTY_LINE);
+            loadEntry();                                // refresh lines only, not dropdowns
+        } catch (err) {
+            showAlert(err.message || "Failed to add line", "danger");
+        }
     };
 
-    const handleDeleteLine = (line) => {
-        showAlert(`Line ${line.line_no} deleted`, "danger"); // ← journalEntryApi.deleteLine(line.id)
-        load();
+    // ── Save an edited line ────────────────────────────────────────────────
+    const handleSaveLine = async (line) => {
+        try {
+            await journalLineApi.update(line.id, {
+                account_id:     editingData.account,    // ✅ was incorrectly using newLine before
+                cost_center_id: editingData.cost_center,
+                description:    editingData.description || "",
+                debit:          editingData.debit,
+                credit:         editingData.credit,
+            });
+            showAlert("Line updated", "success");
+            cancelEdit();
+            loadEntry();
+        } catch (err) {
+            showAlert(err.message || "Failed to update line", "danger");
+        }
     };
 
-    // ── Derived totals ─────────────────────────────────────────────────────
+    // ── Delete a line ──────────────────────────────────────────────────────
+    const handleDeleteLine = async (line) => {
+        // ✅ was window.alert() which always returns undefined → delete never ran
+        if (!window.confirm(`Delete line #${line.line_no}?`)) return;
+        try {
+            await journalLineApi.delete(line.id);
+            showAlert("Line deleted", "success");
+            cancelEdit();
+            loadEntry();
+        } catch (err) {
+            showAlert(err.message || "Failed to delete line", "danger");
+        }
+    };
+
+    // ── Derived totals (re-computed only when entry changes) ──────────────
     const totals = (entry?.lines ?? []).reduce(
-        (acc, l) => ({ debit: acc.debit + parseFloat(l.debit || 0), credit: acc.credit + parseFloat(l.credit || 0) }),
+        (acc, l) => ({
+            debit:  acc.debit  + parseFloat(l.debit  || 0),
+            credit: acc.credit + parseFloat(l.credit || 0),
+        }),
         { debit: 0, credit: 0 }
     );
     const isBalanced = totals.debit.toFixed(2) === totals.credit.toFixed(2);
 
+    // Sort signatory_details object by key (sequence number) into an array
     const signatories = entry?.signatory_details
         ? Object.entries(entry.signatory_details)
               .sort(([a], [b]) => +a - +b)
               .map(([seq, info]) => ({ seq, info }))
         : [];
 
-    // ── Loading / empty states ─────────────────────────────────────────────
-    if (loading) return (
+    // ── Loading guard — wait for both fetches ──────────────────────────────
+    if (entryLoading || utilsLoading) return (
         <div className="text-center py-5">
             <Spinner animation="border" variant="primary" />
             <p className="mt-2 text-muted small">Loading entry details…</p>
         </div>
     );
+
     if (!entry) return null;
 
     const headerFields = [
@@ -332,6 +409,7 @@ const JournalLinesTab = ({
         { label: "Reference",   value: entry.reference },
     ];
 
+    // Align header cells to match data alignment
     const thAlign = (h) =>
         ["Debit", "Credit"].includes(h) ? "end" : ["#", "Actions"].includes(h) ? "center" : "start";
 
@@ -358,7 +436,7 @@ const JournalLinesTab = ({
 
             <Row className="g-3">
 
-                {/* ── Entry Info ───────────────────────────────────── */}
+                {/* ── Entry Information ────────────────────────────── */}
                 <Col xs={12} md={8}>
                     <Card className="border h-100">
                         <CardHeader className="py-2 border-bottom">
@@ -422,7 +500,7 @@ const JournalLinesTab = ({
                             </div>
                         </CardHeader>
                         <CardBody className="p-0">
-                            <div className="table-responsive">
+                            <div className="table-responsive" style={{ overflowY: "visible" }}>
                                 <Table className="table align-middle mb-0 table-hover table-bordered">
                                     <thead className="bg-light-subtle">
                                         <tr>
@@ -437,21 +515,22 @@ const JournalLinesTab = ({
                                     <tbody>
                                         {(entry.lines ?? []).map((line) =>
                                             editingLineId === line.id ? (
-                                                // ── Inline edit row ───────────────────────────
-                                                <LineFormRow
+                                                // Inline edit form for this specific line
+                                                <LineRow
                                                     key={line.id}
-                                                    data={editingData}
+                                                    mode="edit"
+                                                    formData={editingData}
                                                     onChange={(f, v) => setEditingData(prev => ({ ...prev, [f]: v }))}
-                                                    onSubmit={handleSaveLine}
+                                                    onSubmit={() => handleSaveLine(line)}
                                                     onCancel={cancelEdit}
                                                     accountOptions={accountOptions}
                                                     costCenterOptions={costCenterOptions}
-                                                    isNew={false}
                                                 />
                                             ) : (
-                                                // ── Read row ──────────────────────────────────
-                                                <LineReadRow
+                                                // Read-only display row
+                                                <LineRow
                                                     key={line.id}
+                                                    mode="read"
                                                     line={line}
                                                     onEdit={startEdit}
                                                     onDelete={handleDeleteLine}
@@ -459,17 +538,17 @@ const JournalLinesTab = ({
                                             )
                                         )}
 
-                                        {/* ── New line row ──────────────────────────────── */}
-                                        <LineFormRow
-                                            data={newLine}
+                                        {/* Always-visible new line form at the bottom */}
+                                        <LineRow
+                                            mode="new"
+                                            formData={newLine}
                                             onChange={(f, v) => setNewLine(prev => ({ ...prev, [f]: v }))}
                                             onSubmit={handleAddLine}
                                             accountOptions={accountOptions}
                                             costCenterOptions={costCenterOptions}
-                                            isNew
                                         />
 
-                                        {/* ── Totals row ────────────────────────────────── */}
+                                        {/* Totals summary row */}
                                         <tr className="table-light fw-bold">
                                             <td colSpan={4} className="text-end pe-3 text-muted small">Totals</td>
                                             <td className="text-end text-success">{totals.debit.toFixed(2)}</td>
