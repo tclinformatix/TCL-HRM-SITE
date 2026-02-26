@@ -10,6 +10,7 @@ import PageAccessGuard from '@/components/PageAccessGuard';
 
 // Import tab components
 import JournalEntryTab from './components/JournalEntryTab';
+import JournalLinesTab from './components/JournalLinesTab';
 import LoadingComponent from '@/components/LoadingComponent';
 
 const JournalManagementPage = () => {
@@ -29,6 +30,10 @@ const JournalManagementPage = () => {
         canAuditView: hasPermission('audit_view'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
+
+    // Data State
+    const [activeEntryId, setActiveEntryId] = useState(null);
+    const [selectedCompId, setSelectedCompId] = useState(null);
 
     // State Management
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -68,10 +73,24 @@ const JournalManagementPage = () => {
                     <Col xl={12}>
                         <Card>
                             <CardBody className="p-0">
-                                <JournalEntryTab
-                                    uiPermissions={uiPermissions}
+                                {activeEntryId && selectedCompId ? 
+                                <JournalLinesTab
+                                    entryId = {activeEntryId}
+                                    onBack = {()=>{
+                                        setActiveEntryId(null);
+                                        setSelectedCompId(null);
+                                    }}
                                     showAlert={showAlert}
                                 />
+                                :<JournalEntryTab
+                                    uiPermissions={uiPermissions}
+                                    showAlert={showAlert}
+                                    onRecordClick={(record, comp) => {
+                                        setActiveEntryId(record);
+                                        setSelectedCompId(comp);
+                                        console.log(record, comp)
+                                    }}
+                                />}
                             </CardBody>
                         </Card>
                     </Col>

@@ -63,7 +63,7 @@ const ENTRY_COLUMNS = [
 ];
 
 // ─── Component ────────────────────────────────────────────────────────────────
-const JournalEntryTab = ({ uiPermissions, showAlert }) => {
+const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
     // ── Data ─────────────────────────────────────────────────────────────────
     const [entries,         setEntries]         = useState([]);
@@ -495,7 +495,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert }) => {
                                         ? `No entries match "${filters.search}".`
                                         : 'No entries found for the selected filters.'
                             }
-                            onRowClick={(record) => console.log(record)}
+                            onRowClick={(record) => onRecordClick(record.id, selectedCompany)}
                             // rowClassName={(record) => {
                             //     if(record.total_debit == 0 && record.total_credit == 0 && record.status !== 'ARCHIVED') return "table-warning"
                             // }}
