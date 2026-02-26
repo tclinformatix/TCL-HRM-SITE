@@ -207,4 +207,11 @@ export const journalLineApi = {
         });
         return handleApiError(response);
     },
+
+    getUtils: async (compId) => {
+        const respo = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-lines/utils?company_id=${compId}`, {
+            headers: getHeaders()
+        });
+        return handleApiError(respo);
+    },
 };
