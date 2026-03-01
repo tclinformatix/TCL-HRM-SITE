@@ -197,28 +197,28 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     const handleSubmitEntry = async (entry) => {
         if (!window.confirm(`Post entry "${entry.doc_no || 'DRAFT'}"?`)) return;
         try {
-            setSubmitting(true);
+            setLoading(true);
             await journalEntryApi.submitJournal(entry.id);
             showAlert('Journal entry posted successfully');
             fetchEntries(selectedCompany, pageInfo.currentPage);
         } catch (err) {
             showAlert(err.message || 'Failed to post journal entry', 'danger');
         } finally {
-            setSubmitting(false);
+            setLoading(false);
         }
     };
 
     const handleResubmitEntry = async (entry) => {
         if (!window.confirm(`Resubmit entry "${entry.doc_no || 'DRAFT'}"?`)) return;
         try {
-            setSubmitting(true);
+            setLoading(true);
             await journalEntryApi.resubmit(entry.id);
             showAlert('Journal entry resubmitted successfully');
             fetchEntries(selectedCompany, pageInfo.currentPage);
         } catch (err) {
             showAlert(err.message || 'Failed to resubmit journal entry', 'danger');
         } finally {
-            setSubmitting(false);
+            setLoading(false);
         }
     };
 
