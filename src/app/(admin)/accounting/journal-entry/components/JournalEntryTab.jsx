@@ -277,7 +277,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             icon: 'solar:pen-2-broken',
             variant: 'soft-warning',   
             visible: uiPermissions.canUpdate,
-            //visibleWhen: r => r.status === 'DRAFT',
+            visibleWhen: r => r.status === 'DRAFT',
             onClick: r => openModal('edit', r),
         },
         {
