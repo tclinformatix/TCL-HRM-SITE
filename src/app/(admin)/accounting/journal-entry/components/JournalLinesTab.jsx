@@ -323,7 +323,12 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                 <div className="d-flex align-items-center gap-2">
                     
                     {isDraft && uiPermissions.canUpdate && (
-                        <Button variant="success" size="sm" disabled={actionLoading} onClick={() => handleEntryAction("submit")}>
+                        <Button 
+                            variant="soft-success" 
+                            disabled={actionLoading || totals.debit !== totals.credit} 
+                            onClick={() => handleEntryAction("submit")}
+                        >
+                            {/* <IconifyIcon icon="solar:check-circle-broken" className="fs-16" /> */}
                             {actionLoading
                                 ? <><Spinner size="sm" animation="border" className="me-1" /> Posting…</>
                                 : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit</>
@@ -331,7 +336,11 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                         </Button>
                     )}
                     {entry.can_be_resubmitted && uiPermissions.canUpdate && (
-                        <Button variant="outline-primary" size="sm" disabled={actionLoading} onClick={() => handleEntryAction("resubmit")}>
+                        <Button 
+                            variant="soft-primary" 
+                            disabled={actionLoading} 
+                            onClick={() => handleEntryAction("resubmit")}
+                        >
                             {actionLoading
                                 ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting…</>
                                 : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit</>
