@@ -5,10 +5,9 @@ import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Tab
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { journalEntryApi, journalLineApi } from "../utils/journalApi";
 import LoadingComponent from "@/components/LoadingComponent";
+import { STATUS_COLORS } from '../utils/helper';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-
-const STATUS_COLORS = { DRAFT: "secondary", SUBMITTED: "info", POSTED: "success", REVERSED: "danger", ARCHIVED: "dark" };
 
 const EMPTY_LINE = { account: "", cost_center: "", description: "", debit: "0.00", credit: "0.00" };
 
@@ -67,19 +66,50 @@ const LineRow = ({ mode = "read", entryStatus, line, onEdit, onDelete, formData,
 
     if (mode === "read") return (
         <tr>
-            <td className="text-muted text-center" style={{ width: 36 }}>{line.line_no}</td>
+            <td className="text-muted text-center" style={{ width: 36 }}>
+                {line.line_no}
+            </td>
             <td style={{ whiteSpace: "nowrap" }}>
                 <div className="fw-medium">{line.account_name}</div>
                 <code className="text-primary small">Code: {line.account_code}</code>
             </td>
-            <td><span className="text-muted small">{line.cost_center_name || "—"}</span></td>
-            <td style={{ minWidth: 200, width: "45%" }}><span className="text-muted small">{line.description || "—"}</span></td>
-            <td className="text-end text-success fw-medium" style={{ whiteSpace: "nowrap", width: 90 }}>{fmt(line.debit)}</td>
-            <td className="text-end text-danger fw-medium"  style={{ whiteSpace: "nowrap", width: 90 }}>{fmt(line.credit)}</td>
+            <td>
+                <span className="text-muted small">
+                    {line.cost_center_name || "—"}
+                </span>
+            </td>
+            <td style={{ minWidth: 200, width: "45%" }}>
+                <span className="text-muted small">
+                    {line.description || "—"}
+                </span>
+            </td>
+            <td className="text-end text-success fw-medium" style={{ whiteSpace: "nowrap", width: 90 }}>
+                {fmt(line.debit)}
+            </td>
+            <td className="text-end text-danger fw-medium"  style={{ whiteSpace: "nowrap", width: 90 }}>
+                {fmt(line.credit)}
+            </td>
             <td style={{ width: 72 }}>
                 <div className="d-flex gap-1 justify-content-center">
-                    <Button variant="soft-warning" size="sm" title="Edit"   onClick={() => onEdit(line)}   disabled={entryStatus !== "DRAFT"} {...ICON_BTN}><IconifyIcon icon="solar:pen-2-broken"                    className="fs-14" /></Button>
-                    <Button variant="soft-danger"  size="sm" title="Delete" onClick={() => onDelete(line)} disabled={entryStatus !== "DRAFT"} {...ICON_BTN}><IconifyIcon icon="solar:trash-bin-minimalistic-broken"  className="fs-14" /></Button>
+                    <Button 
+                        variant="soft-warning" 
+                        size="sm" title="Edit"   
+                        onClick={() => onEdit(line)}   
+                        disabled={entryStatus !== "DRAFT"} 
+                        {...ICON_BTN}
+                    > 
+                        <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />
+                    </Button>
+                    <Button 
+                        variant="soft-danger"  
+                        size="sm" 
+                        title="Delete" 
+                        onClick={() => onDelete(line)} 
+                        disabled={entryStatus !== "DRAFT"} 
+                        {...ICON_BTN}
+                    >
+                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken"  className="fs-14" />
+                    </Button>
                 </div>
             </td>
         </tr>

@@ -1,0 +1,1 @@
+export const STATUS_COLORS = { DRAFT: 'secondary', SUBMITTED: 'info', POSTED: 'success', REVERSED: 'danger', ARCHIVED: 'dark' };

@@ -12,10 +12,9 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import TableView from '@/components/TableView';
+import { STATUS_COLORS } from '../utils/helper';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-
-const STATUS_COLORS = { DRAFT: 'secondary', SUBMITTED: 'info', POSTED: 'success', REVERSED: 'danger', ARCHIVED: 'dark' };
 
 const COLUMNS = [
     { key: 'doc_no',       label: 'Doc No',   render: (v)    => <strong>{v || 'DRAFT'}</strong> },
