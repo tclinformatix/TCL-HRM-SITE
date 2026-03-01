@@ -2,16 +2,30 @@
 
 import PageTitle from '@/components/PageTitle';
 import { Card, CardBody, Col, Row, Alert } from 'react-bootstrap';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import JournalLinesTab from '../../../components/JournalLinesTab';
 import LoadingComponent from '@/components/LoadingComponent';
+import { usePagePermissions } from '@/hooks/usePermissions';
 
 
 const JournalLinesPage = () => {
     const { entryId, companyId } = useParams();
     const router = useRouter();
+
+    const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
+        'journal-entry', ['view', 'create', 'update', 'delete', 'audit_view']
+    );
+
+    const uiPermissions = useMemo(() => ({
+        canView:      hasPermission('view'),
+        canCreate:    hasPermission('create'),
+        canUpdate:    hasPermission('update'),
+        canDelete:    hasPermission('delete'),
+        canAuditView: hasPermission('audit_view'),
+        isSuperUser,
+    }), [hasPermission, isSuperUser]);
 
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
@@ -51,6 +65,7 @@ const JournalLinesPage = () => {
                         <Card>
                             <CardBody className="p-0">
                                 <JournalLinesTab
+                                    uiPermissions={uiPermissions}
                                     entryId={entryId}
                                     compId={companyId}
                                     onBack={handleBack}

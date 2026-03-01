@@ -194,14 +194,31 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         }
     };
 
-    const handlePostEntry = async (entry) => {
+    const handleSubmitEntry = async (entry) => {
         if (!window.confirm(`Post entry "${entry.doc_no || 'DRAFT'}"?`)) return;
         try {
-            await journalEntryApi.post(entry.id);
+            setSubmitting(true);
+            await journalEntryApi.submitJournal(entry.id);
             showAlert('Journal entry posted successfully');
             fetchEntries(selectedCompany, pageInfo.currentPage);
         } catch (err) {
             showAlert(err.message || 'Failed to post journal entry', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleResubmitEntry = async (entry) => {
+        if (!window.confirm(`Resubmit entry "${entry.doc_no || 'DRAFT'}"?`)) return;
+        try {
+            setSubmitting(true);
+            await journalEntryApi.resubmit(entry.id);
+            showAlert('Journal entry resubmitted successfully');
+            fetchEntries(selectedCompany, pageInfo.currentPage);
+        } catch (err) {
+            showAlert(err.message || 'Failed to resubmit journal entry', 'danger');
+        } finally {
+            setSubmitting(false);
         }
     };
 
@@ -209,13 +226,13 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         if (!selectedEntry) return;
         setSubmitting(true);
         try {
-            await journalEntryApi.delete(selectedEntry.id);
-            showAlert('Journal entry deleted successfully');
+            const message = await journalEntryApi.archive(selectedEntry.id);
+            showAlert(message || 'Journal entry archived successfully');
             setShowDeleteModal(false);
             setSelectedEntry(null);
             fetchEntries(selectedCompany, pageInfo.currentPage);
         } catch (err) {
-            showAlert(err.message || 'Failed to delete journal entry', 'danger');
+            showAlert(err.message || 'Failed to archive journal entry', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -259,13 +276,13 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             onClick:     (r) => { setSelectedEntry(r); setModalMode('edit'); setModalError(''); setShowEntryModal(true); },
         },
         {
-            key:         'post',
-            label:       'Post Entry',
+            key:         'submit',
+            label:       'Submit Entry',
             icon:        'solar:check-circle-broken',
             variant:     'soft-success',
             visible:     uiPermissions.canUpdate,
             visibleWhen: (r) => r.status === 'DRAFT',
-            onClick:     handlePostEntry,
+            onClick:     handleSubmitEntry,
         },
         {
             key:         'resubmit',
@@ -274,7 +291,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             variant:     'soft-teal',
             visible:     uiPermissions.canUpdate,
             visibleWhen: (r) => r.can_be_resubmitted,
-            onClick:     handlePostEntry,
+            onClick:     handleResubmitEntry,
         },
         {
             key:         'delete',
@@ -282,7 +299,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             icon:        'solar:trash-bin-minimalistic-broken',
             variant:     'soft-danger',
             visible:     uiPermissions.canDelete,
-            visibleWhen: (r) => r.status === 'DRAFT',
+            visibleWhen: (r) => r.status !== 'ARCHIVED',
             onClick:     (r) => { setSelectedEntry(r); setShowDeleteModal(true); },
         },
         {
@@ -569,6 +586,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                 message="Are you sure you want to delete this journal entry?"
                 itemName={selectedEntry?.doc_no || 'DRAFT'}
                 submitting={submitting}
+                error={modalError}
             />
 
             <HistoryViewModal

@@ -90,7 +90,7 @@ const SignatoryCard = ({ seq, info }) => {
  */
 const LineRow = ({
     mode = "read",
-    // read-mode
+    entryStatus = 'DRAFT',
     line,
     onEdit,
     onDelete,
@@ -133,13 +133,23 @@ const LineRow = ({
 
                 <td style={{ width: 72 }}>
                     <div className="d-flex gap-1 justify-content-center">
-                        <Button variant="soft-warning" size="sm" title="Edit"
-                            onClick={() => onEdit(line)} {...ACTION_BTN}
+                        <Button 
+                            variant="soft-warning" 
+                            size="sm" 
+                            title="Edit"
+                            onClick={() => onEdit(line)}
+                            disabled={entryStatus !== 'DRAFT'}
+                            {...ACTION_BTN}
                         >
                             <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />
                         </Button>
-                        <Button variant="soft-danger" size="sm" title="Delete"
-                            onClick={() => onDelete(line)} {...ACTION_BTN}
+                        <Button 
+                            variant="soft-danger" 
+                            size="sm" 
+                            title="Delete"
+                            onClick={() => onDelete(line)} 
+                            disabled={entryStatus !== 'DRAFT'}
+                            {...ACTION_BTN}
                         >
                             <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
                         </Button>
@@ -191,8 +201,9 @@ const LineRow = ({
                 <Form.Control
                     size="sm"
                     value={formData.description}
+                    required
                     onChange={(e) => onChange("description", e.target.value)}
-                    placeholder="Description (optional)"
+                    placeholder="Description"
                 />
             </td>
 
@@ -258,7 +269,7 @@ const LineRow = ({
  * @prop {Function} onBack    — called when Back button is clicked
  * @prop {Function} showAlert — (message, type?) => void
  */
-const JournalLinesTab = ({ entryId, compId, onBack, showAlert }) => {
+const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) => {
 
     const [entry,             setEntry]             = useState(null);
     const [entryLoading,      setEntryLoading]      = useState(true);   // ✅ split into two loading flags
@@ -514,7 +525,7 @@ const JournalLinesTab = ({ entryId, compId, onBack, showAlert }) => {
                                     </thead>
                                     <tbody>
                                         {(entry.lines ?? []).map((line) =>
-                                            editingLineId === line.id ? (
+                                            editingLineId === line.id && uiPermissions.canUpdate ? (
                                                 // Inline edit form for this specific line
                                                 <LineRow
                                                     key={line.id}
@@ -534,11 +545,13 @@ const JournalLinesTab = ({ entryId, compId, onBack, showAlert }) => {
                                                     line={line}
                                                     onEdit={startEdit}
                                                     onDelete={handleDeleteLine}
+                                                    entryStatus={entry.status}
                                                 />
                                             )
                                         )}
 
                                         {/* Always-visible new line form at the bottom */}
+                                        {uiPermissions.canCreate && entry.status == 'DRAFT' && 
                                         <LineRow
                                             mode="new"
                                             formData={newLine}
@@ -546,7 +559,7 @@ const JournalLinesTab = ({ entryId, compId, onBack, showAlert }) => {
                                             onSubmit={handleAddLine}
                                             accountOptions={accountOptions}
                                             costCenterOptions={costCenterOptions}
-                                        />
+                                        />}
 
                                         {/* Totals summary row */}
                                         <tr className="table-light fw-bold">

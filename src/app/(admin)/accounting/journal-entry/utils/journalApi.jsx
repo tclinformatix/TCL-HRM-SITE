@@ -148,8 +148,21 @@ export const journalEntryApi = {
     /**
      * Post journal entry (change status from DRAFT to POSTED)
      */
-    post: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/post-journal-entry/`, {
+    submitJournal: async (id) => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/submit-journal-entry/`, {
+            method: 'POST',
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    /**
+     * Resubmit journal entry (after rejection, change status back to POSTED)
+     * @param {*} id 
+     * @returns 
+     */
+    resubmit: async (id) => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/resubmit-journal-entry/`, {
             method: 'POST',
             headers: getHeaders(),
         });
@@ -161,13 +174,21 @@ export const journalEntryApi = {
      */
     reverse: async (id, data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/reverse-journal-entry/`, {
-            method: 'POST',
+            method: 'PATCH',
             headers: getHeaders(),
             body: JSON.stringify(data),
         });
         return handleApiError(response);
     },
 
+    archive: async (id, data) => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/archive-journal-entry/`, {
+            method: 'PATCH',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(response);
+    },
 };
 
 // ==================== JOURNAL LINE ====================

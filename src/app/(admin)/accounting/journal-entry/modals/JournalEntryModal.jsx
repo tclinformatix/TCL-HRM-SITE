@@ -251,7 +251,7 @@ const JournalEntryModal = ({
                                     value={formData.company}
                                     onChange={handleChange}
                                     required
-                                    disabled={isReadOnly || loading}
+                                    disabled={isReadOnly || loading || mode === 'edit'}
                                 >
                                     <option value="">Select Company</option>
                                     {companies.map(company => (
