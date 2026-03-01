@@ -127,7 +127,7 @@ export const journalEntryApi = {
      */
     update: async (id, data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/update-journal-entry/`, {
-            method: 'PUT',
+            method: 'PATCH',
             headers: getHeaders(),
             body: JSON.stringify(data),
         });
