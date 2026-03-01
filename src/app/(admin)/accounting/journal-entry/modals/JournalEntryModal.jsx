@@ -195,7 +195,6 @@ const JournalEntryModal = ({
         if (showCoaFields) {
             submitData.coa_entity_type = formData.coa_entity_type;
             submitData.coa_entity_id = formData.coa_entity_id;
-            submitData.reference_id = formData.reference_id;
         }
 
         onSave(submitData);
