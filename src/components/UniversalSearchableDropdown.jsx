@@ -3,6 +3,7 @@ import { Form } from "react-bootstrap"; // for Form.Label
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 
 const UniversalSearchableDropdown = ({
+    className = "",
     options = [],
     value = null,
     onChange,
@@ -118,7 +119,7 @@ const UniversalSearchableDropdown = ({
     };
 
     return (
-        <div className="position-relative w-100" ref={dropdownRef}>
+        <div className={`position-relative w-100 ${className}`} ref={dropdownRef}>
             {/* 🏷️ Label Section */}
             {label ? (
                 typeof label === "string" ? (
