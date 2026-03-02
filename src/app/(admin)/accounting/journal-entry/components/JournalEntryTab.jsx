@@ -13,6 +13,7 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import TableView from '@/components/TableView';
 import { STATUS_COLORS } from '../utils/helper';
+import LoadingComponent from '@/components/LoadingComponent';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -46,15 +47,6 @@ const useModal = (init = false) => {
     const [open, setOpen] = useState(init);
     return { open, show: () => setOpen(true), hide: () => setOpen(false) };
 };
-
-// ─── Loading Overlay ──────────────────────────────────────────────────────────
-
-const LoadingScreen = ({ text = 'Loading…' }) => (
-    <div className="d-flex flex-column align-items-center justify-content-center py-5 gap-2">
-        <Spinner animation="border" variant="primary" />
-        <p className="text-muted small mb-0">{text}</p>
-    </div>
-);
 
 // ─── Pagination Bar ───────────────────────────────────────────────────────────
 
@@ -318,7 +310,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
     // ─── Early returns ────────────────────────────────────────────────────────
 
-    if (utilsLoading) return <LoadingScreen text="Loading filters…" />;
+    if (utilsLoading) return <LoadingComponent pageTitle="Journal Entry" pageSubName="Accounting" message="Loading filters…" />;
 
     // ─── Render ───────────────────────────────────────────────────────────────
 
@@ -349,30 +341,40 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                         </div>
                     </CardHeader>
                     <CardBody className="py-2">
-                        <Row className="g-2 align-items-end">
-                            <Col xs={12} sm={6} md={4} lg={3}>
+                        <Row className="g-2 align-items-stretch">
+                            <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
                                 <UniversalSearchableDropdown
+                                    className="h-100 d-flex flex-column"
                                     options={companyOptions} value={company} label="Company" required
                                     onChange={e => handleCompanyChange(e.target.value)}
                                     placeholder="Select company…" showIcon={false}
                                 />
                             </Col>
-                            <Col xs={6} sm={4} md={3} lg={2}>
+                            <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
                                 <UniversalSearchableDropdown
+                                    className="h-100 d-flex flex-column"
                                     options={journalOptions} value={filters.journal_id} label="Journal"
                                     onChange={e => setFilter('journal_id', e.target.value)}
                                     placeholder="All journals" showIcon={false} disabled={!company}
                                 />
                             </Col>
                             {[['start_date', 'Date From'], ['end_date', 'Date To']].map(([key, label]) => (
-                                <Col key={key} xs={6} sm={4} md={2} lg={2}>
-                                    <Form.Label className="small text-muted mb-1">{label}</Form.Label>
-                                    <Form.Control type="date" size="sm" value={filters[key]}
-                                        onChange={e => setFilter(key, e.target.value)} disabled={!company} />
+                                <Col key={key} xs={6} sm={6} md={2} lg={2} className="d-flex">
+                                    <div className="w-100 d-flex flex-column h-100">
+                                        <Form.Label>{label}</Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={filters[key]}
+                                            onChange={e => setFilter(key, e.target.value)}
+                                            disabled={!company}
+                                            style={{ minHeight: 42 }}
+                                        />
+                                    </div>
                                 </Col>
                             ))}
-                            <Col xs={6} sm={4} md={3} lg={2}>
+                            <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
                                 <UniversalSearchableDropdown
+                                    className="h-100 d-flex flex-column"
                                     options={statusOptions} value={filters.status} label="Status"
                                     onChange={e => setFilter('status', e.target.value)}
                                     placeholder="All statuses" showIcon={false} disabled={!company}
