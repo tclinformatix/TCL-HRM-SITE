@@ -126,7 +126,7 @@ const JournalEntryModal = ({
             setCurrencies(companyCurrencies);
 
             // Fetch COA config for the company
-            if(utilsData.accounting_condigurations &&
+            if (utilsData.accounting_condigurations &&
                 utilsData.accounting_condigurations.coa_type != "Single COA" &&
                 Array.isArray(utilsData.accounting_condigurations.entity_types)
             ) {

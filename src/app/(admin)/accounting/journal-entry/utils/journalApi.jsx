@@ -89,10 +89,10 @@ export const journalEntryApi = {
      * @returns 
      */
     getHistory: async (id = null) => {
-        const url = id 
+        const url = id
             ? `${API_BASE_URL}/api/accounting/journal-entry/${id}/fetch-journal-entry-history/`
             : `${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entry-model-history/`;
-        
+
         const respo = await fetch(url, {
             headers: getHeaders(),
         });
