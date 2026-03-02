@@ -62,7 +62,20 @@ const SignatoryCard = ({ seq, info }) => {
  *  - "edit" → inline form pre-filled with the line's current values
  *  - "new"  → blank form at the bottom for adding a line
  */
-const LineRow = ({ mode = "read", entryStatus, line, onEdit, onDelete, formData, onChange, onSubmit, onCancel, accountOptions = [], costCenterOptions = [] }) => {
+const LineRow = (
+    { 
+        mode = "read", 
+        entryStatus, 
+        line, 
+        onEdit, 
+        onDelete, 
+        formData, 
+        onChange, 
+        onSubmit, 
+        onCancel, 
+        accountOptions = [], 
+        costCenterOptions = [] 
+    }) => {
 
     if (mode === "read") return (
         <tr>

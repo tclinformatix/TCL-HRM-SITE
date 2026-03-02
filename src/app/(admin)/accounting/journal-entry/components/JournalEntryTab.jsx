@@ -14,6 +14,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import TableView from '@/components/TableView';
 import { STATUS_COLORS } from '../utils/helper';
 import LoadingComponent from '@/components/LoadingComponent';
+import PaginationBar from '@/components/PaginationBar';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -46,32 +47,6 @@ const useDebounce = (value, delay = 500) => {
 const useModal = (init = false) => {
     const [open, setOpen] = useState(init);
     return { open, show: () => setOpen(true), hide: () => setOpen(false) };
-};
-
-// ─── Pagination Bar ───────────────────────────────────────────────────────────
-
-const PaginationBar = ({ info, onPage }) => {
-    const { currentPage, totalPage, previousPage, nextPage } = info;
-    const pages = Array.from({ length: totalPage }, (_, i) => i + 1)
-        .filter(p => p !== 1 && p !== totalPage && Math.abs(p - currentPage) <= 2);
-
-    return (
-        <Pagination className="d-flex justify-content-end mb-0" size="sm">
-            <Pagination.Prev disabled={!previousPage} onClick={() => onPage(currentPage - 1)} />
-
-            <Pagination.Item active={currentPage === 1} onClick={() => onPage(1)}>1</Pagination.Item>
-            {currentPage > 4 && <Pagination.Ellipsis disabled />}
-            {pages.map(p => (
-                <Pagination.Item key={p} active={currentPage === p} onClick={() => onPage(p)}>{p}</Pagination.Item>
-            ))}
-            {currentPage + 2 < totalPage - 1 && <Pagination.Ellipsis disabled />}
-            {totalPage > 1 && (
-                <Pagination.Item active={currentPage === totalPage} onClick={() => onPage(totalPage)}>{totalPage}</Pagination.Item>
-            )}
-
-            <Pagination.Next disabled={!nextPage} onClick={() => onPage(currentPage + 1)} />
-        </Pagination>
-    );
 };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -115,6 +90,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
     // ── Initial load ──────────────────────────────────────────────────────────
     useEffect(() => { loadUtils(); }, []);
+
+    const showModalError = (errorMessage) => {
+        setModalError(errorMessage);
+        setTimeout(() => setModalError(''), 5000);
+    }
 
     // ─── API ──────────────────────────────────────────────────────────────────
 
@@ -198,7 +178,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             entryModal.hide();
             fetchEntries(company, page.currentPage);
         } catch (err) {
-            setModalError(err.message || 'Failed to save journal entry');
+            showModalError(err.message || 'Failed to save journal entry');
         } finally {
             setSubmitting(false);
         }
