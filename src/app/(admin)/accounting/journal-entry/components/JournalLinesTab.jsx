@@ -7,6 +7,8 @@ import { journalEntryApi, journalLineApi, utilsApi } from "../utils/journalApi";
 import LoadingComponent from "@/components/LoadingComponent";
 import { STATUS_COLORS } from "../utils/helper";
 import formatDate from "@/utils/formatDate";
+import SignatoryCard from "./SignatoryCard"
+import EntryInfoSection from "./EntryInfoSection";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -35,53 +37,9 @@ const ICON_BTN = { style: { width: 30, height: 30, padding: 0 }, className: "d-i
 const fmt = (v) => parseFloat(v || 0).toFixed(2);
 const toOpt = (arr, getValue, getLabel) => arr.map(i => ({ value: getValue(i), label: getLabel(i) }));
 
-// Flatten nested fiscal period structure from API → flat array of period objects
-const flattenPeriods = (raw = []) =>
-    raw.flatMap(group => Object.values(group).flat().filter(Boolean));
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-/** Labelled read-only display field */
-const InfoField = ({ label, children, value }) => (
-    <div>
-        <div className="text-muted small mb-1">{label}</div>
-        <div className="fw-medium text-dark">{children ?? value ?? "—"}</div>
-    </div>
-);
-
-/** Required asterisk */
-const Req = () => <span className="text-danger ms-1">*</span>;
-
-/** Single approval signatory card */
-const SignatoryCard = ({ seq, info }) => {
-    const { status, role, sequence_approver_informtion: approver, action_at } = info;
-    const color = { Pending: "warning", Approved: "success", Rejected: "danger" }[status] ?? "secondary";
-    return (
-        <div className="d-flex align-items-start gap-3 p-3 border rounded bg-light">
-            <div className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0 fw-bold"
-                style={{ width: 36, height: 36, fontSize: 13 }}>
-                {seq}
-            </div>
-            <div className="flex-grow-1 min-w-0">
-                <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                    <span className="fw-semibold">{approver?.full_name || "—"}</span>
-                    <Badge bg={color} className="text-capitalize">{status}</Badge>
-                </div>
-                <div className="small text-muted mt-1 d-flex flex-wrap gap-3">
-                    <span>
-                        <IconifyIcon icon="solar:user-id-broken" className="me-1" />{approver?.id}
-                    </span>
-                    <span>Role: {role}</span>
-                    {action_at && 
-                        <span>
-                            <IconifyIcon icon="solar:calendar-broken" className="me-1" />{action_at}
-                        </span>
-                    }
-                </div>
-            </div>
-        </div>
-    );
-};
 
 /**
  * A single table row — three display modes:
@@ -163,14 +121,27 @@ const LineRow = ({
             </td>
             {["debit", "credit"].map(field => (
                 <td key={field} style={{ width: 90, padding: "6px 8px" }}>
-                    <Form.Control size="sm" type="number" min="0" step="0.01" value={formData[field]}
-                        onChange={e => onChange(field, e.target.value)} onWheel={e => e.preventDefault()} className="text-end" />
+                    <Form.Control 
+                        size="sm" 
+                        type="number" 
+                        min="0" step="0.01" 
+                        value={formData[field]}
+                        onChange={e => onChange(field, e.target.value)} 
+                        onWheel={e => e.preventDefault()} 
+                        className="text-end" 
+                    />
                 </td>
             ))}
             <td style={{ width: 100, padding: "6px 8px" }}>
                 <div className="d-flex gap-1 justify-content-center">
-                    <Button variant={isNew ? "soft-success" : "soft-primary"} size="sm" onClick={onSubmit} disabled={!isValid}
-                        title={isNew ? "Add Line" : "Save"} {...ICON_BTN}>
+                    <Button 
+                        variant={isNew ? "soft-success" : "soft-primary"} 
+                        size="sm" 
+                        onClick={onSubmit} 
+                        disabled={!isValid}
+                        title={isNew ? "Add Line" : "Save"} 
+                        {...ICON_BTN}
+                    >
                         <IconifyIcon icon={isNew ? "solar:add-circle-broken" : "solar:check-circle-broken"} className="fs-16" />
                     </Button>
                     {!isNew && (
@@ -197,277 +168,6 @@ const LineRow = ({
  *  • Date change  → auto-matches the correct fiscal period
  *  • Journal change → auto-sets the journal's default currency
  */
-const EntryInfoSection = ({ entry, uiPermissions, onSaved, showAlert }) => {
-
-    const [editing, setEditing] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
-    const [companyDataLoading, setCompanyDataLoading] = useState(false);
-    const [formData, setFormData] = useState(EMPTY_ENTRY);
-    const [journals, setJournals] = useState([]);
-    const [periods, setPeriods] = useState([]);
-    const [currencies, setCurrencies] = useState([]);
-    const [coaConfig, setCoaConfig] = useState(null);   // entity_types[] or null
-    const [saveError, setSaveError] = useState("");
-
-    // ── Fetch company-specific dropdowns ──────────────────────────────────
-    const loadCompanyData = useCallback(async (companyId) => {
-        if (!companyId) return;
-        setCompanyDataLoading(true);
-        try {
-            const data = await utilsApi.getCompanyCurrencies(companyId);
-            setJournals((data.company_journals || []));
-            setCurrencies((data.company_currency || []));
-            setPeriods(flattenPeriods(data.company_fiscal_period));
-
-            // Show COA fields only for multi-COA companies
-            const cfg = data.accounting_condigurations;
-            setCoaConfig(cfg?.coa_type !== "Single COA" && Array.isArray(cfg?.entity_types) ? cfg.entity_types : null);
-        } catch (err) {
-            showAlert(err.message || "Failed to load company data", "danger");
-        } finally {
-            setCompanyDataLoading(false);
-        }
-    }, [showAlert]);
-
-    // ── Enter edit mode: seed form from current entry ─────────────────────
-    const startEditing = () => {
-        setFormData({
-            company: entry.company || "",
-            journal: entry.journal || "",
-            date: entry.date || "",
-            period: entry.period || "",
-            currency: entry.currency || "",
-            reference: entry.reference || "",
-            narration: entry.narration || "",
-            external_id: entry.external_id || "",
-            coa_entity_type: entry.coa_entity_type || "",
-            coa_entity_id: entry.coa_entity_id || "",
-            reference_id: entry.reference_id || "",
-        });
-        setSaveError("");
-        setEditing(true);
-        loadCompanyData(entry.company);
-    };
-
-    const cancelEditing = () => { setEditing(false); setSaveError(""); };
-
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
-    };
-
-    // ── Auto-match fiscal period when date changes ────────────────────────
-    useEffect(() => {
-        if (!formData.date || !periods.length) return;
-        const d = new Date(formData.date);
-        const match = periods.find(p => d >= new Date(p.start_date) && d <= new Date(p.end_date));
-        if (match) setFormData(prev => ({ ...prev, period: match.id }));
-    }, [formData.date, periods]);
-
-    // ── Auto-set currency when journal changes ────────────────────────────
-    useEffect(() => {
-        if (!formData.journal || !journals.length) return;
-        const j = journals.find(x => x.id === formData.journal);
-        if (j?.default_currency) setFormData(prev => ({ ...prev, currency: j.default_currency }));
-    }, [formData.journal, journals]);
-
-    // ── Save ──────────────────────────────────────────────────────────────
-    const handleSave = async (e) => {
-        e.preventDefault();
-        setSaveError("");
-        setSubmitting(true);
-        try {
-            const payload = {
-                journal: formData.journal,
-                date: formData.date,
-                period: formData.period,
-                currency: formData.currency,
-                reference: formData.reference || "",
-                narration: formData.narration || "",
-                ...(formData.external_id && { external_id: formData.external_id }),
-                ...(coaConfig && {
-                    coa_entity_type: formData.coa_entity_type,
-                    coa_entity_id: formData.coa_entity_id,
-                    reference_id: formData.reference_id,
-                }),
-            };
-            await journalEntryApi.update(entry.id, payload);
-            showAlert("Entry updated successfully", "success");
-            setEditing(false);
-            onSaved();      // re-fetch in parent to reflect updated values
-        } catch (err) {
-            setSaveError(err.message || "Failed to save entry");
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    // ── Read-only view ─────────────────────────────────────────────────────
-    if (!editing) {
-        const canEdit = uiPermissions.canUpdate && entry.status === "DRAFT";
-        return (
-            <Card className="border h-100">
-                <CardHeader className="py-2 border-bottom">
-                    <div className="d-flex align-items-center justify-content-between">
-                        <span className="fw-medium d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary" />
-                            Entry Information
-                        </span>
-                        {canEdit && (
-                            <Button variant="soft-warning" size="sm" onClick={startEditing}>
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" /> Edit
-                            </Button>
-                        )}
-                    </div>
-                </CardHeader>
-                <CardBody>
-                    <Row className="g-3">
-                        {[
-                            { label: "Document No", value: entry.doc_no || "DRAFT" },
-                            { label: "Date", value: entry.date ? new Date(entry.date).toLocaleDateString() : "—" },
-                            { label: "Journal", value: `${entry.journal_name} (${entry.journal_code})` },
-                            { label: "Period", value: entry.period_name },
-                            { label: "Currency", value: entry.currency_code },
-                            { label: "Reference", value: entry.reference },
-                        ].map(({ label, value }) => (
-                            <Col key={label} xs={6} md={4}><InfoField label={label} value={value} /></Col>
-                        ))}
-                        {entry.external_id && <Col xs={6} md={4}><InfoField label="External ID" value={entry.external_id} /></Col>}
-                        {entry.narration && <Col xs={12}><InfoField label="Narration" value={entry.narration} /></Col>}
-                        <Col xs={12}>
-                            <InfoField label="Status">
-                                <Badge bg={STATUS_COLORS[entry.status] ?? "secondary"} className="px-2 py-1">{entry.status}</Badge>
-                            </InfoField>
-                        </Col>
-                    </Row>
-                </CardBody>
-            </Card>
-        );
-    }
-
-    // ── Edit form ──────────────────────────────────────────────────────────
-    const busy = companyDataLoading || submitting;
-    const placeholder = (label) => companyDataLoading ? `Loading ${label}…` : `Select ${label}`;
-
-    return (
-        <Card className="border h-100 border-warning">
-            <CardHeader className="py-2 border-bottom bg-warning bg-opacity-10">
-                <span className="fw-medium d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:pen-2-broken" className="fs-16 text-warning" />
-                    Edit Entry Information
-                </span>
-            </CardHeader>
-            <CardBody>
-
-                {/* Inline save error */}
-                {saveError && (
-                    <Alert variant="danger" className="py-2 mb-3 d-flex align-items-center gap-2">
-                        <IconifyIcon icon="solar:danger-circle-broken" className="fs-16 flex-shrink-0" />
-                        {saveError}
-                    </Alert>
-                )}
-
-                <Form onSubmit={handleSave}>
-                    <Row className="g-2">
-
-                        {/* Journal */}
-                        <Col xs={12}>
-                            <Form.Label className="small mb-1">Journal<Req /></Form.Label>
-                            <Form.Select name="journal" value={formData.journal} onChange={handleChange} required disabled={busy}>
-                                <option value="">{placeholder("Journal")}</option>
-                                {journals.map(j => <option key={j.id} value={j.id}>{j.code} – {j.name}</option>)}
-                            </Form.Select>
-                        </Col>
-
-                        {/* Date + Period — side by side */}
-                        <Col xs={6}>
-                            <Form.Label className="small mb-1">Date<Req /></Form.Label>
-                            <Form.Control type="date" name="date" value={formData.date} onChange={handleChange} required disabled={busy} />
-                        </Col>
-                        <Col xs={6}>
-                            <Form.Label className="small mb-1">Period<Req /></Form.Label>
-                            <Form.Select name="period" value={formData.period} onChange={handleChange} required disabled={busy}>
-                                <option value="">{placeholder("Period")}</option>
-                                {periods.map(p => (
-                                    <option key={p.id} value={p.id}>
-                                        {p.name} ({formatDate(p.start_date)} – {formatDate(p.end_date)})
-                                    </option>
-                                ))}
-                            </Form.Select>
-                        </Col>
-
-                        {/* Currency — auto-set by journal */}
-                        <Col xs={12}>
-                            <Form.Label className="small mb-1">
-                                Currency<Req />
-                                <span className="text-muted fw-normal ms-1 small">(auto-set from journal)</span>
-                            </Form.Label>
-                            <Form.Select name="currency" value={formData.currency} onChange={handleChange} required disabled={busy}>
-                                <option value="">{placeholder("Currency")}</option>
-                                {currencies.map(c => <option key={c.id} value={c.id}>{c.code} – {c.name}</option>)}
-                            </Form.Select>
-                        </Col>
-
-                        {/* Reference + External ID — side by side */}
-                        <Col xs={6}>
-                            <Form.Label className="small mb-1">Reference</Form.Label>
-                            <Form.Control name="reference" value={formData.reference} onChange={handleChange} placeholder="e.g., INV-2024-001" disabled={busy} />
-                        </Col>
-                        <Col xs={6}>
-                            <Form.Label className="small mb-1">External ID</Form.Label>
-                            <Form.Control name="external_id" value={formData.external_id} onChange={handleChange} placeholder="Optional external ref" disabled={busy} />
-                        </Col>
-
-                        {/* Narration */}
-                        <Col xs={12}>
-                            <Form.Label className="small mb-1">Narration</Form.Label>
-                            <Form.Control as="textarea" rows={2} name="narration" value={formData.narration}
-                                onChange={handleChange} placeholder="Description or notes…" disabled={busy} />
-                        </Col>
-
-                        {/* COA fields — only shown for multi-COA companies */}
-                        {coaConfig && (
-                            <>
-                                <Col xs={12}><hr className="my-1" /></Col>
-                                <Col xs={12}>
-                                    <p className="small fw-semibold mb-2 d-flex align-items-center gap-1">
-                                        <IconifyIcon icon="solar:layers-broken" /> Chart of Accounts Context
-                                    </p>
-                                    <p className="small text-muted mt-n1 mb-2">This company uses a multiple COA structure. Please provide context information below.</p>
-                                </Col>
-                                {[
-                                    { name: "coa_entity_type", label: "Entity Type", placeholder: "e.g., project" },
-                                    { name: "coa_entity_id", label: "Entity ID", placeholder: "Entity identifier" },
-                                    { name: "reference_id", label: "Reference ID", placeholder: "Reference identifier" },
-                                ].map(({ name, label, placeholder: ph }) => (
-                                    <Col key={name} xs={4}>
-                                        <Form.Label className="small mb-1">{label}<Req /></Form.Label>
-                                        <Form.Control name={name} value={formData[name]} onChange={handleChange}
-                                            required placeholder={ph} disabled={busy} />
-                                    </Col>
-                                ))}
-                            </>
-                        )}
-
-                        {/* Form actions */}
-                        <Col xs={12} className="d-flex justify-content-end gap-2 mt-1">
-                            <Button variant="outline-secondary" size="sm" type="button" onClick={cancelEditing} disabled={busy}>
-                                <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Cancel
-                            </Button>
-                            <Button variant="primary" size="sm" type="submit" disabled={busy}>
-                                {submitting
-                                    ? <><Spinner size="sm" animation="border" className="me-1" /> Saving…</>
-                                    : <><IconifyIcon icon="solar:diskette-broken" className="me-1" /> Save Changes</>
-                                }
-                            </Button>
-                        </Col>
-
-                    </Row>
-                </Form>
-            </CardBody>
-        </Card>
-    );
-};
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -590,6 +290,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
         const confirmMsg = { submit: `Post entry "${docNo}"?`, resubmit: `Resubmit entry "${docNo}"?` };
         if (!window.confirm(confirmMsg[action])) return;
 
+        // dynamic property access
         const apiCall = { submit: () => journalEntryApi.submitJournal(entry.id), resubmit: () => journalEntryApi.resubmit(entry.id) }[action];
         const label = { submit: "posted", resubmit: "resubmitted" }[action];
 
@@ -619,7 +320,9 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
 
     // ── Guards ─────────────────────────────────────────────────────────────
 
-    if (entryLoading || utilsLoading) return <LoadingComponent subName="Accounting" title="Journal Lines" message="Loading entry details…" />;
+    if (entryLoading || utilsLoading) 
+        return <LoadingComponent subName="Accounting" title="Journal Lines" message="Loading entry details…" />;
+    
     if (!entry) return null;
 
     // ── Render ─────────────────────────────────────────────────────────────
@@ -641,8 +344,12 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                 {/* Submit / Resubmit — Submit is disabled when lines are unbalanced */}
                 <div className="d-flex align-items-center gap-2">
                     {isDraft && uiPermissions.canUpdate && (
-                        <Button variant="soft-success" disabled={actionLoading || !isBalanced} onClick={() => handleEntryAction("submit")}
-                            title={!isBalanced ? "Debit and Credit must be equal before submitting" : undefined}>
+                        <Button 
+                            variant="soft-success" 
+                            disabled={actionLoading || !isBalanced} 
+                            onClick={() => handleEntryAction("submit")}
+                            title={"Submit Journal"}
+                        >
                             {actionLoading
                                 ? <><Spinner size="sm" animation="border" className="me-1" /> Posting…</>
                                 : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit</>
@@ -650,7 +357,11 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                         </Button>
                     )}
                     {entry.can_be_resubmitted && uiPermissions.canUpdate && (
-                        <Button variant="soft-primary" disabled={actionLoading} onClick={() => handleEntryAction("resubmit")}>
+                        <Button 
+                            variant="soft-primary" 
+                            disabled={actionLoading} 
+                            onClick={() => handleEntryAction("resubmit")}
+                        >
                             {actionLoading
                                 ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting…</>
                                 : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit</>
