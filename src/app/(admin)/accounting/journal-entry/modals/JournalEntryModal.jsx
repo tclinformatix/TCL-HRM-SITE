@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import { utilsApi } from '../utils/journalApi';
 import formatDate from '@/utils/formatDate';
+import { toOpt } from '../utils/helper';
 
 const JournalEntryModal = ({
     show, mode, entry, onHide, onSave, submitting, error, companies
@@ -130,7 +132,13 @@ const JournalEntryModal = ({
                 utilsData.accounting_condigurations.coa_type != "Single COA" &&
                 Array.isArray(utilsData.accounting_condigurations.entity_types)
             ) {
-                setCoaConfig(utilsData.accounting_condigurations.entity_types);
+                setCoaConfig(
+                    toOpt(
+                        utilsData.accounting_condigurations.entity_types,
+                        (i) => (typeof i === 'string' ? i : (i?.value ?? i?.id ?? i?.name ?? i)),
+                        (i) => (typeof i === 'string' ? i : (i?.label ?? i?.name ?? String(i?.value ?? i?.id ?? '')))
+                    )
+                );
                 setShowCoaFields(true);
             }
         } catch (error) {
@@ -422,17 +430,15 @@ const JournalEntryModal = ({
                             <Row>
                                 <Col md={4}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>
-                                            Entity Type <span className="text-danger">*</span>
-                                        </Form.Label>
-                                        <Form.Control
-                                            type="text"
+                                        <UniversalSearchableDropdown
+                                            label="Entity Type"
                                             name="coa_entity_type"
+                                            options={coaConfig || []}
                                             value={formData.coa_entity_type}
                                             onChange={handleChange}
                                             required={showCoaFields}
                                             disabled={isReadOnly}
-                                            placeholder="e.g., project, department"
+                                            placeholder="Select entity type"
                                         />
                                     </Form.Group>
                                 </Col>

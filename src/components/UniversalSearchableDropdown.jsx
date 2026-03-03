@@ -199,7 +199,8 @@ const UniversalSearchableDropdown = ({
                         top: "100%",
                         left: 0,
                         right: 0,
-                        zIndex: 1050,
+                        // Needs to sit above Bootstrap modals/backdrops as well.
+                        zIndex: 2000,
                         maxHeight: "350px",
                         overflow: "auto",
                     }}

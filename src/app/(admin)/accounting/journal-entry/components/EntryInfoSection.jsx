@@ -1,8 +1,9 @@
-import { STATUS_COLORS } from "../utils/helper";
+import { STATUS_COLORS, toOpt } from "../utils/helper";
 import formatDate from "@/utils/formatDate";
 import { useState, useCallback, useEffect } from "react";
 import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Alert } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
+import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
 import { journalEntryApi, utilsApi } from "../utils/journalApi";
 
 // Flatten nested fiscal period structure from API → flat array of period objects
@@ -44,7 +45,7 @@ const EntryInfoSection = ({ entry, uiPermissions, onSaved, showAlert }) => {
     const [journals, setJournals] = useState([]);
     const [periods, setPeriods] = useState([]);
     const [currencies, setCurrencies] = useState([]);
-    const [coaConfig, setCoaConfig] = useState(null);   // entity_types[] or null
+    const [coaConfig, setCoaConfig] = useState(null);   // entity_types options[{value,label}] or null
     const [saveError, setSaveError] = useState("");
 
     // ── Fetch company-specific dropdowns ──────────────────────────────────
@@ -59,7 +60,15 @@ const EntryInfoSection = ({ entry, uiPermissions, onSaved, showAlert }) => {
 
             // Show COA fields only for multi-COA companies
             const cfg = data.accounting_condigurations;
-            setCoaConfig(cfg?.coa_type !== "Single COA" && Array.isArray(cfg?.entity_types) ? cfg.entity_types : null);
+            setCoaConfig(
+                cfg?.coa_type !== "Single COA" && Array.isArray(cfg?.entity_types)
+                    ? toOpt(
+                        cfg.entity_types,
+                        (i) => (typeof i === "string" ? i : (i?.value ?? i?.id ?? i?.name ?? i)),
+                        (i) => (typeof i === "string" ? i : (i?.label ?? i?.name ?? String(i?.value ?? i?.id ?? "")))
+                    )
+                    : null
+            );
         } catch (err) {
             showAlert(err.message || "Failed to load company data", "danger");
         } finally {
@@ -279,15 +288,34 @@ const EntryInfoSection = ({ entry, uiPermissions, onSaved, showAlert }) => {
                                     </p>
                                     <p className="small text-muted mt-n1 mb-2">This company uses a multiple COA structure. Please provide context information below.</p>
                                 </Col>
+                                <Col xs={4}>
+                                    <Form.Group>
+                                        <UniversalSearchableDropdown
+                                            label={<><span className="small">Entity Type</span><Req /></>}
+                                            name="coa_entity_type"
+                                            options={coaConfig || []}
+                                            value={formData.coa_entity_type}
+                                            onChange={handleChange}
+                                            required
+                                            disabled={busy}
+                                            placeholder="Select entity type"
+                                        />
+                                    </Form.Group>
+                                </Col>
                                 {[
-                                    { name: "coa_entity_type", label: "Entity Type", placeholder: "e.g., project" },
                                     { name: "coa_entity_id", label: "Entity ID", placeholder: "Entity identifier" },
                                     { name: "reference_id", label: "Reference ID", placeholder: "Reference identifier" },
                                 ].map(({ name, label, placeholder: ph }) => (
                                     <Col key={name} xs={4}>
                                         <Form.Label className="small mb-1">{label}<Req /></Form.Label>
-                                        <Form.Control name={name} value={formData[name]} onChange={handleChange}
-                                            required placeholder={ph} disabled={busy} />
+                                        <Form.Control
+                                            name={name}
+                                            value={formData[name]}
+                                            onChange={handleChange}
+                                            required
+                                            placeholder={ph}
+                                            disabled={busy}
+                                        />
                                     </Col>
                                 ))}
                             </>

@@ -5,7 +5,7 @@ import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Tab
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { journalEntryApi, journalLineApi, utilsApi } from "../utils/journalApi";
 import LoadingComponent from "@/components/LoadingComponent";
-import { STATUS_COLORS } from "../utils/helper";
+import { STATUS_COLORS, fmt, toOpt } from "../utils/helper";
 import formatDate from "@/utils/formatDate";
 import SignatoryCard from "./SignatoryCard"
 import EntryInfoSection from "./EntryInfoSection";
@@ -18,12 +18,6 @@ const isLineValid = (l) => !!l.account && !!l.cost_center;
 
 // Shared style for small square icon-buttons
 const ICON_BTN = { style: { width: 30, height: 30, padding: 0 }, className: "d-inline-flex align-items-center justify-content-center" };
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const fmt = (v) => parseFloat(v || 0).toFixed(2);
-const toOpt = (arr, getValue, getLabel) => arr.map(i => ({ value: getValue(i), label: getLabel(i) }));
-
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
