@@ -185,7 +185,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     };
 
     const handleAction = useCallback(async (action, row) => {
-        const confirmMsg = { submit: `Post entry "${row.doc_no || 'DRAFT'}"?`, resubmit: `Resubmit entry "${row.doc_no || 'DRAFT'}"?` };
+        const confirmMsg = { 
+            submit: `Submit the journal entry "${row.doc_no || 'DRAFT'}"?`, 
+            resubmit: `Resubmit entry "${row.doc_no || 'DRAFT'}"?` 
+        };
+        
         if (confirmMsg[action] && !window.confirm(confirmMsg[action])) return;
 
         const apiCall = { submit: () => journalEntryApi.submitJournal(row.id), resubmit: () => journalEntryApi.resubmit(row.id) }[action]; //object lookup pattern

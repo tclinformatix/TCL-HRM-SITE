@@ -13,19 +13,6 @@ import EntryInfoSection from "./EntryInfoSection";
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const EMPTY_LINE = { account: "", cost_center: "", description: "", debit: "0.00", credit: "0.00" };
-const EMPTY_ENTRY = { 
-    company: "", 
-    journal: "", 
-    date: "", 
-    period: "", 
-    currency: "", 
-    reference: "", 
-    narration: "", 
-    external_id: "", 
-    coa_entity_type: "", 
-    coa_entity_id: "", 
-    reference_id: "" 
-};
 
 const isLineValid = (l) => !!l.account && !!l.cost_center;
 
@@ -443,7 +430,9 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                                     <tbody>
                                         {(entry.lines ?? []).map(line =>
                                             editingLineId === line.id && uiPermissions.canUpdate ? (
-                                                <LineRow key={line.id} mode="edit"
+                                                <LineRow 
+                                                    key={line.id} 
+                                                    mode="edit"
                                                     formData={editingData}
                                                     onChange={(f, v) => setEditingData(p => ({ ...p, [f]: v }))}
                                                     onSubmit={() => handleSaveLine(line)}
@@ -452,9 +441,13 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                                                     costCenterOptions={costCenterOptions}
                                                 />
                                             ) : (
-                                                <LineRow key={line.id} mode="read"
-                                                    line={line} entryStatus={entry.status}
-                                                    onEdit={startEdit} onDelete={handleDeleteLine}
+                                                <LineRow 
+                                                    key={line.id} 
+                                                    mode="read"
+                                                    line={line} 
+                                                    entryStatus={entry.status}
+                                                    onEdit={startEdit} 
+                                                    onDelete={handleDeleteLine}
                                                 />
                                             )
                                         )}
