@@ -5,6 +5,7 @@ import {
 } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDate from '@/utils/formatDate';
+import { STATUS_COLORS } from '../utils/helper';
 
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -14,19 +15,8 @@ const formatAmount = (value) => {
     return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
-const STATUS_VARIANTS = {
-    DRAFT:     'secondary',
-    SUBMITTED: 'info',
-    POSTED:    'success',
-    REVERSED:  'danger',
-    ARCHIVED:  'dark',
-    Approved:  'success',
-    Rejected:  'danger',
-    Pending:   'warning',
-};
-
 const StatusBadge = ({ status }) => (
-    <Badge bg={STATUS_VARIANTS[status] || 'secondary'}>{status}</Badge>
+    <Badge bg={STATUS_COLORS[status] || 'secondary'}>{status}</Badge>
 );
 
 // ─── Info Field ───────────────────────────────────────────────────────────────
