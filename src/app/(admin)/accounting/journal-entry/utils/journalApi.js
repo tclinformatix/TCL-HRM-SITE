@@ -241,10 +241,19 @@ export const journalLineApi = {
         return handleApiError(respo);
     },
 
+    /**
+     * 
+     * @param {*} journalId 
+     * @returns 
+     */
     getLineTemplatesXlsx: async (journalId) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/download-journal-line-template/?journal_entry_id=${journalId}`, {
             headers: getHeaders(),
         });
-        return handleApiError(response);
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
+            throw new Error(error.error || error.detail || 'Failed to download template');
+        }
+        return response.blob();   // ← was handleApiError(response) which called .json()
     }
 };

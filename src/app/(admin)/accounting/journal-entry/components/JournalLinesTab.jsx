@@ -268,8 +268,21 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
         } catch (err) { showAlert(err.message || "Failed to delete line", "danger"); }
     };
 
-    // ── Entry-level actions (Submit / Resubmit) ────────────────────────────
-    //
+    const handleDownloadTemplate = useCallback(async () => {
+        try {
+            const blob = await journalLineApi.getLineTemplatesXlsx(entryId);
+            console.log("Received blob:", blob);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `journal_lines_template_${entry?.doc_no || entryId}.xlsx`;
+            a.click();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            showAlert(err.message || "Failed to download template", "danger");
+        }
+    }, [entryId, entry?.doc_no, showAlert]);
+
     // Object-lookup pattern: adding a new action is just one entry per table.
 
     const handleEntryAction = useCallback(async (action) => {
@@ -399,10 +412,21 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                                     Journal Lines
                                     <Badge bg="primary" pill>{entry.lines?.length ?? 0}</Badge>
                                 </span>
-                                <Badge bg={isBalanced ? "success" : "danger"} className="d-flex align-items-center gap-1">
-                                    <IconifyIcon icon={isBalanced ? "solar:check-circle-broken" : "solar:danger-circle-broken"} />
-                                    {isBalanced ? "Balanced" : "Unbalanced"}
-                                </Badge>
+                                <div className="d-flex align-items-center gap-2">   {/* ← wrap in div */}
+                                    <Button
+                                        variant="soft-secondary"
+                                        size="sm"
+                                        onClick={handleDownloadTemplate}
+                                        title="Download line items template (.xlsx)"
+                                    >
+                                        <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                                        Template
+                                    </Button>
+                                    <Badge bg={isBalanced ? "success" : "danger"} className="d-flex align-items-center gap-1">
+                                        <IconifyIcon icon={isBalanced ? "solar:check-circle-broken" : "solar:danger-circle-broken"} />
+                                        {isBalanced ? "Balanced" : "Unbalanced"}
+                                    </Badge>
+                                </div>
                             </div>
                         </CardHeader>
                         <CardBody className="p-0">
