@@ -229,10 +229,22 @@ export const journalLineApi = {
         return handleApiError(response);
     },
 
+    /**
+     * 
+     * @param {*} compId 
+     * @returns 
+     */
     getUtils: async (compId) => {
         const respo = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-lines/utils?company_id=${compId}`, {
             headers: getHeaders()
         });
         return handleApiError(respo);
     },
+
+    getLineTemplatesXlsx: async (journalId) => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/download-journal-line-template/?journal_entry_id=${journalId}`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    }
 };
