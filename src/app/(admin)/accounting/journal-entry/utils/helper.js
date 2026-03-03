@@ -8,3 +8,7 @@ export const STATUS_COLORS = {
     Rejected:  'danger',
     Pending:   'warning',
 };
+
+
+export const fmt = (v) => parseFloat(v || 0).toFixed(2);
+export const toOpt = (arr, getValue, getLabel) => arr.map(i => ({ value: getValue(i), label: getLabel(i) }));
