@@ -385,7 +385,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
 
                 {/* ── Signatories ──────────────────────────────────── */}
                 <Col xs={12} md={4}>
-                    <Card className="border h-100">
+                    {/* <Card className="border h-100">
                         <CardHeader className="py-2 border-bottom">
                             <span className="fw-medium d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
@@ -399,7 +399,8 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                                 : signatories.map(([seq, info]) => <SignatoryCard key={seq} seq={seq} info={info} />)
                             }
                         </CardBody>
-                    </Card>
+                    </Card> */}
+                    <SignatoryCard signatories={signatories} />
                 </Col>
 
                 {/* ── Journal Lines ─────────────────────────────────── */}
@@ -412,21 +413,15 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                                     Journal Lines
                                     <Badge bg="primary" pill>{entry.lines?.length ?? 0}</Badge>
                                 </span>
-                                <div className="d-flex align-items-center gap-2">   {/* ← wrap in div */}
-                                    <Button
-                                        variant="soft-secondary"
-                                        size="sm"
-                                        onClick={handleDownloadTemplate}
-                                        title="Download line items template (.xlsx)"
-                                    >
-                                        <IconifyIcon icon="solar:file-download-broken" className="me-1" />
-                                        Template
-                                    </Button>
-                                    <Badge bg={isBalanced ? "success" : "danger"} className="d-flex align-items-center gap-1">
-                                        <IconifyIcon icon={isBalanced ? "solar:check-circle-broken" : "solar:danger-circle-broken"} />
-                                        {isBalanced ? "Balanced" : "Unbalanced"}
-                                    </Badge>
-                                </div>
+                                <Button
+                                    variant="soft-secondary"
+                                    size="sm"
+                                    onClick={handleDownloadTemplate}
+                                    title="Download line items template (.xlsx)"
+                                >
+                                    <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                                    Template
+                                </Button>
                             </div>
                         </CardHeader>
                         <CardBody className="p-0">
