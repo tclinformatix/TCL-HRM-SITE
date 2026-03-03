@@ -4,7 +4,7 @@ import { secureTokenManager } from '@/utils/secureTokenManager';
 const API_BASE_URL = ERP_BASE_URL;
 
 /**
- * Get authorization headers
+ * Build request headers for authenticated JSON API calls.
  */
 const getHeaders = () => {
     const token = secureTokenManager.getToken('access_token');
@@ -15,7 +15,9 @@ const getHeaders = () => {
 };
 
 /**
- * Handle API errors
+ * Normalize API responses and throw on non-2xx.
+ *
+ * Expects JSON responses for success and error bodies.
  */
 const handleApiError = async (response) => {
     if (!response.ok) {
@@ -25,11 +27,11 @@ const handleApiError = async (response) => {
     return response.json();
 };
 
-// ==================== UTILITIES ====================
+// ==================== UTILS / LOOKUPS ====================
 
 export const utilsApi = {
     /**
-     * Get journal entry utilities (statuses, companies, etc.)
+     * Fetch shared journal-entry lookups (e.g., statuses, companies).
      */
     getJournalUtils: async () => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/`, {
@@ -39,7 +41,7 @@ export const utilsApi = {
     },
 
     /**
-     * Get company-specific data (journals, periods, currencies)
+     * Fetch company-scoped lookups (e.g., journals, periods, currencies).
      */
     getCompanyCurrencies: async (companyId) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/?company_id=${companyId}`, {
@@ -49,11 +51,20 @@ export const utilsApi = {
     },
 };
 
-// ============================ Journal Entry ====================================
+// ============================ JOURNAL ENTRY ====================================
 
 export const journalEntryApi = {
     /**
-     * Get all journal entries
+     * Fetch a paginated list of journal entries.
+     *
+     * @param {string|number} companyId
+     * @param {Object} params
+     * @param {string} [params.search]
+     * @param {string|number} [params.journal_id]
+     * @param {string} [params.status]
+     * @param {number} [params.pageNo]
+     * @param {string} [params.start_date]
+     * @param {string} [params.end_date]
      */
     getAll: async (companyId, params = {}) => {
         params = params || {};
@@ -74,7 +85,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Get single journal entry
+     * Fetch a single journal entry by id.
      */
     get: async (id) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/fetch-journal-entry/`, {
@@ -84,9 +95,12 @@ export const journalEntryApi = {
     },
 
     /**
-     * 
-     * @param {*} id 
-     * @returns 
+     * Fetch journal-entry history.
+     *
+     * If `id` is provided, returns history for that entry. Otherwise returns the
+     * model history listing (backend-defined).
+     *
+     * @param {string|number|null} [id]
      */
     getHistory: async (id = null) => {
         const url = id
@@ -100,7 +114,9 @@ export const journalEntryApi = {
     },
 
     /**
-     * Get journal lines for a specific entry
+     * Fetch journal lines for an entry.
+     *
+     * Returns an array (falls back to empty if backend returns no `lines` key).
      */
     getLines: async (entryId) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/fetch-journal-lines/`, {
@@ -111,7 +127,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Create journal entry
+     * Create a new journal entry.
      */
     create: async (data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/create-journal-entry/`, {
@@ -123,7 +139,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Update journal entry
+     * Partially update an existing journal entry.
      */
     update: async (id, data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/update-journal-entry/`, {
@@ -135,7 +151,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Delete journal entry
+     * Delete a journal entry.
      */
     delete: async (id) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/delete-journal-entry/`, {
@@ -146,7 +162,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Post journal entry (change status from DRAFT to POSTED)
+     * Submit/post a journal entry (e.g., DRAFT → POSTED).
      */
     submitJournal: async (id) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/submit-journal-entry/`, {
@@ -157,9 +173,9 @@ export const journalEntryApi = {
     },
 
     /**
-     * Resubmit journal entry (after rejection, change status back to POSTED)
-     * @param {*} id 
-     * @returns 
+     * Resubmit a journal entry (typically after rejection).
+     *
+     * Backend determines the exact workflow/state transition.
      */
     resubmit: async (id) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/resubmit-journal-entry/`, {
@@ -170,7 +186,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Reverse journal entry
+     * Reverse a journal entry.
      */
     reverse: async (id, data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/reverse-journal-entry/`, {
@@ -181,6 +197,11 @@ export const journalEntryApi = {
         return handleApiError(response);
     },
 
+    /**
+     * Archive a journal entry.
+     *
+     * Backend determines what fields are required in `data` for archival.
+     */
     archive: async (id, data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/archive-journal-entry/`, {
             method: 'PATCH',
@@ -195,7 +216,7 @@ export const journalEntryApi = {
 
 export const journalLineApi = {
     /**
-     * Add line to journal entry
+     * Add a new line to a journal entry.
      */
     create: async (data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/add-journal-line/`, {
@@ -207,7 +228,7 @@ export const journalLineApi = {
     },
 
     /**
-     * Update journal line
+     * Partially update a journal line.
      */
     update: async (lineId, data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/update-journal-line/`, {
@@ -219,7 +240,7 @@ export const journalLineApi = {
     },
 
     /**
-     * Delete journal line
+     * Delete a journal line.
      */
     delete: async (lineId) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/delete-journal-line/`, {
@@ -230,9 +251,9 @@ export const journalLineApi = {
     },
 
     /**
-     * 
-     * @param {*} compId 
-     * @returns 
+     * Fetch journal-line lookups for a company (accounts, taxes, etc. as defined by backend).
+     *
+     * @param {string|number} compId
      */
     getUtils: async (compId) => {
         const respo = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-lines/utils?company_id=${compId}`, {
@@ -242,9 +263,12 @@ export const journalLineApi = {
     },
 
     /**
-     * 
-     * @param {*} journalId 
-     * @returns 
+     * Download the journal-line import template (xlsx) as a Blob.
+     *
+     * Note: this endpoint returns a binary payload, so we must not parse JSON on success.
+     *
+     * @param {string|number} journalId
+     * @returns {Promise<Blob>}
      */
     getLineTemplatesXlsx: async (journalId) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/download-journal-line-template/?journal_entry_id=${journalId}`, {
@@ -254,6 +278,6 @@ export const journalLineApi = {
             const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
             throw new Error(error.error || error.detail || 'Failed to download template');
         }
-        return response.blob();   // ← was handleApiError(response) which called .json()
+        return response.blob();
     }
 };
