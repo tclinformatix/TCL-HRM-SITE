@@ -8,7 +8,7 @@ import { toOpt } from '../utils/helper';
 import { useCompanyFormData } from '../utils/useCompanyFormData';
 
 const JournalEntryModal = ({
-    show, mode, entry, onHide, onSave, submitting, error, companies
+    show, mode, entry, onHide, onSave, submitting, error, companies, companiesLoading = false
 }) => {
     const [formData, setFormData] = useState({
         company: '',
@@ -229,7 +229,7 @@ const JournalEntryModal = ({
                         </Alert>
                     )}
 
-                    {loading && (
+                    {companiesLoading && (
                         <Alert variant="info" className="mb-3">
                             <IconifyIcon icon="solar:refresh-broken" className="me-2" />
                             Loading companies...
@@ -254,7 +254,7 @@ const JournalEntryModal = ({
                                     value={formData.company}
                                     onChange={handleChange}
                                     required
-                                    disabled={isReadOnly || loading || mode === 'edit'}
+                                    disabled={isReadOnly || companiesLoading || mode === 'edit'}
                                 >
                                     <option value="">Select Company</option>
                                     {companies.map(company => (
@@ -516,7 +516,7 @@ const JournalEntryModal = ({
                         <Button
                             variant="primary"
                             type="submit"
-                            disabled={submitting || loading || companyDataLoading}
+                            disabled={submitting || companiesLoading || companyDataLoading}
                         >
                             {submitting ? (
                                 <>

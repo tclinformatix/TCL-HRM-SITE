@@ -15,6 +15,7 @@ import TableView from '@/components/TableView';
 import { STATUS_COLORS } from '../utils/helper';
 import LoadingComponent from '@/components/LoadingComponent';
 import PaginationBar from '@/components/PaginationBar';
+import { toOpt } from '../utils/helper';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -421,6 +422,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             {/* ── Modals ────────────────────────────────────────────── */}
             <JournalEntryModal
                 show={entryModal.open} mode={modalMode} entry={entry} companies={companies}
+                companiesLoading={utilsLoading}
                 onHide={() => { entryModal.hide(); setEntry(null); }}
                 onSave={handleSave} submitting={submitting} error={modalError}
             />
