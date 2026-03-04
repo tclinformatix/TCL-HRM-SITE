@@ -7,33 +7,13 @@ import { useParams, useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import JournalLinesTab from '../../../components/JournalLinesTab';
 import LoadingComponent from '@/components/LoadingComponent';
-import { usePagePermissions } from '@/hooks/usePermissions';
-
+import { usePageSetup } from '../../../utils/usePageSetup';
 
 const JournalLinesPage = () => {
     const { entryId, companyId } = useParams();
     const router = useRouter();
 
-    const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-        'journal-entry', ['view', 'create', 'update', 'delete', 'audit_view']
-    );
-
-    const uiPermissions = useMemo(() => ({
-        canView:      hasPermission('view'),
-        canCreate:    hasPermission('create'),
-        canUpdate:    hasPermission('update'),
-        canDelete:    hasPermission('delete'),
-        canAuditView: hasPermission('audit_view'),
-        isSuperUser,
-    }), [hasPermission, isSuperUser]);
-
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
-
-    const showAlert = useCallback((message, type = 'success') => {
-        setAlert({ show: true, message, type });
-        const t = setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-        return () => clearTimeout(t);
-    }, []);
+    const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup();
 
     const handleBack = useCallback(() => {
         router.replace('/accounting/journal-entry');
@@ -52,8 +32,11 @@ const JournalLinesPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible
-                                onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert
+                                variant={alert.type}
+                                dismissible
+                                onClose={dismissAlert}
+                            >
                                 {alert.message}
                             </Alert>
                         </Col>
