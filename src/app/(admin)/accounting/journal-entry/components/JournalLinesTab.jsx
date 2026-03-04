@@ -351,7 +351,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                     {isDraft && uiPermissions.canUpdate && (
                         <Button 
                             variant="soft-success" 
-                            disabled={actionLoading || !isBalanced} 
+                            disabled={actionLoading || !isBalanced || editingEntry} 
                             onClick={() => handleEntryAction("submit")}
                             title={"Submit Journal"}
                         >
