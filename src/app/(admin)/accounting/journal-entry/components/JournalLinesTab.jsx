@@ -29,12 +29,12 @@ const ICON_BTN = { style: { width: 30, height: 30, padding: 0 }, className: "d-i
  *  - "new"  → blank inline form pinned to the bottom of the table
  */
 const LineRow = ({ 
-    mode = "read", 
-    entryStatus, line, 
-    onEdit, onDelete, 
-    formData, 
-    onChange, onSubmit, onCancel, 
-    accountOptions = [], costCenterOptions = [] 
+    mode = "read",
+    entryStatus, line,
+    onEdit, onDelete,
+    formData,
+    onChange, onSubmit, onCancel,
+    accountOptions = [], costCenterOptions = []
 }) => {
 
     if (mode === "read") return (
@@ -86,7 +86,7 @@ const LineRow = ({
     const isValid = isLineValid(formData);
 
     const selectField = (field, options, placeholder) => (
-        <Form.Select size="sm" value={formData[field] ?? ""} onChange={e => onChange(field, e.target.value || "")} required>
+        <Form.Select value={formData[field] ?? ""} onChange={e => onChange(field, e.target.value || "")} required>
             <option value="">{placeholder}</option>
             {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </Form.Select>
@@ -94,26 +94,30 @@ const LineRow = ({
 
     return (
         <tr className={isNew ? "table-light" : "table-warning"}>
-            <td style={{ width: 36 }} />
+            <td style={{ width: 20 }} />
             <td style={{ minWidth: 180, padding: "6px 8px" }}>{selectField("account", accountOptions, "-- Account *")}</td>
             <td style={{ minWidth: 160, padding: "6px 8px" }}>{selectField("cost_center", costCenterOptions, "-- Cost Center *")}</td>
-            <td style={{ width: "45%", padding: "6px 8px" }}>
+            <td style={{ width: "40%", padding: "6px 8px" }}>
                 <Form.Control size="sm" value={formData.description} onChange={e => onChange("description", e.target.value)} placeholder="Description" />
             </td>
             {["debit", "credit"].map(field => (
-                <td key={field} style={{ width: 90, padding: "6px 8px" }}>
-                    <Form.Control 
-                        size="sm" 
+                <td key={field} style={{ width: 100, padding: "4px 6px" }}>
+                    <Form.Control
+                        size="sm"
                         type="number" 
                         min="0" step="0.01" 
                         value={formData[field]}
-                        onChange={e => onChange(field, e.target.value)} 
+                        onChange={e => {
+                            e.preventDefault();
+                            //const val = (e.target.value === "" ) ? onChange(field, "0") : 
+                            onChange(field, e.target.value);
+                        }} 
                         onWheel={e => e.preventDefault()} 
                         className="text-end" 
                     />
                 </td>
             ))}
-            <td style={{ width: 100, padding: "6px 8px" }}>
+            <td style={{ width: 90, padding: "4px 6px" }}>
                 <div className="d-flex gap-1 justify-content-center">
                     <Button 
                         variant={isNew ? "soft-success" : "soft-primary"} 
@@ -171,6 +175,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
 
     // ── Inline line editing ────────────────────────────────────────────────
     const [newLine, setNewLine] = useState(EMPTY_LINE);
+    const [editingEntry, setEditingEntry] = useState(false);
     const [editingLineId, setEditingLineId] = useState(null);
     const [editingData, setEditingData] = useState(null);
 
@@ -237,6 +242,12 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
     };
 
     const handleSaveLine = async (line) => {
+        if(editingData.debit === "" ) editingData.debit = "0";
+        if(editingData.credit === "" ) editingData.credit = "0";
+        if(Number(editingData.debit) === 0 && Number(editingData.credit) === 0) {
+            showAlert("Either Debit or Credit must be greater than zero", "warning");
+            return;
+        }
         try {
             await journalLineApi.update(line.id, 
                 { 
@@ -370,6 +381,8 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                 {/* ── Entry Information (inline-editable) ──────────── */}
                 <Col xs={12} md={8}>
                     <EntryInfoSection
+                        editing={editingEntry}
+                        setEditing={setEditingEntry}
                         entry={entry}
                         uiPermissions={uiPermissions}
                         onSaved={loadEntry}
@@ -379,21 +392,6 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
 
                 {/* ── Signatories ──────────────────────────────────── */}
                 <Col xs={12} md={4}>
-                    {/* <Card className="border h-100">
-                        <CardHeader className="py-2 border-bottom">
-                            <span className="fw-medium d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
-                                Signatories
-                                <Badge bg="primary" pill>{signatories.length}</Badge>
-                            </span>
-                        </CardHeader>
-                        <CardBody className="d-flex flex-column gap-2">
-                            {signatories.length === 0
-                                ? <span className="text-muted small">No signatories assigned.</span>
-                                : signatories.map(([seq, info]) => <SignatoryCard key={seq} seq={seq} info={info} />)
-                            }
-                        </CardBody>
-                    </Card> */}
                     <SignatoryCard signatories={signatories} />
                 </Col>
 

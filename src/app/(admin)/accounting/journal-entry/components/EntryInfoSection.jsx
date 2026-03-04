@@ -36,9 +36,8 @@ const EMPTY_ENTRY = {
 };
 
 
-const EntryInfoSection = ({ entry, uiPermissions, onSaved, showAlert }) => {
+const EntryInfoSection = ({ editing, setEditing, entry, uiPermissions, onSaved, showAlert }) => {
 
-    const [editing, setEditing] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [companyDataLoading, setCompanyDataLoading] = useState(false);
     const [formData, setFormData] = useState(EMPTY_ENTRY);
@@ -179,8 +178,13 @@ const EntryInfoSection = ({ entry, uiPermissions, onSaved, showAlert }) => {
                         ].map(({ label, value }) => (
                             <Col key={label} xs={6} md={4}><InfoField label={label} value={value} /></Col>
                         ))}
-                        {entry.external_id && <Col xs={6} md={4}><InfoField label="External ID" value={entry.external_id} /></Col>}
-                        {entry.narration && <Col xs={12}><InfoField label="Narration" value={entry.narration} /></Col>}
+                        {entry.external_id      && <Col xs={6} md={4}><InfoField label="External ID"   value={entry.external_id}      /></Col>}
+                        {entry.narration        && <Col xs={12}><InfoField label="Narration"            value={entry.narration}         /></Col>}
+                        {/* COA context — only rendered when the company uses multi-COA */}
+                        {entry.coa_entity_type  && <Col xs={6} md={4}><InfoField label="Entity Type"   value={entry.coa_entity_type}  /></Col>}
+                        {entry.coa_entity_id    && <Col xs={6} md={4}><InfoField label="Entity ID"     value={entry.coa_entity_id}    /></Col>}
+                        {entry.reference_id     && <Col xs={6} md={4}><InfoField label="Reference ID"  value={entry.reference_id}     /></Col>}
+
                         <Col xs={12}>
                             <InfoField label="Status">
                                 <Badge bg={STATUS_COLORS[entry.status] ?? "secondary"} className="px-2 py-1">{entry.status}</Badge>
