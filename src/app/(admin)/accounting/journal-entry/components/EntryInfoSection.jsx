@@ -5,10 +5,7 @@ import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Ale
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
 import { journalEntryApi, utilsApi } from "../utils/journalApi";
-
-// Flatten nested fiscal period structure from API → flat array of period objects
-const flattenPeriods = (raw = []) =>
-    raw.flatMap(group => Object.values(group).flat().filter(Boolean));
+import { useCompanyFormData } from '../utils/useCompanyFormData';
 
 /** Labelled read-only display field */
 const InfoField = ({ label, children, value }) => (
@@ -36,44 +33,18 @@ const EMPTY_ENTRY = {
 };
 
 
-const EntryInfoSection = ({ editing, setEditing, entry, uiPermissions, onSaved, showAlert }) => {
+const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showAlert }) => {
 
+    const [editing, setEditing] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [companyDataLoading, setCompanyDataLoading] = useState(false);
     const [formData, setFormData] = useState(EMPTY_ENTRY);
-    const [journals, setJournals] = useState([]);
-    const [periods, setPeriods] = useState([]);
-    const [currencies, setCurrencies] = useState([]);
-    const [coaConfig, setCoaConfig] = useState(null);   // entity_types options[{value,label}] or null
     const [saveError, setSaveError] = useState("");
 
-    // ── Fetch company-specific dropdowns ──────────────────────────────────
-    const loadCompanyData = useCallback(async (companyId) => {
-        if (!companyId) return;
-        setCompanyDataLoading(true);
-        try {
-            const data = await utilsApi.getCompanyCurrencies(companyId);
-            setJournals((data.company_journals || []));
-            setCurrencies((data.company_currency || []));
-            setPeriods(flattenPeriods(data.company_fiscal_period));
-
-            // Show COA fields only for multi-COA companies
-            const cfg = data.accounting_condigurations;
-            setCoaConfig(
-                cfg?.coa_type !== "Single COA" && Array.isArray(cfg?.entity_types)
-                    ? toOpt(
-                        cfg.entity_types,
-                        (i) => (typeof i === "string" ? i : (i?.value ?? i?.id ?? i?.name ?? i)),
-                        (i) => (typeof i === "string" ? i : (i?.label ?? i?.name ?? String(i?.value ?? i?.id ?? "")))
-                    )
-                    : null
-            );
-        } catch (err) {
-            showAlert(err.message || "Failed to load company data", "danger");
-        } finally {
-            setCompanyDataLoading(false);
-        }
-    }, [showAlert]);
+    const {
+        journals, periods, currencies, coaConfig,
+        loading: companyDataLoading,
+        load: loadCompanyData,
+    } = useCompanyFormData(showAlert);
 
     // ── Enter edit mode: seed form from current entry ─────────────────────
     const startEditing = () => {
@@ -92,14 +63,19 @@ const EntryInfoSection = ({ editing, setEditing, entry, uiPermissions, onSaved, 
         });
         setSaveError("");
         setEditing(true);
+        onEditingChange?.(true);
         loadCompanyData(entry.company);
     };
 
-    const cancelEditing = () => { setEditing(false); setSaveError(""); };
+    const cancelEditing = () => { setEditing(false); setSaveError(""); onEditingChange?.(false); };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        setFormData(prev =>
+            name === 'coa_entity_type'
+                ? { ...prev, coa_entity_type: value, coa_entity_id: value }  // auto-fill entity id
+                : { ...prev, [name]: value }
+        );
     };
 
     // ── Auto-match fiscal period when date changes ────────────────────────
@@ -306,22 +282,17 @@ const EntryInfoSection = ({ editing, setEditing, entry, uiPermissions, onSaved, 
                                         />
                                     </Form.Group>
                                 </Col>
-                                {[
-                                    { name: "coa_entity_id", label: "Entity ID", placeholder: "Entity identifier" },
-                                    { name: "reference_id", label: "Reference ID", placeholder: "Reference identifier" },
-                                ].map(({ name, label, placeholder: ph }) => (
-                                    <Col key={name} xs={4}>
-                                        <Form.Label className="small mb-1">{label}<Req /></Form.Label>
+                                    <Col key={"reference_id"} xs={4}>
+                                        <Form.Label className="small mb-1">{"Reference ID"}</Form.Label>
                                         <Form.Control
-                                            name={name}
-                                            value={formData[name]}
+                                            name={"reference_id"}
+                                            value={formData["reference_id"]}
                                             onChange={handleChange}
-                                            required
-                                            placeholder={ph}
+                                            //required
+                                            placeholder={"Reference identifier"}
                                             disabled={busy}
                                         />
                                     </Col>
-                                ))}
                             </>
                         )}
 
