@@ -3,6 +3,24 @@ import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { utilsApi } from '../utils/journalApi';
 
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const EMPTY_FORM = {
+    company: '',
+    name: '',
+    code: '',
+    type: 'General',
+    default_currency: '',
+    default_currency_name: '',
+    sequence_prefix: '',
+    required_fields: {},
+    required_fields_values: {},
+};
+
+const EMPTY_FIELD = { name: '', type: 'string', value: '' };
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
 const JournalModal = ({
     show,
     mode,
@@ -11,133 +29,167 @@ const JournalModal = ({
     onSave,
     submitting,
     error,
+    showAlert,              // added — routes currency fetch errors to parent toast
     preselectedCompany,
     companies = [],
     journalCategories = [],
-    utilsLoading = false
+    utilsLoading = false,
 }) => {
-    const [formData, setFormData] = useState({
-        company: '',
-        name: '',
-        code: '',
-        type: 'General',
-        default_currency: '',
-        default_currency_name: '',
-        sequence_prefix: '',
-        required_fields: {},
-        required_fields_values: {}
-    });
+    const [formData,           setFormData]           = useState(EMPTY_FORM);
+    const [currencies,         setCurrencies]         = useState([]);
+    const [loadingCurrencies,  setLoadingCurrencies]  = useState(false);
+    const [requiredFields,     setRequiredFields]     = useState([]);
+    const [requiredFieldError, setRequiredFieldError] = useState('');
 
-    const [currencies, setCurrencies] = useState([]);
-    const [loadingCurrencies, setLoadingCurrencies] = useState(false);
-    const [requiredFields, setRequiredFields] = useState([]); //{ name: '', type: 'string', value: '' }
-    const [requiredFieldError, setRequiedFieldError] = useState('');
-
-    // Populate form when editing or viewing
+    // ── Seed form on open ─────────────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
 
         if (journal && mode !== 'create') {
+            // Normalise category to Title Case (API returns UPPERCASE)
             const categoryTitleCase = journal.category
                 ? journal.category.charAt(0) + journal.category.slice(1).toLowerCase()
                 : 'General';
 
             setFormData({
-                company: journal.company || '',
-                name: journal.name || '',
-                code: journal.code || '',
-                type: categoryTitleCase,
-                default_currency: journal.default_currency || '',
-                default_currency_name: journal.default_currency_name || '',
-                sequence_prefix: journal.sequence_prefix || '',
-                required_fields: journal.required_fields || {},
-                required_fields_values: journal.required_fields_values || {}
+                company:                journal.company                || '',
+                name:                   journal.name                   || '',
+                code:                   journal.code                   || '',
+                type:                   categoryTitleCase,
+                default_currency:       journal.default_currency       || '',
+                default_currency_name:  journal.default_currency_name  || '',
+                sequence_prefix:        journal.sequence_prefix        || '',
+                required_fields:        journal.required_fields        || {},
+                required_fields_values: journal.required_fields_values || {},
             });
 
-            const loadedFields = Object.entries(journal.required_fields || {}).map(([name, type]) => ({
-                name,
-                type,
-                value: String(journal.required_fields_values?.[name] ?? '')
-            }));
-            setRequiredFields(loadedFields);
+            setRequiredFields(
+                Object.entries(journal.required_fields || {}).map(([name, type]) => ({
+                    name,
+                    type,
+                    value: String(journal.required_fields_values?.[name] ?? ''),
+                }))
+            );
 
-            // Only fetch currencies in edit mode, not view mode
+            // Fetch currencies only in edit mode (view mode uses the stored name)
             if (mode === 'edit' && journal.company) {
-                fetchCompanyCurrencies(journal.company, journal.default_currency);
+                fetchCurrencies(journal.company, journal.default_currency);
             }
         } else if (mode === 'create') {
-            setFormData({
-                company: preselectedCompany || '',
-                name: '',
-                code: '',
-                type: 'General',
-                default_currency: '',
-                default_currency_name: '',
-                sequence_prefix: '',
-                required_fields: {},
-                required_fields_values: {}
-            });
-
+            setFormData({ ...EMPTY_FORM, company: preselectedCompany || '' });
             setRequiredFields([]);
-
-            if (preselectedCompany) {
-                fetchCompanyCurrencies(preselectedCompany);
-            }
-        }
-    }, [journal, mode, show, preselectedCompany]);
-
-    const fetchCompanyCurrencies = async (companyId, defaultCurrencyId = null) => {
-        if (!companyId) {
             setCurrencies([]);
-            return;
+            if (preselectedCompany) fetchCurrencies(preselectedCompany);
         }
+    }, [journal, mode, show, preselectedCompany]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // ── Currency fetch ────────────────────────────────────────────────────────
+    const fetchCurrencies = async (companyId, defaultCurrencyId = null) => {
+        if (!companyId) { setCurrencies([]); return; }
         setLoadingCurrencies(true);
         try {
             const data = await utilsApi.getCompanyCurrencies(companyId);
-            // Backend returns 'company_currency' array
-            const currencyList = data.company_currency || data.currencies || data || [];
-            setCurrencies(currencyList);
+            const list = data.company_currency || data.currencies || [];
+            setCurrencies(list);
 
-            // Set default currency if provided (for edit mode)
-            if (defaultCurrencyId && currencyList.length > 0) {
-                const matchingCurrency = currencyList.find(curr => curr.id === defaultCurrencyId);
-                if (matchingCurrency) {
-                    setFormData(prev => ({
-                        ...prev,
-                        default_currency: matchingCurrency.id,
-                        default_currency_name: matchingCurrency.name
-                    }));
-                }
+            // Auto-select currency in edit mode
+            if (defaultCurrencyId && list.length > 0) {
+                const match = list.find(c => c.id === defaultCurrencyId);
+                if (match) setFormData(prev => ({ ...prev, default_currency: match.id, default_currency_name: match.name }));
             }
-        } catch (error) {
-            console.error('Error fetching company currencies:', error);
+        } catch (err) {
+            showAlert?.(err.message || 'Failed to load currencies', 'danger');
             setCurrencies([]);
         } finally {
             setLoadingCurrencies(false);
         }
     };
 
+    // ── Form handlers ─────────────────────────────────────────────────────────
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+
+        if (name === 'default_currency') {
+            const selected = currencies.find(c => c.id === parseInt(value));
+            setFormData(prev => ({
+                ...prev,
+                default_currency:      value,
+                default_currency_name: selected?.name || '',
+            }));
+            return;
+        }
+
+        setFormData(prev => ({ ...prev, [name]: value }));
+
+        // When company changes in create mode, reset currency and re-fetch
+        if (name === 'company' && mode === 'create') {
+            setFormData(prev => ({ ...prev, company: value, default_currency: '', default_currency_name: '' }));
+            fetchCurrencies(value);
+        }
+    };
+
+    // ── Required fields handlers ──────────────────────────────────────────────
+    const addField    = () => setRequiredFields(p => [...p, { ...EMPTY_FIELD }]);
+    const removeField = (i) => setRequiredFields(p => p.filter((_, idx) => idx !== i));
+    const updateField = (i, key, val) =>
+        setRequiredFields(p => p.map((f, idx) =>
+            idx !== i ? f : key === 'type' ? { ...f, type: val, value: '' } : { ...f, [key]: val }
+        ));
+
+    const validateFields = (fields) => {
+        const names = fields.map(f => f.name.trim());
+        for (let i = 0; i < fields.length; i++) {
+            const { name, type, value } = fields[i];
+            let msg = '';
+            if (!name.trim()) msg = `Field #${i + 1} has an empty name.`;
+            else if (names.indexOf(name.trim()) !== i) msg = `Duplicate field name: "${name.trim()}"`;
+            else if (value === '' || value === null || value === undefined) msg = `"${name}" value cannot be empty.`;
+            else if (type === 'int'   && !/^-?\d+$/.test(String(value).trim())) msg = `"${name}" must be a whole number.`;
+            else if (type === 'float' && isNaN(parseFloat(String(value))))       msg = `"${name}" must be a valid number.`;
+            if (msg) {
+                setRequiredFieldError(msg);
+                setTimeout(() => setRequiredFieldError(''), 3000);
+                return false;
+            }
+        }
+        return true;
+    };
+
+    const buildRequiredFieldPayload = () => {
+        if (!validateFields(requiredFields)) return null;
+        const required_fields = {};
+        const required_fields_values = {};
+        requiredFields.forEach(({ name, type, value }) => {
+            if (name.trim()) {
+                required_fields[name.trim()]        = type;
+                required_fields_values[name.trim()] = type === 'string' ? value : Number(value);
+            }
+        });
+        return { required_fields, required_fields_values };
+    };
+
+    // ── Submit ────────────────────────────────────────────────────────────────
     const handleSubmit = (e) => {
         e.preventDefault();
-
-        const convertedData = syncRequiredFieldToFormData();
-        if(!convertedData) return;
+        const fieldPayload = buildRequiredFieldPayload();
+        if (!fieldPayload) return;
 
         const submitData = {
-            company: formData.company,
-            name: formData.name,
-            category: formData.type.toUpperCase(),
-            default_currency: formData.default_currency,
-            required_fields: convertedData.required_fields,
-            required_fields_values: convertedData.required_fields_values
+            company:                formData.company,
+            name:                   formData.name,
+            category:               formData.type.toUpperCase(),
+            default_currency:       formData.default_currency,
+            required_fields:        fieldPayload.required_fields,
+            required_fields_values: fieldPayload.required_fields_values,
         };
 
-        if(!convertedData.required_fields && convertedData.required_fields.length === 0){
-            submitData.required_fields = null;
+        // Fix: was `!convertedData.required_fields` which is always false for an object
+        if (Object.keys(fieldPayload.required_fields).length === 0) {
+            submitData.required_fields        = null;
             submitData.required_fields_values = {};
         }
 
+        // Code + prefix are auto-generated; never send on edit
         if (mode === 'edit') {
             delete submitData.code;
             delete submitData.sequence_prefix;
@@ -146,101 +198,24 @@ const JournalModal = ({
         onSave(submitData);
     };
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-
-        if (name === 'default_currency') {
-            // Find currency name when currency is selected
-            const selected = currencies.find(c => c.id === parseInt(value));
-            setFormData(prev => ({
-                ...prev,
-                default_currency: value,
-                default_currency_name: selected ? selected.name : ''
-            }));
-        } else {
-            setFormData(prev => ({ ...prev, [name]: value }));
-        }
-
-        // When company changes, fetch its currencies
-        if (name === 'company' && mode === 'create') {
-            setFormData(prev => ({
-                ...prev,
-                default_currency: '',
-                default_currency_name: ''
-            }));
-            fetchCompanyCurrencies(value);
-        }
-    };
-
-    //---------------------------Event Handlers for Required Fields --------------------------------------------------------------
-
-    const addRequiredField = ()=>{
-        setRequiredFields(prev => [...prev, {name: '', type: 'string', value: ''}]);
-    }
-
-    const removeRequiredField = (index) => {
-        setRequiredFields(prev => prev.filter((_, i) => i != index));
-    }
-
-    const updateRequiredField = (index, key, val) => {
-        setRequiredFields(prev => prev.map((p, i)=>{
-            if(i !== index) return p;
-            return (key === 'type')? { ...p, [key]: val, value: ''}: { ...p, [key]: val};
-        }))
-    }
-
-    // Field Validation
-    const validateRequiredFields = (fields) => {
-        const names = fields.map(f => f.name.trim());
-        let error = '';
-        for (let i = 0; i < fields.length; i++) {
-            const { name, type, value } = fields[i];
-            if (!name.trim()) error = `Field #${i + 1} has an empty name.`;
-            else if (names.indexOf(name.trim()) !== i) error = `Duplicate field name: "${name.trim()}"`;
-            else if (value === '' || value === null || value === undefined) error = `"${name}" value cannot be empty.`;
-            else if (type === 'int' && !/^-?\d+$/.test(String(value).trim())) error = `"${name}" must be a whole number.`;
-            else if (type === 'float' && isNaN(parseFloat(String(value)))) error = `"${name}" must be a valid number.`;
-        }
-        
-        if(error === '') return true;
-        setRequiedFieldError(error);
-        setTimeout(()=>setRequiedFieldError(''), 3000);
-
-        return false;
-    };
-
-    //Convert Field to Form Data
-    const syncRequiredFieldToFormData = ()=>{
-        const isValid = validateRequiredFields(requiredFields);
-        if(!isValid) return null
-
-        const required_fields = {};
-        const required_fields_values = {};
-
-        requiredFields.forEach(({name, type, value}) => {
-            if(name.trim()){
-                required_fields[name.trim()] = type;
-                required_fields_values[name.trim()] = type === 'string' ? value : Number(value);
-            }
-        });
-
-        return {required_fields, required_fields_values}
-    }
-
-    const isReadOnly = mode === 'view';
+    // ─── Derived ──────────────────────────────────────────────────────────────
+    const isReadOnly         = mode === 'view';
     const isCurrencyDisabled = isReadOnly || !formData.company || loadingCurrencies;
 
+    const TITLE_MAP = {
+        create: { icon: 'solar:add-circle-broken',  label: 'Create Journal' },
+        edit:   { icon: 'solar:pen-2-broken',        label: 'Edit Journal' },
+        view:   { icon: 'solar:eye-broken',          label: 'View Journal Details' },
+    };
+    const { icon: titleIcon, label: titleLabel } = TITLE_MAP[mode] ?? TITLE_MAP.view;
+
+    // ─── Render ───────────────────────────────────────────────────────────────
     return (
         <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
             <Modal.Header closeButton>
                 <Modal.Title>
-                    <IconifyIcon
-                        icon={mode === 'create' ? 'solar:add-circle-broken' : mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
-                        className="me-2"
-                    />
-                    {mode === 'create' && 'Create Journal'}
-                    {mode === 'edit' && 'Edit Journal'}
-                    {mode === 'view' && 'View Journal Details'}
+                    <IconifyIcon icon={titleIcon} className="me-2" />
+                    {titleLabel}
                 </Modal.Title>
             </Modal.Header>
 
@@ -252,230 +227,149 @@ const JournalModal = ({
                             {error}
                         </Alert>
                     )}
-
                     {utilsLoading && (
                         <Alert variant="info" className="mb-3">
                             <IconifyIcon icon="solar:refresh-broken" className="me-2" />
-                            Loading data...
+                            Loading data…
                         </Alert>
                     )}
 
                     <Row>
+                        {/* Company */}
                         <Col md={12}>
                             <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Company <span className="text-danger">*</span>
-                                </Form.Label>
+                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                 <Form.Select
-                                    name="company"
-                                    value={formData.company}
-                                    onChange={handleChange}
-                                    required
-                                    disabled={isReadOnly || mode === 'edit'}
+                                    name="company" value={formData.company} onChange={handleChange}
+                                    required disabled={isReadOnly || mode === 'edit'}
                                 >
                                     <option value="">Select Company</option>
-                                    {companies.map(company => (
-                                        <option key={company.id} value={company.id}>
-                                            {company.company_name}
-                                        </option>
-                                    ))}
+                                    {companies.map(c => <option key={c.id} value={c.id}>{c.company_name}</option>)}
                                 </Form.Select>
-                                <Form.Text className="text-muted">
-                                    Company cannot be changed after creation
-                                </Form.Text>
+                                <Form.Text className="text-muted">Company cannot be changed after creation</Form.Text>
                             </Form.Group>
                         </Col>
 
+                        {/* Name */}
                         <Col md={mode === 'view' ? 6 : 12}>
                             <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Journal Name <span className="text-danger">*</span>
-                                </Form.Label>
+                                <Form.Label>Journal Name <span className="text-danger">*</span></Form.Label>
                                 <Form.Control
-                                    type="text"
-                                    name="name"
-                                    value={formData.name}
-                                    onChange={handleChange}
-                                    required
-                                    disabled={isReadOnly}
+                                    name="name" value={formData.name} onChange={handleChange}
+                                    required disabled={isReadOnly}
                                     placeholder="e.g., General Journal, Sales Journal"
                                 />
                             </Form.Group>
                         </Col>
 
+                        {/* Code (view only) */}
                         {mode === 'view' && (
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Journal Code</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        value={formData.code || 'Auto-generated'}
-                                        disabled
-                                    />
-                                    <Form.Text className="text-muted">
-                                        Auto-generated by system
-                                    </Form.Text>
+                                    <Form.Control value={formData.code || 'Auto-generated'} disabled />
+                                    <Form.Text className="text-muted">Auto-generated by system</Form.Text>
                                 </Form.Group>
                             </Col>
                         )}
 
+                        {/* Type */}
                         <Col md={6}>
                             <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Journal Type <span className="text-danger">*</span>
-                                </Form.Label>
-                                <Form.Select
-                                    name="type"
-                                    value={formData.type}
-                                    onChange={handleChange}
-                                    required
-                                    disabled={isReadOnly}
-                                >
-                                    {journalCategories.map(category => (
-                                        <option key={category} value={category}>
-                                            {category}
-                                        </option>
-                                    ))}
+                                <Form.Label>Journal Type <span className="text-danger">*</span></Form.Label>
+                                <Form.Select name="type" value={formData.type} onChange={handleChange} required disabled={isReadOnly}>
+                                    {journalCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                                 </Form.Select>
                             </Form.Group>
                         </Col>
 
+                        {/* Currency */}
                         <Col md={6}>
                             <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Default Currency <span className="text-danger">*</span>
-                                </Form.Label>
+                                <Form.Label>Default Currency <span className="text-danger">*</span></Form.Label>
                                 {mode === 'view' ? (
-                                    <Form.Control
-                                        type="text"
-                                        value={formData.default_currency_name || 'N/A'}
-                                        disabled
-                                    />
+                                    <Form.Control value={formData.default_currency_name || 'N/A'} disabled />
                                 ) : (
                                     <Form.Select
-                                        name="default_currency"
-                                        value={formData.default_currency}
-                                        onChange={handleChange}
-                                        required
-                                        disabled={isCurrencyDisabled}
+                                        name="default_currency" value={formData.default_currency}
+                                        onChange={handleChange} required disabled={isCurrencyDisabled}
                                     >
                                         <option value="">
-                                            {!formData.company
-                                                ? 'Select company first'
-                                                : loadingCurrencies
-                                                    ? 'Loading currencies...'
-                                                    : 'Select Currency'}
+                                            {!formData.company ? 'Select company first'
+                                                : loadingCurrencies ? 'Loading currencies…'
+                                                : 'Select Currency'}
                                         </option>
-                                        {currencies.map(currency => (
-                                            <option key={currency.id} value={currency.id}>
-                                                {currency.code} - {currency.name}
-                                            </option>
-                                        ))}
+                                        {currencies.map(c => <option key={c.id} value={c.id}>{c.code} – {c.name}</option>)}
                                     </Form.Select>
                                 )}
                                 <Form.Text className="text-muted">
                                     {!formData.company && mode !== 'view' && 'Select a company to load currencies'}
-                                    {formData.company && currencies.length === 0 && !loadingCurrencies && mode !== 'view' && 'No currencies found for this company'}
+                                    {formData.company && !loadingCurrencies && currencies.length === 0 && mode !== 'view' && 'No currencies found for this company'}
                                 </Form.Text>
                             </Form.Group>
                         </Col>
 
+                        {/* Sequence prefix (view only, if set) */}
                         {mode === 'view' && formData.sequence_prefix && (
                             <Col md={12}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Sequence Prefix</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        value={formData.sequence_prefix}
-                                        disabled
-                                    />
-                                    <Form.Text className="text-muted">
-                                        Used for document number generation
-                                    </Form.Text>
+                                    <Form.Control value={formData.sequence_prefix} disabled />
+                                    <Form.Text className="text-muted">Used for document number generation</Form.Text>
                                 </Form.Group>
                             </Col>
                         )}
 
+                        {/* Additional / Required Fields */}
                         <Col>
                             <Form.Group className="mb-3">
                                 <div className="d-flex align-items-center justify-content-between mb-2">
-                                    <Form.Label className={requiredFieldError!==''? "mb-0" : "mb-2"}>
+                                    <Form.Label className={requiredFieldError ? 'mb-0' : 'mb-2'}>
                                         <div>
                                             Additional Fields
-                                            <span className="text-muted ms-1" style={{ fontSize: '0.8rem' }}>
-                                                (optional)
-                                            </span>
+                                            <span className="text-muted ms-1" style={{ fontSize: '0.8rem' }}>(optional)</span>
                                         </div>
-                                        {requiredFieldError!=='' && <span className='text-danger'>{requiredFieldError}</span>}
+                                        {requiredFieldError && <span className="text-danger small">{requiredFieldError}</span>}
                                     </Form.Label>
-                                    
                                     {!isReadOnly && (
-                                        <Button
-                                            variant="outline-primary"
-                                            size="sm"
-                                            onClick={addRequiredField}
-                                            className="d-flex align-items-center gap-1"
-                                        >
-                                            <IconifyIcon icon="solar:add-circle-broken" />
-                                            Add Field
+                                        <Button variant="outline-primary" size="sm" onClick={addField}
+                                            className="d-flex align-items-center gap-1">
+                                            <IconifyIcon icon="solar:add-circle-broken" /> Add Field
                                         </Button>
                                     )}
                                 </div>
 
-                                {requiredFields.length === 0 && (
+                                {requiredFields.length === 0 ? (
                                     <div className="text-muted text-center py-3 border rounded bg-light" style={{ fontSize: '0.85rem' }}>
-                                        {isReadOnly ? 'No additional fields defined.' : 'No fields added. Click "Add Field" to define custom data fields.'}
+                                        {isReadOnly
+                                            ? 'No additional fields defined.'
+                                            : 'No fields added. Click "Add Field" to define custom data fields.'}
                                     </div>
-                                )}
-
-                                {requiredFields.map((field, index) => (
-                                    <div key={index} className="d-flex gap-1 align-items-start mb-2">
-                                        {/* Field Name */}
+                                ) : requiredFields.map((field, i) => (
+                                    <div key={i} className="d-flex gap-1 align-items-start mb-2">
                                         <Form.Control
-                                            type="text"
-                                            placeholder="Field name *"
-                                            value={field.name}
-                                            onChange={e => updateRequiredField(index, 'name', e.target.value)}
-                                            disabled={isReadOnly}
-                                            style={{ flex: 2 }}
+                                            placeholder="Field name *" value={field.name}
+                                            onChange={e => updateField(i, 'name', e.target.value)}
+                                            disabled={isReadOnly} style={{ flex: 2 }}
                                         />
-
-                                        {/* Field Type */}
                                         <Form.Select
-                                            value={field.type}
-                                            onChange={e => updateRequiredField(index, 'type', e.target.value)}
-                                            disabled={isReadOnly}
-                                            style={{ flex: 2 }}
+                                            value={field.type} onChange={e => updateField(i, 'type', e.target.value)}
+                                            disabled={isReadOnly} style={{ flex: 2 }}
                                         >
                                             <option value="string">Text</option>
                                             <option value="int">Integer Number</option>
                                             <option value="float">Decimal Number</option>
                                         </Form.Select>
-
-                                        {/* Field Value */}
                                         <Form.Control
                                             type={field.type === 'string' ? 'text' : 'number'}
                                             step={field.type === 'float' ? 'any' : undefined}
-                                            placeholder={
-                                                field.type === 'int' ? 'e.g. 100'
-                                                : field.type === 'float' ? 'e.g. 10.5'
-                                                : 'e.g. Value'
-                                            }
-                                            value={field.value}
-                                            onChange={e => updateRequiredField(index, 'value', e.target.value)}
-                                            disabled={isReadOnly}
-                                            style={{ flex: 2 }}
+                                            placeholder={field.type === 'int' ? 'e.g. 100' : field.type === 'float' ? 'e.g. 10.5' : 'e.g. Value'}
+                                            value={field.value} onChange={e => updateField(i, 'value', e.target.value)}
+                                            disabled={isReadOnly} style={{ flex: 2 }}
                                         />
-
-                                        {/* Remove */}
                                         {!isReadOnly && (
-                                            <Button
-                                                variant="outline-danger"
-                                                size="sm"
-                                                onClick={() => removeRequiredField(index)}
-                                                className="px-2"
-                                                title="Remove field"
-                                            >
+                                            <Button variant="outline-danger" size="sm" onClick={() => removeField(i)}
+                                                className="px-2" title="Remove field">
                                                 <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
                                             </Button>
                                         )}
@@ -508,17 +402,10 @@ const JournalModal = ({
                     </Button>
                     {mode !== 'view' && (
                         <Button variant="primary" type="submit" disabled={submitting || utilsLoading || loadingCurrencies}>
-                            {submitting ? (
-                                <>
-                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                    Saving...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                                    Save Journal
-                                </>
-                            )}
+                            {submitting
+                                ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" /> Saving…</>
+                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" /> Save Journal</>
+                            }
                         </Button>
                     )}
                 </Modal.Footer>

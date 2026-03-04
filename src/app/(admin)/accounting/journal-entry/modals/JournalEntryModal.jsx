@@ -2,9 +2,7 @@ import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
-import { utilsApi } from '../utils/journalApi';
 import formatDate from '@/utils/formatDate';
-import { toOpt } from '../utils/helper';
 import { useCompanyFormData } from '../utils/useCompanyFormData';
 
 const JournalEntryModal = ({
@@ -88,61 +86,6 @@ const JournalEntryModal = ({
             }
         }
     }, [formData.journal, journals]);
-
-    // const loadCompanyData = async (companyId) => {
-    //     if (!companyId) return;
-
-    //     setCompanyDataLoading(true);
-    //     try {
-    //         // Fetch company-specific data with company_id parameter
-    //         const utilsData = await utilsApi.getCompanyCurrencies(companyId);
-
-    //         // Extract company-specific journals (filter by company field)
-    //         const companyJournals = (utilsData.company_journals || []).filter(
-    //             journal => journal.company === companyId
-    //         );
-
-    //         // Extract company-specific periods (flatten nested structure)
-    //         let companyPeriods = [];
-    //         if (utilsData.company_fiscal_period && Array.isArray(utilsData.company_fiscal_period)) {
-    //             utilsData.company_fiscal_period.forEach(periodGroup => {
-    //                 // Each periodGroup is an object with fiscal year range as key
-    //                 Object.values(periodGroup).forEach(periodArray => {
-    //                     if (Array.isArray(periodArray)) {
-    //                         companyPeriods = [...companyPeriods, ...periodArray];
-    //                     }
-    //                 });
-    //             });
-    //         }
-
-    //         // Extract company-specific currencies (filter by company field)
-    //         const companyCurrencies = (utilsData.company_currency || []).filter(
-    //             currency => currency.company === companyId
-    //         );
-
-    //         setJournals(companyJournals);
-    //         setPeriods(companyPeriods);
-    //         setCurrencies(companyCurrencies);
-
-    //         // Fetch COA config for the company
-    //         if (utilsData.accounting_condigurations &&
-    //             utilsData.accounting_condigurations.coa_type != "Single COA" &&
-    //             Array.isArray(utilsData.accounting_condigurations.entity_types)
-    //         ) {
-    //             setCoaConfig(
-    //                 toOpt(
-    //                     utilsData.accounting_condigurations.entity_types,
-    //                     (i) => (typeof i === 'string' ? i : (i?.value ?? i?.id ?? i?.name ?? i)),
-    //                     (i) => (typeof i === 'string' ? i : (i?.label ?? i?.name ?? String(i?.value ?? i?.id ?? '')))
-    //                 )
-    //             );
-    //         }
-    //     } catch (error) {
-    //         console.error('Error fetching company data:', error);
-    //     } finally {
-    //         setCompanyDataLoading(false);
-    //     }
-    // };
 
     const findPeriodForDate = (dateStr) => {
         if (!dateStr || periods.length === 0) return;

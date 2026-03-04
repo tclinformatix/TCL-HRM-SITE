@@ -1,45 +1,53 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Button, Table, Spinner, Alert } from 'react-bootstrap';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Button, Table, Badge } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { journalApi, utilsApi } from '../utils/journalApi';
 import JournalModal from '../modals/JournalModal';
-import DeleteConfirmModal from '../modals/DeleteConfirmModal';
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import LoadingComponent from '@/components/LoadingComponent';
 
+// ─── Local hook: stable modal open/close refs ─────────────────────────────────
+const useModal = () => {
+    const [open, setOpen] = useState(false);
+    const show = useCallback(() => setOpen(true),  []);
+    const hide = useCallback(() => setOpen(false), []);
+    return { open, show, hide };
+};
+
+// ─── Main Component ───────────────────────────────────────────────────────────
 const JournalTab = ({ uiPermissions, showAlert }) => {
-    const [journals, setJournals] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
 
-    // Utils data (fetched once)
-    const [companies, setCompanies] = useState([]);
-    const [selectedCompany, setSelectedComapany] = useState();
+    // ── Data ──────────────────────────────────────────────────────────────────
+    const [journals,          setJournals]          = useState([]);
+    const [companies,         setCompanies]         = useState([]);
     const [journalCategories, setJournalCategories] = useState([]);
+    const [selectedCompany,   setSelectedCompany]   = useState('');   // fixed typo: setSelectedComapany
+
+    // ── Loading ───────────────────────────────────────────────────────────────
+    const [loading,      setLoading]      = useState(false);
     const [utilsLoading, setUtilsLoading] = useState(false);
+    const [submitting,   setSubmitting]   = useState(false);
+    const [deleting,     setDeleting]     = useState(false);
 
-    // Modal states
-    const [showJournalModal, setShowJournalModal] = useState(false);
-    const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
+    // ── Selected row + modal mode ─────────────────────────────────────────────
     const [selectedJournal, setSelectedJournal] = useState(null);
-    const [submitting, setSubmitting] = useState(false);
-    const [modalError, setModalError] = useState('');
+    const [modalMode,       setModalMode]       = useState('create');
+    const [modalError,      setModalError]      = useState('');
+    const [deleteError,     setDeleteError]     = useState('');
 
-    // Delete modal states
-    const [showDeleteModal, setShowDeleteModal] = useState(false);
-    const [journalToDelete, setJournalToDelete] = useState(null);
-    const [deleting, setDeleting] = useState(false);
-    const [deleteError, setDeleteError] = useState('');
+    // ── Modals (stable refs — no re-render on open/close) ─────────────────────
+    const journalModal  = useModal();
+    const deleteModal   = useModal();
+    const historyModal  = useModal();
+    const recordHistory = useModal();
 
-    //History modal states
-    const [showHistoryModal, setShowHistoryModal] = useState(false);
-    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    // ── Initial load ──────────────────────────────────────────────────────────
+    useEffect(() => { fetchUtils(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // Fetch utils and journals on component mount
-    useEffect(() => {
-        fetchUtils();
-    }, []);
+    // ─── API ──────────────────────────────────────────────────────────────────
 
     const fetchUtils = async () => {
         setUtilsLoading(true);
@@ -48,164 +56,129 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
             setCompanies(data.companies || []);
             setJournalCategories(data.journal_categories || ['General', 'Sales', 'Purchase', 'Cash', 'Bank', 'Payroll']);
         } catch (err) {
-            console.error('Error fetching utils:', err);
+            showAlert(err.message || 'Failed to load filter options', 'danger');
         } finally {
             setUtilsLoading(false);
         }
     };
 
-    const fetchJournals = async (companyId) => {
+    const fetchJournals = useCallback(async (companyId) => {
+        if (!companyId) return;
         setLoading(true);
-        setError('');
         try {
-            let data = [];
-            if(companyId) data = await journalApi.getAll(companyId);
+            const data = await journalApi.getAll(companyId);
             setJournals(data);
         } catch (err) {
-            setError(err.message || 'Failed to fetch journals');
             showAlert(err.message || 'Failed to fetch journals', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [showAlert]);
 
-    const fetchHistory = async (id = null) => {
-        return (id) ? 
-            await journalApi.getHistory(id) :
-            await journalApi.getHistory();
-    }
+    // ─── Handlers ─────────────────────────────────────────────────────────────
 
-    const handleCreateJournal = () => {
-        setModalMode('create');
-        setSelectedJournal(null);
-        setModalError('');
-        setShowJournalModal(true);
-    };
+    const handleCompanySelection = useCallback(async (id) => {
+        setSelectedCompany(id);
+        setJournals([]);
+        await fetchJournals(id);
+    }, [fetchJournals]);
 
-    // Hnadle History Modal
-    const handleShowHistoryModal = ()=>{
-        if(!uiPermissions.canAuditView){
-            showAlert('You do not have permission to view history', 'warning');
-            return;
-        }
-        setShowHistoryModal(true);
-    }
-
-    const handleShowRecordHistoryModal = (journal = null) => {
-        if(!uiPermissions.canAuditView){
-            showAlert('You do not have permission to view history', 'warning');
-            return;
-        }
+    // Open modal helpers — consolidated into one function per pattern
+    const openJournalModal = useCallback((mode, journal = null) => {
+        setModalMode(mode);
         setSelectedJournal(journal);
         setModalError('');
-        setShowRecordHistoryModal(true);
-    }
+        journalModal.show();
+    }, [journalModal]);
 
-    const handleEditJournal = (journal) => {
-        setModalMode('edit');
-        setSelectedJournal(journal);
-        setModalError('');
-        setShowJournalModal(true);
-    };
-
-    const handleViewJournal = (journal) => {
-        setModalMode('view');
-        setSelectedJournal(journal);
-        setModalError('');
-        setShowJournalModal(true);
-    };
-
-    const handleSaveJournal = async (data) => {
+    const handleSaveJournal = useCallback(async (data) => {
         setSubmitting(true);
         setModalError('');
         try {
             if (modalMode === 'create') {
                 await journalApi.create(data);
                 showAlert('Journal created successfully', 'success');
-            } else if (modalMode === 'edit') {
+            } else {
                 await journalApi.update(selectedJournal.id, data);
                 showAlert('Journal updated successfully', 'success');
             }
-            setShowJournalModal(false);
-            if(selectedCompany) fetchJournals(selectedCompany);
+            journalModal.hide();
+            fetchJournals(selectedCompany);
         } catch (err) {
             setModalError(err.message || 'Failed to save journal');
         } finally {
             setSubmitting(false);
         }
-    };
+    }, [modalMode, selectedJournal, selectedCompany, journalModal, fetchJournals, showAlert]);
 
-    const handleCompanySelection = async (id) => {
-        setSelectedComapany(id);
-        await fetchJournals(id);
-    }
-
-    const handleDeleteClick = (journal) => {
-        setJournalToDelete(journal);
+    const handleDeleteClick = useCallback((journal) => {
+        setSelectedJournal(journal);
         setDeleteError('');
-        setShowDeleteModal(true);
-    };
+        deleteModal.show();
+    }, [deleteModal]);
 
-    const handleDeleteConfirm = async () => {
-        if (!journalToDelete) return;
-
+    const handleDeleteConfirm = useCallback(async () => {
+        if (!selectedJournal) return;
         setDeleting(true);
         setDeleteError('');
         try {
-            await journalApi.delete(journalToDelete.id);
+            await journalApi.delete(selectedJournal.id);
             showAlert('Journal deleted successfully', 'success');
-            setShowDeleteModal(false);
-            setJournalToDelete(null);
-            if(selectedCompany) fetchJournals(selectedCompany);
+            deleteModal.hide();
+            setSelectedJournal(null);
+            fetchJournals(selectedCompany);
         } catch (err) {
             setDeleteError(err.message || 'Failed to delete journal');
         } finally {
             setDeleting(false);
         }
-    };
+    }, [selectedJournal, selectedCompany, deleteModal, fetchJournals, showAlert]);
 
-    const companyOptions = useMemo(()=>(companies.map(comp => ({value: comp.id, label: comp.company_name}))), [companies]);
+    const handleShowRecordHistory = useCallback((journal) => {
+        setSelectedJournal(journal);
+        recordHistory.show();
+    }, [recordHistory]);
 
-    if (loading && journals.length === 0) {
-        return (
-            <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-2">Loading journals...</p>
-            </div>
-        );
+    // ─── Derived ──────────────────────────────────────────────────────────────
+
+    const companyOptions = useMemo(
+        () => companies.map(c => ({ value: c.id, label: c.company_name })),
+        [companies]
+    );
+
+    // ─── Guards ───────────────────────────────────────────────────────────────
+
+    if (utilsLoading) {
+        return <LoadingComponent subName="Accounting" title="Journal Types" message="Loading..." />;
     }
 
-
+    // ─── Render ───────────────────────────────────────────────────────────────
     return (
         <>
             <div className="p-3">
-                {/* Header */}
+
+                {/* ── Header ──────────────────────────────────────────── */}
                 <div className="d-flex justify-content-between align-items-center mb-3">
-                    <div style={{ minWidth: "250px" }}>
+                    <div style={{ minWidth: 250 }}>
                         <h5 className="mb-2">Journal Types</h5>
-                        <UniversalSearchableDropdown 
+                        <UniversalSearchableDropdown
                             required
                             options={companyOptions}
-                            value={selectedCompany || ""}
-                            onChange={(e) => handleCompanySelection(e.target.value)}
+                            value={selectedCompany}
+                            onChange={e => handleCompanySelection(e.target.value)}
                             placeholder="Select Company…"
                             showIcon={false}
                         />
                     </div>
-                    <div className='d-flex gap-2'>
+                    <div className="d-flex gap-2">
                         {uiPermissions.canCreate && (
-                            <Button variant="primary" size="sm" onClick={handleCreateJournal}>
+                            <Button variant="primary" size="sm" onClick={() => openJournalModal('create')} disabled={!selectedCompany}>
                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                 Create Journal
                             </Button>
                         )}
                         {uiPermissions.canAuditView && (
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={handleShowHistoryModal}
-                                disabled={submitting}
-                            >
+                            <Button variant="secondary" size="sm" onClick={historyModal.show}>
                                 <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
                                 History
                             </Button>
@@ -213,14 +186,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                     </div>
                 </div>
 
-                {/* Error Alert */}
-                {error && (
-                    <Alert variant="danger" dismissible onClose={() => setError('')}>
-                        {error}
-                    </Alert>
-                )}
-
-                {/* Journals Table */}
+                {/* ── Table ───────────────────────────────────────────── */}
                 <div className="table-responsive">
                     <Table hover className="mb-0">
                         <thead>
@@ -234,13 +200,18 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                             </tr>
                         </thead>
                         <tbody>
-                            {journals.length === 0 ? (
+                            {loading ? (
                                 <tr>
-                                    <td colSpan="6" className="text-center py-4 text-muted">
-                                        {selectedCompany ? 
-                                            "No Types found for the selected company. Create the first one. " :
-                                            "Select Company to load Types." 
-                                        }
+                                    <td colSpan={6} className="text-center py-4 text-muted">
+                                        Loading…
+                                    </td>
+                                </tr>
+                            ) : journals.length === 0 ? (
+                                <tr>
+                                    <td colSpan={6} className="text-center py-4 text-muted">
+                                        {selectedCompany
+                                            ? 'No types found for this company. Create the first one.'
+                                            : 'Select a company to load journal types.'}
                                     </td>
                                 </tr>
                             ) : (
@@ -249,46 +220,33 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                                         <td>{journal.code}</td>
                                         <td>{journal.name}</td>
                                         <td>
-                                            <span className="badge bg-primary-subtle text-primary">
+                                            <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
                                                 {journal.category}
-                                            </span>
+                                            </Badge>
                                         </td>
                                         <td>{journal.company_name}</td>
                                         <td>{journal.default_currency_name}</td>
-                                        <td className="text-end">
+                                        <td>
                                             <div className="d-flex gap-1">
-                                                <Button
-                                                    variant="soft-primary"
-                                                    onClick={() => handleViewJournal(journal)}
-                                                    title="View"
-                                                >
+                                                <Button variant="soft-primary" size="sm" title="View"
+                                                    onClick={() => openJournalModal('view', journal)}>
                                                     <IconifyIcon icon="solar:eye-broken" />
                                                 </Button>
                                                 {uiPermissions.canUpdate && (
-                                                    <Button
-                                                        variant="soft-warning"
-                                                        onClick={() => handleEditJournal(journal)}
-                                                        title="Edit"
-                                                    >
+                                                    <Button variant="soft-warning" size="sm" title="Edit"
+                                                        onClick={() => openJournalModal('edit', journal)}>
                                                         <IconifyIcon icon="solar:pen-2-broken" />
                                                     </Button>
                                                 )}
                                                 {uiPermissions.canDelete && (
-                                                    <Button
-                                                        variant="soft-danger"
-                                                        onClick={() => handleDeleteClick(journal)}
-                                                        title="Delete"
-                                                    >
+                                                    <Button variant="soft-danger" size="sm" title="Delete"
+                                                        onClick={() => handleDeleteClick(journal)}>
                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
                                                     </Button>
                                                 )}
                                                 {uiPermissions.canAuditView && (
-                                                    <Button
-                                                        variant='soft-secondary'
-                                                        onClick={()=>handleShowRecordHistoryModal(journal)}
-                                                        disabled={submitting}
-                                                        title="View Edit Hostory"
-                                                    >
+                                                    <Button variant="soft-secondary" size="sm" title="View History"
+                                                        onClick={() => handleShowRecordHistory(journal)}>
                                                         <IconifyIcon icon="solar:history-broken" />
                                                     </Button>
                                                 )}
@@ -302,51 +260,43 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 </div>
             </div>
 
-            {/* Journal Modal */}
+            {/* ── Modals ──────────────────────────────────────────────── */}
             <JournalModal
-                show={showJournalModal}
+                show={journalModal.open}
                 mode={modalMode}
                 journal={selectedJournal}
-                onHide={() => setShowJournalModal(false)}
+                onHide={() => { journalModal.hide(); setSelectedJournal(null); }}
                 onSave={handleSaveJournal}
                 submitting={submitting}
                 error={modalError}
+                showAlert={showAlert}
                 companies={companies}
                 journalCategories={journalCategories}
                 utilsLoading={utilsLoading}
             />
 
-            {/* Delete Confirmation Modal */}
             <DeleteConfirmModal
-                show={showDeleteModal}
-                onHide={() => {
-                    setShowDeleteModal(false);
-                    setJournalToDelete(null);
-                    setDeleteError('');
-                }}
+                show={deleteModal.open}
+                onHide={() => { deleteModal.hide(); setSelectedJournal(null); setDeleteError(''); }}
                 onConfirm={handleDeleteConfirm}
                 title="Delete Journal"
                 message="Are you sure you want to delete this journal?"
-                itemName={journalToDelete?.name}
+                itemName={selectedJournal?.name}
                 submitting={deleting}
                 error={deleteError}
             />
 
-            {/* History View Modal*/}
             <HistoryViewModal
-                show={showHistoryModal}
-                fetchData = {fetchHistory}
-                onHide={() => setShowHistoryModal(false)}
+                show={historyModal.open}
+                fetchData={journalApi.getHistory}
+                onHide={historyModal.hide}
             />
 
             <RecordHistoryModal
-                show={showRecordHistoryModal}
-                fetchData = {() => fetchHistory(selectedJournal.id)}
-                onHide={() => {
-                    setShowRecordHistoryModal(false);
-                    setSelectedJournal(null);
-                }}
-                modelName="Currency Configuration"
+                show={recordHistory.open}
+                fetchData={() => journalApi.getHistory(selectedJournal?.id)}
+                onHide={() => { recordHistory.hide(); setSelectedJournal(null); }}
+                modelName="Journal Type"
             />
         </>
     );
