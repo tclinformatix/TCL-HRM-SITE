@@ -367,7 +367,7 @@ const AccountModal = ({
                                 {mode === 'edit' && !uiPermissions.canEditAccountCode && (
                                     <Form.Text className="text-warning">
                                         <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="me-1" />
-                                        You don't have permission to edit account code
+                                        You don&apos;t have permission to edit account code
                                     </Form.Text>
                                 )}
                             </Form.Group>

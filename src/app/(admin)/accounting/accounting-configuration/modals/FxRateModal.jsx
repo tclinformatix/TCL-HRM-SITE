@@ -195,7 +195,7 @@ const FxRateModal = ({ show, mode, fxRate, currencies, onHide, onSave, submittin
                                     {validationErrors.rate}
                                 </Form.Control.Feedback>
                                 <Form.Text className="text-muted">
-                                    How much 1 unit of "From" currency equals in "To" currency
+                                    How much 1 unit of &quot;From&quot; currency equals in &quot;To&quot; currency
                                 </Form.Text>
                             </Form.Group>
                         </Col>

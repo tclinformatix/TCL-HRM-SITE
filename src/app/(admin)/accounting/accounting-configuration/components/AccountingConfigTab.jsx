@@ -156,7 +156,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                     <IconifyIcon icon="solar:settings-broken" className="fs-48 text-muted mb-3" />
                     <h5 className="text-muted">No Accounting Configuration</h5>
                     <p className="text-muted">
-                        This company doesn't have an accounting configuration yet.
+                        This company doesn&apos;t have an accounting configuration yet.
                     </p>
                     {uiPermissions.canCreate && (
                         <Button
