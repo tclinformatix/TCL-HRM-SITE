@@ -46,7 +46,9 @@ const useDebounce = (value, delay = 500) => {
 /** Manages a simple boolean modal flag. */
 const useModal = (init = false) => {
     const [open, setOpen] = useState(init);
-    return { open, show: () => setOpen(true), hide: () => setOpen(false) };
+    const show = useCallback(() => setOpen(true),  []);
+    const hide = useCallback(() => setOpen(false), []);
+    return { open, show, hide };
 };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -230,11 +232,9 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         [filters]
     );
 
-    const toOptions = (arr, getVal, getLabel) => arr.map(i => ({ value: getVal(i), label: getLabel(i) }));
-
-    const companyOptions = useMemo(() => toOptions(companies, c => c.id,            c => c.company_name),           [companies]);
-    const statusOptions  = useMemo(() => toOptions(statuses,  s => s.toUpperCase(), s => s),                        [statuses]);
-    const journalOptions = useMemo(() => toOptions(journals,  j => j.id,            j => `${j.name} (${j.code})`), [journals]);
+    const companyOptions = useMemo(() => toOpt(companies, c => c.id,            c => c.company_name),           [companies]);
+    const statusOptions  = useMemo(() => toOpt(statuses,  s => s.toUpperCase(), s => s),                        [statuses]);
+    const journalOptions = useMemo(() => toOpt(journals,  j => j.id,            j => `${j.name} (${j.code})`), [journals]);
 
     // ─── Table action definitions ─────────────────────────────────────────────
 

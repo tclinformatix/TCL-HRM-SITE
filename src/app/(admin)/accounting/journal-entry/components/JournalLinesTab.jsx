@@ -381,8 +381,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                 {/* ── Entry Information (inline-editable) ──────────── */}
                 <Col xs={12} md={8}>
                     <EntryInfoSection
-                        editing={editingEntry}
-                        setEditing={setEditingEntry}
+                        onEditingChange={setEditingEntry}
                         entry={entry}
                         uiPermissions={uiPermissions}
                         onSaved={loadEntry}
