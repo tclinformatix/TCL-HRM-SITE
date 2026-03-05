@@ -397,7 +397,7 @@ const JournalEntryModal = ({
                                 <Col md={4}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>
-                                            Reference ID
+                                            Reference ID<span className="text-danger">*</span>
                                         </Form.Label>
                                         <Form.Control
                                             type="text"
