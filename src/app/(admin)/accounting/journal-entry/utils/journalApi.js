@@ -49,6 +49,15 @@ export const utilsApi = {
         });
         return handleApiError(response);
     },
+
+    getCOAUtis: async (params={}) => {
+        const queryParams = new URLSearchParams();
+        if (params.coa_entity_type) queryParams.append('coa_entity_type', params.coa_entity_type);
+        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/coa-entity/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    }
 };
 
 // ============================ JOURNAL ENTRY ====================================

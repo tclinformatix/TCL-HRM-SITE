@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { utilsApi } from './journalApi';
-import { flattenPeriods, parseCOAConfig } from './helper';
+import { flattenPeriods, parseCOAConfig, toOpt } from './helper';
 
 /**
  * Fetches and manages company-scoped form dropdowns:
@@ -15,6 +15,7 @@ export const useCompanyFormData = (showAlert) => {
     const [periods,    setPeriods]    = useState([]);
     const [currencies, setCurrencies] = useState([]);
     const [coaConfig,  setCoaConfig]  = useState(null);  // options array or null
+    const [entityTypeIds, setEntityTypeIds] = useState(null);
     const [loading,    setLoading]    = useState(false);
 
     const load = useCallback(async (companyId) => {
@@ -33,12 +34,34 @@ export const useCompanyFormData = (showAlert) => {
         }
     }, [showAlert]);
 
+    const handleCoaConfigChange = useCallback( async (selectedConfig) => {
+        if(!selectedConfig) {
+            setEntityTypeIds(null);
+            return;
+        }
+        setLoading(true);
+        try{
+            const data = await utilsApi.getCOAUtis({ coa_entity_type: selectedConfig });
+
+            if( data && data.coa_entity_instances )
+                    setEntityTypeIds(toOpt(data.coa_entity_instances || [], c => c.coa_entity_id, c => c.coa_entity_name));
+
+            else    setEntityTypeIds(null);
+
+        } catch(err) {
+            showAlert?.(err.message || 'Failed to load COA config data', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
     const reset = useCallback(() => {
         setJournals([]);
         setPeriods([]);
         setCurrencies([]);
         setCoaConfig(null);
+        setEntityTypeIds(null);
     }, []);
 
-    return { journals, periods, currencies, coaConfig, loading, load, reset };
+    return { journals, periods, currencies, coaConfig, handleCoaConfigChange, entityTypeIds, loading, load, reset };
 };
