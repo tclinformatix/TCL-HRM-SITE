@@ -141,7 +141,8 @@ const LineRow = ({
 };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-
+import { useModal } from "@/hooks/useModalView";
+import ActionConfirmModal from "@/components/modals/ActionConfirmModal";
 /**
  * Full detail view for a journal entry:
  * editable header info, signatories panel, and inline-editable line items.
@@ -164,11 +165,16 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
     const [editingEntry, setEditingEntry] = useState(false);
     const [editingLineId, setEditingLineId] = useState(null);
     const [editingData, setEditingData] = useState(null);
+    const [modalError, setModalError] = useState("");
 
     // ── Loading flags (split so both fetches run in parallel) ─────────────
     const [entryLoading, setEntryLoading] = useState(true);
     const [utilsLoading, setUtilsLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);  // submit / resubmit
+
+    // ── Modals ───────────────────────────────────────────────────────────────
+    const submitModal = useModal();
+    const resubmitModal = useModal();
 
     // ── Data fetchers ──────────────────────────────────────────────────────
 
@@ -261,10 +267,12 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
 
     // Object-lookup pattern: adding a new action is just one entry per table.
 
+    const showEntryAction = (action) => {
+        (action === "submit" ? submitModal : resubmitModal).show(); 
+    }
+
     const handleEntryAction = useCallback(async (action) => {
         const docNo = entry?.doc_no || "DRAFT";
-        const confirmMsg = { submit: `Post entry "${docNo}"?`, resubmit: `Resubmit entry "${docNo}"?` };
-        if (!window.confirm(confirmMsg[action])) return;
 
         // dynamic property access
         const apiCall = { submit: () => journalEntryApi.submitJournal(entry.id), resubmit: () => journalEntryApi.resubmit(entry.id) }[action];
@@ -276,7 +284,8 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
             showAlert(`Journal entry ${label} successfully`);
             loadEntry();
         } catch (err) {
-            showAlert(err.message || `Failed to ${action} journal entry`, "danger");
+            setModalError(err.message || `Failed to ${action} journal entry`, "danger");
+            setTimeout(() => setModalError(""), 5000); // Clear error after 5 seconds
         } finally {
             setActionLoading(false);
         }
@@ -291,7 +300,6 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
     const isBalanced = totals.debit.toFixed(2) === totals.credit.toFixed(2);
     const isDraft = entry?.status === "DRAFT";
     const signatories = useMemo(() => entry?.signatory_details ?? {}, [entry]);
-    console.log(entry?.signatory_details);
 
     // ── Guards ─────────────────────────────────────────────────────────────
 
@@ -302,154 +310,174 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
 
     // ── Render ─────────────────────────────────────────────────────────────
     return (
-        <div className="p-3">
+        <>
+            <div className="p-3">
 
-            {/* ── Page Header ──────────────────────────────────────── */}
-            <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                <div className="d-flex align-items-center gap-3">
-                    <Button variant="outline-secondary" size="sm" onClick={onBack}>
-                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
-                    </Button>
-                    <div>
-                        <h5 className="mb-0 fw-bold">{entry.doc_no || "DRAFT"}</h5>
-                        <small className="text-muted">{entry.journal_name} · {entry.period_name}</small>
+                {/* ── Page Header ──────────────────────────────────────── */}
+                <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                    <div className="d-flex align-items-center gap-3">
+                        <Button variant="outline-secondary" size="sm" onClick={onBack}>
+                            <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
+                        </Button>
+                        <div>
+                            <h5 className="mb-0 fw-bold">{entry.doc_no || "DRAFT"}</h5>
+                            <small className="text-muted">{entry.journal_name} · {entry.period_name}</small>
+                        </div>
+                    </div>
+
+                    {/* Submit / Resubmit — Submit is disabled when lines are unbalanced */}
+                    <div className="d-flex align-items-center gap-2">
+                        {isDraft && uiPermissions.canUpdate && (
+                            <Button 
+                                variant="soft-success" 
+                                disabled={actionLoading || !isBalanced || editingEntry} 
+                                onClick={() => showEntryAction("submit")}
+                                title={"Submit Journal"}
+                            >
+                                {actionLoading
+                                    ? <><Spinner size="sm" animation="border" className="me-1" /> Posting…</>
+                                    : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit</>
+                                }
+                            </Button>
+                        )}
+                        {entry.can_be_resubmitted && uiPermissions.canUpdate && (
+                            <Button 
+                                variant="soft-primary" 
+                                disabled={actionLoading} 
+                                onClick={() => showEntryAction("resubmit")}
+                            >
+                                {actionLoading
+                                    ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting…</>
+                                    : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit</>
+                                }
+                            </Button>
+                        )}
                     </div>
                 </div>
 
-                {/* Submit / Resubmit — Submit is disabled when lines are unbalanced */}
-                <div className="d-flex align-items-center gap-2">
-                    {isDraft && uiPermissions.canUpdate && (
-                        <Button 
-                            variant="soft-success" 
-                            disabled={actionLoading || !isBalanced || editingEntry} 
-                            onClick={() => handleEntryAction("submit")}
-                            title={"Submit Journal"}
-                        >
-                            {actionLoading
-                                ? <><Spinner size="sm" animation="border" className="me-1" /> Posting…</>
-                                : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit</>
-                            }
-                        </Button>
-                    )}
-                    {entry.can_be_resubmitted && uiPermissions.canUpdate && (
-                        <Button 
-                            variant="soft-primary" 
-                            disabled={actionLoading} 
-                            onClick={() => handleEntryAction("resubmit")}
-                        >
-                            {actionLoading
-                                ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting…</>
-                                : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit</>
-                            }
-                        </Button>
-                    )}
-                </div>
-            </div>
+                <Row className="g-3">
 
-            <Row className="g-3">
+                    {/* ── Entry Information (inline-editable) ──────────── */}
+                    <Col xs={12} md={8}>
+                        <EntryInfoSection
+                            onEditingChange={setEditingEntry}
+                            entry={entry}
+                            uiPermissions={uiPermissions}
+                            onSaved={loadEntry}
+                            showAlert={showAlert}
+                        />
+                    </Col>
 
-                {/* ── Entry Information (inline-editable) ──────────── */}
-                <Col xs={12} md={8}>
-                    <EntryInfoSection
-                        onEditingChange={setEditingEntry}
-                        entry={entry}
-                        uiPermissions={uiPermissions}
-                        onSaved={loadEntry}
-                        showAlert={showAlert}
-                    />
-                </Col>
+                    {/* ── Signatories ──────────────────────────────────── */}
+                    <Col xs={12} md={4}>
+                        <SignatoryCard signatory_details={signatories} />
+                    </Col>
 
-                {/* ── Signatories ──────────────────────────────────── */}
-                <Col xs={12} md={4}>
-                    <SignatoryCard signatory_details={signatories} />
-                </Col>
+                    {/* ── Journal Lines ─────────────────────────────────── */}
+                    <Col xs={12}>
+                        <Card className="border">
+                            <CardHeader className="py-2 border-bottom">
+                                <div className="d-flex align-items-center justify-content-between">
+                                    <span className="fw-medium d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:list-broken" className="fs-16 text-primary" />
+                                        Journal Lines
+                                        <Badge bg="primary" pill>{entry.lines?.length ?? 0}</Badge>
+                                    </span>
+                                </div>
+                            </CardHeader>
+                            <CardBody className="p-0">
+                                <div className="table-responsive">
+                                    <Table className="align-middle mb-0 table-hover table-bordered">
+                                        <thead className="bg-light-subtle">
+                                            <tr>
+                                                {[["#", "center"], 
+                                                ["Account", "start"], 
+                                                ["Cost Center", "start"], 
+                                                ["Description", "start"], 
+                                                ["Debit", "end"], 
+                                                ["Credit", "end"], 
+                                                ["Actions", "center"]].map(([h, align]) => (
+                                                    <th 
+                                                        key={h} 
+                                                        className="small fw-semibold text-muted py-2" 
+                                                        style={{ whiteSpace: "nowrap", textAlign: align }}
+                                                    >
+                                                        {h}
+                                                    </th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {(entry.lines ?? []).map(line =>
+                                                editingLineId === line.id && uiPermissions.canUpdate ? (
+                                                    <LineRow 
+                                                        key={line.id} 
+                                                        mode="edit"
+                                                        formData={editingData}
+                                                        onChange={(f, v) => setEditingData(p => ({ ...p, [f]: v }))}
+                                                        onSubmit={() => handleSaveLine(line)}
+                                                        onCancel={cancelEdit}
+                                                        accountOptions={accountOptions}
+                                                        costCenterOptions={costCenterOptions}
+                                                    />
+                                                ) : (
+                                                    <LineRow 
+                                                        key={line.id} 
+                                                        mode="read"
+                                                        line={line} 
+                                                        entryStatus={entry.status}
+                                                        onEdit={startEdit} 
+                                                        onDelete={handleDeleteLine}
+                                                    />
+                                                )
+                                            )}
 
-                {/* ── Journal Lines ─────────────────────────────────── */}
-                <Col xs={12}>
-                    <Card className="border">
-                        <CardHeader className="py-2 border-bottom">
-                            <div className="d-flex align-items-center justify-content-between">
-                                <span className="fw-medium d-flex align-items-center gap-2">
-                                    <IconifyIcon icon="solar:list-broken" className="fs-16 text-primary" />
-                                    Journal Lines
-                                    <Badge bg="primary" pill>{entry.lines?.length ?? 0}</Badge>
-                                </span>
-                            </div>
-                        </CardHeader>
-                        <CardBody className="p-0">
-                            <div className="table-responsive">
-                                <Table className="align-middle mb-0 table-hover table-bordered">
-                                    <thead className="bg-light-subtle">
-                                        <tr>
-                                            {[["#", "center"], 
-                                            ["Account", "start"], 
-                                            ["Cost Center", "start"], 
-                                            ["Description", "start"], 
-                                            ["Debit", "end"], 
-                                            ["Credit", "end"], 
-                                            ["Actions", "center"]].map(([h, align]) => (
-                                                <th 
-                                                    key={h} 
-                                                    className="small fw-semibold text-muted py-2" 
-                                                    style={{ whiteSpace: "nowrap", textAlign: align }}
-                                                >
-                                                    {h}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {(entry.lines ?? []).map(line =>
-                                            editingLineId === line.id && uiPermissions.canUpdate ? (
-                                                <LineRow 
-                                                    key={line.id} 
-                                                    mode="edit"
-                                                    formData={editingData}
-                                                    onChange={(f, v) => setEditingData(p => ({ ...p, [f]: v }))}
-                                                    onSubmit={() => handleSaveLine(line)}
-                                                    onCancel={cancelEdit}
+                                            {/* New-line form — only visible for DRAFT entries */}
+                                            {uiPermissions.canCreate && isDraft && (
+                                                <LineRow mode="new"
+                                                    formData={newLine}
+                                                    onChange={(f, v) => setNewLine(p => ({ ...p, [f]: v }))}
+                                                    onSubmit={handleAddLine}
                                                     accountOptions={accountOptions}
                                                     costCenterOptions={costCenterOptions}
                                                 />
-                                            ) : (
-                                                <LineRow 
-                                                    key={line.id} 
-                                                    mode="read"
-                                                    line={line} 
-                                                    entryStatus={entry.status}
-                                                    onEdit={startEdit} 
-                                                    onDelete={handleDeleteLine}
-                                                />
-                                            )
-                                        )}
+                                            )}
 
-                                        {/* New-line form — only visible for DRAFT entries */}
-                                        {uiPermissions.canCreate && isDraft && (
-                                            <LineRow mode="new"
-                                                formData={newLine}
-                                                onChange={(f, v) => setNewLine(p => ({ ...p, [f]: v }))}
-                                                onSubmit={handleAddLine}
-                                                accountOptions={accountOptions}
-                                                costCenterOptions={costCenterOptions}
-                                            />
-                                        )}
+                                            {/* Totals row */}
+                                            <tr className="table-light fw-bold">
+                                                <td colSpan={4} className="text-end pe-3 text-muted small">Totals</td>
+                                                <td className="text-end text-success">{fmt(totals.debit)}</td>
+                                                <td className="text-end text-danger">{fmt(totals.credit)}</td>
+                                                <td />
+                                            </tr>
+                                        </tbody>
+                                    </Table>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
 
-                                        {/* Totals row */}
-                                        <tr className="table-light fw-bold">
-                                            <td colSpan={4} className="text-end pe-3 text-muted small">Totals</td>
-                                            <td className="text-end text-success">{fmt(totals.debit)}</td>
-                                            <td className="text-end text-danger">{fmt(totals.credit)}</td>
-                                            <td />
-                                        </tr>
-                                    </tbody>
-                                </Table>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-
-            </Row>
-        </div>
+                </Row>
+            </div>
+           {(submitModal.open || resubmitModal.open) &&
+                <ActionConfirmModal 
+                    show={submitModal.open || resubmitModal.open}
+                    onHide={() => { submitModal.hide(); resubmitModal.hide(); }}
+                    onConfirm={() => {
+                        if(submitModal.open) handleEntryAction("submit");
+                        else if(resubmitModal.open) handleEntryAction("resubmit");
+                    }}
+                    actionName={submitModal.open ? "Submit" : "Resubmit"}
+                    variant={submitModal.open ? "success" : "primary"}
+                    submitting={actionLoading}
+                    message={submitModal.open 
+                        ? `Post entry "${entry?.doc_no || "DRAFT"}"?` 
+                        : `Resubmit entry "${entry?.doc_no || "DRAFT"}"?`
+                    }
+                    error={modalError}
+                />
+            }
+        </>
     );
 };
 

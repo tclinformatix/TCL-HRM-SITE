@@ -16,6 +16,7 @@ import { STATUS_COLORS } from '../utils/helper';
 import LoadingComponent from '@/components/LoadingComponent';
 import PaginationBar from '@/components/PaginationBar';
 import { toOpt } from '../utils/helper';
+import {useModal} from '@/hooks/useModalView';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -42,14 +43,6 @@ const useDebounce = (value, delay = 500) => {
         return () => clearTimeout(t);
     }, [value, delay]);
     return debounced;
-};
-
-/** Manages a simple boolean modal flag. */
-const useModal = (init = false) => {
-    const [open, setOpen] = useState(init);
-    const show = useCallback(() => setOpen(true),  []);
-    const hide = useCallback(() => setOpen(false), []);
-    return { open, show, hide };
 };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
