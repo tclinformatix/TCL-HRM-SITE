@@ -61,7 +61,7 @@ const LayerCard = ({ seq, employees }) => {
     const { bg, text, icon } = getStatus(layerStatus);
 
     return (
-        <div className="border rounded-3 overflow-hidden">
+        <div className="border rounded-3 overflow-auto">
 
             {/* Layer header */}
             <div className={`d-flex align-items-center justify-content-between px-3 py-2 bg-${bg} bg-opacity-10 border-bottom`}>
@@ -139,7 +139,7 @@ const SignatoryCard = ({ signatory_details = {} }) => {
                 </div>
             </CardHeader>
 
-            <CardBody className="d-flex flex-column gap-2">
+            <CardBody className="d-flex flex-column gap-1">
                 {layers.length === 0 ? (
                     <span className="text-muted small">No signatories assigned.</span>
                 ) : (
