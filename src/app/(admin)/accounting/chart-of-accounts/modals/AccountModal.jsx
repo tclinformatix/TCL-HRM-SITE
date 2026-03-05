@@ -496,7 +496,7 @@ const AccountModal = ({
                                             formData.coa_entity_id &&
                                             !coaEntityIds.find(e => e.id === formData.coa_entity_id) && (
                                                 <option value={formData.coa_entity_id}>
-                                                    {formData.coa_entity_id}
+                                                    {account?.coa_entity_name || formData.coa_entity_id}
                                                 </option>
                                             )}
                                         {Array.isArray(coaEntityIds) && coaEntityIds.map(entity => (
