@@ -122,6 +122,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         setLoading(true);
         try {
             const data = await journalEntryApi.getAll(companyId, { ...activeFilters, pageNo });
+            
             setEntries(data.results || []);
             setPage({
                 totalData:    data.count,

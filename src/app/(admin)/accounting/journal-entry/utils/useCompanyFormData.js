@@ -43,9 +43,10 @@ export const useCompanyFormData = (showAlert) => {
         try{
             const data = await utilsApi.getCOAUtis({ coa_entity_type: selectedConfig });
 
-            if( data && data.coa_entity_instances )
+            if( data && data.coa_entity_instances ) {
                     setEntityTypeIds(toOpt(data.coa_entity_instances || [], c => c.coa_entity_id, c => c.coa_entity_name));
-
+                    return data.coa_entity_instances;
+            }
             else    setEntityTypeIds(null);
 
         } catch(err) {

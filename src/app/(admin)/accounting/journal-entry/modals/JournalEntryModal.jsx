@@ -19,12 +19,15 @@ const JournalEntryModal = ({
         external_id: '',
         coa_entity_type: '',
         coa_entity_id: '',
+        coa_entity_name: '',
         reference_id: ''
     });
 
     const {
         journals, periods, currencies, coaConfig,
         loading: companyDataLoading,
+        entityTypeIds,
+        handleCoaConfigChange,
         load: loadCompanyData,
         reset: resetCompanyData,
     } = useCompanyFormData();  // no showAlert here — modal swallows company errors silently already
@@ -44,6 +47,7 @@ const JournalEntryModal = ({
                 external_id: entry.external_id || '',
                 coa_entity_type: entry.coa_entity_type || '',
                 coa_entity_id: entry.coa_entity_id || '',
+                coa_entity_name: entry.coa_entity_name || '',
                 reference_id: entry.reference_id || ''
             });
 
@@ -63,6 +67,7 @@ const JournalEntryModal = ({
                 external_id: '',
                 coa_entity_type: '',
                 coa_entity_id: '',
+                coa_entity_name: '',
                 reference_id: ''
             });
             // Clear company-specific data
@@ -104,11 +109,17 @@ const JournalEntryModal = ({
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev =>
-            name === 'coa_entity_type'
-                ? { ...prev, coa_entity_type: value, coa_entity_id: value }  // auto-fill entity id
-                : { ...prev, [name]: value }
-        );
+
+        setFormData(prev => {
+            if( name === 'coa_entity_id' ){
+                const selectedOption = entityTypeIds.find(opt => opt.value === value);
+                return { ...prev, [name]: value, coa_entity_name: selectedOption ? selectedOption.label : "" };
+            }
+            else return { ...prev, [name]: value };
+        });
+        
+        if( name === 'coa_entity_type' && value !== "" )
+            handleCoaConfigChange(value);
 
         // When company changes, fetch company-specific data
         if (name === 'company' && value) {
@@ -393,7 +404,20 @@ const JournalEntryModal = ({
                                         />
                                     </Form.Group>
                                 </Col>
-
+                                <Col xs={4}>
+                                    <Form.Group>
+                                        <UniversalSearchableDropdown
+                                            label={<><span className="small">Entity Type ID</span><span className="text-danger">*</span></>}
+                                            name="coa_entity_id"
+                                            options={entityTypeIds || []}
+                                            value={formData.coa_entity_id}
+                                            onChange={handleChange}
+                                            required
+                                            disabled={isReadOnly}
+                                            placeholder={formData.coa_entity_type ? "Select entity type ID" : "First select an entity type"}
+                                        />
+                                    </Form.Group>
+                                </Col>
                                 <Col md={4}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>

@@ -28,7 +28,8 @@ const EMPTY_ENTRY = {
     narration: "", 
     external_id: "", 
     coa_entity_type: "", 
-    coa_entity_id: "", 
+    coa_entity_id: "",
+    coa_entity_name: "",
     reference_id: "" 
 };
 
@@ -42,7 +43,7 @@ const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showA
 
     const {
         journals, periods, currencies, coaConfig,
-        loading: companyDataLoading,
+        loading: companyDataLoading, handleCoaConfigChange, entityTypeIds,
         load: loadCompanyData,
     } = useCompanyFormData(showAlert);
 
@@ -59,23 +60,31 @@ const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showA
             external_id: entry.external_id || "",
             coa_entity_type: entry.coa_entity_type || "",
             coa_entity_id: entry.coa_entity_id || "",
+            coa_entity_name: entry.coa_entity_name || "",
             reference_id: entry.reference_id || "",
         });
         setSaveError("");
         setEditing(true);
         onEditingChange?.(true);
         loadCompanyData(entry.company);
+        handleCoaConfigChange(entry.coa_entity_type);
     };
 
     const cancelEditing = () => { setEditing(false); setSaveError(""); onEditingChange?.(false); };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev =>
-            name === 'coa_entity_type'
-                ? { ...prev, coa_entity_type: value, coa_entity_id: value }  // auto-fill entity id
-                : { ...prev, [name]: value }
-        );
+
+        setFormData(prev => {
+            if( name === 'coa_entity_id' ){
+                const selectedOption = entityTypeIds.find(opt => opt.value === value);
+                return { ...prev, [name]: value, coa_entity_name: selectedOption ? selectedOption.label : "" };
+            }
+            else return { ...prev, [name]: value };
+        });
+        
+        if( name === 'coa_entity_type' && value !== "" )
+            handleCoaConfigChange(value);
     };
 
     // ── Auto-match fiscal period when date changes ────────────────────────
@@ -158,9 +167,15 @@ const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showA
                         {entry.narration        && <Col xs={12}><InfoField label="Narration"            value={entry.narration}         /></Col>}
                         {/* COA context — only rendered when the company uses multi-COA */}
                         {entry.coa_entity_type  && <Col xs={6} md={4}><InfoField label="Entity Type"   value={entry.coa_entity_type}  /></Col>}
-                        {entry.coa_entity_id    && <Col xs={6} md={4}><InfoField label="Entity ID"     value={entry.coa_entity_id}    /></Col>}
-                        {entry.reference_id     && <Col xs={6} md={4}><InfoField label="Reference ID"  value={entry.reference_id}     /></Col>}
-
+                        {entry.coa_entity_id    && 
+                            <Col xs={6} md={4}>
+                                <InfoField label="Entity ID"
+                                    value={entry.coa_entity_name}    
+                                />
+                            </Col>
+                        }
+                        {entry.reference_id     && <Col xs={6} md={4}><InfoField label="Reference ID"  value={entry.coa_entity_name}     /></Col>}
+                        
                         <Col xs={12}>
                             <InfoField label="Status">
                                 <Badge bg={STATUS_COLORS[entry.status] ?? "secondary"} className="px-2 py-1">{entry.status}</Badge>
@@ -282,17 +297,31 @@ const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showA
                                         />
                                     </Form.Group>
                                 </Col>
-                                    <Col xs={4}>
-                                        <Form.Label className="small mb-1">Reference ID<Req /></Form.Label>
-                                        <Form.Control
-                                            name="reference_id"
-                                            value={formData.reference_id || ''}
+                                <Col xs={4}>
+                                    <Form.Group>
+                                        <UniversalSearchableDropdown
+                                            label={<><span className="small">Entity Type ID</span><Req /></>}
+                                            name="coa_entity_id"
+                                            options={entityTypeIds || []}
+                                            value={formData.coa_entity_id}
                                             onChange={handleChange}
                                             required
-                                            placeholder="Reference identifier"
-                                            disabled={busy}
+                                            disabled={busy || !formData.coa_entity_type}
+                                            placeholder={formData.coa_entity_type ? "Select entity type ID" : "First select an entity type"}
                                         />
-                                    </Col>
+                                    </Form.Group>
+                                </Col>
+                                <Col xs={4}>
+                                    <Form.Label className="small mb-1">Reference ID<Req /></Form.Label>
+                                    <Form.Control
+                                        name="reference_id"
+                                        value={formData.reference_id || ''}
+                                        onChange={handleChange}
+                                        required
+                                        placeholder="Reference identifier"
+                                        disabled={busy}
+                                    />
+                                </Col>
                             </>
                         )}
 
