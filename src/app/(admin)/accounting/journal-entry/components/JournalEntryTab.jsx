@@ -6,7 +6,6 @@ import {
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { journalEntryApi, utilsApi } from '../utils/journalApi';
 import JournalEntryModal from '../modals/JournalEntryModal';
-import JournalEntryDetailsModal from '../modals/JournalEntryDetailsModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
@@ -17,6 +16,7 @@ import LoadingComponent from '@/components/LoadingComponent';
 import PaginationBar from '@/components/PaginationBar';
 import { toOpt } from '../utils/helper';
 import {useModal} from '@/hooks/useModalView';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -67,10 +67,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
     // Modal visibility
     const entryModal    = useModal();
-    const detailsModal  = useModal();
     const deleteModal   = useModal();
     const historyModal  = useModal();
     const recordHistory = useModal();
+    const submitModal   = useModal();
+    const resubmitModal = useModal();
 
     const debouncedSearch = useDebounce(searchInput);
 
@@ -180,28 +181,24 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         }
     };
 
-    const handleAction = useCallback(async (action, row) => {
-        const confirmMsg = { 
-            submit: `Submit the journal entry "${row.doc_no || 'DRAFT'}"?`, 
-            resubmit: `Resubmit entry "${row.doc_no || 'DRAFT'}"?` 
-        };
-        
-        if (confirmMsg[action] && !window.confirm(confirmMsg[action])) return;
+    const handleAction = useCallback(async (action) => {
+        if (!entry) return;
 
-        const apiCall = { submit: () => journalEntryApi.submitJournal(row.id), resubmit: () => journalEntryApi.resubmit(row.id) }[action]; //object lookup pattern
+        const apiCall = { submit: () => journalEntryApi.submitJournal(entry.id), resubmit: () => journalEntryApi.resubmit(entry.id) }[action]; //object lookup pattern
         const label   = { submit: 'posted', resubmit: 'resubmitted' }[action];
 
-        setLoading(true);
+        setSubmitting(true);
         try {
             await apiCall();
             showAlert(`Journal entry ${label} successfully`);
             fetchEntries(company, page.currentPage);
         } catch (err) {
-            showAlert(err.message || `Failed to ${action} journal entry`, 'danger');
+            setModalError(err.message || `Failed to ${action} journal entry`, 'danger');
+            setTimeout(() => setModalError(''), 5000);
         } finally {
-            setLoading(false);
+            setSubmitting(false);
         }
-    }, [company, page.currentPage]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [company, page.currentPage, entry]);
 
     const handleDeleteConfirm = async () => {
         if (!entry) return;
@@ -234,13 +231,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
     const tableActions = useMemo(() => [
         {
-            key: 'view',       
-            label: 'View Details',     
-            icon: 'solar:eye-broken',
-            variant: 'soft-info',
-            onClick: (r) => { setEntry(r); detailsModal.show(); },
-        },
-        {
             key: 'edit',       
             label: 'Edit Entry',       
             icon: 'solar:pen-2-broken',
@@ -256,7 +246,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             variant: 'soft-success',   
             visible: uiPermissions.canUpdate,
             visibleWhen: r => r.status === 'DRAFT',
-            onClick: r => handleAction('submit', r),
+            onClick: r => {setEntry(r); submitModal.show();},
         },
         {
             key: 'resubmit',   
@@ -265,7 +255,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             variant: 'soft-teal',      
             visible: uiPermissions.canUpdate,
             visibleWhen: r => r.can_be_resubmitted,
-            onClick: r => handleAction('resubmit', r),
+            onClick: r => {setEntry(r); resubmitModal.show();},
         },
         {
             key: 'delete',     
@@ -295,7 +285,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     return (
         <>
             <div className="p-3">
-
+                
                 {/* ── Filters ───────────────────────────────────────── */}
                 <Card className="mb-3 border">
                     <CardHeader className="py-2 border-bottom">
@@ -393,6 +383,14 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                     </div>
                 </div>
 
+                {/* ── Info Alert ─────────────────────────────────────── */}
+                <Alert variant="primary" className="mb-3">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    <small>
+                        Click on a journal entry to view its lines & details. Use the filters to narrow down entries by company, journal, date, or status. You can also search by document number or journal name.
+                    </small>
+                </Alert>
+
                 {/* ── Table ─────────────────────────────────────────── */}
                 <Card className="border mb-2">
                     <CardBody className="p-0">
@@ -419,11 +417,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                 onHide={() => { entryModal.hide(); setEntry(null); }}
                 onSave={handleSave} submitting={submitting} error={modalError}
             />
-            <JournalEntryDetailsModal
-                show={detailsModal.open}
-                fetchEntry={() => journalEntryApi.get(entry?.id)}
-                onHide={() => { detailsModal.hide(); setEntry(null); }}
-            />
             <DeleteConfirmModal
                 show={deleteModal.open} title="Delete Journal Entry" submitting={submitting} error={modalError}
                 message="Are you sure you want to delete this journal entry?"
@@ -441,6 +434,21 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                 fetchData={() => journalEntryApi.getHistory(entry?.id)}
                 onHide={() => { recordHistory.hide(); setEntry(null); }}
             />
+            {(submitModal.open || resubmitModal.open) &&
+                <ActionConfirmModal 
+                    show={submitModal.open || resubmitModal.open}
+                    onHide={() => { submitModal.hide(); resubmitModal.hide(); }}
+                    onConfirm={() => handleAction(submitModal.open ? 'submit' : 'resubmit')}
+                    itemName={entry?.doc_no || 'DRAFT'}
+                    message={submitModal.open 
+                        ? `Post entry "${entry?.doc_no || "DRAFT"}"?` 
+                        : `Resubmit entry "${entry?.doc_no || "DRAFT"}"?`
+                    }
+                    variant={submitModal.open ? "success" : "primary"}
+                    error={modalError}
+                    submitting={loading || submitting}
+                />
+            }
         </>
     );
 };

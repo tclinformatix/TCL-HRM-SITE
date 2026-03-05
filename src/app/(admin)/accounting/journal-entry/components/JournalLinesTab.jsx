@@ -34,7 +34,8 @@ const LineRow = ({
     onEdit, onDelete,
     formData,
     onChange, onSubmit, onCancel,
-    accountOptions = [], costCenterOptions = []
+    accountOptions = [], costCenterOptions = [],
+    actionLoading = false
 }) => {
 
     if (mode === "read") return (
@@ -61,7 +62,7 @@ const LineRow = ({
                     <Button 
                         variant="soft-warning" 
                         size="sm" title="Edit" 
-                        onClick={() => onEdit(line)} disabled={entryStatus !== "DRAFT"} 
+                        onClick={() => onEdit(line)} disabled={entryStatus !== "DRAFT" || actionLoading} 
                         {...ICON_BTN}
                     >
                         <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />
@@ -71,7 +72,7 @@ const LineRow = ({
                         size="sm" 
                         title="Delete" 
                         onClick={() => onDelete(line)} 
-                        disabled={entryStatus !== "DRAFT"} 
+                        disabled={entryStatus !== "DRAFT" || actionLoading} 
                         {...ICON_BTN}
                     >
                         <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
@@ -123,8 +124,8 @@ const LineRow = ({
                         variant={isNew ? "soft-success" : "soft-primary"} 
                         size="sm" 
                         onClick={onSubmit} 
-                        disabled={!isValid}
-                        title={isNew ? "Add Line" : "Save"} 
+                        disabled={!isValid || actionLoading}
+                        title={"Add Line"} 
                         {...ICON_BTN}
                     >
                         <IconifyIcon icon={isNew ? "solar:add-circle-broken" : "solar:check-circle-broken"} className="fs-16" />
@@ -218,6 +219,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
 
     const handleAddLine = async () => {
         try {
+            setActionLoading(true);
             await journalLineApi.create(
                 { 
                     entry_id: entryId, 
@@ -231,6 +233,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
             setNewLine(EMPTY_LINE);
             loadEntry();
         } catch (err) { showAlert(err.message || "Failed to add line", "danger"); }
+        finally { setActionLoading(false); }
     };
 
     const handleSaveLine = async (line) => {
@@ -266,11 +269,6 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
     };
 
     // Object-lookup pattern: adding a new action is just one entry per table.
-
-    const showEntryAction = (action) => {
-        (action === "submit" ? submitModal : resubmitModal).show(); 
-    }
-
     const handleEntryAction = useCallback(async (action) => {
         const docNo = entry?.doc_no || "DRAFT";
 
@@ -331,7 +329,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                             <Button 
                                 variant="soft-success" 
                                 disabled={actionLoading || !isBalanced || editingEntry} 
-                                onClick={() => showEntryAction("submit")}
+                                onClick={() => submitModal.show()}
                                 title={"Submit Journal"}
                             >
                                 {actionLoading
@@ -344,7 +342,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                             <Button 
                                 variant="soft-primary" 
                                 disabled={actionLoading} 
-                                onClick={() => showEntryAction("resubmit")}
+                                onClick={() => resubmitModal.show()}
                             >
                                 {actionLoading
                                     ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting…</>
@@ -419,6 +417,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                                                         onCancel={cancelEdit}
                                                         accountOptions={accountOptions}
                                                         costCenterOptions={costCenterOptions}
+                                                        actionLoading={actionLoading}
                                                     />
                                                 ) : (
                                                     <LineRow 
@@ -428,6 +427,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                                                         entryStatus={entry.status}
                                                         onEdit={startEdit} 
                                                         onDelete={handleDeleteLine}
+                                                        actionLoading={actionLoading}
                                                     />
                                                 )
                                             )}
@@ -440,6 +440,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                                                     onSubmit={handleAddLine}
                                                     accountOptions={accountOptions}
                                                     costCenterOptions={costCenterOptions}
+                                                    actionLoading={actionLoading}
                                                 />
                                             )}
 
