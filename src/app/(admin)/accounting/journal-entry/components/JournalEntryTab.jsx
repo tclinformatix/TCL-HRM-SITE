@@ -393,7 +393,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                             )}
                         </InputGroup>
                         {uiPermissions.canCreate && (
-                            <Button variant="primary" size="sm" disabled={!company} onClick={() => openModal('create')}>
+                            <Button variant="primary" size="sm" onClick={() => openModal('create')}>
                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Entry
                             </Button>
                         )}

@@ -104,7 +104,11 @@ const JournalEntryModal = ({
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        setFormData(prev =>
+            name === 'coa_entity_type'
+                ? { ...prev, coa_entity_type: value, coa_entity_id: value }  // auto-fill entity id
+                : { ...prev, [name]: value }
+        );
 
         // When company changes, fetch company-specific data
         if (name === 'company' && value) {
@@ -382,7 +386,7 @@ const JournalEntryModal = ({
                                     </Form.Group>
                                 </Col>
 
-                                <Col md={4}>
+                                {/* <Col md={4}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>
                                             Entity ID <span className="text-danger">*</span>
@@ -392,24 +396,24 @@ const JournalEntryModal = ({
                                             name="coa_entity_id"
                                             value={formData.coa_entity_id}
                                             onChange={handleChange}
-                                            required={showCoaFields}
+                                            required={coaConfig}
                                             disabled={isReadOnly}
                                             placeholder="Entity identifier"
                                         />
                                     </Form.Group>
-                                </Col>
+                                </Col> */}
 
                                 <Col md={4}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>
-                                            Reference ID <span className="text-danger">*</span>
+                                            Reference ID
                                         </Form.Label>
                                         <Form.Control
                                             type="text"
                                             name="reference_id"
                                             value={formData.reference_id}
                                             onChange={handleChange}
-                                            required={showCoaFields}
+                                            //required={coaConfig}
                                             disabled={isReadOnly}
                                             placeholder="Reference identifier"
                                         />
