@@ -261,23 +261,4 @@ export const journalLineApi = {
         });
         return handleApiError(respo);
     },
-
-    /**
-     * Download the journal-line import template (xlsx) as a Blob.
-     *
-     * Note: this endpoint returns a binary payload, so we must not parse JSON on success.
-     *
-     * @param {string|number} journalId
-     * @returns {Promise<Blob>}
-     */
-    getLineTemplatesXlsx: async (journalId) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/download-journal-line-template/?journal_entry_id=${journalId}`, {
-            headers: getHeaders(),
-        });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-            throw new Error(error.error || error.detail || 'Failed to download template');
-        }
-        return response.blob();
-    }
 };

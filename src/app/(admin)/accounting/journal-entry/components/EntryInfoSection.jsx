@@ -282,14 +282,14 @@ const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showA
                                         />
                                     </Form.Group>
                                 </Col>
-                                    <Col key={"reference_id"} xs={4}>
-                                        <Form.Label className="small mb-1">{"Reference ID"}</Form.Label>
+                                    <Col xs={4}>
+                                        <Form.Label className="small mb-1">Reference ID<Req /></Form.Label>
                                         <Form.Control
-                                            name={"reference_id"}
-                                            value={formData["reference_id"]}
+                                            name="reference_id"
+                                            value={formData.reference_id || ''}
                                             onChange={handleChange}
-                                            //required
-                                            placeholder={"Reference identifier"}
+                                            required
+                                            placeholder="Reference identifier"
                                             disabled={busy}
                                         />
                                     </Col>

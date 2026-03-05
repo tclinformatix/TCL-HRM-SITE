@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Table, Alert } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { journalEntryApi, journalLineApi, utilsApi } from "../utils/journalApi";
@@ -259,21 +259,6 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
         } catch (err) { showAlert(err.message || "Failed to delete line", "danger"); }
     };
 
-    const handleDownloadTemplate = useCallback(async () => {
-        try {
-            const blob = await journalLineApi.getLineTemplatesXlsx(entryId);
-            console.log("Received blob:", blob);
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `journal_lines_template_${entry?.doc_no || entryId}.xlsx`;
-            a.click();
-            URL.revokeObjectURL(url);
-        } catch (err) {
-            showAlert(err.message || "Failed to download template", "danger");
-        }
-    }, [entryId, entry?.doc_no, showAlert]);
-
     // Object-lookup pattern: adding a new action is just one entry per table.
 
     const handleEntryAction = useCallback(async (action) => {
@@ -305,7 +290,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
     );
     const isBalanced = totals.debit.toFixed(2) === totals.credit.toFixed(2);
     const isDraft = entry?.status === "DRAFT";
-    const signatories = entry?.signatory_details ?? {};
+    const signatories = useMemo(() => entry?.signatory_details ?? {}, [entry]);
     console.log(entry?.signatory_details);
 
     // ── Guards ─────────────────────────────────────────────────────────────
@@ -389,15 +374,6 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
                                     Journal Lines
                                     <Badge bg="primary" pill>{entry.lines?.length ?? 0}</Badge>
                                 </span>
-                                <Button
-                                    variant="soft-secondary"
-                                    size="sm"
-                                    onClick={handleDownloadTemplate}
-                                    title="Download line items template (.xlsx)"
-                                >
-                                    <IconifyIcon icon="solar:file-download-broken" className="me-1" />
-                                    Template
-                                </Button>
                             </div>
                         </CardHeader>
                         <CardBody className="p-0">

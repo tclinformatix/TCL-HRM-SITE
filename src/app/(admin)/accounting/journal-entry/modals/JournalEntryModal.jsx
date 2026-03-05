@@ -135,6 +135,7 @@ const JournalEntryModal = ({
             currency: formData.currency,
             reference: formData.reference || '',
             narration: formData.narration || '',
+            reference_id: formData.reference_id || '',
         };
 
         // Add optional fields
@@ -241,6 +242,13 @@ const JournalEntryModal = ({
                                 </Form.Select>
                             </Form.Group>
                         </Col>
+
+                        <Alert variant="primary" className="mb-3">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            <small>
+                                Date must be within the selected period.
+                            </small>
+                        </Alert>
 
                         <Col md={6}>
                             <Form.Group className="mb-3">
@@ -386,23 +394,6 @@ const JournalEntryModal = ({
                                     </Form.Group>
                                 </Col>
 
-                                {/* <Col md={4}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>
-                                            Entity ID <span className="text-danger">*</span>
-                                        </Form.Label>
-                                        <Form.Control
-                                            type="text"
-                                            name="coa_entity_id"
-                                            value={formData.coa_entity_id}
-                                            onChange={handleChange}
-                                            required={coaConfig}
-                                            disabled={isReadOnly}
-                                            placeholder="Entity identifier"
-                                        />
-                                    </Form.Group>
-                                </Col> */}
-
                                 <Col md={4}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>
@@ -413,7 +404,7 @@ const JournalEntryModal = ({
                                             name="reference_id"
                                             value={formData.reference_id}
                                             onChange={handleChange}
-                                            //required={coaConfig}
+                                            required={coaConfig}
                                             disabled={isReadOnly}
                                             placeholder="Reference identifier"
                                         />
