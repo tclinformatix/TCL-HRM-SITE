@@ -140,20 +140,6 @@ const LineRow = ({
     );
 };
 
-// ─── Entry Information Section ─────────────────────────────────────────────────
-
-/**
- * Renders the entry header as read-only InfoFields normally.
- * When the user clicks "Edit" (only shown for DRAFT + canUpdate), it switches
- * to an inline form — fetching company-specific journals / periods / currencies
- * on demand. Saves via journalEntryApi.update() and calls onSaved() to
- * trigger a re-fetch in the parent.
- *
- * Auto-behaviours (mirrors JournalEntryModal):
- *  • Date change  → auto-matches the correct fiscal period
- *  • Journal change → auto-sets the journal's default currency
- */
-
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 /**
@@ -319,9 +305,8 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
     );
     const isBalanced = totals.debit.toFixed(2) === totals.credit.toFixed(2);
     const isDraft = entry?.status === "DRAFT";
-    const signatories = entry?.signatory_details
-        ? Object.entries(entry.signatory_details).sort(([a], [b]) => +a - +b)
-        : [];
+    const signatories = entry?.signatory_details ?? {};
+    console.log(entry?.signatory_details);
 
     // ── Guards ─────────────────────────────────────────────────────────────
 
@@ -391,7 +376,7 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
 
                 {/* ── Signatories ──────────────────────────────────── */}
                 <Col xs={12} md={4}>
-                    <SignatoryCard signatories={signatories} />
+                    <SignatoryCard signatory_details={signatories} />
                 </Col>
 
                 {/* ── Journal Lines ─────────────────────────────────── */}
