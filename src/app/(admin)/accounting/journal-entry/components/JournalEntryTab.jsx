@@ -206,12 +206,12 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         setSubmitting(true);
         try {
             const msg = await journalEntryApi.archive(entry.id);
-            showAlert(msg || 'Journal entry archived successfully');
+            showAlert(msg?.message || 'Journal entry archived successfully', 'success');
             deleteModal.hide();
             setEntry(null);
             fetchEntries(company, page.currentPage);
         } catch (err) {
-            showAlert(err.message || 'Failed to archive journal entry', 'danger');
+            showAlert(err?.message || 'Failed to archive journal entry', 'danger');
         } finally {
             setSubmitting(false);
         }
