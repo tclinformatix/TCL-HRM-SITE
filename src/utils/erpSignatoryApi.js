@@ -200,3 +200,143 @@ export const signatoryLayerApi = {
         return handleApiError(response);
     },
 }
+
+export const signatoryApprovalApi = {
+    taskTypes: [
+        { id: 36, name: 'journalentry' },
+    ],
+
+    /**
+     * Fetch all pending approvals for the current employee by content type
+     * @param {number} taskContentTypeId - The content type ID (e.g., 36 for journalentry)
+     */
+    getEmployeeApprovals: async (taskContentTypeId) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/fetch-employee-approvals/?task_content_type_id=${taskContentTypeId}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Get full approval detail by approval record ID
+     * @param {number} id - Approval record ID
+     */
+    getApprovalDetail: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/${id}/get-approval-detail/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Get overall task approval status (layers progress, counts)
+     * @param {number} taskContentTypeId
+     * @param {string} taskObjectId - UUID of the target record
+     */
+    getTaskStatus: async (taskContentTypeId, taskObjectId) => {
+        const params = new URLSearchParams({
+            task_content_type_id: taskContentTypeId,
+            task_object_id: taskObjectId,
+        });
+        const response = await fetch(
+            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/get-task-status/?${params}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Approve a specific approval record
+     * @param {number} id - Approval record ID
+     */
+    approve: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/${id}/approve/`,
+            { method: 'POST', headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Reject a specific approval record
+     * @param {number} id - Approval record ID
+     */
+    reject: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/${id}/reject/`,
+            { method: 'POST', headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Override-approve an entire task, bypassing remaining layers
+     * @param {number} taskContentTypeId
+     * @param {string} taskObjectId - UUID of the target record
+     */
+    overrideApprove: async (taskContentTypeId, taskObjectId) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/override-approve/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({
+                    task_content_type_id: taskContentTypeId,
+                    task_object_id: taskObjectId,
+                }),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Override-reject an entire task, bypassing remaining layers
+     * @param {number} taskContentTypeId
+     * @param {string} taskObjectId - UUID of the target record
+     */
+    overrideReject: async (taskContentTypeId, taskObjectId) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/override-reject/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({
+                    task_content_type_id: taskContentTypeId,
+                    task_object_id: taskObjectId,
+                }),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Check whether the current user can act on a specific approval record
+     * @param {number} id - Approval record ID
+     */
+    canAction: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/${id}/can-action/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Check whether the current user can override a task's approval
+     * @param {number} taskContentTypeId
+     * @param {string} taskObjectId - UUID of the target record
+     */
+    canOverride: async (taskContentTypeId, taskObjectId) => {
+        const params = new URLSearchParams({
+            task_content_type_id: taskContentTypeId,
+            task_object_id: taskObjectId,
+        });
+        const response = await fetch(
+            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/can-override/?${params}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+};
