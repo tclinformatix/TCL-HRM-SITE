@@ -556,7 +556,7 @@ export const MENU_ITEMS = [
       {
         key: 'erp-signatory-layers',
         label: "Layers",
-        url: "/erp-signatory/layers",
+        url: "/erp-signatory/erp-signatory-layers",
         parentKey: "erp-signatory"
       },
     ]
