@@ -8,7 +8,7 @@ const LoadingComponent = ({
     message = "Loading..."
 }) => (
     <>
-        <PageTitle subName={pageSubName} title={pageTitle} />
+        {/* <PageTitle subName={pageSubName} title={pageTitle} /> */}
         <Row>
             <Col xl={12}>
                 <Card>
