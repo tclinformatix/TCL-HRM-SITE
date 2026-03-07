@@ -23,7 +23,7 @@ import ViewLayerModal from "./components/ViewLayerModal";
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const EMPTY_MESSAGE   = { show: false, text: "", variant: "success" };
-const EMPTY_FORM_DATA = { name: "", layer_number: "", employee_ids: [], employeeSearch: "" };
+const EMPTY_FORM_DATA = { name: "", layer_number: "", employee_ids: [], employeeSearch: "", can_override: false };
 
 const LAYER_COLUMNS = [
     { key: "name", label: "Name" },
@@ -218,6 +218,7 @@ const SignatoryLayersPage = () => {
                 name:         detail.name,
                 layer_number: detail.layer_number,
                 employee_ids: detail.signatories.map((s) => s.employee_id),
+                can_override: detail.can_override,
             });
             if (Array.isArray(utils?.employees)) setEmployees(utils.employees);
         }).catch((e) => {
@@ -252,6 +253,7 @@ const SignatoryLayersPage = () => {
                 name:         name.trim(),
                 layer_number: Number(layer_number),
                 signatories:  employee_ids,
+                can_override: formData.can_override,
             });
             showAlert("Layer created successfully.");
             setShowCreate(false);
@@ -276,6 +278,7 @@ const SignatoryLayersPage = () => {
                 name:         name.trim(),
                 layer_number: Number(layer_number),
                 signatories:  employee_ids,
+                can_override: formData.can_override,
             });
             showAlert("Layer updated successfully.");
             setShowEdit(false);

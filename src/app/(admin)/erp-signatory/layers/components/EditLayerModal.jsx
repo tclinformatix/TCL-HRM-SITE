@@ -79,7 +79,7 @@ const EditLayerModal = ({
                         </Col>
                     </Row>
 
-                    <Row className="mb-3">
+                    <Row>
                         <Col md={8}>
                             <Form.Group>
                                 <Form.Label>
@@ -107,6 +107,21 @@ const EditLayerModal = ({
                                     disabled={submitting}
                                 />
                                 <Form.Text className="text-muted">Layer 1 approves first.</Form.Text>
+                            </Form.Group>
+                        </Col>
+                    </Row>
+
+                    <Row className="mb-3">
+                        <Col md={12}>
+                            <Form.Group>
+                                <Form.Check
+                                    type="checkbox"
+                                    id="can-override"
+                                    label="Can Override"
+                                    checked={formData.can_override}
+                                    onChange={(e) => onChange({ can_override: e.target.checked })}
+                                    disabled={submitting}
+                                />
                             </Form.Group>
                         </Col>
                     </Row>
