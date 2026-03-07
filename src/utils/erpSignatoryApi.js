@@ -210,9 +210,12 @@ export const signatoryApprovalApi = {
      * Fetch all pending approvals for the current employee by content type
      * @param {number} taskContentTypeId - The content type ID (e.g., 36 for journalentry)
      */
-    getEmployeeApprovals: async (taskContentTypeId) => {
+    getEmployeeApprovals: async (taskContentTypeId, params={}) => {
+        const queryParams = new URLSearchParams();
+        if(params.status) queryParams.append('status', params.status);
+
         const response = await fetch(
-            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/fetch-employee-approvals/?task_content_type_id=${taskContentTypeId}`,
+            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/fetch-employee-approvals/?task_content_type_id=${taskContentTypeId}${queryParams.toString() ? `&${queryParams.toString()}` : ''}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
