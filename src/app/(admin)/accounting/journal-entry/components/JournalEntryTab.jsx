@@ -117,6 +117,13 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         }
     };
 
+    const loadEntryDeatils = useCallback(async (entryId) => {
+        setLoading(true);
+        try { setEntry(await journalEntryApi.get(entryId)); }
+        catch (err) { showAlert(err.message || "Failed to load entry", "danger"); }
+        finally { setLoading(false); }
+    }, [showAlert]);
+
     const fetchEntries = async (companyId, pageNo = 1, activeFilters = filters) => {
         if (!companyId) return;
         setLoading(true);
@@ -155,8 +162,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
     // Open modals helpers
     const openModal = useCallback((mode, row = null) => {
-        console.log(row);
         setEntry(row);
+        if(row) loadEntryDeatils(row.id)
         setModalMode(mode);
         setModalError('');
         entryModal.show();

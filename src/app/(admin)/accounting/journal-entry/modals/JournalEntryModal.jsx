@@ -400,7 +400,7 @@ const JournalEntryModal = ({
                                             onChange={handleChange}
                                             required={!!coaConfig}
                                             disabled={isReadOnly}
-                                            placeholder="Select entity type"
+                                            placeholder={entry?.coa_entity_type || "Select entity type"}
                                         />
                                     </Form.Group>
                                 </Col>
