@@ -350,4 +350,15 @@ export const signatoryApprovalApi = {
         );
         return handleApiError(response);
     },
+
+    getHistory: async (actionId=null) => {
+        const url = actionId
+            ? `${API_BASE_URL}/api/system-manager/signatory-layer-approval/${actionId}/get-approval-history/`
+            : `${API_BASE_URL}/api/system-manager/signatory-layer-approval/get-approval-model-history/`;
+        
+        const respo = await fetch(url,
+            { headers: getHeaders() }
+        );
+        return handleApiError(respo);
+    }
 };

@@ -8,6 +8,9 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi';
 import TableView from '@/components/TableView';
 import PaginationBar from '@/components/PaginationBar';
+import { useModal } from '@/hooks/useModalView';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -109,12 +112,16 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
     const router = useRouter();
 
     const [approvals, setApprovals] = useState([]);
+    const [approvalId, setApprovalId] = useState(null);
     const [filters,   setFilters]   = useState(DEFAULT_FILTERS);
     const [page,      setPage]      = useState(DEFAULT_PAGE);
     const [loading,   setLoading]   = useState(false);
     const [searchRaw, setSearchRaw] = useState('');   // uncontrolled raw input → debounced → filters.search
 
     const debouncedSearch = useDebounce(searchRaw);
+
+    const historyModal       = useModal();
+    const recordHistoryModal = useModal();
 
     // Sync debounced search into filters
     useEffect(() => {
@@ -199,153 +206,179 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
             variant: 'soft-primary',
             onClick: (r) => goToDetail(r.task_object_id, r.id),
         },
+        {
+            key:     'history',
+            label:   'Record History',
+            icon:    'solar:history-broken',
+            variant: 'soft-secondary',
+            onClick: (r) => {recordHistoryModal.show(); setApprovalId(r.id)},
+        },
     ], [goToDetail]);
 
     // ─── Render ───────────────────────────────────────────────────────────────
 
     return (
-        <div className="p-3">
+        <>
+            <div className="p-3">
 
-            {/* ── Instruction ───────────────────────────────────────── */}
-            <Alert variant="info" className="d-flex align-items-start gap-2 mb-3 py-2">
-                <IconifyIcon icon="solar:shield-check-broken" className="fs-18 mt-1 flex-shrink-0" />
-                <small>
-                    Journal entries assigned to you for approval are listed here.
-                    Use the <strong>Status</strong> filter to switch views, narrow results
-                    by <strong>date range</strong> or <strong>search</strong> by doc number
-                    or journal type, then click any row or <strong>Review</strong> to take action.
-                </small>
-            </Alert>
+                {/* ── Instruction ───────────────────────────────────────── */}
+                <Alert variant="info" className="d-flex align-items-start gap-2 mb-3 py-2">
+                    <IconifyIcon icon="solar:shield-check-broken" className="fs-18 mt-1 flex-shrink-0" />
+                    <small>
+                        Journal entries assigned to you for approval are listed here.
+                        Use the <strong>Status</strong> filter to switch views, narrow results
+                        by <strong>date range</strong> or <strong>search</strong> by doc number
+                        or journal type, then click any row or <strong>Review</strong> to take action.
+                    </small>
+                </Alert>
 
-            {/* ── Filters ───────────────────────────────────────────── */}
-            <Card className="mb-3 border shadow-none">
-                <CardHeader className="py-2 border-bottom">
-                    <div className="d-flex justify-content-between align-items-center">
-                        <span className="fw-medium d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:filter-broken" className="fs-16" />
-                            Filters
-                            {activeClientFilterCount > 0 && (
-                                <Badge bg="primary" pill>{activeClientFilterCount}</Badge>
-                            )}
-                        </span>
-                        {(activeClientFilterCount > 0 || filters.status !== 'Pending') && (
-                            <Button variant="outline-secondary" size="sm" onClick={clearFilters}>
-                                <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
-                            </Button>
-                        )}
-                    </div>
-                </CardHeader>
-                <CardBody className="py-2">
-                    <Row className="g-2 align-items-end">
-
-                        {/* Status — server-side */}
-                        <Col xs={6} sm={4} md={3} lg={2}>
-                            <Form.Label className="small mb-1 text-muted">Status</Form.Label>
-                            <Form.Select
-                                value={filters.status}
-                                onChange={e => {
-                                    setFilter('status', e.target.value);
-                                    setPage(p => ({ ...p, currentPage: 1 }));
-                                }}
-                            >
-                                {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
-                            </Form.Select>
-                        </Col>
-
-                        {/* Date From — client-side */}
-                        <Col xs={6} sm={4} md={2} lg={2}>
-                            <Form.Label className="small mb-1 text-muted">Date From</Form.Label>
-                            <Form.Control
-                                type="date"
-                                value={filters.dateFrom}
-                                max={filters.dateTo || undefined}
-                                onChange={e => setFilter('dateFrom', e.target.value)}
-                            />
-                        </Col>
-
-                        {/* Date To — client-side */}
-                        <Col xs={6} sm={4} md={2} lg={2}>
-                            <Form.Label className="small mb-1 text-muted">Date To</Form.Label>
-                            <Form.Control
-                                type="date"
-                                value={filters.dateTo}
-                                min={filters.dateFrom || undefined}
-                                onChange={e => setFilter('dateTo', e.target.value)}
-                            />
-                        </Col>
-
-                        {/* Search — client-side */}
-                        <Col xs={12} sm={6} md={4} lg={4}>
-                            <Form.Label className="small mb-1 text-muted">Search</Form.Label>
-                            <InputGroup>
-                                <InputGroup.Text className="bg-light border-end-0">
-                                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                                </InputGroup.Text>
-                                <Form.Control
-                                    className="border-start-0 bg-light"
-                                    placeholder="Doc no. or journal type…"
-                                    value={searchRaw}
-                                    onChange={e => setSearchRaw(e.target.value)}
-                                />
-                                {searchRaw && (
-                                    <Button variant="outline-secondary" onClick={() => setSearchRaw('')}>
-                                        <IconifyIcon icon="solar:close-circle-broken" />
+                {/* ── Filters ───────────────────────────────────────────── */}
+                <Card className="mb-3 border shadow-none">
+                    <CardHeader className="py-2 border-bottom">
+                        <div className="d-flex justify-content-between align-items-center">
+                            <span className="fw-medium d-flex align-items-center gap-2">
+                                <IconifyIcon icon="solar:filter-broken" className="fs-16" />
+                                Filters
+                                {activeClientFilterCount > 0 && (
+                                    <Badge bg="primary" pill>{activeClientFilterCount}</Badge>
+                                )}
+                            </span>
+                            <span className='d-flex gap-2'>
+                                {(activeClientFilterCount > 0 ) && (
+                                    <Button variant="outline-secondary" size="sm" onClick={clearFilters}>
+                                        <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
                                     </Button>
                                 )}
-                            </InputGroup>
-                        </Col>
+                                {uiPermissions.canAuditView && (
+                                    <Button
+                                        variant="secondary"
+                                        onClick={historyModal.show}
+                                        disabled={loading}
+                                    >
+                                        <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                        History
+                                    </Button>
+                                )}
+                            </span>
+                        </div>
+                    </CardHeader>
+                    <CardBody className="py-2">
+                        <Row className="g-2 align-items-end">
+                            {/* Status — server-side */}
+                            <Col xs={7} sm={4} md={3} lg={2}>
+                                <Form.Label className="small mb-1 text-muted">Status</Form.Label>
+                                <Form.Select
+                                    value={filters.status}
+                                    onChange={e => {
+                                        setFilter('status', e.target.value);
+                                        setPage(p => ({ ...p, currentPage: 1 }));
+                                    }}
+                                >
+                                    {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+                                </Form.Select>
+                            </Col>
 
-                        {/* Refresh */}
-                        <Col xs={6} sm="auto" className="ms-sm-auto">
-                            <Button
-                                variant="outline-secondary"
-                                onClick={() => fetchApprovals(filters.status, page.currentPage)}
-                                disabled={loading}
-                            >
-                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                {loading ? 'Loading…' : 'Refresh'}
-                            </Button>
-                        </Col>
-                    </Row>
-                </CardBody>
-            </Card>
+                            {/* Date From — client-side */}
+                            <Col xs={6} sm={4} md={2} lg={3}>
+                                <Form.Label className="small mb-1 text-muted">Date From</Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    value={filters.dateFrom}
+                                    max={filters.dateTo || undefined}
+                                    onChange={e => setFilter('dateFrom', e.target.value)}
+                                />
+                            </Col>
 
-            {/* ── Table ─────────────────────────────────────────────── */}
-            <Card className="border shadow-none mb-2">
-                <CardHeader className="bg-light py-2 d-flex justify-content-between align-items-center">
-                    <span className="fw-medium">
-                        {filters.status === 'All' ? 'All Entries' : `${filters.status} Approvals`}
-                        <Badge bg="secondary" pill className="ms-2 fw-normal">{filtered.length}</Badge>
-                        {filtered.length !== approvals.length && (
-                            <Badge bg="info" pill className="ms-1 fw-normal">
-                                filtered from {approvals.length}
-                            </Badge>
-                        )}
-                    </span>
-                    <small className="text-muted">
-                        page {page.currentPage}/{page.totalPage} · {page.totalData} total
-                    </small>
-                </CardHeader>
-                <CardBody className="p-0">
-                    <TableView
-                        data={filtered}
-                        columns={COLUMNS}
-                        actions={uiPermissions.canView ? tableActions : []}
-                        loading={loading}
-                        bordered
-                        emptyText={
-                            activeClientFilterCount
-                                ? 'No entries match the current filters.'
-                                : `No ${filters.status.toLowerCase()} approvals found.`
-                        }
-                        onRowClick={uiPermissions.canView ? (r) => goToDetail(r.task_object_id, r.id) : undefined}
-                    />
-                </CardBody>
-            </Card>
+                            {/* Date To — client-side */}
+                            <Col xs={6} sm={4} md={2} lg={3}>
+                                <Form.Label className="small mb-1 text-muted">Date To</Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    value={filters.dateTo}
+                                    min={filters.dateFrom || undefined}
+                                    onChange={e => setFilter('dateTo', e.target.value)}
+                                />
+                            </Col>
 
-            <PaginationBar info={page} onPage={handlePageChange} />
+                            {/* Search — client-side */}
+                            <Col xs={12} sm={6} md={4} lg={4}>
+                                <Form.Label className="small mb-1 text-muted">Search</Form.Label>
+                                <InputGroup>
+                                    <InputGroup.Text className="bg-light border-end-0">
+                                        <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                    </InputGroup.Text>
+                                    <Form.Control
+                                        className="border-start-0 bg-light"
+                                        placeholder="Doc no. or journal type…"
+                                        value={searchRaw}
+                                        onChange={e => setSearchRaw(e.target.value)}
+                                    />
+                                    {searchRaw && (
+                                        <Button variant="outline-secondary" onClick={() => setSearchRaw('')}>
+                                            <IconifyIcon icon="solar:close-circle-broken" />
+                                        </Button>
+                                    )}
+                                </InputGroup>
+                            </Col>
+                        </Row>
+                    </CardBody>
+                </Card>
 
-        </div>
+                {/* ── Table ─────────────────────────────────────────────── */}
+                <Card className="border shadow-none mb-2">
+                    <CardHeader className="bg-light py-2 d-flex justify-content-between align-items-center">
+                        <span className="fw-medium">
+                            {filters.status === 'All' ? 'All Entries' : `${filters.status} Approvals`}
+                            <Badge bg="secondary" pill className="ms-2 fw-normal">{filtered.length}</Badge>
+                            {filtered.length !== approvals.length && (
+                                <Badge bg="info" pill className="ms-1 fw-normal">
+                                    filtered from {approvals.length}
+                                </Badge>
+                            )}
+                        </span>
+                        <small className="text-muted">
+                            page {page.currentPage}/{page.totalPage} · {page.totalData} total
+                        </small>
+                    </CardHeader>
+                    <CardBody className="p-0">
+                        <TableView
+                            data={filtered}
+                            columns={COLUMNS}
+                            actions={uiPermissions.canView ? tableActions : []}
+                            loading={loading}
+                            bordered
+                            emptyText={
+                                activeClientFilterCount
+                                    ? 'No entries match the current filters.'
+                                    : `No ${filters.status.toLowerCase()} approvals found.`
+                            }
+                            onRowClick={uiPermissions.canView ? (r) => goToDetail(r.task_object_id, r.id) : undefined}
+                        />
+                    </CardBody>
+                </Card>
+
+                <PaginationBar info={page} onPage={handlePageChange} />
+
+            </div>
+            {/* History View Modal*/}
+            <HistoryViewModal
+                show={historyModal.open}
+                fetchData = {signatoryApprovalApi.getHistory}
+                onHide={historyModal.hide}
+                modelName="Accounting Configuration"
+            />
+
+            {/* Record Wise History View Modal */}
+            <RecordHistoryModal
+                show={recordHistoryModal.open}
+                fetchData = {() => fetchHistory(approvalId)}
+                onHide={() => {
+                    recordHistoryModal.hide();
+                    setSelectedCurrency(null);
+                }}
+                modelName="Currency Configuration"
+            />
+        </>
     );
 };
 
