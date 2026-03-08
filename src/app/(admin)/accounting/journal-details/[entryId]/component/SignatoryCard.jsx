@@ -33,6 +33,9 @@ const EmployeeRow = ({ emp, showStatus }) => {
                         {approver.full_name || "—"}
                     </div>
                     <div className="text-muted" style={{ fontSize: 11 }}>ID: {approver.id}</div>
+                    {emp?.action_by_information?.comments && 
+                        <div className="text-muted">Comment: {emp.action_by_information.comments}</div>
+                    }
                 </div>
             </div>
 
