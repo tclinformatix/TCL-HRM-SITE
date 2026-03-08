@@ -23,8 +23,15 @@ const JournalDetailsPage = () => {
     }, []);
 
     // Guard: if somehow params are missing
-    if (!entryId || !companyId) {
-        return <LoadingComponent subName="Accounting" title="Journal Lines" message="Invalid entry..." />;
+    if (!entryId) {
+        return (
+            <>
+                <Button variant="outline-secondary" size="sm" onClick={handleBack}>
+                    <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
+                </Button>
+                <LoadingComponent subName="Accounting" title="Journal Lines" message="Invalid entry..." />
+            </>
+        );
     }
 
     return (

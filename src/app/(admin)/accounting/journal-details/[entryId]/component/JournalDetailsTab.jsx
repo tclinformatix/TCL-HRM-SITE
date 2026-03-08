@@ -177,7 +177,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     const submitModal = useModal();
     const resubmitModal = useModal();
 
-    // ── Data fetchers ──────────────────────────────────────────────────────
+    // ── Data fetchers ────────────────────────────────────────────────────────
 
     const loadEntry = useCallback(async () => {
         setEntryLoading(true);
@@ -311,7 +311,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         <>
             <div className="p-3">
 
-                {/* ── Page Header ──────────────────────────────────────── */}
+                {/* ── Page Header ─────────────────────────────────────────────── */}
                 <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
                     <div className="d-flex align-items-center gap-3">
                         <Button variant="outline-secondary" size="sm" onClick={onBack}>
@@ -324,39 +324,13 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                     </div>
 
                     {/* Submit / Resubmit — Submit is disabled when lines are unbalanced */}
-                    <div className="d-flex align-items-center gap-2">
-                        {isDraft && uiPermissions.canUpdate && (
-                            <Button 
-                                variant="soft-success" 
-                                disabled={actionLoading || !isBalanced || editingEntry} 
-                                onClick={() => submitModal.show()}
-                                title={"Submit Journal"}
-                            >
-                                {actionLoading
-                                    ? <><Spinner size="sm" animation="border" className="me-1" /> Posting…</>
-                                    : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit</>
-                                }
-                            </Button>
-                        )}
-                        {entry.can_be_resubmitted && uiPermissions.canUpdate && (
-                            <Button 
-                                variant="soft-primary" 
-                                disabled={actionLoading} 
-                                onClick={() => resubmitModal.show()}
-                            >
-                                {actionLoading
-                                    ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting…</>
-                                    : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit</>
-                                }
-                            </Button>
-                        )}
-                    </div>
+                    
                 </div>
 
                 <Row className="g-3">
 
                     {/* ── Entry Information (inline-editable) ──────────── */}
-                    <Col xs={12} md={8}>
+                    <Col xs={12}>
                         <EntryInfoSection
                             onEditingChange={setEditingEntry}
                             entry={entry}
@@ -364,11 +338,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                             onSaved={loadEntry}
                             showAlert={showAlert}
                         />
-                    </Col>
-
-                    {/* ── Signatories ──────────────────────────────────── */}
-                    <Col xs={12} md={4}>
-                        <SignatoryCard signatory_details={signatories} />
                     </Col>
 
                     {/* ── Journal Lines ─────────────────────────────────── */}
@@ -456,6 +425,41 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                                 </div>
                             </CardBody>
                         </Card>
+                    </Col>
+
+                    <Col xs={12}>
+                        <div className="d-flex align-items-center justify-content-end gap-2">
+                            {isDraft && uiPermissions.canUpdate && (
+                                <Button 
+                                    variant="success" 
+                                    disabled={actionLoading || !isBalanced || editingEntry} 
+                                    onClick={() => submitModal.show()}
+                                    title={"Submit Journal"}
+                                >
+                                    {actionLoading
+                                        ? <><Spinner size="sm" animation="border" className="me-1" /> Posting…</>
+                                        : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit</>
+                                    }
+                                </Button>
+                            )}
+                            {entry.can_be_resubmitted && uiPermissions.canUpdate && (
+                                <Button 
+                                    variant="primary" 
+                                    disabled={actionLoading} 
+                                    onClick={() => resubmitModal.show()}
+                                >
+                                    {actionLoading
+                                        ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting…</>
+                                        : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit</>
+                                    }
+                                </Button>
+                            )}
+                        </div>
+                    </Col>
+
+                    {/* ── Signatories ──────────────────────────────────── */}
+                    <Col xs={12}>
+                        <SignatoryCard signatory_details={signatories} />
                     </Col>
 
                 </Row>
