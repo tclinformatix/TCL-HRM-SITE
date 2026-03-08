@@ -197,9 +197,13 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
         setSubmitting(true);
         try {
+
             await apiCall();
             showAlert(`Journal entry ${label} successfully`);
             fetchEntries(company, page.currentPage);
+            submitModal.hide();
+            resubmitModal.hide();
+            setEntry(null);
         } catch (err) {
             setModalError(err.message || `Failed to ${action} journal entry`, 'danger');
             setTimeout(() => setModalError(''), 5000);
