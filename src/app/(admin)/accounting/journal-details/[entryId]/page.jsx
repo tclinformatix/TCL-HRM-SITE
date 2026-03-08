@@ -19,7 +19,7 @@ const JournalDetailsPage = () => {
     const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup();
 
     const handleBack = useCallback(() => {
-        router.replace('/accounting/journal-entry');
+        router.replace(`${companyId ? "/accounting/journal-entry" : "/erp-signatory/journal-posting"}`);
     }, []);
 
     // Guard: if somehow params are missing

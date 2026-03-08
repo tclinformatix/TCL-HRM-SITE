@@ -194,8 +194,8 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
     const tableActions = useMemo(() => [
         {
             key:     'review',
-            label:   'Review',
-            icon:    'solar:eye-circle-top-up-bold-duotone',
+            label:   'Approve / Reject',
+            icon:    'solar:circle-top-up-outline',
             variant: 'soft-primary',
             onClick: (r) => goToDetail(r.task_object_id),
         },
