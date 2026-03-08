@@ -103,13 +103,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     }, [compId, showAlert]);
 
     const loadPermissions = useCallback(async () => {
-        if (!actionId || !TASK_ID) return;
         setActionLoading(true);
         try {
-            const [actionRes, overrideRes] = await Promise.all([
-                signatoryApprovalApi.canAction(actionId),
-                signatoryApprovalApi.canOverride(TASK_ID, entryId),
-            ]);
+            const actionRes = (actionId && entry && entry.status != 'DRAFT') ? await signatoryApprovalApi.canAction(actionId) : null;
+            const overrideRes = (TASK_ID && entry && entry.status != 'DRAFT') ? await signatoryApprovalApi.canOverride(TASK_ID, entryId) : null;
+
             if (actionRes)   setCanAction(actionRes.can_action);
             if (overrideRes) setCanOverride(overrideRes.can_override);
         } catch (err) {
@@ -117,7 +115,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         } finally {
             setActionLoading(false);
         }
-    }, [actionId, entryId, showAlert]);
+    }, [actionId, entryId, showAlert, entry]);
 
     useEffect(() => { loadEntry(); loadUtils(); loadPermissions(); }, [loadEntry, loadUtils, loadPermissions]);
 
