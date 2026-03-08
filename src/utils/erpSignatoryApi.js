@@ -252,10 +252,14 @@ export const signatoryApprovalApi = {
      * Approve a specific approval record
      * @param {number} id - Approval record ID
      */
-    approve: async (id) => {
+    approve: async (id, comments="") => {
         const response = await fetch(
             `${API_BASE_URL}/api/system-manager/signatory-layer-approval/${id}/approve/`,
-            { method: 'POST', headers: getHeaders() }
+            { 
+                method: 'POST', 
+                headers: getHeaders(),
+                body: JSON.stringify({comments})
+            }
         );
         return handleApiError(response);
     },
@@ -264,10 +268,14 @@ export const signatoryApprovalApi = {
      * Reject a specific approval record
      * @param {number} id - Approval record ID
      */
-    reject: async (id) => {
+    reject: async (id, comments="") => {
         const response = await fetch(
             `${API_BASE_URL}/api/system-manager/signatory-layer-approval/${id}/reject/`,
-            { method: 'POST', headers: getHeaders() }
+            { 
+                method: 'POST', 
+                headers: getHeaders(),
+                body: JSON.stringify({comments})
+            }
         );
         return handleApiError(response);
     },
@@ -277,7 +285,7 @@ export const signatoryApprovalApi = {
      * @param {number} taskContentTypeId
      * @param {string} taskObjectId - UUID of the target record
      */
-    overrideApprove: async (taskContentTypeId, taskObjectId) => {
+    overrideApprove: async (taskContentTypeId, taskObjectId, comments="") => {
         const response = await fetch(
             `${API_BASE_URL}/api/system-manager/signatory-layer-approval/override-approve/`,
             {
@@ -286,6 +294,7 @@ export const signatoryApprovalApi = {
                 body: JSON.stringify({
                     task_content_type_id: taskContentTypeId,
                     task_object_id: taskObjectId,
+                    comments
                 }),
             }
         );
@@ -297,7 +306,7 @@ export const signatoryApprovalApi = {
      * @param {number} taskContentTypeId
      * @param {string} taskObjectId - UUID of the target record
      */
-    overrideReject: async (taskContentTypeId, taskObjectId) => {
+    overrideReject: async (taskContentTypeId, taskObjectId, comments="") => {
         const response = await fetch(
             `${API_BASE_URL}/api/system-manager/signatory-layer-approval/override-reject/`,
             {
@@ -306,6 +315,7 @@ export const signatoryApprovalApi = {
                 body: JSON.stringify({
                     task_content_type_id: taskContentTypeId,
                     task_object_id: taskObjectId,
+                    comments
                 }),
             }
         );
