@@ -126,11 +126,6 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
         fetchApprovals(filters.status, page.currentPage);
     }, [filters.status, page.currentPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // Deep-link: auto-navigate to detail if loaded with an approval ID
-    useEffect(() => {
-        if (initialApprovalId) router.push(`/erp/signatory/journal-posting/${initialApprovalId}`);
-    }, [initialApprovalId, router]);
-
     // ── API ───────────────────────────────────────────────────────────────────
 
     const fetchApprovals = useCallback(async (status = filters.status, pageNo = 1) => {
@@ -165,7 +160,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
     const handlePageChange = (pageNo) => setPage(p => ({ ...p, currentPage: pageNo }));
 
     const goToDetail = useCallback((id) => {
-        router.push(`/erp/signatory/journal-posting/${id}`);
+        router.push(`/accounting/journal-details/${id}`);
     }, [router]);
 
     // ── Client-side filtering: search + date range ────────────────────────────
@@ -202,7 +197,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
             label:   'Review',
             icon:    'solar:eye-broken',
             variant: 'soft-primary',
-            onClick: (r) => goToDetail(r.id),
+            onClick: (r) => goToDetail(r.task_object_id),
         },
     ], [goToDetail]);
 
@@ -311,7 +306,6 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
                                 {loading ? 'Loading…' : 'Refresh'}
                             </Button>
                         </Col>
-
                     </Row>
                 </CardBody>
             </Card>
@@ -344,7 +338,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
                                 ? 'No entries match the current filters.'
                                 : `No ${filters.status.toLowerCase()} approvals found.`
                         }
-                        onRowClick={uiPermissions.canView ? (r) => goToDetail(r.id) : undefined}
+                        onRowClick={uiPermissions.canView ? (r) => goToDetail(r.task_object_id) : undefined}
                     />
                 </CardBody>
             </Card>

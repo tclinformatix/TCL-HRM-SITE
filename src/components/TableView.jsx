@@ -191,9 +191,9 @@ const TableView = ({
                 <thead className="bg-light-subtle">
                     <tr>
                         <th style={{ ...thStyle, width: 40 }}>#</th>
-                        {columns.map((col) => (
+                        {columns.map((col, ind) => (
                             <th
-                                key={col.key ?? col.label}
+                                key={ind}
                                 style={{
                                     ...thStyle,
                                     width:     col.width,

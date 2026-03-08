@@ -559,6 +559,12 @@ export const MENU_ITEMS = [
         url: "/erp-signatory/erp-signatory-layers",
         parentKey: "erp-signatory"
       },
+      {
+        key: 'journal-posting',
+        label: "Journal Posting",
+        url: "/erp-signatory/journal-posting",
+        parentKey: "erp-signatory"
+      },
     ]
   },
   {
