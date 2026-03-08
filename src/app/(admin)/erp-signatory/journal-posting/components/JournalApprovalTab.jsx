@@ -195,7 +195,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
         {
             key:     'review',
             label:   'Review',
-            icon:    'solar:eye-broken',
+            icon:    'solar:eye-circle-top-up-bold-duotone',
             variant: 'soft-primary',
             onClick: (r) => goToDetail(r.task_object_id),
         },
