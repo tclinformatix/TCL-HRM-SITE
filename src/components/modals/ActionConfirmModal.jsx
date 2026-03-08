@@ -43,7 +43,7 @@ const ActionConfirmModal = ({
                         <strong>{itemName}</strong>
                     </div>
                 )}
-                {comment && setComment && (
+                {setComment && (
                     <Form.Control
                         type="text"
                         placeholder="Write Comment"
