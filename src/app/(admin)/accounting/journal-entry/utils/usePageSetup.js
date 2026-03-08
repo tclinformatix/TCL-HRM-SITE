@@ -7,7 +7,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
  */
 export const usePageSetup = () => {
     const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-        'journal-entry', ['view', 'create', 'update', 'delete', 'audit_view']
+        'journal-entry', ['view', 'create', 'update', 'delete', 'audit_view', 'approve', 'reject', 'override']
     );
 
     const uiPermissions = useMemo(() => ({
@@ -16,6 +16,9 @@ export const usePageSetup = () => {
         canUpdate:    hasPermission('update'),
         canDelete:    hasPermission('delete'),
         canAuditView: hasPermission('audit_view'),
+        canApprove:   hasPermission('approve'),
+        canReject:    hasPermission('reject'),
+        canOverride:  hasPermission('override'),
         isSuperUser,
     }), [hasPermission, isSuperUser]);
 
