@@ -14,6 +14,7 @@ const JournalDetailsPage = () => {
     const { entryId } = useParams();
     const searchParams = useSearchParams();
     const companyId = searchParams.get('comp') || null;
+    const actionId = searchParams.get('action') || null;
     const router = useRouter();
 
     const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup();
@@ -61,6 +62,7 @@ const JournalDetailsPage = () => {
                                     uiPermissions={uiPermissions}
                                     entryId={entryId}
                                     compId={companyId}
+                                    actionId={actionId}
                                     onBack={handleBack}
                                     showAlert={showAlert}
                                 />

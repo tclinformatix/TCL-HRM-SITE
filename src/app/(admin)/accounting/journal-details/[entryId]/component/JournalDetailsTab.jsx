@@ -5,55 +5,84 @@ import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Table } f
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { journalEntryApi, journalLineApi } from "../../../journal-entry/utils/journalApi";
 import LoadingComponent from "@/components/LoadingComponent";
-import { STATUS_COLORS, fmt, toOpt } from "../../../journal-entry/utils/helper";
-import formatDate from "@/utils/formatDate";
-import SignatoryCard from "./SignatoryCard"
+import { fmt, toOpt } from "../../../journal-entry/utils/helper";
+import SignatoryCard from "./SignatoryCard";
 import EntryInfoSection from "./EntryInfoSection";
 import LineRow from "./LineRow";
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const EMPTY_LINE = { account: "", cost_center: "", description: "", debit: "0.00", credit: "0.00" };
-
-
-
-// ─── Main Component ───────────────────────────────────────────────────────────
+import { signatoryApprovalApi } from "@/utils/erpSignatoryApi";
 import { useModal } from "@/hooks/useModalView";
 import ActionConfirmModal from "@/components/modals/ActionConfirmModal";
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+const EMPTY_LINE = { account: "", cost_center: "", description: "", debit: "0.00", credit: "0.00" };
+const TASK_ID    = signatoryApprovalApi.taskTypes.journalentry ?? 36;
+
+// ─── Signatory action config ──────────────────────────────────────────────────
+// Adding a new action = one row here; nothing else to touch.
+const SIGNATORY_ACTIONS = [
+    { key: "approve",         label: "Approve",          variant: "success", permKey: "canApprove",  useOverride: false },
+    { key: "reject",          label: "Reject",           variant: "danger",  permKey: "canReject",   useOverride: false },
+    { key: "overrideApprove", label: "Override Approve", variant: "warning", permKey: "canOverride", useOverride: true  },
+    { key: "overrideReject",  label: "Override Reject",  variant: "danger",  permKey: "canOverride", useOverride: true  },
+];
+
 /**
  * Full detail view for a journal entry:
  * editable header info, signatories panel, and inline-editable line items.
  *
  * @prop {string}   entryId       — journal entry UUID
  * @prop {string}   compId        — company UUID (for line-item dropdowns)
+ * @prop {string}   actionId      — signatory action UUID
  * @prop {Function} onBack        — called when Back is clicked
  * @prop {Function} showAlert     — (message, variant?) => void
- * @prop {object}   uiPermissions — { canCreate, canUpdate, canDelete }
+ * @prop {object}   uiPermissions — { canCreate, canUpdate, canDelete, canApprove, canReject, canOverride }
  */
-const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, showAlert }) => {
+const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = null, onBack, showAlert }) => {
 
     // ── Entry + line dropdown data ─────────────────────────────────────────
-    const [entry, setEntry] = useState(null);
-    const [accountOptions, setAccountOptions] = useState([]);
+    const [entry,             setEntry]             = useState(null);
+    const [accountOptions,    setAccountOptions]    = useState([]);
     const [costCenterOptions, setCostCenterOptions] = useState([]);
 
     // ── Inline line editing ────────────────────────────────────────────────
-    const [newLine, setNewLine] = useState(EMPTY_LINE);
-    const [editingEntry, setEditingEntry] = useState(false);
+    const [newLine,       setNewLine]       = useState(EMPTY_LINE);
+    const [editingEntry,  setEditingEntry]  = useState(false);
     const [editingLineId, setEditingLineId] = useState(null);
-    const [editingData, setEditingData] = useState(null);
-    const [modalError, setModalError] = useState("");
+    const [editingData,   setEditingData]   = useState(null);
 
-    // ── Loading flags (split so both fetches run in parallel) ─────────────
-    const [entryLoading, setEntryLoading] = useState(false);
-    const [utilsLoading, setUtilsLoading] = useState(false);
-    const [actionLoading, setActionLoading] = useState(false);  // submit / resubmit
+    // ── Loading flags ──────────────────────────────────────────────────────
+    const [entryLoading,  setEntryLoading]  = useState(false);
+    const [utilsLoading,  setUtilsLoading]  = useState(false);
+    const [actionLoading, setActionLoading] = useState(false);
 
-    // ── Modals ───────────────────────────────────────────────────────────────
-    const submitModal = useModal();
+    // ── Modal-level error + comment states ────────────────────────────────
+    const [entryModalError,     setEntryModalError]     = useState("");
+    const [signatoryModalError, setSignatoryModalError] = useState("");
+    const [signatoryComment,    setSignatoryComment]    = useState("");
+
+    // ── Access checks ──────────────────────────────────────────────────────
+    const [canAction,   setCanAction]   = useState(false);
+    const [canOverride, setCanOverride] = useState(false);
+
+    // ── Modals — entry lifecycle ───────────────────────────────────────────
+    const submitModal   = useModal();
     const resubmitModal = useModal();
 
-    // ── Data fetchers ────────────────────────────────────────────────────────
+    // ── Modals — one per SIGNATORY_ACTIONS entry ───────────────────────────
+    const approveModal         = useModal();
+    const rejectModal          = useModal();
+    const overrideApproveModal = useModal();
+    const overrideRejectModal  = useModal();
+
+    // Stable map — hook refs never change between renders
+    const SIGNATORY_MODALS =  ({
+        approve:         approveModal,
+        reject:          rejectModal,
+        overrideApprove: overrideApproveModal,
+        overrideReject:  overrideRejectModal,
+    })
+
+    // ── Data fetchers ─────────────────────────────────────────────────────
 
     const loadEntry = useCallback(async () => {
         setEntryLoading(true);
@@ -67,44 +96,57 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         setUtilsLoading(true);
         try {
             const data = await journalLineApi.getUtils(compId);
-            if (Array.isArray(data?.accounts)) setAccountOptions(toOpt(data.accounts, a => a.id, a => a.name));
+            if (Array.isArray(data?.accounts))     setAccountOptions(toOpt(data.accounts, a => a.id, a => a.name));
             if (Array.isArray(data?.cost_centers)) setCostCenterOptions(toOpt(data.cost_centers, c => c.id, c => c.cost_center_name));
         } catch (err) { showAlert(err.message || "Failed to load dropdowns", "danger"); }
         finally { setUtilsLoading(false); }
     }, [compId, showAlert]);
 
-    // Both fetches fire in parallel on mount
-    useEffect(() => { loadEntry(); loadUtils(); }, [loadEntry, loadUtils]);
+    const loadPermissions = useCallback(async () => {
+        if (!actionId || !TASK_ID) return;
+        setActionLoading(true);
+        try {
+            const [actionRes, overrideRes] = await Promise.all([
+                signatoryApprovalApi.canAction(actionId),
+                signatoryApprovalApi.canOverride(TASK_ID, entryId),
+            ]);
+            if (actionRes)   setCanAction(actionRes.can_action);
+            if (overrideRes) setCanOverride(overrideRes.can_override);
+        } catch (err) {
+            showAlert(err.message || "Failed to check permissions", "danger");
+        } finally {
+            setActionLoading(false);
+        }
+    }, [actionId, entryId, showAlert]);
+
+    useEffect(() => { loadEntry(); loadUtils(); loadPermissions(); }, [loadEntry, loadUtils, loadPermissions]);
 
     // ── Line CRUD ──────────────────────────────────────────────────────────
 
-    const startEdit = (line) => { 
-        setEditingLineId(line.id); 
-        setEditingData(
-            { 
-                account: String(line.account ?? ""), 
-                cost_center: String(line.cost_center ?? ""), 
-                description: line.description || "", 
-                debit: line.debit, 
-                credit: line.credit 
-            }
-        ); 
+    const startEdit = (line) => {
+        setEditingLineId(line.id);
+        setEditingData({
+            account:     String(line.account ?? ""),
+            cost_center: String(line.cost_center ?? ""),
+            description: line.description || "",
+            debit:       line.debit,
+            credit:      line.credit,
+        });
     };
-    
+
     const cancelEdit = () => { setEditingLineId(null); setEditingData(null); };
 
     const handleAddLine = async () => {
         try {
             setActionLoading(true);
-            await journalLineApi.create(
-                { 
-                    entry_id: entryId, 
-                    account_id: newLine.account, 
-                    cost_center_id: newLine.cost_center, 
-                    description: newLine.description || "", 
-                    debit: newLine.debit, 
-                    credit: newLine.credit 
-                });
+            await journalLineApi.create({
+                entry_id:       entryId,
+                account_id:     newLine.account,
+                cost_center_id: newLine.cost_center,
+                description:    newLine.description || "",
+                debit:          newLine.debit,
+                credit:         newLine.credit,
+            });
             showAlert("Line added successfully", "success");
             setNewLine(EMPTY_LINE);
             loadEntry();
@@ -113,21 +155,20 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     };
 
     const handleSaveLine = async (line) => {
-        if(editingData.debit === "" ) editingData.debit = "0";
-        if(editingData.credit === "" ) editingData.credit = "0";
-        if(Number(editingData.debit) === 0 && Number(editingData.credit) === 0) {
+        if (editingData.debit  === "") editingData.debit  = "0";
+        if (editingData.credit === "") editingData.credit = "0";
+        if (Number(editingData.debit) === 0 && Number(editingData.credit) === 0) {
             showAlert("Either Debit or Credit must be greater than zero", "warning");
             return;
         }
         try {
-            await journalLineApi.update(line.id, 
-                { 
-                    account_id: editingData.account, 
-                    cost_center_id: editingData.cost_center, 
-                    description: editingData.description || "", 
-                    debit: editingData.debit, 
-                    credit: editingData.credit 
-                });
+            await journalLineApi.update(line.id, {
+                account_id:     editingData.account,
+                cost_center_id: editingData.cost_center,
+                description:    editingData.description || "",
+                debit:          editingData.debit,
+                credit:         editingData.credit,
+            });
             showAlert("Line updated successfully", "success");
             cancelEdit();
             loadEntry();
@@ -144,12 +185,13 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         } catch (err) { showAlert(err.message || "Failed to delete line", "danger"); }
     };
 
-    // Object-lookup pattern: adding a new action is just one entry per table.
-    const handleEntryAction = useCallback(async (action) => {
-        const docNo = entry?.doc_no || "DRAFT";
+    // ── Entry lifecycle actions ────────────────────────────────────────────
 
-        // dynamic property access
-        const apiCall = { submit: () => journalEntryApi.submitJournal(entry.id), resubmit: () => journalEntryApi.resubmit(entry.id) }[action];
+    const handleEntryAction = useCallback(async (action) => {
+        const apiCall = {
+            submit:   () => journalEntryApi.submitJournal(entry.id),
+            resubmit: () => journalEntryApi.resubmit(entry.id),
+        }[action];
         const label = { submit: "posted", resubmit: "resubmitted" }[action];
 
         setActionLoading(true);
@@ -158,36 +200,73 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
             showAlert(`Journal entry ${label} successfully`);
             loadEntry();
         } catch (err) {
-            setModalError(err.message || `Failed to ${action} journal entry`, "danger");
-            setTimeout(() => setModalError(""), 5000); // Clear error after 5 seconds
+            setEntryModalError(err.message || `Failed to ${action} journal entry`);
+            setTimeout(() => setEntryModalError(""), 5000);
         } finally {
             setActionLoading(false);
         }
     }, [entry, showAlert, loadEntry]);
 
-    // ── Derived ────────────────────────────────────────────────────────────
+    // ── Signatory actions ─────────────────────────────────────────────────
+
+    const hideSignatoryModal = useCallback(() => {
+        Object.values(SIGNATORY_MODALS).forEach(m => m.hide());
+        setSignatoryModalError("");
+        setSignatoryComment("");
+    }, [SIGNATORY_MODALS]);
+
+    const handleSignatoryAction = useCallback(async (action) => {
+        const comment = signatoryComment.trim();
+        const apiCall = {
+            approve:         () => signatoryApprovalApi.approve(actionId, comment),
+            reject:          () => signatoryApprovalApi.reject(actionId, comment),
+            overrideApprove: () => signatoryApprovalApi.overrideApprove(TASK_ID, entryId, comment),
+            overrideReject:  () => signatoryApprovalApi.overrideReject(TASK_ID, entryId, comment),
+        }[action];
+        const label = {
+            approve:         "approved",
+            reject:          "rejected",
+            overrideApprove: "override approved",
+            overrideReject:  "override rejected",
+        }[action];
+
+        setActionLoading(true);
+        try {
+            await apiCall();
+            showAlert(`Journal entry ${label} successfully`, "success");
+            hideSignatoryModal();
+            loadEntry();
+        } catch (err) {
+            setSignatoryModalError(err.message || `Failed to ${action} journal entry`);
+            setTimeout(() => setSignatoryModalError(""), 5000);
+        } finally {
+            setActionLoading(false);
+        }
+    }, [signatoryComment, actionId, entryId, showAlert, loadEntry, hideSignatoryModal]);
+
+    // ── Derived values ────────────────────────────────────────────────────
 
     const totals = (entry?.lines ?? []).reduce(
         (acc, l) => ({ debit: acc.debit + parseFloat(l.debit || 0), credit: acc.credit + parseFloat(l.credit || 0) }),
         { debit: 0, credit: 0 }
     );
-    const isBalanced = totals.debit.toFixed(2) === totals.credit.toFixed(2);
-    const isDraft = entry?.status === "DRAFT";
+    const isBalanced  = totals.debit.toFixed(2) === totals.credit.toFixed(2);
+    const isDraft     = entry?.status === "DRAFT";
     const signatories = useMemo(() => entry?.signatory_details ?? {}, [entry]);
 
-    // ── Guards ─────────────────────────────────────────────────────────────
+    // ── Guards ────────────────────────────────────────────────────────────
 
-    if (entryLoading || utilsLoading) 
+    if (entryLoading || utilsLoading)
         return <LoadingComponent subName="Accounting" title="Journal Lines" message="Loading entry details…" />;
-    
+
     if (!entry) return null;
 
-    // ── Render ─────────────────────────────────────────────────────────────
+    // ── Render ────────────────────────────────────────────────────────────
     return (
         <>
             <div className="p-3">
 
-                {/* ── Page Header ─────────────────────────────────────────────── */}
+                {/* ── Page Header ──────────────────────────────────────── */}
                 <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
                     <div className="d-flex align-items-center gap-3">
                         <Button variant="outline-secondary" size="sm" onClick={onBack}>
@@ -198,14 +277,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                             <small className="text-muted">{entry.journal_name} · {entry.period_name}</small>
                         </div>
                     </div>
-
-                    {/* Submit / Resubmit — Submit is disabled when lines are unbalanced */}
-                    
                 </div>
 
                 <Row className="g-3">
 
-                    {/* ── Entry Information (inline-editable) ──────────── */}
+                    {/* ── Entry Information ─────────────────────────────── */}
                     <Col xs={12}>
                         <EntryInfoSection
                             onEditingChange={setEditingEntry}
@@ -220,31 +296,27 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                     <Col xs={12}>
                         <Card className="border">
                             <CardHeader className="py-2 border-bottom">
-                                <div className="d-flex align-items-center justify-content-between">
-                                    <span className="fw-medium d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:list-broken" className="fs-16 text-primary" />
-                                        Journal Lines
-                                        <Badge bg="primary" pill>{entry.lines?.length ?? 0}</Badge>
-                                    </span>
-                                </div>
+                                <span className="fw-medium d-flex align-items-center gap-2">
+                                    <IconifyIcon icon="solar:list-broken" className="fs-16 text-primary" />
+                                    Journal Lines
+                                    <Badge bg="primary" pill>{entry.lines?.length ?? 0}</Badge>
+                                </span>
                             </CardHeader>
                             <CardBody className="p-0">
                                 <div className="table-responsive">
                                     <Table className="align-middle mb-0 table-hover table-bordered">
                                         <thead className="bg-light-subtle">
                                             <tr>
-                                                {[["#", "center"], 
-                                                ["Account", "start"], 
-                                                ["Cost Center", "start"], 
-                                                ["Description", "start"], 
-                                                ["Debit", "end"], 
-                                                ["Credit", "end"], 
-                                                ["Actions", "center"]].map(([h, align]) => (
-                                                    <th 
-                                                        key={h} 
-                                                        className="small fw-semibold text-muted py-2" 
-                                                        style={{ whiteSpace: "nowrap", textAlign: align }}
-                                                    >
+                                                {[
+                                                    ["#",           "center"],
+                                                    ["Account",     "start"],
+                                                    ["Cost Center", "start"],
+                                                    ["Description", "start"],
+                                                    ["Debit",       "end"],
+                                                    ["Credit",      "end"],
+                                                    ["Actions",     "center"],
+                                                ].map(([h, align]) => (
+                                                    <th key={h} className="small fw-semibold text-muted py-2" style={{ whiteSpace: "nowrap", textAlign: align }}>
                                                         {h}
                                                     </th>
                                                 ))}
@@ -253,8 +325,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                                         <tbody>
                                             {(entry.lines ?? []).map(line =>
                                                 editingLineId === line.id && uiPermissions.canUpdate ? (
-                                                    <LineRow 
-                                                        key={line.id} 
+                                                    <LineRow
+                                                        key={line.id}
                                                         mode="edit"
                                                         formData={editingData}
                                                         onChange={(f, v) => setEditingData(p => ({ ...p, [f]: v }))}
@@ -265,21 +337,21 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                                                         actionLoading={actionLoading}
                                                     />
                                                 ) : (
-                                                    <LineRow 
-                                                        key={line.id} 
+                                                    <LineRow
+                                                        key={line.id}
                                                         mode="read"
-                                                        line={line} 
+                                                        line={line}
                                                         entryStatus={entry.status}
-                                                        onEdit={startEdit} 
+                                                        onEdit={startEdit}
                                                         onDelete={handleDeleteLine}
                                                         actionLoading={actionLoading}
                                                     />
                                                 )
                                             )}
 
-                                            {/* New-line form — only visible for DRAFT entries */}
                                             {uiPermissions.canCreate && isDraft && (
-                                                <LineRow mode="new"
+                                                <LineRow
+                                                    mode="new"
                                                     formData={newLine}
                                                     onChange={(f, v) => setNewLine(p => ({ ...p, [f]: v }))}
                                                     onSubmit={handleAddLine}
@@ -289,7 +361,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                                                 />
                                             )}
 
-                                            {/* Totals row */}
                                             <tr className="table-light fw-bold">
                                                 <td colSpan={4} className="text-end pe-3 text-muted small">Totals</td>
                                                 <td className="text-end text-success">{fmt(totals.debit)}</td>
@@ -303,14 +374,16 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                         </Card>
                     </Col>
 
+                    {/* ── Action Buttons ─────────────────────────────────── */}
                     <Col xs={12}>
                         <div className="d-flex align-items-center justify-content-end gap-2">
+
                             {isDraft && uiPermissions.canUpdate && (
-                                <Button 
-                                    variant="success" 
-                                    disabled={actionLoading || !isBalanced || editingEntry} 
-                                    onClick={() => submitModal.show()}
-                                    title={"Submit Journal"}
+                                <Button
+                                    variant="success"
+                                    disabled={actionLoading || !isBalanced || editingEntry}
+                                    onClick={submitModal.show}
+                                    title="Submit Journal"
                                 >
                                     {actionLoading
                                         ? <><Spinner size="sm" animation="border" className="me-1" /> Posting…</>
@@ -318,11 +391,12 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                                     }
                                 </Button>
                             )}
+
                             {entry.can_be_resubmitted && uiPermissions.canUpdate && (
-                                <Button 
-                                    variant="primary" 
-                                    disabled={actionLoading} 
-                                    onClick={() => resubmitModal.show()}
+                                <Button
+                                    variant="primary"
+                                    disabled={actionLoading}
+                                    onClick={resubmitModal.show}
                                 >
                                     {actionLoading
                                         ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting…</>
@@ -330,34 +404,80 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                                     }
                                 </Button>
                             )}
+
+                            {/* Signatory buttons — config-driven */}
+                            {!isDraft && SIGNATORY_ACTIONS.map(({ key, label, variant, permKey, useOverride }) => {
+                                const hasAccess = useOverride ? canOverride : canAction;
+                                if (!hasAccess || !uiPermissions[permKey]) return null;
+                                return (
+                                    <Button
+                                        key={key}
+                                        variant={variant}
+                                        disabled={actionLoading}
+                                        onClick={() => {console.log(key); SIGNATORY_MODALS[key].show()}}
+                                    >
+                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                        {label}
+                                    </Button>
+                                );
+                            })}
+
                         </div>
                     </Col>
 
-                    {/* ── Signatories ──────────────────────────────────── */}
+                    {/* ── Signatories ────────────────────────────────────── */}
                     <Col xs={12}>
                         <SignatoryCard signatory_details={signatories} />
                     </Col>
 
                 </Row>
             </div>
-           {(submitModal.open || resubmitModal.open) &&
-                <ActionConfirmModal 
+
+            {/* ── Entry lifecycle modals (no comment) ──────────────────── */}
+            {(submitModal.open || resubmitModal.open) && (
+                <ActionConfirmModal
                     show={submitModal.open || resubmitModal.open}
                     onHide={() => { submitModal.hide(); resubmitModal.hide(); }}
                     onConfirm={() => {
-                        if(submitModal.open) handleEntryAction("submit");
-                        else if(resubmitModal.open) handleEntryAction("resubmit");
+                        if (submitModal.open)        handleEntryAction("submit");
+                        else if (resubmitModal.open) handleEntryAction("resubmit");
                     }}
                     actionName={submitModal.open ? "Submit" : "Resubmit"}
                     variant={submitModal.open ? "success" : "primary"}
                     submitting={actionLoading}
-                    message={submitModal.open 
-                        ? `Post entry "${entry?.doc_no || "DRAFT"}"?` 
+                    message={submitModal.open
+                        ? `Post entry "${entry?.doc_no || "DRAFT"}"?`
                         : `Resubmit entry "${entry?.doc_no || "DRAFT"}"?`
                     }
-                    error={modalError}
+                    error={entryModalError}
                 />
-            }
+            )}
+
+            {/* ── Signatory modals (comment required) ──────────────────── */}
+            {/*
+             * comment + setComment are shared across all four modals.
+             * Only one modal can be open at a time, so there is no collision.
+             * setComment is passed as a non-null value → ActionConfirmModal
+             * renders the textarea. The Confirm button is disabled until the
+             * field is non-empty (enforced inside ActionConfirmModal).
+             */}
+            {SIGNATORY_ACTIONS.map(({ key, label, variant }) => (
+                SIGNATORY_MODALS[key].open && (
+                    <ActionConfirmModal
+                        key={key}
+                        show={SIGNATORY_MODALS[key].open}
+                        onHide={hideSignatoryModal}
+                        onConfirm={() => handleSignatoryAction(key)}
+                        actionName={label}
+                        variant={variant}
+                        message={`${label} entry "${entry?.doc_no || "DRAFT"}"?`}
+                        submitting={actionLoading}
+                        error={signatoryModalError}
+                        comment={signatoryComment}
+                        setComment={setSignatoryComment}
+                    />
+                )
+            ))}
         </>
     );
 };

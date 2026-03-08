@@ -11,7 +11,7 @@ import PaginationBar from '@/components/PaginationBar';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const TASK_ID = signatoryApprovalApi.taskTypes.find(t => t.name === 'journalentry')?.id ?? 36;
+const TASK_ID = signatoryApprovalApi.taskTypes.journalentry ?? 36;
 
 const STATUS_OPTIONS = ['Pending', 'Approved', 'Rejected', 'All'];
 
@@ -159,8 +159,8 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
 
     const handlePageChange = (pageNo) => setPage(p => ({ ...p, currentPage: pageNo }));
 
-    const goToDetail = useCallback((id) => {
-        router.push(`/accounting/journal-details/${id}`);
+    const goToDetail = useCallback((entryId, actionId) => {
+        router.push(`/accounting/journal-details/${entryId}/?action=${actionId}`);
     }, [router]);
 
     // ── Client-side filtering: search + date range ────────────────────────────
@@ -197,7 +197,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
             label:   'Approve / Reject',
             icon:    'solar:circle-top-up-outline',
             variant: 'soft-primary',
-            onClick: (r) => goToDetail(r.task_object_id),
+            onClick: (r) => goToDetail(r.task_object_id, r.id),
         },
     ], [goToDetail]);
 
@@ -338,7 +338,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
                                 ? 'No entries match the current filters.'
                                 : `No ${filters.status.toLowerCase()} approvals found.`
                         }
-                        onRowClick={uiPermissions.canView ? (r) => goToDetail(r.task_object_id) : undefined}
+                        onRowClick={uiPermissions.canView ? (r) => goToDetail(r.task_object_id, r.id) : undefined}
                     />
                 </CardBody>
             </Card>
