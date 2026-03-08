@@ -409,6 +409,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                             {!isDraft && SIGNATORY_ACTIONS.map(({ key, label, variant, permKey, useOverride }) => {
                                 const hasAccess = useOverride ? canOverride : canAction;
                                 if (!hasAccess || !uiPermissions[permKey]) return null;
+                                if (entry.status === "POSTED" && key !== 'overrideReject') return null;
+                                if (canAction && (key == 'overrideApprove' || key == 'overrideReject')) return null;
                                 return (
                                     <Button
                                         key={key}
