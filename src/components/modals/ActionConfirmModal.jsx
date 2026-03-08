@@ -1,4 +1,4 @@
-import { Modal, Button, Alert } from 'react-bootstrap';
+import { Modal, Button, Alert, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const ActionConfirmModal = ({
@@ -10,7 +10,9 @@ const ActionConfirmModal = ({
     message = "Are you sure you want to submit this item?",
     itemName = "",
     submitting = false,
-    error = "" // Add this prop
+    error = "",
+    comment = "",
+    setComment = null
 }) => {
     return (
         <Modal show={show} onHide={onHide} centered>
@@ -40,6 +42,14 @@ const ActionConfirmModal = ({
                     <div className="bg-light p-3 rounded">
                         <strong>{itemName}</strong>
                     </div>
+                )}
+                {comment && setComment && (
+                    <Form.Control
+                        type="text"
+                        placeholder="Write Comment"
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                    />
                 )}
                 <p className="text-muted mt-3 mb-0">
                     <small>This action cannot be undone.</small>
