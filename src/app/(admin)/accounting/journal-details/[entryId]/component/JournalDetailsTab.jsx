@@ -3,9 +3,9 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Table, Alert } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import { journalEntryApi, journalLineApi, utilsApi } from "../utils/journalApi";
+import { journalEntryApi, journalLineApi, utilsApi } from "../../../journal-entry/utils/journalApi";
 import LoadingComponent from "@/components/LoadingComponent";
-import { STATUS_COLORS, fmt, toOpt } from "../utils/helper";
+import { STATUS_COLORS, fmt, toOpt } from "../../../journal-entry/utils/helper";
 import formatDate from "@/utils/formatDate";
 import SignatoryCard from "./SignatoryCard"
 import EntryInfoSection from "./EntryInfoSection";
@@ -154,7 +154,7 @@ import ActionConfirmModal from "@/components/modals/ActionConfirmModal";
  * @prop {Function} showAlert     — (message, variant?) => void
  * @prop {object}   uiPermissions — { canCreate, canUpdate, canDelete }
  */
-const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) => {
+const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, showAlert }) => {
 
     // ── Entry + line dropdown data ─────────────────────────────────────────
     const [entry, setEntry] = useState(null);
@@ -169,8 +169,8 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
     const [modalError, setModalError] = useState("");
 
     // ── Loading flags (split so both fetches run in parallel) ─────────────
-    const [entryLoading, setEntryLoading] = useState(true);
-    const [utilsLoading, setUtilsLoading] = useState(true);
+    const [entryLoading, setEntryLoading] = useState(false);
+    const [utilsLoading, setUtilsLoading] = useState(false);
     const [actionLoading, setActionLoading] = useState(false);  // submit / resubmit
 
     // ── Modals ───────────────────────────────────────────────────────────────
@@ -482,4 +482,4 @@ const JournalLinesTab = ({ uiPermissions, entryId, compId, onBack, showAlert }) 
     );
 };
 
-export default JournalLinesTab;
+export default JournalDetailsTab;

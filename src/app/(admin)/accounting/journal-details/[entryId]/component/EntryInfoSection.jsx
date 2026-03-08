@@ -1,11 +1,11 @@
-import { STATUS_COLORS, toOpt } from "../utils/helper";
+import { STATUS_COLORS, toOpt } from "../../../journal-entry/utils/helper";
 import formatDate from "@/utils/formatDate";
 import { useState, useCallback, useEffect } from "react";
 import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Alert } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
-import { journalEntryApi, utilsApi } from "../utils/journalApi";
-import { useCompanyFormData } from '../utils/useCompanyFormData';
+import { journalEntryApi, utilsApi } from "../../../journal-entry/utils/journalApi";
+import { useCompanyFormData } from '../../../journal-entry/utils/useCompanyFormData';
 
 /** Labelled read-only display field */
 const InfoField = ({ label, children, value }) => (

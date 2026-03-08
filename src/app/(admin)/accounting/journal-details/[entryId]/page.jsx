@@ -1,16 +1,19 @@
-'use client';
+"use client";
 
-import PageTitle from '@/components/PageTitle';
-import { Card, CardBody, Col, Row, Alert } from 'react-bootstrap';
-import { useState, useCallback, useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/PageAccessGuard';
-import JournalLinesTab from '../../../components/JournalLinesTab';
-import LoadingComponent from '@/components/LoadingComponent';
-import { usePageSetup } from '../../../utils/usePageSetup';
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useCallback } from "react";
+import { Card, CardBody, Col, Row, Alert } from "react-bootstrap";
+import PageTitle from "@/components/PageTitle";
+import PageAccessGuard from "@/components/PageAccessGuard";
+import LoadingComponent from "@/components/LoadingComponent";
+import { usePageSetup } from "../../journal-entry/utils/usePageSetup";
+import JournalDetailsTab from "./component/JournalDetailsTab";
 
-const JournalLinesPage = () => {
-    const { entryId, companyId } = useParams();
+const JournalDetailsPage = () => {
+    const { entryId } = useParams();
+    const searchParams = useSearchParams();
+    const companyId = searchParams.get('comp') || null;
     const router = useRouter();
 
     const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup();
@@ -47,7 +50,7 @@ const JournalLinesPage = () => {
                     <Col xl={12}>
                         <Card>
                             <CardBody className="p-0">
-                                <JournalLinesTab
+                                <JournalDetailsTab
                                     uiPermissions={uiPermissions}
                                     entryId={entryId}
                                     compId={companyId}
@@ -63,4 +66,4 @@ const JournalLinesPage = () => {
     );
 };
 
-export default JournalLinesPage;
+export default JournalDetailsPage;
