@@ -152,29 +152,29 @@ const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showA
                     </div>
                 </CardHeader>
                 <CardBody>
-                    <Row className="g-3 mx-3 ">
+                    <Row className="g-3 mx-2">
                         {[
                             { label: "Voucher No", value: entry.doc_no || "DRAFT" },
-                            { label: "Date", value: entry.date },
                             { label: "Journal Type", value: `${entry.journal_name} (${entry.journal_code})` },
                             { label: "Period", value: entry.period_name },
                             // { label: "Currency", value: entry.currency_code },
+                            { label: "Date", value: entry.date },
                             { label: "Reference", value: entry.reference },
                         ].map(({ label, value }) => (
-                            <Col className="" key={label} xs={6} md={2}><InfoField label={label} value={value || 'N/A'} /></Col>
+                            <Col className="" key={label} xs={6} md={3}><InfoField label={label} value={value || 'N/A'} /></Col>
                         ))}
                         {/* {entry.external_id      && <Col xs={6} md={4}><InfoField label="External ID"   value={entry.external_id}      /></Col>} */}
                         <Col xs={12}><InfoField label="Narration" value={entry.narration || 'N/A'} /></Col>
                         {/* COA context — only rendered when the company uses multi-COA */}
                         {entry.coa_entity_type  && <Col xs={6} md={4}><InfoField label="Entity Type"   value={entry.coa_entity_type}  /></Col>}
                         {entry.coa_entity_id    && 
-                            <Col xs={6} md={4}>
+                            <Col xs={6} md={3}>
                                 <InfoField label="Entity ID"
                                     value={entry.coa_entity_name}    
                                 />
                             </Col>
                         }
-                        {entry.reference_id     && <Col xs={6} md={4}><InfoField label="Reference ID"  value={entry.coa_entity_name}     /></Col>}
+                        {entry.reference_id     && <Col xs={6} md={3}><InfoField label="Reference ID"  value={entry.coa_entity_name}     /></Col>}
                         
                         <Col xs={12}>
                             <InfoField label="Status">

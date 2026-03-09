@@ -178,8 +178,8 @@ const JournalEntryModal = ({
                             mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
                         className="me-2"
                     />
-                    {mode === 'create' ? 'Create Journal Entry' :
-                        mode === 'edit' ? 'Edit Journal Entry' : 'View Journal Entry'}
+                    {mode === 'create' ? 'Create Journal Voucher' :
+                        mode === 'edit' ? 'Edit Journal Voucher' : 'View Journal Voucher'}
                 </Modal.Title>
             </Modal.Header>
 

@@ -24,13 +24,13 @@ const JournalManagementPage = () => {
     }, []);
 
     if (permissionsLoading) {
-        return <LoadingComponent subName="Accounting" title="Journal Entry" message="Checking permissions..." />;
+        return <LoadingComponent subName="Accounting" title="Journal Voucher" message="Checking permissions..." />;
     }
 
     return (
         <PageAccessGuard featureName="journal-entry" requiredAction="view">
             <>
-                <PageTitle subName="Accounting" title="Journal Entry" />
+                <PageTitle subName="Accounting" title="Journal Voucher" />
 
                 {alert.show && (
                     <Row>

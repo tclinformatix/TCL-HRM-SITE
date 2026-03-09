@@ -290,7 +290,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
     // ─── Early returns ────────────────────────────────────────────────────────
 
-    if (utilsLoading) return <LoadingComponent pageTitle="Journal Entry" pageSubName="Accounting" message="Loading filters…" />;
+    if (utilsLoading) return <LoadingComponent pageTitle="Journal Voucher" pageSubName="Accounting" message="Loading filters…" />;
 
     // ─── Render ───────────────────────────────────────────────────────────────
 
@@ -430,19 +430,19 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                 onSave={handleSave} submitting={submitting} error={modalError}
             />
             <DeleteConfirmModal
-                show={deleteModal.open} title="Delete Journal Entry" submitting={submitting} error={modalError}
+                show={deleteModal.open} title="Delete Journal Voucher" submitting={submitting} error={modalError}
                 message="Are you sure you want to delete this journal entry?"
                 itemName={entry?.doc_no || 'DRAFT'}
                 onHide={() => { deleteModal.hide(); setEntry(null); }}
                 onConfirm={handleDeleteConfirm}
             />
             <HistoryViewModal
-                show={historyModal.open} modelName="Journal Entry History"
+                show={historyModal.open} modelName="Journal Voucher History"
                 fetchData={() => journalEntryApi.getHistory()}
                 onHide={historyModal.hide}
             />
             <RecordHistoryModal
-                show={recordHistory.open} modelName="Journal Entry"
+                show={recordHistory.open} modelName="Journal Voucher"
                 fetchData={() => journalEntryApi.getHistory(entry?.id)}
                 onHide={() => { recordHistory.hide(); setEntry(null); }}
             />

@@ -114,6 +114,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         finally { setUtilsLoading(false); }
     }, [compId, showAlert]);
 
+    
+
     const loadPermissions = async (entry) => {
         setActionLoading(true);
         try {
@@ -300,7 +302,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     // ── Guards ────────────────────────────────────────────────────────────
 
     if (entryLoading || utilsLoading)
-        return <LoadingComponent subName="Accounting" title="Journal Voucher" message="Loading entry details…" />;
+        return <LoadingComponent subName="Accounting" title="Journal Details" message="Loading entry details…" />;
 
     if (!entry) return null;
 
