@@ -29,7 +29,8 @@ const DEFAULT_PAGE    = { totalData: 0, totalPage: 1, currentPage: 1, nextPage: 
 
 const COLUMNS = [
     {
-        key: 'content_type_list_details',
+        id:    'doc_info',                      // ← add this
+        key:   'content_type_list_details',
         label: 'Document',
         render: (v) => (
             <div>
@@ -39,7 +40,8 @@ const COLUMNS = [
         ),
     },
     {
-        key: 'content_type_list_details',
+        id:    'doc_date',                      // ← add this
+        key:   'content_type_list_details',
         label: 'Entry Date',
         render: (v) => v?.date
             ? <small className="text-muted">{new Date(v.date).toLocaleDateString()}</small>
@@ -171,7 +173,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
     }, [router]);
 
     // ── Client-side filtering: search + date range ────────────────────────────
-
+    
     const filtered = useMemo(() => {
         const q         = filters.search.toLowerCase().trim();
         const fromDate  = filters.dateFrom ? new Date(filters.dateFrom) : null;
@@ -190,6 +192,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
             return matchSearch && matchFrom && matchTo;
         });
     }, [approvals, filters.search, filters.dateFrom, filters.dateTo]);
+    console.log(filtered);
 
     const activeClientFilterCount = useMemo(
         () => [filters.search, filters.dateFrom, filters.dateTo].filter(Boolean).length,
@@ -371,10 +374,10 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
             {/* Record Wise History View Modal */}
             <RecordHistoryModal
                 show={recordHistoryModal.open}
-                fetchData = {() => fetchHistory(approvalId)}
+                fetchData = {() => signatoryApprovalApi.getHistory(approvalId)}
                 onHide={() => {
                     recordHistoryModal.hide();
-                    setSelectedCurrency(null);
+                    setApprovalId(null);
                 }}
                 modelName="Currency Configuration"
             />

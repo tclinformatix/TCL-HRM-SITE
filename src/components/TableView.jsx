@@ -150,7 +150,7 @@ const TableView = ({
                     const value = col.key != null ? record[col.key] : undefined;
                     return (
                         <td
-                            key={col.key ?? col.label}
+                            key={col.id ?? col.key}
                             style={{
                                 width:         col.width,
                                 textAlign:     col.align ?? "start",
