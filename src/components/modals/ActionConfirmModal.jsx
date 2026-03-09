@@ -5,14 +5,14 @@ const ActionConfirmModal = ({
     show,
     onHide,
     onConfirm,
+    icon = "solar:question-broken",
     actionName = "Submit",
     variant = "success",
     message = "Are you sure you want to submit this item?",
     itemName = "",
     submitting = false,
     error = "",
-    comment = "",
-    setComment = null
+    children = null,
 }) => {
     return (
         <Modal show={show} onHide={onHide} centered>
@@ -43,13 +43,10 @@ const ActionConfirmModal = ({
                         <strong>{itemName}</strong>
                     </div>
                 )}
-                {setComment && (
-                    <Form.Control
-                        type="text"
-                        placeholder="Write Comment"
-                        value={comment}
-                        onChange={(e) => setComment(e.target.value)}
-                    />
+                {children && (
+                    <div className="mt-2">
+                        {children}
+                    </div>
                 )}
                 <p className="text-muted mt-3 mb-0">
                     <small>This action cannot be undone.</small>
@@ -57,7 +54,7 @@ const ActionConfirmModal = ({
             </Modal.Body>
             <Modal.Footer className="border-0">
                 <Button
-                    variant= "secondary"
+                    variant="outline-secondary"    // ← was just "secondary", now always neutral
                     onClick={onHide}
                     disabled={submitting}
                 >
@@ -75,7 +72,7 @@ const ActionConfirmModal = ({
                         </>
                     ) : (
                         <>
-                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                            <IconifyIcon icon={icon} className="me-1" />
                             {actionName}
                         </>
                     )}
