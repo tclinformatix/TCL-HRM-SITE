@@ -30,7 +30,7 @@ const JournalDetailsPage = () => {
                 <Button variant="outline-secondary" size="sm" onClick={handleBack}>
                     <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
                 </Button>
-                <LoadingComponent subName="Accounting" title="Journal Lines" message="Invalid entry..." />
+                <LoadingComponent subName="Accounting" title="Journal Details" message="Invalid entry..." />
             </>
         );
     }
@@ -38,7 +38,7 @@ const JournalDetailsPage = () => {
     return (
         <PageAccessGuard featureName="journal-entry" requiredAction="view">
             <>
-                <PageTitle subName="Accounting" title="Journal Lines" />
+                <PageTitle subName="Accounting" title="Journal Details" />
 
                 {alert.show && (
                     <Row>
