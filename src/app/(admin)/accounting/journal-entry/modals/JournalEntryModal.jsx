@@ -237,7 +237,7 @@ const JournalEntryModal = ({
                         <Col md={12}>
                             <Form.Group className="mb-3">
                                 <Form.Label>
-                                    Journal <span className="text-danger">*</span>
+                                    Journal Type <span className="text-danger">*</span>
                                 </Form.Label>
                                 <Form.Select
                                     name="journal"
