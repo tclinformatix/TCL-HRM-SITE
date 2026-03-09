@@ -275,14 +275,23 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
 
     // ── Live totals: reflect in-progress edits ────────────────────────────
     const totals = useMemo(() => {
-        return (entry?.lines ?? []).reduce((acc, l) => {
+        const lineTotals = (entry?.lines ?? []).reduce((acc, l) => {
             const isEditing = editingLineId === l.id && editingData;
             return {
                 debit:  acc.debit  + parseFloat(isEditing ? editingData.debit  || 0 : l.debit  || 0),
                 credit: acc.credit + parseFloat(isEditing ? editingData.credit || 0 : l.credit || 0),
             };
         }, { debit: 0, credit: 0 });
-    }, [entry?.lines, editingLineId, editingData]);
+
+        // Include the unsaved new line if user is entering values
+        const newDebit  = parseFloat(newLine.debit  || 0);
+        const newCredit = parseFloat(newLine.credit || 0);
+
+        return {
+            debit:  lineTotals.debit  + (newDebit || 0),
+            credit: lineTotals.credit + (newCredit || 0),
+        };
+    }, [entry?.lines, editingLineId, editingData, newLine]);
 
     const isBalanced  = totals.debit.toFixed(2) === totals.credit.toFixed(2);
     const isDraft     = entry?.status === "DRAFT";
