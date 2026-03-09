@@ -151,8 +151,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
 
     const handleAddLine = async () => {
         try {
-            
-            setNewLine(EMPTY_LINE);
             setLineLoading(true);
             await journalLineApi.create({
                 entry_id:       entryId,
@@ -163,6 +161,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                 credit:         newLine.credit,
             });
             showAlert("Line added successfully", "success");
+            setNewLine(EMPTY_LINE);
             
             const newLineData = await journalLineApi.get(entryId);
             if(newLineData && Array.isArray(newLineData.journal_lines)) 

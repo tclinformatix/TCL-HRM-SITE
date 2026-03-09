@@ -121,7 +121,7 @@ const LayerCard = ({ seq, employees }) => {
 const SignatoryCard = ({ signatory_details = {} }) => {
     // Sort layers by their numeric key (1 first)
     const layers = Object.entries(signatory_details)
-        .sort(([a], [b]) => +b - +a);   // [..., ["2", [...]], ["1", [...]]]
+        //.sort(([a], [b]) => +b - +a);   // [..., ["2", [...]], ["1", [...]]]
 
     const totalLayers    = layers.length;
     const resolvedLayers = layers.filter(([, emps]) =>

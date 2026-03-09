@@ -378,7 +378,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                                 <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
                             </InputGroup.Text>
                             <Form.Control
-                                className="border-start-0 bg-light" placeholder="Search doc no, journal…"
+                                className="border-start-0 bg-light" placeholder="Search voucher no, journal type…"
                                 value={searchInput} onChange={e => setSearchInput(e.target.value)} disabled={!company}
                             />
                             {searchInput && (
@@ -388,7 +388,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                             )}
                         </InputGroup>
                         {uiPermissions.canCreate && (
-                            <Button variant="primary" size="sm" onClick={() => openModal('create')}>
+                            <Button variant="primary" size="sm" onClick={() => openModal('create')} disabled={!company}>
                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Journal Voucher
                             </Button>
                         )}
