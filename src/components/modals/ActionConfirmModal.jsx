@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Modal, Button, Alert, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
@@ -14,6 +15,11 @@ const ActionConfirmModal = ({
     error = "",
     children = null,
 }) => {
+    
+    useEffect(()=>{
+        if(error) window.scrollTo({ top: 0, behavior: 'smooth' });
+    },[error])
+
     return (
         <Modal show={show} onHide={onHide} centered>
             {error && 

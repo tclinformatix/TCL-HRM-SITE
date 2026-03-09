@@ -75,6 +75,10 @@ const JournalEntryModal = ({
         }
     }, [entry, mode, show]);
 
+    useEffect(()=>{
+        if(error) window.scrollTo({ top: 0, behavior: 'smooth' });
+    },[error])
+
     // Auto-select period when date changes
     useEffect(() => {
         if (formData.date && formData.company && periods.length > 0) {

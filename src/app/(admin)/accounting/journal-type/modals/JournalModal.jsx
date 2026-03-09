@@ -198,6 +198,10 @@ const JournalModal = ({
         onSave(submitData);
     };
 
+    useEffect(()=>{
+        if(error) window.scrollTo({ top: 0, behavior: 'smooth' });
+    },[error])
+
     // ─── Derived ──────────────────────────────────────────────────────────────
     const isReadOnly         = mode === 'view';
     const isCurrencyDisabled = isReadOnly || !formData.company || loadingCurrencies;
