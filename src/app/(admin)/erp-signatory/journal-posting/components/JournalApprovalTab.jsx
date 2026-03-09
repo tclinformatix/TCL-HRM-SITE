@@ -252,7 +252,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
                                         <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
                                     </Button>
                                 )}
-                                {uiPermissions.canAuditViewModal && (
+                                {uiPermissions.canAuditViewModel && (
                                     <Button
                                         variant="secondary"
                                         onClick={historyModal.show}

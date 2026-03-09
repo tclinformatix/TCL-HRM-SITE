@@ -7,7 +7,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
  */
 export const usePageSetup = () => {
     const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-        'journal-entry', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-modal', 'approve', 'reject', 'override']
+        'journal-entry', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'override']
     );
 
     const uiPermissions = useMemo(() => ({
@@ -16,7 +16,7 @@ export const usePageSetup = () => {
         canUpdate:    hasPermission('update'),
         canDelete:    hasPermission('delete'),
         canAuditView: hasPermission('audit-view'),
-        canAuditViewModal: hasPermission('audit-view-modal'),
+        canAuditViewModel: hasPermission('audit-view-model'),
         canApprove:   hasPermission('approve'),
         canReject:    hasPermission('reject'),
         canOverride:  hasPermission('override'),
@@ -26,6 +26,7 @@ export const usePageSetup = () => {
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
     const showAlert = useCallback((message, type = 'success') => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         setAlert({ show: true, message, type });
         const t = setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
         return () => clearTimeout(t);

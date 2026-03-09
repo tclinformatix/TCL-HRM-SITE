@@ -312,7 +312,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                                         <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
                                     </Button>
                                 )}
-                                {uiPermissions.canAuditViewModal && (
+                                {uiPermissions.canAuditViewModel && (
                                     <Button variant="secondary" size="sm" onClick={historyModal.show}>
                                         <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
                                     </Button>

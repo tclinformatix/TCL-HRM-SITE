@@ -24,11 +24,11 @@ const AccountingConfigPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('accounting-configuration', ['view', 'audit-view-modal', 'audit-view', 'create', 'update', 'delete']);
+    } = usePagePermissions('accounting-configuration', ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
-        canAuditViewModal: hasPermission('audit-view-modal'),
+        canAuditViewModel: hasPermission('audit-view-model'),
         canAuditView: hasPermission('audit-view'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),

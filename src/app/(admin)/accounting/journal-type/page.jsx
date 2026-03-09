@@ -20,7 +20,7 @@ const JournalTypeManagementPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('journal-type', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-modal']);
+    } = usePagePermissions('journal-type', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -28,7 +28,7 @@ const JournalTypeManagementPage = () => {
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
         canAuditView: hasPermission('audit-view'),
-        canAuditViewModal: hasPermission('audit-view-modal'),
+        canAuditViewModel: hasPermission('audit-view-model'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
 
@@ -37,6 +37,7 @@ const JournalTypeManagementPage = () => {
 
     // Helper function to show alerts
     const showAlert = (message, type) => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };

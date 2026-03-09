@@ -45,7 +45,7 @@ const SignatoryLayersPage = () => {
 
     const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
         "erp-signatory-layers",
-        ["view", "create", "update", "delete", "audit-view", 'audit-view-modal'],
+        ["view", "create", "update", "delete", "audit-view", 'audit-view-model'],
     );
 
     const uiPermissions = useMemo(() => ({
@@ -54,7 +54,7 @@ const SignatoryLayersPage = () => {
         canUpdate:    hasPermission("update"),
         canDelete:    hasPermission("delete"),
         canAuditView: hasPermission("audit-view"),
-        canAuditViewModal: hasPermission("audit-view-modal"),
+        canAuditViewModel: hasPermission("audit-view-model"),
         superUser:    isSuperUser,
     }), [hasPermission, isSuperUser]);
 
@@ -463,7 +463,7 @@ const SignatoryLayersPage = () => {
                                                     Create Layer
                                                 </Button>
                                             )}
-                                            {uiPermissions.canAuditViewModal && (
+                                            {uiPermissions.canAuditViewModel && (
                                                 <Button variant="soft-secondary" onClick={() => setShowHistory(true)}>
                                                     <IconifyIcon icon="solar:history-broken" className="me-1 fs-16" />
                                                     Audit History

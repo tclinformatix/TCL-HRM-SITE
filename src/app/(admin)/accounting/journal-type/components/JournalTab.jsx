@@ -177,7 +177,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                                 Create Journal
                             </Button>
                         )}
-                        {uiPermissions.canAuditViewModal && (
+                        {uiPermissions.canAuditViewModel && (
                             <Button variant="secondary" size="sm" onClick={historyModal.show}>
                                 <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
                                 History

@@ -16,7 +16,7 @@ const JournalPostingPage = () => {
         : null;
 
     const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-        'journal-posting', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-modal']
+        'journal-posting', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     );
 
     const uiPermissions = useMemo(() => ({
@@ -25,13 +25,14 @@ const JournalPostingPage = () => {
         canUpdate:    hasPermission('update'),
         canDelete:    hasPermission('delete'),
         canAuditView: hasPermission('audit-view'),
-        canAuditViewModal: hasPermission('audit-view-modal'),
+        canAuditViewModel: hasPermission('audit-view-model'),
         isSuperUser,
     }), [hasPermission, isSuperUser]);
 
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
     const showAlert = useCallback((message, type = 'success') => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         setAlert({ show: true, message, type });
         const t = setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
         return () => clearTimeout(t);

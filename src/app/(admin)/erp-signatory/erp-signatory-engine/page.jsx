@@ -58,7 +58,7 @@ const SignatoryEngine = () => {
         isSuperUser,
     } = usePagePermissions(
         "erp-signatory-engine",
-        ["view", "create", "update", "delete", "audit-view", "audit-view-modal"],
+        ["view", "create", "update", "delete", "audit-view", "audit-view-model"],
     );
 
     const uiPermissions = useMemo(() => ({
@@ -67,7 +67,7 @@ const SignatoryEngine = () => {
         canUpdate:    hasPermission("update"),
         canDelete:    hasPermission("delete"),
         canAuditView: hasPermission("audit-view"),
-        canAuditViewModal: hasPermission("audit-view-modal"),
+        canAuditViewModel: hasPermission("audit-view-model"),
         superUser: isSuperUser,
     }), [hasPermission, isSuperUser]);
 
@@ -210,7 +210,7 @@ const SignatoryEngine = () => {
     }
 
     const handleShowHistoryModal = ()=>{
-        if(!uiPermissions.canAuditViewModal){
+        if(!uiPermissions.canAuditViewModel){
             showMessage('You do not have permission to view history', 'warning');
             return;
         }
@@ -388,7 +388,7 @@ const SignatoryEngine = () => {
                                                     Create Engine
                                                 </Button>
                                             )}
-                                            {uiPermissions.canAuditViewModal && (
+                                            {uiPermissions.canAuditViewModel && (
                                                 <Button
                                                     variant="secondary"
                                                     onClick={handleShowHistoryModal}

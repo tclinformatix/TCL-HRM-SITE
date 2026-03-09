@@ -104,7 +104,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     }
 
     const handleShowHistoryModal = ()=>{
-        if(!uiPermissions.canAuditViewModal){
+        if(!uiPermissions.canAuditViewModel){
             showAlert('You do not have permission to view history', 'warning');
             return;
         }
@@ -216,7 +216,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                                 Add Currency
                             </Button>
                         )}
-                        {uiPermissions.canAuditViewModal && (
+                        {uiPermissions.canAuditViewModel && (
                             <Button
                                 variant="secondary"
                                 onClick={handleShowHistoryModal}
