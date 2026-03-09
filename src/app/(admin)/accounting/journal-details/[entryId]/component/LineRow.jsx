@@ -88,10 +88,10 @@ const LineRow = ({
     return (
         <tr className={isNew ? "table-light" : "table-warning"}>
             <td style={{ width: 20 }} />
-            <td style={{ minWidth: 180, padding: "6px 8px" }}>{selectField("account", accountOptions, "-- Account *")}</td>
-            <td style={{ minWidth: 160, padding: "6px 8px" }}>{selectField("cost_center", costCenterOptions, "-- Cost Center *")}</td>
+            <td style={{ minWidth: 180, padding: "6px 8px" }}>{selectField("account", accountOptions, "-- Account")}</td>
+            <td style={{ minWidth: 160, padding: "6px 8px" }}>{selectField("cost_center", costCenterOptions, "-- Cost Center")}</td>
             <td style={{ width: "40%", padding: "6px 8px" }}>
-                <Form.Control size="sm" value={formData.description} onChange={e => onChange("description", e.target.value)} placeholder="Description" />
+                <Form.Control size="sm" value={formData.description} onChange={e => onChange("description", e.target.value)} placeholder="Description *" />
             </td>
             {["debit", "credit"].map(field => (
                 <td key={field} style={{ width: 100, padding: "4px 6px" }}>
@@ -110,7 +110,7 @@ const LineRow = ({
                     />
                 </td>
             ))}
-            <td style={{ width: 90, padding: "4px 6px" }}>
+            <td className="text-center" style={{ width: 90, padding: "4px 6px" }}>
                 {actionLoading ? <Spinner animation="border" variant="primary" /> : 
                     <div className="d-flex gap-1 justify-content-center">
                         <Button 

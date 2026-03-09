@@ -158,7 +158,7 @@ const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showA
                             { label: "Journal Type", value: `${entry.journal_name} (${entry.journal_code})` },
                             { label: "Period", value: entry.period_name },
                             // { label: "Currency", value: entry.currency_code },
-                            { label: "Date", value: entry.date },
+                            { label: "Voucher Date", value: entry.date },
                             { label: "Reference", value: entry.reference },
                         ].map(({ label, value }) => (
                             <Col className="" key={label} xs={6} md={3}><InfoField label={label} value={value || 'N/A'} /></Col>
@@ -226,7 +226,7 @@ const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showA
                         {/* Date + Period — side by side */}
                         <Col xs={6}>
                             <Form.Label className="small mb-1">
-                                Date <Req />
+                                Voucher Date <Req />
                             </Form.Label>
                             <Form.Control type="date" name="date" value={formData.date} onChange={handleChange} required disabled={busy} />
                         </Col>

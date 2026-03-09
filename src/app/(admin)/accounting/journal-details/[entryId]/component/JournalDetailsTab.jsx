@@ -151,6 +151,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
 
     const handleAddLine = async () => {
         try {
+            
+            setNewLine(EMPTY_LINE);
             setLineLoading(true);
             await journalLineApi.create({
                 entry_id:       entryId,
@@ -161,11 +163,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                 credit:         newLine.credit,
             });
             showAlert("Line added successfully", "success");
-            setNewLine(EMPTY_LINE);
-
-            const newLineData = await journalLineApi.get(entryId);
-            if(newLineData && Array.isArray(newLineData.journal_lines)) setEntry(prev => ({...prev, line: newLineData.journal_lines}));
             
+            const newLineData = await journalLineApi.get(entryId);
+            if(newLineData && Array.isArray(newLineData.journal_lines)) 
+                setEntry(prev => ({...prev, lines: newLineData.journal_lines}));
+
         } catch (err) { showAlert(err.message || "Failed to add line", "danger"); }
         finally { setLineLoading(false); }
     };
@@ -190,11 +192,14 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
 
             setLineLoading(true);
             const newLineData = await journalLineApi.get(entryId);
-            if(newLineData && Array.isArray(newLineData.journal_lines)) setEntry(prev => ({...prev, line: newLineData.journal_lines}));
+            if(newLineData && Array.isArray(newLineData.journal_lines)) 
+                setEntry(prev => ({...prev, lines: newLineData.journal_lines}));
         } catch (err) { 
             showAlert(err.message || "Failed to update line", "danger"); 
         } finally { setLineLoading(false) }
     };
+
+    useEffect(()=>{console.log(entry)}, [entry])
 
     const handleDeleteLine = async (line) => {
         if (!window.confirm(`Delete line #${line.line_no}?`)) return;
@@ -311,7 +316,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     // ── Guards ────────────────────────────────────────────────────────────
 
     if (entryLoading || utilsLoading)
-        return <LoadingComponent subName="Accounting" title="Journal Details" message="Loading entry details…" />;
+        return <LoadingComponent subName="Accounting" title="Journal Voucher Details" message="Loading entry details…" />;
 
     if (!entry) return null;
 

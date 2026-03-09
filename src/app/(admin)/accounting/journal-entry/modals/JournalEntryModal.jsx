@@ -4,10 +4,13 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import formatDate from '@/utils/formatDate';
 import { useCompanyFormData } from '../utils/useCompanyFormData';
+import { journalEntryApi } from '../utils/journalApi';
 
 const JournalEntryModal = ({
     show, mode, entry, onHide, onSave, submitting, error, companies, companiesLoading = false
 }) => {
+
+    const [nextCode, setNextCode] = useState('');
     const [formData, setFormData] = useState({
         company: '',
         journal: '',
@@ -35,7 +38,9 @@ const JournalEntryModal = ({
 
     // Populate form when editing or viewing
     useEffect(() => {
+        setNextCode('')
         if (entry && mode !== 'create' && show) {
+            setNextCode(entry.doc_no)
             setFormData({
                 company: entry.company || '',
                 journal: entry.journal || '',
@@ -111,7 +116,7 @@ const JournalEntryModal = ({
         }
     };
 
-    const handleChange = (e) => {
+    const handleChange = async (e) => {
         const { name, value } = e.target;
 
         setFormData(prev => {
@@ -121,6 +126,13 @@ const JournalEntryModal = ({
             }
             else return { ...prev, [name]: value };
         });
+
+        if( name === 'journal'){
+            const next = await journalEntryApi.getNextVouCode(value);
+            if(next && Array.isArray(next)) setNextCode(next[0]);
+            else setNextCode('');
+            console.log((next[0]))
+        }
         
         if( name === 'coa_entity_type' && value !== "" )
             handleCoaConfigChange(value);
@@ -171,16 +183,22 @@ const JournalEntryModal = ({
 
     return (
         <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
-            <Modal.Header closeButton>
-                <Modal.Title>
+            <Modal.Header closeButton className="d-flex align-items-center">
+                <Modal.Title className="d-flex align-items-center flex-grow-1">
                     <IconifyIcon
                         icon={mode === 'create' ? 'solar:add-circle-broken' :
-                            mode === 'edit' ? 'solar:pen-2-broken' : 'solar:eye-broken'}
+                            mode === 'edit'   ? 'solar:pen-2-broken'      : 'solar:eye-broken'}
                         className="me-2"
                     />
                     {mode === 'create' ? 'Create Journal Voucher' :
-                        mode === 'edit' ? 'Edit Journal Voucher' : 'View Journal Voucher'}
+                    mode === 'edit'   ? 'Edit Journal Voucher'   : 'View Journal Voucher'}
                 </Modal.Title>
+
+                {nextCode && (
+                    <span className="text-body fw-bold me-2">
+                        {nextCode}
+                    </span>
+                )}
             </Modal.Header>
 
             <Form onSubmit={handleSubmit}>
