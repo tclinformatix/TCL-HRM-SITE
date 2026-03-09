@@ -20,10 +20,10 @@ const TASK_ID    = signatoryApprovalApi.taskTypes.journalentry ?? 36;
 // ─── Signatory action config ──────────────────────────────────────────────────
 // Adding a new action = one row here; nothing else to touch.
 const SIGNATORY_ACTIONS = [
-    { key: "approve",         label: "Approve",          variant: "success", permKey: "canApprove",  useOverride: false },
-    { key: "reject",          label: "Reject",           variant: "danger",  permKey: "canReject",   useOverride: false },
-    { key: "overrideApprove", label: "Override Approve", variant: "warning", permKey: "canOverride", useOverride: true  },
-    { key: "overrideReject",  label: "Override Reject",  variant: "danger",  permKey: "canOverride", useOverride: true  },
+    { key: "approve",         label: "Posting Approve",          variant: "success", permKey: "canApprove",  useOverride: false },
+    { key: "reject",          label: "Posting Reject",           variant: "danger",  permKey: "canReject",   useOverride: false },
+    { key: "overrideApprove", label: "Posting Override Approve", variant: "warning", permKey: "canOverride", useOverride: true  },
+    { key: "overrideReject",  label: "Posting Override Reject",  variant: "danger",  permKey: "canOverride", useOverride: true  },
 ];
 
 /**
@@ -51,6 +51,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     const [editingLineId, setEditingLineId] = useState(null);
     const [editingData,   setEditingData]   = useState(null);
     const [lineSearch,    setLineSearch]    = useState("");
+    const [lineLoading,   setLineLoading]   = useState(false);
 
     // ── Loading flags ──────────────────────────────────────────────────────
     const [entryLoading,  setEntryLoading]  = useState(false);
@@ -131,7 +132,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         }
     }
 
-    useEffect(() => { loadEntry(); loadUtils(); }, [loadEntry, loadUtils]);
+    useEffect(() => { console.log("Use Effect Called"); loadEntry(); loadUtils(); }, [loadEntry, loadUtils]);
 
     // ── Line CRUD ──────────────────────────────────────────────────────────
 
@@ -150,7 +151,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
 
     const handleAddLine = async () => {
         try {
-            setActionLoading(true);
+            setLineLoading(true);
             await journalLineApi.create({
                 entry_id:       entryId,
                 account_id:     newLine.account,
@@ -161,9 +162,12 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             });
             showAlert("Line added successfully", "success");
             setNewLine(EMPTY_LINE);
-            loadEntry();
+
+            const newLineData = await journalLineApi.get(entryId);
+            if(newLineData && Array.isArray(newLineData.journal_lines)) setEntry(prev => ({...prev, line: newLineData.journal_lines}));
+            
         } catch (err) { showAlert(err.message || "Failed to add line", "danger"); }
-        finally { setActionLoading(false); }
+        finally { setLineLoading(false); }
     };
 
     const handleSaveLine = async (line) => {
@@ -183,8 +187,13 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             });
             showAlert("Line updated successfully", "success");
             cancelEdit();
-            loadEntry();
-        } catch (err) { showAlert(err.message || "Failed to update line", "danger"); }
+
+            setLineLoading(true);
+            const newLineData = await journalLineApi.get(entryId);
+            if(newLineData && Array.isArray(newLineData.journal_lines)) setEntry(prev => ({...prev, line: newLineData.journal_lines}));
+        } catch (err) { 
+            showAlert(err.message || "Failed to update line", "danger"); 
+        } finally { setLineLoading(false) }
     };
 
     const handleDeleteLine = async (line) => {
@@ -397,7 +406,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                                         onCancel={cancelEdit}
                                                         accountOptions={accountOptions}
                                                         costCenterOptions={costCenterOptions}
-                                                        actionLoading={actionLoading}
+                                                        actionLoading={lineLoading}
                                                     />
                                                 ) : (
                                                     <LineRow
@@ -407,7 +416,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                                         entryStatus={entry.status}
                                                         onEdit={startEdit}
                                                         onDelete={handleDeleteLine}
-                                                        actionLoading={actionLoading}
+                                                        actionLoading={lineLoading}
                                                     />
                                                 )
                                             )}
@@ -420,7 +429,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                                     onSubmit={handleAddLine}
                                                     accountOptions={accountOptions}
                                                     costCenterOptions={costCenterOptions}
-                                                    actionLoading={actionLoading}
+                                                    actionLoading={lineLoading}
                                                 />
                                             )}
 
@@ -449,7 +458,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                     title="Submit Journal"
                                 >
                                     {actionLoading
-                                        ? <><Spinner size="sm" animation="border" className="me-1" /> Posting…</>
+                                        ? <><Spinner size="sm" animation="border" className="me-1" /> Submitting...</>
                                         : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit</>
                                     }
                                 </Button>
@@ -461,7 +470,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                     onClick={resubmitModal.show}
                                 >
                                     {actionLoading
-                                        ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting…</>
+                                        ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting...</>
                                         : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit</>
                                     }
                                 </Button>
@@ -473,7 +482,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                     onClick={reverseModal.show}
                                 >
                                     {actionLoading
-                                        ? <><Spinner size="sm" animation="border" className="me-1" /> Reversing…</>
+                                        ? <><Spinner size="sm" animation="border" className="me-1" /> Loading...</>
                                         : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse</>
                                     }
                                 </Button>
@@ -564,7 +573,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                         onHide={hideSignatoryModal}
                         onConfirm={() => handleSignatoryAction(key)}
                         actionName={label}
-                        actionTimeName={label === "Approve"? "Approving" : ""}
+                        actionTimeName={key === "approve"? "Approving" : ""}
                         variant={variant}
                         message={`${label} entry "${entry?.doc_no || "DRAFT"}"?`}
                         submitting={actionLoading}

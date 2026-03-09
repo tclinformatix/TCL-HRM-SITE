@@ -1,4 +1,4 @@
-import { Button, Form } from "react-bootstrap";
+import { Button, Form, Spinner } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { STATUS_COLORS, fmt, toOpt } from "../../../journal-entry/utils/helper";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown"; // adjust path
@@ -111,23 +111,25 @@ const LineRow = ({
                 </td>
             ))}
             <td style={{ width: 90, padding: "4px 6px" }}>
-                <div className="d-flex gap-1 justify-content-center">
-                    <Button 
-                        variant={isNew ? "soft-success" : "soft-primary"} 
-                        size="sm" 
-                        onClick={onSubmit} 
-                        disabled={!isValid || actionLoading}
-                        title={"Add Line"} 
-                        {...ICON_BTN}
-                    >
-                        <IconifyIcon icon={isNew ? "solar:add-circle-broken" : "solar:check-circle-broken"} className="fs-16" />
-                    </Button>
-                    {!isNew && (
-                        <Button variant="soft-secondary" size="sm" onClick={onCancel} title="Cancel" {...ICON_BTN}>
-                            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                {actionLoading ? <Spinner animation="border" variant="primary" /> : 
+                    <div className="d-flex gap-1 justify-content-center">
+                        <Button 
+                            variant={isNew ? "soft-success" : "soft-primary"} 
+                            size="sm" 
+                            onClick={onSubmit} 
+                            disabled={!isValid || actionLoading}
+                            title={"Add Line"} 
+                            {...ICON_BTN}
+                        >
+                            <IconifyIcon icon={isNew ? "solar:add-circle-broken" : "solar:check-circle-broken"} className="fs-16" />
                         </Button>
-                    )}
-                </div>
+                        {!isNew && (
+                            <Button variant="soft-secondary" size="sm" onClick={onCancel} title="Cancel" {...ICON_BTN}>
+                                <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                            </Button>
+                        )}
+                    </div>
+                }
             </td>
         </tr>
     );

@@ -231,6 +231,18 @@ export const journalEntryApi = {
 // ==================== JOURNAL LINE ====================
 
 export const journalLineApi = {
+
+    /**
+     * 
+     * @param {*} entryId 
+     */
+    get: async (entryId) => {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/fetch-journal-lines/`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
     /**
      * Add a new line to a journal entry.
      */
