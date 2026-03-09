@@ -163,7 +163,7 @@ const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showA
                         ].map(({ label, value }) => (
                             <Col key={label} xs={6} md={4}><InfoField label={label} value={value} /></Col>
                         ))}
-                        {entry.external_id      && <Col xs={6} md={4}><InfoField label="External ID"   value={entry.external_id}      /></Col>}
+                        {/* {entry.external_id      && <Col xs={6} md={4}><InfoField label="External ID"   value={entry.external_id}      /></Col>} */}
                         {entry.narration        && <Col xs={12}><InfoField label="Narration"            value={entry.narration}         /></Col>}
                         {/* COA context — only rendered when the company uses multi-COA */}
                         {entry.coa_entity_type  && <Col xs={6} md={4}><InfoField label="Entity Type"   value={entry.coa_entity_type}  /></Col>}
@@ -261,10 +261,10 @@ const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showA
                             <Form.Label className="small mb-1">Reference</Form.Label>
                             <Form.Control name="reference" value={formData.reference} onChange={handleChange} placeholder="e.g., INV-2024-001" disabled={busy} />
                         </Col>
-                        <Col xs={6}>
+                        {/* <Col xs={6}>
                             <Form.Label className="small mb-1">External ID</Form.Label>
                             <Form.Control name="external_id" value={formData.external_id} onChange={handleChange} placeholder="Optional external ref" disabled={busy} />
-                        </Col>
+                        </Col> */}
 
                         {/* Narration */}
                         <Col xs={12}>

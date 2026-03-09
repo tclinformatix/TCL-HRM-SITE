@@ -357,7 +357,7 @@ const JournalEntryModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Col md={12}>
+                        {/* <Col md={12}>
                             <Form.Group className="mb-3">
                                 <Form.Label>External ID</Form.Label>
                                 <Form.Control
@@ -372,7 +372,7 @@ const JournalEntryModal = ({
                                     Reference ID from external system (optional)
                                 </Form.Text>
                             </Form.Group>
-                        </Col>
+                        </Col> */}
                     </Row>
 
                     {/* COA Context Fields - Only for MULTIPLE COA */}
