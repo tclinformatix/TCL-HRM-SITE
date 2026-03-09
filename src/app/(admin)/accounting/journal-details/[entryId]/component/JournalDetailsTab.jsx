@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Table } from "react-bootstrap";
+import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Table, Form } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { journalEntryApi, journalLineApi } from "../../../journal-entry/utils/journalApi";
 import LoadingComponent from "@/components/LoadingComponent";
@@ -60,6 +60,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     const [entryModalError,     setEntryModalError]     = useState("");
     const [signatoryModalError, setSignatoryModalError] = useState("");
     const [signatoryComment,    setSignatoryComment]    = useState("");
+    const [reversalReason,       setReversalReason]       = useState("");
 
     // ── Access checks ──────────────────────────────────────────────────────
     const [canAction,   setCanAction]   = useState(false);
@@ -199,7 +200,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         const apiCall = {
             submit:   () => journalEntryApi.submitJournal(entry.id),
             resubmit: () => journalEntryApi.resubmit(entry.id),
-            reverse:  () => journalEntryApi.reverse(entry.id, {reverse_date: new Date().toLocaleDateString("en-CA")}), // YYYY-MM-DD
+            reverse:  () => journalEntryApi.reverse(entry.id, {reversal_date: new Date().toLocaleDateString("en-CA"), reason: reversalReason}), // YYYY-MM-DD
         }[action];
         const label = { submit: "posted", resubmit: "resubmitted", reverse: "reversed" }[action];
 
@@ -419,7 +420,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                             )}
                             {entry.status === 'POSTED' && (
                                 <Button
-                                    variant="secondary"
+                                    variant="info"
                                     disabled={actionLoading}
                                     onClick={reverseModal.show}
                                 >
@@ -465,24 +466,48 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                 <ActionConfirmModal
                     show={submitModal.open || resubmitModal.open || reverseModal.open}
                     onHide={() => { submitModal.hide(); resubmitModal.hide(); reverseModal.hide(); }}
+                    icon={
+                        submitModal.open   ? "solar:check-circle-broken"        :
+                        resubmitModal.open ? "solar:restart-circle-broken"      :
+                                            "solar:arrow-to-down-left-broken"
+                    }
+                    actionName={
+                        submitModal.open   ? "Submit"  :
+                        resubmitModal.open ? "Resubmit":
+                                            "Reverse"
+                    }
+                    variant={
+                        submitModal.open   ? "success"  :
+                        resubmitModal.open ? "primary"  :   // ← was "info", now distinct
+                                            "info"       // ← was "secondary", reverse is destructive
+                    }
+                    message={
+                        submitModal.open
+                            ? `Post entry "${entry?.doc_no || "DRAFT"}" to the approval workflow?`
+                            : resubmitModal.open
+                            ? `Resubmit entry "${entry?.doc_no || "DRAFT"}" for re-approval?`
+                            : `Reverse entry "${entry?.doc_no || "DRAFT"}"? This will create a counter entry.`
+                    }
                     onConfirm={() => {
                         if (submitModal.open)        handleEntryAction("submit");
                         else if (resubmitModal.open) handleEntryAction("resubmit");
-                        else if (reverseModal.open)   handleEntryAction("reverse");
+                        else                         handleEntryAction("reverse");
                     }}
-                    actionName={submitModal.open ? "Submit" : resubmitModal.open ? "Resubmit" : "Reverse"}
-                    variant={submitModal.open ? "success" : resubmitModal.open ? "primary" : "secondary"}
                     submitting={actionLoading}
-                    message={submitModal.open
-                        ? `Post entry "${entry?.doc_no || "DRAFT"}"?`
-                        : resubmitModal.open
-                        ? `Resubmit entry "${entry?.doc_no || "DRAFT"}"?`
-                        : `Reverse entry "${entry?.doc_no || "DRAFT"}"?`
-                    }
                     error={entryModalError}
-                />
+                >
+                    {reverseModal.open && (
+                        <Form.Control
+                            as="textarea"
+                            //rows={3}
+                            required
+                            placeholder="Reason for reversal"
+                            value={reversalReason}
+                            onChange={(e) => setReversalReason(e.target.value)}
+                        />
+                    )}
+                </ActionConfirmModal>
             )}
-
             {SIGNATORY_ACTIONS.map(({ key, label, variant }) => (
                 SIGNATORY_MODALS[key].open && (
                     <ActionConfirmModal
@@ -495,9 +520,14 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                         message={`${label} entry "${entry?.doc_no || "DRAFT"}"?`}
                         submitting={actionLoading}
                         error={signatoryModalError}
-                        comment={signatoryComment}
-                        setComment={setSignatoryComment}
-                    />
+                    >
+                        <Form.Control
+                            type="text"
+                            placeholder="Write Comment"
+                            value={signatoryComment}
+                            onChange={(e) => setSignatoryComment(e.target.value)}
+                        />
+                    </ActionConfirmModal>
                 )
             ))}
         </>
