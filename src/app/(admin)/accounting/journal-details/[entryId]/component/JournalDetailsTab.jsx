@@ -68,6 +68,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     // ── Modals — entry lifecycle ───────────────────────────────────────────
     const submitModal   = useModal();
     const resubmitModal = useModal();
+    const reverseModal  = useModal();
 
     // ── Modals — one per SIGNATORY_ACTIONS entry ───────────────────────────
     const approveModal         = useModal();
@@ -198,16 +199,20 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         const apiCall = {
             submit:   () => journalEntryApi.submitJournal(entry.id),
             resubmit: () => journalEntryApi.resubmit(entry.id),
+            reverse:  () => journalEntryApi.reverse(entry.id, {reverse_date: new Date().toLocaleDateString("en-CA")}), // YYYY-MM-DD
         }[action];
-        const label = { submit: "posted", resubmit: "resubmitted" }[action];
+        const label = { submit: "posted", resubmit: "resubmitted", reverse: "reversed" }[action];
 
         setActionLoading(true);
         try {
             await apiCall();
             showAlert(`Journal entry ${label} successfully`);
             loadEntry();
+
             submitModal.hide(); 
             resubmitModal.hide();
+            reverseModal.hide();
+            
         } catch (err) {
             setEntryModalError(err.message || `Failed to ${action} journal entry`);
             setTimeout(() => setEntryModalError(""), 5000);
@@ -400,7 +405,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                     }
                                 </Button>
                             )}
-                            { resubmitable && uiPermissions.canUpdate && (
+                            {resubmitable && uiPermissions.canUpdate && (
                                 <Button
                                     variant="primary"
                                     disabled={actionLoading}
@@ -409,6 +414,18 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                     {actionLoading
                                         ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting…</>
                                         : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit</>
+                                    }
+                                </Button>
+                            )}
+                            {entry.status === 'POSTED' && (
+                                <Button
+                                    variant="secondary"
+                                    disabled={actionLoading}
+                                    onClick={reverseModal.show}
+                                >
+                                    {actionLoading
+                                        ? <><Spinner size="sm" animation="border" className="me-1" /> Reversing…</>
+                                        : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse</>
                                     }
                                 </Button>
                             )}
@@ -444,33 +461,28 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             </div>
 
             {/* ── Entry lifecycle modals (no comment) ──────────────────── */}
-            {(submitModal.open || resubmitModal.open) && (
+            {(submitModal.open || resubmitModal.open || reverseModal.open) && (
                 <ActionConfirmModal
-                    show={submitModal.open || resubmitModal.open}
-                    onHide={() => { submitModal.hide(); resubmitModal.hide(); }}
+                    show={submitModal.open || resubmitModal.open || reverseModal.open}
+                    onHide={() => { submitModal.hide(); resubmitModal.hide(); reverseModal.hide(); }}
                     onConfirm={() => {
                         if (submitModal.open)        handleEntryAction("submit");
                         else if (resubmitModal.open) handleEntryAction("resubmit");
+                        else if (reverseModal.open)   handleEntryAction("reverse");
                     }}
-                    actionName={submitModal.open ? "Submit" : "Resubmit"}
-                    variant={submitModal.open ? "success" : "primary"}
+                    actionName={submitModal.open ? "Submit" : resubmitModal.open ? "Resubmit" : "Reverse"}
+                    variant={submitModal.open ? "success" : resubmitModal.open ? "primary" : "secondary"}
                     submitting={actionLoading}
                     message={submitModal.open
                         ? `Post entry "${entry?.doc_no || "DRAFT"}"?`
-                        : `Resubmit entry "${entry?.doc_no || "DRAFT"}"?`
+                        : resubmitModal.open
+                        ? `Resubmit entry "${entry?.doc_no || "DRAFT"}"?`
+                        : `Reverse entry "${entry?.doc_no || "DRAFT"}"?`
                     }
                     error={entryModalError}
                 />
             )}
 
-            {/* ── Signatory modals (comment required) ──────────────────── */}
-            {/*
-             * comment + setComment are shared across all four modals.
-             * Only one modal can be open at a time, so there is no collision.
-             * setComment is passed as a non-null value → ActionConfirmModal
-             * renders the textarea. The Confirm button is disabled until the
-             * field is non-empty (enforced inside ActionConfirmModal).
-             */}
             {SIGNATORY_ACTIONS.map(({ key, label, variant }) => (
                 SIGNATORY_MODALS[key].open && (
                     <ActionConfirmModal
