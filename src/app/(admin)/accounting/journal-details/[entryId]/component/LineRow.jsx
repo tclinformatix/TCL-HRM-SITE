@@ -96,7 +96,7 @@ const LineRow = ({
                         value={formData[field]}
                         onChange={e => {
                             e.preventDefault();
-                            //const val = (e.target.value === "" ) ? onChange(field, "0") : 
+                            const val = (e.target.value === "" ) ? onChange(field, "0") : 
                             onChange(field, e.target.value);
                         }} 
                         onWheel={e => e.preventDefault()} 
