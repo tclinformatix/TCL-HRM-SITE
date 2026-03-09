@@ -43,6 +43,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     const [entry,             setEntry]             = useState(null);
     const [accountOptions,    setAccountOptions]    = useState([]);
     const [costCenterOptions, setCostCenterOptions] = useState([]);
+    const [resubmitable, setResubmitable] = useState(false);
 
     // ── Inline line editing ────────────────────────────────────────────────
     const [newLine,       setNewLine]       = useState(EMPTY_LINE);
@@ -86,7 +87,15 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
 
     const loadEntry = useCallback(async () => {
         setEntryLoading(true);
-        try { setEntry(await journalEntryApi.get(entryId)); }
+        try { 
+            const data = await journalEntryApi.get(entryId);
+            setEntry(data); 
+            if(data) {
+                loadPermissions(data);
+            }
+            const a = await journalEntryApi.canResubmitted(entryId);
+            if(a) setResubmitable(a.can_resubmit);
+        }
         catch (err) { showAlert(err.message || "Failed to load entry", "danger"); }
         finally { setEntryLoading(false); }
     }, [entryId, showAlert]);
@@ -102,7 +111,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         finally { setUtilsLoading(false); }
     }, [compId, showAlert]);
 
-    const loadPermissions = useCallback(async () => {
+    const loadPermissions = async (entry) => {
         setActionLoading(true);
         try {
             const actionRes = (actionId && entry && entry.status != 'DRAFT') ? await signatoryApprovalApi.canAction(actionId) : null;
@@ -115,9 +124,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         } finally {
             setActionLoading(false);
         }
-    }, [actionId, entryId, showAlert, entry]);
+    }
 
-    useEffect(() => { loadEntry(); loadUtils(); loadPermissions(); }, [loadEntry, loadUtils, loadPermissions]);
+    useEffect(() => { loadEntry(); loadUtils(); }, [loadEntry, loadUtils]);
 
     // ── Line CRUD ──────────────────────────────────────────────────────────
 
@@ -197,6 +206,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             await apiCall();
             showAlert(`Journal entry ${label} successfully`);
             loadEntry();
+            submitModal.hide(); 
+            resubmitModal.hide();
         } catch (err) {
             setEntryModalError(err.message || `Failed to ${action} journal entry`);
             setTimeout(() => setEntryModalError(""), 5000);
@@ -376,7 +387,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                     <Col xs={12}>
                         <div className="d-flex align-items-center justify-content-end gap-2">
 
-                            {isDraft && uiPermissions.canUpdate && (
+                            {!resubmitable && isDraft && uiPermissions.canUpdate && (
                                 <Button
                                     variant="success"
                                     disabled={actionLoading || !isBalanced || editingEntry}
@@ -389,8 +400,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                     }
                                 </Button>
                             )}
-
-                            {entry.can_be_resubmitted && uiPermissions.canUpdate && (
+                            { resubmitable && uiPermissions.canUpdate && (
                                 <Button
                                     variant="primary"
                                     disabled={actionLoading}

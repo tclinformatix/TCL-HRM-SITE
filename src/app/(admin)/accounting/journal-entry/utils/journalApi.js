@@ -219,6 +219,13 @@ export const journalEntryApi = {
         });
         return handleApiError(response);
     },
+
+    canResubmitted: async (id) => {
+        const respo = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/can-resubmit-journal-entry/`,{
+            headers: getHeaders(),
+        });
+        return handleApiError(respo);
+    }
 };
 
 // ==================== JOURNAL LINE ====================
