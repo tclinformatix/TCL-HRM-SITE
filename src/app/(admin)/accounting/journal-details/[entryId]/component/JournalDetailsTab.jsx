@@ -562,6 +562,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                         onHide={hideSignatoryModal}
                         onConfirm={() => handleSignatoryAction(key)}
                         actionName={label}
+                        actionTimeName={label === "Approve"? "Approving" : ""}
                         variant={variant}
                         message={`${label} entry "${entry?.doc_no || "DRAFT"}"?`}
                         submitting={actionLoading}

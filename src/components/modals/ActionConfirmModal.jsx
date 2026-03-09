@@ -8,6 +8,7 @@ const ActionConfirmModal = ({
     onConfirm,
     icon = "solar:question-broken",
     actionName = "Submit",
+    actionTimeName = "",
     variant = "success",
     message = "Are you sure you want to submit this item?",
     itemName = "",
@@ -74,7 +75,7 @@ const ActionConfirmModal = ({
                     {submitting ? (
                         <>
                             <span className="spinner-border spinner-border-sm me-2" />
-                            {actionName}ing...
+                            {actionTimeName? actionTimeName : actionName+"ing"}
                         </>
                     ) : (
                         <>
