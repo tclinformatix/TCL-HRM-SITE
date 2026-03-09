@@ -300,7 +300,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     // ── Guards ────────────────────────────────────────────────────────────
 
     if (entryLoading || utilsLoading)
-        return <LoadingComponent subName="Accounting" title="Journal Details" message="Loading entry details…" />;
+        return <LoadingComponent subName="Accounting" title="Journal Voucher" message="Loading entry details…" />;
 
     if (!entry) return null;
 
@@ -316,8 +316,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                             <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
                         </Button>
                         <div>
-                            <h5 className="mb-0 fw-bold">{entry.doc_no || "DRAFT"}</h5>
-                            <small className="text-muted">{entry.journal_name} · {entry.period_name}</small>
+                            <h5 className="mb-0 fw-bold">Voucher No: {entry.doc_no || "DRAFT"}</h5>
+                            {/* <small className="text-muted">{entry.journal_name} · {entry.period_name}</small> */}
                         </div>
                     </div>
                 </div>
