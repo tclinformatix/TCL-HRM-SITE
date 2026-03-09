@@ -22,11 +22,12 @@ const ChartOfAccountsPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('chart-of-accounts', ['view', 'create', 'update', 'delete', 'account-code-edit', 'audit_view']);
+    } = usePagePermissions('chart-of-accounts', ['view', 'create', 'update', 'delete', 'account-code-edit', 'audit-view', 'audit-view-modal']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
-        canAuditView: hasPermission('audit_view'),
+        canAuditView: hasPermission('audit-view'),
+        canAuditViewModal: hasPermission('audit-view-modal'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
@@ -352,7 +353,7 @@ const ChartOfAccountsPage = () => {
     }
 
     const handleShowHistoryModal = ()=>{
-        if(!uiPermissions.canAuditView){
+        if(!uiPermissions.canAuditViewModal){
             showAlert('You do not have permission to view history', 'warning');
             return;
         }
@@ -565,7 +566,7 @@ const ChartOfAccountsPage = () => {
                                                     Add Root Account
                                                 </Button>
                                             )}
-                                            {uiPermissions.canAuditView && (
+                                            {uiPermissions.canAuditViewModal && (
                                                 <Button
                                                     variant="secondary"
                                                     onClick={handleShowHistoryModal}

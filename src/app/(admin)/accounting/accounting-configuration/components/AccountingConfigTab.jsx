@@ -74,7 +74,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
     };
 
     const handleShowHistoryModal = ()=>{
-        if(!uiPermissions.canAuditView){
+        if(!uiPermissions.canAuditViewModal){
             showAlert('You do not have permission to view history', 'warning');
             return;
         }
@@ -209,7 +209,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                             Delete
                         </Button>
                     )}
-                    {uiPermissions.canAuditView && (
+                    {uiPermissions.canAuditViewModal && (
                         <Button
                             variant="secondary"
                             onClick={handleShowHistoryModal}

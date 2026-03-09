@@ -115,7 +115,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
     };
 
     const handleShowHistoryModal = ()=>{
-        if(!uiPermissions.canAuditView){
+        if(!uiPermissions.canAuditViewModal){
             showAlert('You do not have permission to view history', 'warning');
             return;
         }
@@ -277,7 +277,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
                                 Add Fiscal Period
                             </Button>
                         )}
-                        {uiPermissions.canAuditView && (
+                        {uiPermissions.canAuditViewModal && (
                             <Button
                                 variant="secondary"
                                 onClick={handleShowHistoryModal}

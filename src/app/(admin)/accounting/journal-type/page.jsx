@@ -20,14 +20,15 @@ const JournalTypeManagementPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('journal-type', ['view', 'create', 'update', 'delete', 'audit_view']);
+    } = usePagePermissions('journal-type', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-modal']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
-        canAuditView: hasPermission('audit_view'),
+        canAuditView: hasPermission('audit-view'),
+        canAuditViewModal: hasPermission('audit-view-modal'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
 

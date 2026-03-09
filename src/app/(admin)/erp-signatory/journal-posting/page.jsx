@@ -16,7 +16,7 @@ const JournalPostingPage = () => {
         : null;
 
     const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-        'journal-posting', ['view', 'create', 'update', 'delete', 'audit_view']
+        'journal-posting', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-modal']
     );
 
     const uiPermissions = useMemo(() => ({
@@ -24,7 +24,8 @@ const JournalPostingPage = () => {
         canCreate:    hasPermission('create'),
         canUpdate:    hasPermission('update'),
         canDelete:    hasPermission('delete'),
-        canAuditView: hasPermission('audit_view'),
+        canAuditView: hasPermission('audit-view'),
+        canAuditViewModal: hasPermission('audit-view-modal'),
         isSuperUser,
     }), [hasPermission, isSuperUser]);
 

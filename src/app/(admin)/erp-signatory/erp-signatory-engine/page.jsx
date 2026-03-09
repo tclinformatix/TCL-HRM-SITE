@@ -58,15 +58,16 @@ const SignatoryEngine = () => {
         isSuperUser,
     } = usePagePermissions(
         "erp-signatory-engine",
-        ["view", "create", "update", "delete", "audit_view"],
+        ["view", "create", "update", "delete", "audit-view", "audit-view-modal"],
     );
 
-    const can = useMemo(() => ({
-        view:      hasPermission("view"),
-        create:    hasPermission("create"),
-        update:    hasPermission("update"),
-        delete:    hasPermission("delete"),
-        auditView: hasPermission("audit_view"),
+    const uiPermissions = useMemo(() => ({
+        canView:      hasPermission("view"),
+        canCreate:    hasPermission("create"),
+        canUpdate:    hasPermission("update"),
+        canDelete:    hasPermission("delete"),
+        canAuditView: hasPermission("audit-view"),
+        canAuditViewModal: hasPermission("audit-view-modal"),
         superUser: isSuperUser,
     }), [hasPermission, isSuperUser]);
 
@@ -200,7 +201,7 @@ const SignatoryEngine = () => {
     // ____Handle Modal View_______________________________________________________
 
     const handleShowRecordHistoryModal = (engine = null) => {
-        if(!can.auditView){
+        if(!uiPermissions.canAuditView){
             showMessage('You do not have permission to view history', 'warning');
             return;
         }
@@ -209,7 +210,7 @@ const SignatoryEngine = () => {
     }
 
     const handleShowHistoryModal = ()=>{
-        if(!can.auditView){
+        if(!uiPermissions.canAuditViewModal){
             showMessage('You do not have permission to view history', 'warning');
             return;
         }
@@ -242,7 +243,7 @@ const SignatoryEngine = () => {
             label:   "View",
             icon:    "solar:eye-broken",
             variant: "soft-info",
-            visible: can.view,
+            visible: uiPermissions.canView,
             onClick: (record) => { fetchRecordDetails(record.id); setModalMode("view"); setShowModal(true); },
         },
         {
@@ -250,7 +251,7 @@ const SignatoryEngine = () => {
             label:   "Edit",
             icon:    "solar:pen-2-broken",
             variant: "soft-primary",
-            visible: can.update,
+            visible: uiPermissions.canUpdate,
             onClick: (record) => { fetchRecordDetails(record.id); setModalMode("edit"); setShowModal(true); },
         },
         {
@@ -258,7 +259,7 @@ const SignatoryEngine = () => {
             label:   "Delete",
             icon:    "solar:trash-bin-minimalistic-2-broken",
             variant: "soft-danger",
-            visible: can.delete,
+            visible: uiPermissions.canDelete,
             onClick: (record) => { fetchRecordDetails(record.id); setShowDeleteModal(true); },
         },
         {
@@ -266,10 +267,10 @@ const SignatoryEngine = () => {
             label:   "Audit History",
             icon:    "solar:history-broken",
             variant: "soft-secondary",
-            visible: can.auditView,
+            visible: uiPermissions.canAuditView,
             onClick: (record) => handleShowRecordHistoryModal(record),
         },
-    ].filter((a) => a.visible), [can]);
+    ].filter((a) => a.visible), [uiPermissions]);
 
     // ── Permission loading ────────────────────────────────────────────────────
     if (permissionsLoading) {
@@ -377,7 +378,7 @@ const SignatoryEngine = () => {
                                     {/* Buttons */}
                                     <Col xs="auto" className="ms-auto">
                                         <div className="d-flex gap-2">
-                                            {can.create && (
+                                            {uiPermissions.create && (
                                                 <Button
                                                     variant="primary"
                                                     // size="sm"
@@ -387,7 +388,7 @@ const SignatoryEngine = () => {
                                                     Create Engine
                                                 </Button>
                                             )}
-                                            {can.auditView && (
+                                            {uiPermissions.canAuditViewModal && (
                                                 <Button
                                                     variant="secondary"
                                                     onClick={handleShowHistoryModal}
