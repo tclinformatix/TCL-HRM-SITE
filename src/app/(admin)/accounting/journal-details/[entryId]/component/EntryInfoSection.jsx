@@ -10,8 +10,8 @@ import { useCompanyFormData } from '../../../journal-entry/utils/useCompanyFormD
 /** Labelled read-only display field */
 const InfoField = ({ label, children, value }) => (
     <div>
-        <div className="text-muted small mb-1">{label}</div>
-        <div className="fw-medium text-dark">{children ?? value ?? "—"}</div>
+        <span className="text-muted mb-1">{label} : </span>
+        <span className=" text-dark"> {children ?? value ?? "—"}</span>
     </div>
 );
 
@@ -152,19 +152,19 @@ const EntryInfoSection = ({onEditingChange, entry, uiPermissions, onSaved, showA
                     </div>
                 </CardHeader>
                 <CardBody>
-                    <Row className="g-3">
+                    <Row className="g-3 mx-3 ">
                         {[
-                            { label: "Document No", value: entry.doc_no || "DRAFT" },
-                            { label: "Date", value: entry.date ? new Date(entry.date).toLocaleDateString() : "—" },
-                            { label: "Journal", value: `${entry.journal_name} (${entry.journal_code})` },
+                            { label: "Voucher No", value: entry.doc_no || "DRAFT" },
+                            { label: "Date", value: entry.date },
+                            { label: "Journal Type", value: `${entry.journal_name} (${entry.journal_code})` },
                             { label: "Period", value: entry.period_name },
-                            { label: "Currency", value: entry.currency_code },
+                            // { label: "Currency", value: entry.currency_code },
                             { label: "Reference", value: entry.reference },
                         ].map(({ label, value }) => (
-                            <Col key={label} xs={6} md={4}><InfoField label={label} value={value} /></Col>
+                            <Col className="" key={label} xs={6} md={2}><InfoField label={label} value={value || 'N/A'} /></Col>
                         ))}
                         {/* {entry.external_id      && <Col xs={6} md={4}><InfoField label="External ID"   value={entry.external_id}      /></Col>} */}
-                        {entry.narration        && <Col xs={12}><InfoField label="Narration"            value={entry.narration}         /></Col>}
+                        <Col xs={12}><InfoField label="Narration" value={entry.narration || 'N/A'} /></Col>
                         {/* COA context — only rendered when the company uses multi-COA */}
                         {entry.coa_entity_type  && <Col xs={6} md={4}><InfoField label="Entity Type"   value={entry.coa_entity_type}  /></Col>}
                         {entry.coa_entity_id    && 
