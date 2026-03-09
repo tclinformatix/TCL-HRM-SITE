@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Table, Form } from "react-bootstrap";
+import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Table, Form, InputGroup } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { journalEntryApi, journalLineApi } from "../../../journal-entry/utils/journalApi";
 import LoadingComponent from "@/components/LoadingComponent";
@@ -50,6 +50,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     const [editingEntry,  setEditingEntry]  = useState(false);
     const [editingLineId, setEditingLineId] = useState(null);
     const [editingData,   setEditingData]   = useState(null);
+    const [lineSearch,    setLineSearch]    = useState("");
 
     // ── Loading flags ──────────────────────────────────────────────────────
     const [entryLoading,  setEntryLoading]  = useState(false);
@@ -230,6 +231,17 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         setSignatoryComment("");
     }, [SIGNATORY_MODALS]);
 
+    // Add just before the return, after totals
+    const filteredLines = useMemo(()=>{
+        const q = lineSearch.toLowerCase().trim();
+        if( !q ) return entry?.lines ?? [];
+        return (entry?.lines ?? []).filter(line => (
+            line.account_name?.toLowerCase().includes(q) ||
+            line.cost_center_name?.toLowerCase().includes(q) ||
+            line.description?.toLowerCase().includes(q)
+        ))
+    }, [entry?.lines, lineSearch])
+
     const handleSignatoryAction = useCallback(async (action) => {
         const comment = signatoryComment.trim();
         const apiCall = {
@@ -261,10 +273,17 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
 
     // ── Derived values ────────────────────────────────────────────────────
 
-    const totals = (entry?.lines ?? []).reduce(
-        (acc, l) => ({ debit: acc.debit + parseFloat(l.debit || 0), credit: acc.credit + parseFloat(l.credit || 0) }),
-        { debit: 0, credit: 0 }
-    );
+    // ── Live totals: reflect in-progress edits ────────────────────────────
+    const totals = useMemo(() => {
+        return (entry?.lines ?? []).reduce((acc, l) => {
+            const isEditing = editingLineId === l.id && editingData;
+            return {
+                debit:  acc.debit  + parseFloat(isEditing ? editingData.debit  || 0 : l.debit  || 0),
+                credit: acc.credit + parseFloat(isEditing ? editingData.credit || 0 : l.credit || 0),
+            };
+        }, { debit: 0, credit: 0 });
+    }, [entry?.lines, editingLineId, editingData]);
+
     const isBalanced  = totals.debit.toFixed(2) === totals.credit.toFixed(2);
     const isDraft     = entry?.status === "DRAFT";
     const signatories = useMemo(() => entry?.signatory_details ?? {}, [entry]);
@@ -311,11 +330,29 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                     <Col xs={12}>
                         <Card className="border">
                             <CardHeader className="py-2 border-bottom">
-                                <span className="fw-medium d-flex align-items-center gap-2">
-                                    <IconifyIcon icon="solar:list-broken" className="fs-16 text-primary" />
-                                    Journal Lines
-                                    <Badge bg="primary" pill>{entry.lines?.length ?? 0}</Badge>
-                                </span>
+                                <div className="d-flex align-items-center justify-content-between gap-2">
+                                    <span className="fw-medium d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:list-broken" className="fs-16 text-primary" />
+                                        Journal Lines
+                                        <Badge bg="primary" pill>{entry.lines?.length ?? 0}</Badge>
+                                    </span>
+                                    <InputGroup size="sm" style={{ width: 240 }}>
+                                        <InputGroup.Text className="bg-light border-end-0">
+                                            <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                        </InputGroup.Text>
+                                        <Form.Control
+                                            className="border-start-0 bg-light"
+                                            placeholder="Account, cost centre, description…"
+                                            value={lineSearch}
+                                            onChange={e => setLineSearch(e.target.value)}
+                                        />
+                                        {lineSearch && (
+                                            <Button variant="outline-secondary" onClick={() => setLineSearch("")}>
+                                                <IconifyIcon icon="solar:close-circle-broken" />
+                                            </Button>
+                                        )}
+                                    </InputGroup>
+                                </div>
                             </CardHeader>
                             <CardBody className="p-0">
                                 <div className="table-responsive">
@@ -338,7 +375,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {(entry.lines ?? []).map(line =>
+                                            {(filteredLines ?? []).map(line =>
                                                 editingLineId === line.id && uiPermissions.canUpdate ? (
                                                     <LineRow
                                                         key={line.id}
