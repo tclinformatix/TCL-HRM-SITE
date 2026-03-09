@@ -1,6 +1,7 @@
 import { Button, Form } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { STATUS_COLORS, fmt, toOpt } from "../../../journal-entry/utils/helper";
+import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown"; // adjust path
 
 /**
  * A single table row — three display modes:
@@ -73,10 +74,15 @@ const LineRow = ({
     const isValid = isLineValid(formData);
 
     const selectField = (field, options, placeholder) => (
-        <Form.Select value={formData[field] ?? ""} onChange={e => onChange(field, e.target.value || "")} required>
-            <option value="">{placeholder}</option>
-            {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </Form.Select>
+        <UniversalSearchableDropdown
+            options={options}
+            value={formData[field] ?? ""}
+            onChange={e => onChange(field, e.target.value || "")}
+            placeholder={placeholder}
+            name={field}
+            showIcon={false}
+            required
+        />
     );
 
     return (
