@@ -8,10 +8,13 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 /** Blank slate — used to reset the form on every open */
 const EMPTY_FORM = {
-    company:           "",
-    task_content_type: "",
-    name:              "",
-    description:       "",
+    company:                 "",
+    task_content_type:       "",
+    name:                    "",
+    allow_time_limit:        false,
+    time_limit:              "",
+    allow_roles_to_override: false,
+    description:             "",
 };
 
 /** Required fields and their user-facing labels */
@@ -89,10 +92,13 @@ const SignatoryEngineModal = ({
         } else if (record) {
             // Map record fields → formData (safe fallback to "" if a field is missing)
             setFormData({
-                company:           record.company           ?? "",
-                task_content_type: record.task_type ?? "",
-                name:              record.name              ?? "",
-                description:       record.description       ?? "",
+                company:                 record.company           ?? "",
+                task_content_type:       record.task_type ?? "",
+                name:                    record.name              ?? "",
+                allow_time_limit:        record.allow_time_limit  ?? false,
+                time_limit:              record.time_limit        ?? "",
+                allow_roles_to_override: record.allow_roles_to_override ?? false,
+                description:             record.description       ?? "",
             });
         }
     }, [show, mode, record]);
@@ -101,7 +107,11 @@ const SignatoryEngineModal = ({
 
     /** Update a single field and clear its validation error immediately */
     const handleChange = (field, value) => {
-        setFormData((prev) => ({ ...prev, [field]: value }));
+        setFormData((prev) => ({ 
+            ...prev, 
+            [field]: value,
+            ...(field === 'allow_time_limit' && {time_limit: ""}),
+        }));
         if (validationErrors[field]) {
             setValidationErrors((prev) => {
                 const next = { ...prev };
@@ -119,6 +129,11 @@ const SignatoryEngineModal = ({
                 errors[field] = `${label} is required.`;
             }
         });
+        if(formData.allow_time_limit){
+            const regex = /^\d+\s([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/;
+            if( !formData.time_limit.trim() ) errors["time_limit"] = `Time Limit is required`;
+            else if( !regex.test(formData.time_limit) ) errors["time_limit"] = `Format must be: D HH:MM:SS`;
+        }
         setValidationErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -207,7 +222,7 @@ const SignatoryEngineModal = ({
                                 >
                                     <option value="">— Select Content Type —</option>
                                     {contents.map((c) => (
-                                        <option key={c.model_name} value={c.model_name}>
+                                        <option key={c.id} value={c.model_name}>
                                             {c.model_name}
                                         </option>
                                     ))}
@@ -242,6 +257,53 @@ const SignatoryEngineModal = ({
                             </Form.Group>
                         </Col>
                     </Row>
+
+                    <Row className='mb-2'>
+                        <Col md={6}>
+                            <Form.Check
+                                inline
+                                label="Allow Time Limit"
+                                checked={formData.allow_time_limit}
+                                onChange={(e) => {
+                                    handleChange('allow_time_limit', e.target.checked);
+                                }}
+                                disabled={isReadOnly}
+                            />
+                        </Col>
+                        <Col md={6}>
+                            <Form.Check
+                                inline
+                                label="Allow Roles To Override"
+                                checked={formData.allow_roles_to_override}
+                                onChange={(e) => handleChange('allow_roles_to_override', e.target.checked)}
+                                disabled={isReadOnly}
+                            />
+                        </Col>
+                    </Row>
+
+                    {formData.allow_time_limit &&
+                    <Row>
+                        <Col md={12}>
+                            <Form.Group className="mb-3">
+                                <Form.Label>
+                                    Time Limit{" "}
+                                    {!isReadOnly && <span className="text-danger">*</span>}
+                                </Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder={"e.g., 1 00:00:00 for 1 day, 0 02:00:00 for 2 hours, 0 00:00:45 for 45s"}
+                                    value={formData.time_limit || ""}
+                                    onChange={(e) => handleChange("time_limit", e.target.value)}
+                                    isInvalid={!!validationErrors.time_limit}
+                                    disabled={isReadOnly}
+                                />
+                                <Form.Control.Feedback type="invalid">
+                                    {validationErrors.time_limit}
+                                </Form.Control.Feedback>
+                            </Form.Group>
+                        </Col>
+                    </Row>
+                    }
 
                     {/* ── Row 3: Description ──────────────────────────────── */}
                     <Row>
