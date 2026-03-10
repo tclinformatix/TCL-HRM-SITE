@@ -110,7 +110,6 @@ const SignatoryEngineModal = ({
         setFormData((prev) => ({ 
             ...prev, 
             [field]: value,
-            ...(field === 'allow_time_limit' && {time_limit: ""}),
         }));
         if (validationErrors[field]) {
             setValidationErrors((prev) => {
@@ -119,6 +118,7 @@ const SignatoryEngineModal = ({
                 return next;
             });
         }
+        if(field === 'allow_time_limit') handleChange('time_limit', "");
     };
 
     /** Returns true when form is valid, otherwise populates validationErrors */
