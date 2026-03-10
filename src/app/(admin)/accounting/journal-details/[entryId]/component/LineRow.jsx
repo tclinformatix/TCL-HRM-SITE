@@ -4,95 +4,63 @@ import { fmt } from "../../../journal-entry/utils/helper";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
 
 /**
- * A single table row — three display modes:
- *  - "read" → read-only row with Edit / Delete action buttons
- *  - "edit" → inline form pre-filled with the current line values
- *  - "new"  → blank inline form pinned to the bottom of the table
+ * Single table row — three display modes:
+ *   "read" → read-only with Edit / Delete buttons
+ *   "edit" → inline form pre-filled from current line values
+ *   "new"  → blank inline form pinned to the bottom of the table
+ *
+ * Enter key submits in edit/new mode (Shift+Enter on textarea inserts a newline).
  */
 
-const isLineValid = (l) => !!l.account && !!l.cost_center;
+const isLineValid = (d) => !!d.account && !!d.cost_center;
 
-// Shared style for small square icon-buttons
-const ICON_BTN = {
-    style: { width: 30, height: 30, padding: 0 },
-    className: "d-inline-flex align-items-center justify-content-center",
-};
+// Reusable props for small square icon-only buttons
+const ICON_BTN = { style: { width: 30, height: 30, padding: 0 }, className: "d-inline-flex align-items-center justify-content-center" };
 
 const LineRow = ({
     mode = "read",
 
-    // read mode
+    // ── read mode ──────────────────────────────────────────────────────────
     entryStatus,
     line,
     onEdit,
     onDelete,
-    isSaving   = false,   // spinner on Edit button while this row's save is in-flight
-    isDeleting = false,   // spinner on Delete button while this row's delete is in-flight
+    isSaving   = false,   // shows spinner on Edit button while save is in-flight
+    isDeleting = false,   // shows spinner on Delete button while delete is in-flight
 
-    // edit / new mode
+    // ── edit / new mode ────────────────────────────────────────────────────
     formData,
     onChange,
     onSubmit,
     onCancel,
     accountOptions    = [],
     costCenterOptions = [],
-    actionLoading     = false,   // used by edit / new submit button
+    actionLoading     = false,  // disables / shows spinner on the submit button
 }) => {
 
-    // ── Read mode ────────────────────────────────────────────────────────
+    // ── Read mode ─────────────────────────────────────────────────────────
     if (mode === "read") {
         const busy = isSaving || isDeleting;
         return (
             <tr>
-                <td className="text-muted text-center" style={{ width: 36 }}>
-                    {line.line_no}
-                </td>
+                <td className="text-muted text-center" style={{ width: 36 }}>{line.line_no}</td>
                 <td style={{ whiteSpace: "nowrap" }}>
                     <div className="fw-medium">{line.account_name}</div>
                     <code className="text-primary small">Code: {line.account_code}</code>
                 </td>
-                <td>
-                    <span className="text-muted small">{line.cost_center_name || "—"}</span>
-                </td>
+                <td><span className="text-muted small">{line.cost_center_name || "—"}</span></td>
                 <td style={{ minWidth: 200, width: "45%" }}>
                     <span className="text-muted small">{line.description || "—"}</span>
                 </td>
-                <td className="text-end text-success fw-medium" style={{ whiteSpace: "nowrap", width: 90 }}>
-                    {fmt(line.debit)}
-                </td>
-                <td className="text-end text-danger fw-medium" style={{ whiteSpace: "nowrap", width: 90 }}>
-                    {fmt(line.credit)}
-                </td>
+                <td className="text-end text-success fw-medium" style={{ whiteSpace: "nowrap", width: 90 }}>{fmt(line.debit)}</td>
+                <td className="text-end text-danger  fw-medium" style={{ whiteSpace: "nowrap", width: 90 }}>{fmt(line.credit)}</td>
                 <td style={{ width: 72 }}>
                     <div className="d-flex gap-1 justify-content-center">
-                        {/* Edit button — shows save spinner while this line is being saved */}
-                        <Button
-                            variant="soft-warning"
-                            size="sm"
-                            title="Edit"
-                            onClick={() => onEdit(line)}
-                            disabled={entryStatus !== "DRAFT" || busy}
-                            {...ICON_BTN}
-                        >
-                            {isSaving
-                                ? <Spinner animation="border" size="sm" />
-                                : <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />
-                            }
+                        <Button variant="soft-warning" size="sm" title="Edit" onClick={() => onEdit(line)} disabled={entryStatus !== "DRAFT" || busy} {...ICON_BTN}>
+                            {isSaving   ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />}
                         </Button>
-
-                        {/* Delete button — shows delete spinner while this line is being deleted */}
-                        <Button
-                            variant="soft-danger"
-                            size="sm"
-                            title="Delete"
-                            onClick={() => onDelete(line)}
-                            disabled={entryStatus !== "DRAFT" || busy}
-                            {...ICON_BTN}
-                        >
-                            {isDeleting
-                                ? <Spinner animation="border" size="sm" />
-                                : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
-                            }
+                        <Button variant="soft-danger"  size="sm" title="Delete" onClick={() => onDelete(line)} disabled={entryStatus !== "DRAFT" || busy} {...ICON_BTN}>
+                            {isDeleting ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />}
                         </Button>
                     </div>
                 </td>
@@ -103,6 +71,9 @@ const LineRow = ({
     // ── Shared form (edit + new) ──────────────────────────────────────────
     const isNew   = mode === "new";
     const isValid = isLineValid(formData);
+
+    // Submit on Enter — called from every field's onKeyDown
+    const onEnter = (e) => { if (e.key === "Enter") { e.preventDefault(); if (isValid && !actionLoading) onSubmit(); } };
 
     const selectField = (field, options, placeholder) => (
         <UniversalSearchableDropdown
@@ -119,17 +90,14 @@ const LineRow = ({
     return (
         <tr className={isNew ? "table-light" : "table-warning"}>
             <td style={{ width: 20 }} />
-            <td style={{ minWidth: 180, padding: "6px 8px" }}>
-                {selectField("account", accountOptions, "-- Account")}
-            </td>
-            <td style={{ minWidth: 160, padding: "6px 8px" }}>
-                {selectField("cost_center", costCenterOptions, "-- Cost Center")}
-            </td>
+            <td style={{ minWidth: 180, padding: "6px 8px" }}>{selectField("account",      accountOptions,    "-- Account")}</td>
+            <td style={{ minWidth: 160, padding: "6px 8px" }}>{selectField("cost_center",  costCenterOptions, "-- Cost Center")}</td>
             <td style={{ width: "40%", padding: "6px 8px" }}>
                 <Form.Control
                     size="sm"
                     value={formData.description}
                     onChange={e => onChange("description", e.target.value)}
+                    onKeyDown={onEnter}
                     placeholder="Description"
                 />
             </td>
@@ -142,7 +110,8 @@ const LineRow = ({
                         min="0"
                         step="0.01"
                         value={formData[field]}
-                        onChange={e => onChange(field, e.target.value === "" ? "0" : e.target.value)}
+                        onChange={e => onChange(field, e.target.value || "0")}
+                        onKeyDown={onEnter}
                         onWheel={e => e.preventDefault()}
                         className="text-end"
                     />
@@ -162,19 +131,10 @@ const LineRow = ({
                                 title={isNew ? "Add Line" : "Save Changes"}
                                 {...ICON_BTN}
                             >
-                                <IconifyIcon
-                                    icon={isNew ? "solar:add-circle-broken" : "solar:check-circle-broken"}
-                                    className="fs-16"
-                                />
+                                <IconifyIcon icon={isNew ? "solar:add-circle-broken" : "solar:check-circle-broken"} className="fs-16" />
                             </Button>
                             {!isNew && (
-                                <Button
-                                    variant="soft-secondary"
-                                    size="sm"
-                                    onClick={onCancel}
-                                    title="Cancel"
-                                    {...ICON_BTN}
-                                >
+                                <Button variant="soft-secondary" size="sm" onClick={onCancel} title="Cancel" {...ICON_BTN}>
                                     <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
                                 </Button>
                             )}
