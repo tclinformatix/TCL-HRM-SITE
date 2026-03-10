@@ -20,10 +20,10 @@ const TASK_ID    = signatoryApprovalApi.taskTypes.journalentry ?? 36;
 // ─── Signatory action config ──────────────────────────────────────────────────
 // Adding a new action = one row here; nothing else to touch.
 const SIGNATORY_ACTIONS = [
-    { key: "approve",         label: "Posting Approve",          variant: "success", permKey: "canApprove",  useOverride: false },
-    { key: "reject",          label: "Posting Reject",           variant: "danger",  permKey: "canReject",   useOverride: false },
-    { key: "overrideApprove", label: "Posting Override Approve", variant: "warning", permKey: "canOverride", useOverride: true  },
-    { key: "overrideReject",  label: "Posting Override Reject",  variant: "danger",  permKey: "canOverride", useOverride: true  },
+    { key: "approve",         label: "Approve Posting",          variant: "success", permKey: "canApprove",  useOverride: false, loading: "Approving" },
+    { key: "reject",          label: "Reject Posting",           variant: "danger",  permKey: "canReject",   useOverride: false, loading: "Rejecting" },
+    { key: "overrideApprove", label: "Override Approve Posting", variant: "warning", permKey: "canOverride", useOverride: true,  loading: "Overriding" },
+    { key: "overrideReject",  label: "Override Reject Posting",  variant: "danger",  permKey: "canOverride", useOverride: true,  loading: "Overriding" },
 ];
 
 /**
@@ -219,7 +219,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             reverse:  () => journalEntryApi.reverse(entry.id, {reversal_date: new Date().toLocaleDateString("en-CA"), reason: reversalReason}), // YYYY-MM-DD
         }[action];
         const label = { submit: "posted", resubmit: "resubmitted", reverse: "reversed" }[action];
-
+        if( action == "reversed" && !reason.trim() ){
+            throw new Error("Reason Required");
+        }
         setActionLoading(true);
         try {
             await apiCall();
@@ -451,7 +453,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                     </Col>
 
                     {/* ── Action Buttons ─────────────────────────────────── */}
-                    <Col xs={12}>
+                    <Col xs={12} className="d-flex align-items-center justify-content-between">
+                        <h4 className="fw-bold px-2 px-1" >Journal Posting Signatory Layer</h4>
                         <div className="d-flex align-items-center justify-content-end gap-2">
 
                             {!resubmitable && isDraft && uiPermissions.canUpdate && (
@@ -569,7 +572,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                     )}
                 </ActionConfirmModal>
             )}
-            {SIGNATORY_ACTIONS.map(({ key, label, variant }) => (
+            {SIGNATORY_ACTIONS.map(({ key, label, variant, loading }) => (
                 SIGNATORY_MODALS[key].open && (
                     <ActionConfirmModal
                         key={key}
@@ -577,7 +580,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                         onHide={hideSignatoryModal}
                         onConfirm={() => handleSignatoryAction(key)}
                         actionName={label}
-                        actionTimeName={key === "approve"? "Approving" : ""}
+                        actionTimeName={loading}
                         variant={variant}
                         message={`${label} entry "${entry?.doc_no || "DRAFT"}"?`}
                         submitting={actionLoading}

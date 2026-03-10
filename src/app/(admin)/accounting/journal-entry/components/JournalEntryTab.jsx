@@ -21,7 +21,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const COLUMNS = [
-    { key: 'doc_no',       label: 'Doc No',   render: (v)    => <strong>{v || 'DRAFT'}</strong> },
+    { key: 'doc_no',       label: 'Doc No',   render: (v)    => <strong>{v || '--'}</strong> },
     { key: 'date',         label: 'Date',     render: (v)    => v ? new Date(v).toLocaleDateString() : '—' },
     { key: 'journal_name', label: 'Journal Type',  render: (v, r) => <small className="text-muted">{v || r.journal_code || '—'}</small> },
     { key: 'period_name',  label: 'Period',   render: (v)    => <small className="text-muted">{v || '—'}</small> },
@@ -260,15 +260,15 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             visibleWhen: r => r.status === 'DRAFT',
             onClick: r => {setEntry(r); submitModal.show();},
         },
-        {
-            key: 'resubmit',   
-            label: 'Resubmit Entry',   
-            icon: 'solar:restart-broken',
-            variant: 'soft-teal',      
-            visible: uiPermissions.canUpdate,
-            visibleWhen: r => r.can_be_resubmitted,
-            onClick: r => {setEntry(r); resubmitModal.show();},
-        },
+        // {
+        //     key: 'resubmit',   
+        //     label: 'Resubmit Entry',   
+        //     icon: 'solar:restart-broken',
+        //     variant: 'soft-teal',      
+        //     visible: uiPermissions.canUpdate,
+        //     visibleWhen: r => r.can_be_resubmitted,
+        //     onClick: r => {setEntry(r); resubmitModal.show();},
+        // },
         {
             key: 'delete',     
             label: 'Delete Entry',     
@@ -432,7 +432,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             <DeleteConfirmModal
                 show={deleteModal.open} title="Delete Journal Voucher" submitting={submitting} error={modalError}
                 message="Are you sure you want to delete this journal entry?"
-                itemName={entry?.doc_no || 'DRAFT'}
+                itemName={entry?.doc_no || '--'}
                 onHide={() => { deleteModal.hide(); setEntry(null); }}
                 onConfirm={handleDeleteConfirm}
             />
