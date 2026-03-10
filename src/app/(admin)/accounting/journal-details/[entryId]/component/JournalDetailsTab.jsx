@@ -17,18 +17,26 @@ import ActionConfirmModal from "@/components/modals/ActionConfirmModal";
 const EMPTY_LINE = { account: "", cost_center: "", description: "", debit: "0.00", credit: "0.00" };
 const TASK_ID    = signatoryApprovalApi.taskTypes.journalentry ?? 36;
 
+// Actions that MUST have a non-empty comment before proceeding
+const COMMENT_REQUIRED = new Set(["reject", "overrideReject"]);
+
 // ─── Signatory action config ──────────────────────────────────────────────────
-// Adding a new action = one row here; nothing else to touch.
 const SIGNATORY_ACTIONS = [
-    { key: "approve",         label: "Approve Posting",          variant: "success", permKey: "canApprove",  useOverride: false, loading: "Approving" },
-    { key: "reject",          label: "Reject Posting",           variant: "danger",  permKey: "canReject",   useOverride: false, loading: "Rejecting" },
+    { key: "approve",         label: "Approve Posting",          variant: "success", permKey: "canApprove",  useOverride: false, loading: "Approving"  },
+    { key: "reject",          label: "Reject Posting",           variant: "danger",  permKey: "canReject",   useOverride: false, loading: "Rejecting"  },
     { key: "overrideApprove", label: "Override Approve Posting", variant: "warning", permKey: "canOverride", useOverride: true,  loading: "Overriding" },
     { key: "overrideReject",  label: "Override Reject Posting",  variant: "danger",  permKey: "canOverride", useOverride: true,  loading: "Overriding" },
 ];
 
+// ─── Entry lifecycle modal config ─────────────────────────────────────────────
+const entryModalConfig = (docNo) => ({
+    submit:   { icon: "solar:check-circle-broken",       actionName: "Submit",   variant: "success", message: `Post entry "${docNo}" to the approval workflow?`            },
+    resubmit: { icon: "solar:restart-circle-broken",     actionName: "Resubmit", variant: "primary", message: `Resubmit entry "${docNo}" for re-approval?`                 },
+    reverse:  { icon: "solar:arrow-to-down-left-broken", actionName: "Reverse",  variant: "info",    message: `Reverse entry "${docNo}"? This will create a counter entry.` },
+});
+
 /**
- * Full detail view for a journal entry:
- * editable header info, signatories panel, and inline-editable line items.
+ * Full detail view for a journal entry.
  *
  * @prop {string}   entryId       — journal entry UUID
  * @prop {string}   compId        — company UUID (for line-item dropdowns)
@@ -39,11 +47,11 @@ const SIGNATORY_ACTIONS = [
  */
 const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = null, onBack, showAlert }) => {
 
-    // ── Entry + line dropdown data ─────────────────────────────────────────
+    // ── Entry + dropdown data ──────────────────────────────────────────────
     const [entry,             setEntry]             = useState(null);
     const [accountOptions,    setAccountOptions]    = useState([]);
     const [costCenterOptions, setCostCenterOptions] = useState([]);
-    const [resubmitable, setResubmitable] = useState(false);
+    const [resubmitable,      setResubmitable]      = useState(false);
 
     // ── Inline line editing ────────────────────────────────────────────────
     const [newLine,       setNewLine]       = useState(EMPTY_LINE);
@@ -51,57 +59,59 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     const [editingLineId, setEditingLineId] = useState(null);
     const [editingData,   setEditingData]   = useState(null);
     const [lineSearch,    setLineSearch]    = useState("");
-    const [lineLoading,   setLineLoading]   = useState(false);
 
-    // ── Loading flags ──────────────────────────────────────────────────────
+    // ── Per-line loading states ────────────────────────────────────────────
+    const [addingLine,     setAddingLine]     = useState(false);
+    const [savingLineId,   setSavingLineId]   = useState(null);   // line.id while saving
+    const [deletingLineId, setDeletingLineId] = useState(null);   // line.id while deleting
+
+    // ── Delete line modal ──────────────────────────────────────────────────
+    const [lineToDelete, setLineToDelete] = useState(null);
+    const deleteLineModal = useModal();
+
+    // ── Global loading flags ───────────────────────────────────────────────
     const [entryLoading,  setEntryLoading]  = useState(false);
     const [utilsLoading,  setUtilsLoading]  = useState(false);
     const [actionLoading, setActionLoading] = useState(false);
 
-    // ── Modal-level error + comment states ────────────────────────────────
+    // ── Modal error + comment/reason states ───────────────────────────────
     const [entryModalError,     setEntryModalError]     = useState("");
     const [signatoryModalError, setSignatoryModalError] = useState("");
     const [signatoryComment,    setSignatoryComment]    = useState("");
-    const [reversalReason,       setReversalReason]       = useState("");
+    const [reversalReason,      setReversalReason]      = useState("");
 
     // ── Access checks ──────────────────────────────────────────────────────
     const [canAction,   setCanAction]   = useState(false);
     const [canOverride, setCanOverride] = useState(false);
 
-    // ── Modals — entry lifecycle ───────────────────────────────────────────
+    // ── Entry lifecycle modals ─────────────────────────────────────────────
     const submitModal   = useModal();
     const resubmitModal = useModal();
     const reverseModal  = useModal();
 
-    // ── Modals — one per SIGNATORY_ACTIONS entry ───────────────────────────
-    const approveModal         = useModal();
-    const rejectModal          = useModal();
-    const overrideApproveModal = useModal();
-    const overrideRejectModal  = useModal();
-
-    // Stable map — hook refs never change between renders
-    const SIGNATORY_MODALS =  ({
-        approve:         approveModal,
-        reject:          rejectModal,
-        overrideApprove: overrideApproveModal,
-        overrideReject:  overrideRejectModal,
-    })
+    // ── Signatory modals (one per action) ─────────────────────────────────
+    const signatoryModals = {
+        approve:         useModal(),
+        reject:          useModal(),
+        overrideApprove: useModal(),
+        overrideReject:  useModal(),
+    };
 
     // ── Data fetchers ─────────────────────────────────────────────────────
 
     const loadEntry = useCallback(async () => {
         setEntryLoading(true);
-        try { 
+        try {
             const data = await journalEntryApi.get(entryId);
-            setEntry(data); 
-            if(data) {
-                loadPermissions(data);
-            }
+            setEntry(data);
+            if (data) loadPermissions(data);
             const a = await journalEntryApi.canResubmitted(entryId);
-            if(a) setResubmitable(a.can_resubmit);
+            if (a) setResubmitable(a.can_resubmit);
+        } catch (err) {
+            showAlert(err.message || "Failed to load entry", "danger");
+        } finally {
+            setEntryLoading(false);
         }
-        catch (err) { showAlert(err.message || "Failed to load entry", "danger"); }
-        finally { setEntryLoading(false); }
     }, [entryId, showAlert]);
 
     const loadUtils = useCallback(async () => {
@@ -111,18 +121,18 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             const data = await journalLineApi.getUtils(compId);
             if (Array.isArray(data?.accounts))     setAccountOptions(toOpt(data.accounts, a => a.id, a => a.name));
             if (Array.isArray(data?.cost_centers)) setCostCenterOptions(toOpt(data.cost_centers, c => c.id, c => c.cost_center_name));
-        } catch (err) { showAlert(err.message || "Failed to load dropdowns", "danger"); }
-        finally { setUtilsLoading(false); }
+        } catch (err) {
+            showAlert(err.message || "Failed to load dropdowns", "danger");
+        } finally {
+            setUtilsLoading(false);
+        }
     }, [compId, showAlert]);
-
-    
 
     const loadPermissions = async (entry) => {
         setActionLoading(true);
         try {
-            const actionRes = (actionId && entry && entry.status != 'DRAFT') ? await signatoryApprovalApi.canAction(actionId) : null;
-            const overrideRes = (TASK_ID && entry && entry.status != 'DRAFT') ? await signatoryApprovalApi.canOverride(TASK_ID, entryId) : null;
-
+            const actionRes   = (actionId && entry && entry.status !== "DRAFT") ? await signatoryApprovalApi.canAction(actionId)              : null;
+            const overrideRes = (TASK_ID  && entry && entry.status !== "DRAFT") ? await signatoryApprovalApi.canOverride(TASK_ID, entryId)    : null;
             if (actionRes)   setCanAction(actionRes.can_action);
             if (overrideRes) setCanOverride(overrideRes.can_override);
         } catch (err) {
@@ -130,13 +140,13 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         } finally {
             setActionLoading(false);
         }
-    }
+    };
 
-    useEffect(() => { console.log("Use Effect Called"); loadEntry(); loadUtils(); }, [loadEntry, loadUtils]);
+    useEffect(() => { loadEntry(); loadUtils(); }, [loadEntry, loadUtils]);
 
     // ── Line CRUD ──────────────────────────────────────────────────────────
 
-    const startEdit = (line) => {
+    const startEdit  = (line) => {
         setEditingLineId(line.id);
         setEditingData({
             account:     String(line.account ?? ""),
@@ -151,7 +161,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
 
     const handleAddLine = async () => {
         try {
-            setLineLoading(true);
+            setAddingLine(true);
             await journalLineApi.create({
                 entry_id:       entryId,
                 account_id:     newLine.account,
@@ -162,13 +172,14 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             });
             showAlert("Line added successfully", "success");
             setNewLine(EMPTY_LINE);
-            
             const newLineData = await journalLineApi.get(entryId);
-            if(newLineData && Array.isArray(newLineData.journal_lines)) 
-                setEntry(prev => ({...prev, lines: newLineData.journal_lines}));
-
-        } catch (err) { showAlert(err.message || "Failed to add line", "danger"); }
-        finally { setLineLoading(false); }
+            if (newLineData && Array.isArray(newLineData.journal_lines))
+                setEntry(prev => ({ ...prev, lines: newLineData.journal_lines }));
+        } catch (err) {
+            showAlert(err.message || "Failed to add line", "danger");
+        } finally {
+            setAddingLine(false);
+        }
     };
 
     const handleSaveLine = async (line) => {
@@ -179,6 +190,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             return;
         }
         try {
+            setSavingLineId(line.id);
             await journalLineApi.update(line.id, {
                 account_id:     editingData.account,
                 cost_center_id: editingData.cost_center,
@@ -188,85 +200,97 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             });
             showAlert("Line updated successfully", "success");
             cancelEdit();
-
-            setLineLoading(true);
             const newLineData = await journalLineApi.get(entryId);
-            if(newLineData && Array.isArray(newLineData.journal_lines)) 
-                setEntry(prev => ({...prev, lines: newLineData.journal_lines}));
-        } catch (err) { 
-            showAlert(err.message || "Failed to update line", "danger"); 
-        } finally { setLineLoading(false) }
+            if (newLineData && Array.isArray(newLineData.journal_lines))
+                setEntry(prev => ({ ...prev, lines: newLineData.journal_lines }));
+        } catch (err) {
+            showAlert(err.message || "Failed to update line", "danger");
+        } finally {
+            setSavingLineId(null);
+        }
     };
 
-    useEffect(()=>{console.log(entry)}, [entry])
+    // Opens the confirm modal instead of window.confirm
+    const openDeleteModal = (line) => {
+        setLineToDelete(line);
+        deleteLineModal.show();
+    };
 
-    const handleDeleteLine = async (line) => {
-        if (!window.confirm(`Delete line #${line.line_no}?`)) return;
+    const handleDeleteLine = async () => {
+        if (!lineToDelete) return;
         try {
-            await journalLineApi.delete(line.id);
+            setDeletingLineId(lineToDelete.id);
+            await journalLineApi.delete(lineToDelete.id);
             showAlert("Line deleted successfully", "success");
             cancelEdit();
             loadEntry();
-        } catch (err) { showAlert(err.message || "Failed to delete line", "danger"); }
+        } catch (err) {
+            showAlert(err.message || "Failed to delete line", "danger");
+        } finally {
+            setDeletingLineId(null);
+            setLineToDelete(null);
+            deleteLineModal.hide();
+        }
     };
 
     // ── Entry lifecycle actions ────────────────────────────────────────────
 
     const handleEntryAction = useCallback(async (action) => {
+        // Mandatory reason for reversal
+        if (action === "reverse" && !reversalReason.trim()) {
+            setEntryModalError("Reversal reason is required.");
+            return;
+        }
+
         const apiCall = {
             submit:   () => journalEntryApi.submitJournal(entry.id),
             resubmit: () => journalEntryApi.resubmit(entry.id),
-            reverse:  () => journalEntryApi.reverse(entry.id, {reversal_date: new Date().toLocaleDateString("en-CA"), reason: reversalReason}), // YYYY-MM-DD
+            reverse:  () => journalEntryApi.reverse(entry.id, { reversal_date: new Date().toLocaleDateString("en-CA"), reason: reversalReason }),
         }[action];
+
         const label = { submit: "posted", resubmit: "resubmitted", reverse: "reversed" }[action];
-        if( action == "reversed" && !reason.trim() ){
-            throw new Error("Reason Required");
-        }
+
         setActionLoading(true);
         try {
             await apiCall();
             showAlert(`Journal entry ${label} successfully`);
+            setReversalReason("");
             loadEntry();
-
-            submitModal.hide(); 
+            submitModal.hide();
             resubmitModal.hide();
             reverseModal.hide();
-            
         } catch (err) {
             setEntryModalError(err.message || `Failed to ${action} journal entry`);
             setTimeout(() => setEntryModalError(""), 5000);
         } finally {
             setActionLoading(false);
         }
-    }, [entry, showAlert, loadEntry]);
+    }, [entry, showAlert, loadEntry, reversalReason]);
 
     // ── Signatory actions ─────────────────────────────────────────────────
 
     const hideSignatoryModal = useCallback(() => {
-        Object.values(SIGNATORY_MODALS).forEach(m => m.hide());
+        Object.values(signatoryModals).forEach(m => m.hide());
         setSignatoryModalError("");
         setSignatoryComment("");
-    }, [SIGNATORY_MODALS]);
-
-    // Add just before the return, after totals
-    const filteredLines = useMemo(()=>{
-        const q = lineSearch.toLowerCase().trim();
-        if( !q ) return entry?.lines ?? [];
-        return (entry?.lines ?? []).filter(line => (
-            line.account_name?.toLowerCase().includes(q) ||
-            line.cost_center_name?.toLowerCase().includes(q) ||
-            line.description?.toLowerCase().includes(q)
-        ))
-    }, [entry?.lines, lineSearch])
+    }, []);
 
     const handleSignatoryAction = useCallback(async (action) => {
         const comment = signatoryComment.trim();
+
+        // Mandatory comment for reject / override-reject
+        if (COMMENT_REQUIRED.has(action) && !comment) {
+            setSignatoryModalError("A comment is required for this action.");
+            return;
+        }
+
         const apiCall = {
             approve:         () => signatoryApprovalApi.approve(actionId, comment),
             reject:          () => signatoryApprovalApi.reject(actionId, comment),
             overrideApprove: () => signatoryApprovalApi.overrideApprove(TASK_ID, entryId, comment),
             overrideReject:  () => signatoryApprovalApi.overrideReject(TASK_ID, entryId, comment),
         }[action];
+
         const label = {
             approve:         "approved",
             reject:          "rejected",
@@ -288,9 +312,19 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         }
     }, [signatoryComment, actionId, entryId, showAlert, loadEntry, hideSignatoryModal]);
 
-    // ── Derived values ────────────────────────────────────────────────────
+    // ── Derived values ─────────────────────────────────────────────────────
 
-    // ── Live totals: reflect in-progress edits ────────────────────────────
+    const filteredLines = useMemo(() => {
+        const q = lineSearch.toLowerCase().trim();
+        if (!q) return entry?.lines ?? [];
+        return (entry?.lines ?? []).filter(line => (
+            line.account_name?.toLowerCase().includes(q)     ||
+            line.cost_center_name?.toLowerCase().includes(q) ||
+            line.description?.toLowerCase().includes(q)
+        ));
+    }, [entry?.lines, lineSearch]);
+
+    // Live totals — reflect in-progress edits
     const totals = useMemo(() => {
         const lineTotals = (entry?.lines ?? []).reduce((acc, l) => {
             const isEditing = editingLineId === l.id && editingData;
@@ -300,13 +334,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             };
         }, { debit: 0, credit: 0 });
 
-        // Include the unsaved new line if user is entering values
-        const newDebit  = parseFloat(newLine.debit  || 0);
-        const newCredit = parseFloat(newLine.credit || 0);
-
         return {
-            debit:  lineTotals.debit  + (newDebit || 0),
-            credit: lineTotals.credit + (newCredit || 0),
+            debit:  lineTotals.debit  + parseFloat(newLine.debit  || 0),
+            credit: lineTotals.credit + parseFloat(newLine.credit || 0),
         };
     }, [entry?.lines, editingLineId, editingData, newLine]);
 
@@ -314,19 +344,23 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     const isDraft     = entry?.status === "DRAFT";
     const signatories = useMemo(() => entry?.signatory_details ?? {}, [entry]);
 
-    // ── Guards ────────────────────────────────────────────────────────────
+    // ── Guards ─────────────────────────────────────────────────────────────
 
     if (entryLoading || utilsLoading)
         return <LoadingComponent subName="Accounting" title="Journal Voucher Details" message="Loading entry details…" />;
 
     if (!entry) return null;
 
-    // ── Render ────────────────────────────────────────────────────────────
+    // Active entry modal config (compact — avoids triple ternaries in JSX)
+    const activeEntryAction = submitModal.open ? "submit" : resubmitModal.open ? "resubmit" : "reverse";
+    const activeCfg         = entryModalConfig(entry?.doc_no || "DRAFT")[activeEntryAction];
+
+    // ── Render ─────────────────────────────────────────────────────────────
     return (
         <>
             <div className="p-3">
 
-                {/* ── Page Header ──────────────────────────────────────── */}
+                {/* ── Page Header ────────────────────────────────────────── */}
                 <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
                     <div className="d-flex align-items-center gap-3">
                         <Button variant="outline-secondary" size="sm" onClick={onBack}>
@@ -334,14 +368,13 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                         </Button>
                         <div>
                             <h5 className="mb-0 fw-bold">Voucher No: {entry.doc_no || "DRAFT"}</h5>
-                            {/* <small className="text-muted">{entry.journal_name} · {entry.period_name}</small> */}
                         </div>
                     </div>
                 </div>
 
                 <Row className="g-3">
 
-                    {/* ── Entry Information ─────────────────────────────── */}
+                    {/* ── Entry Information ──────────────────────────────── */}
                     <Col xs={12}>
                         <EntryInfoSection
                             onEditingChange={setEditingEntry}
@@ -352,7 +385,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                         />
                     </Col>
 
-                    {/* ── Journal Lines ─────────────────────────────────── */}
+                    {/* ── Journal Lines ──────────────────────────────────── */}
                     <Col xs={12}>
                         <Card className="border">
                             <CardHeader className="py-2 border-bottom">
@@ -401,7 +434,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {(filteredLines ?? []).map(line =>
+                                            {filteredLines.map(line =>
                                                 editingLineId === line.id && uiPermissions.canUpdate ? (
                                                     <LineRow
                                                         key={line.id}
@@ -412,7 +445,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                                         onCancel={cancelEdit}
                                                         accountOptions={accountOptions}
                                                         costCenterOptions={costCenterOptions}
-                                                        actionLoading={lineLoading}
+                                                        actionLoading={savingLineId === line.id}
                                                     />
                                                 ) : (
                                                     <LineRow
@@ -421,8 +454,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                                         line={line}
                                                         entryStatus={entry.status}
                                                         onEdit={startEdit}
-                                                        onDelete={handleDeleteLine}
-                                                        actionLoading={lineLoading}
+                                                        onDelete={openDeleteModal}
+                                                        isSaving={savingLineId === line.id}
+                                                        isDeleting={deletingLineId === line.id}
                                                     />
                                                 )
                                             )}
@@ -435,7 +469,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                                     onSubmit={handleAddLine}
                                                     accountOptions={accountOptions}
                                                     costCenterOptions={costCenterOptions}
-                                                    actionLoading={lineLoading}
+                                                    actionLoading={addingLine}
                                                 />
                                             )}
 
@@ -454,7 +488,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
 
                     {/* ── Action Buttons ─────────────────────────────────── */}
                     <Col xs={12} className="d-flex align-items-center justify-content-between">
-                        <h4 className="fw-bold px-2 px-1" >Journal Posting Signatory Layer</h4>
+                        <h4 className="fw-bold px-2 px-1">Journal Posting Signatory Layer</h4>
                         <div className="d-flex align-items-center justify-content-end gap-2">
 
                             {!resubmitable && isDraft && uiPermissions.canUpdate && (
@@ -471,23 +505,15 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                 </Button>
                             )}
                             {resubmitable && uiPermissions.canUpdate && (
-                                <Button
-                                    variant="primary"
-                                    disabled={actionLoading}
-                                    onClick={resubmitModal.show}
-                                >
+                                <Button variant="primary" disabled={actionLoading} onClick={resubmitModal.show}>
                                     {actionLoading
                                         ? <><Spinner size="sm" animation="border" className="me-1" /> Resubmitting...</>
                                         : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit</>
                                     }
                                 </Button>
                             )}
-                            {entry.status === 'POSTED' && (
-                                <Button
-                                    variant="info"
-                                    disabled={actionLoading}
-                                    onClick={reverseModal.show}
-                                >
+                            {entry.status === "POSTED" && (
+                                <Button variant="info" disabled={actionLoading} onClick={reverseModal.show}>
                                     {actionLoading
                                         ? <><Spinner size="sm" animation="border" className="me-1" /> Loading...</>
                                         : <><IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse</>
@@ -499,21 +525,20 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                             {!isDraft && SIGNATORY_ACTIONS.map(({ key, label, variant, permKey, useOverride }) => {
                                 const hasAccess = useOverride ? canOverride : canAction;
                                 if (!hasAccess || !uiPermissions[permKey]) return null;
-                                if (entry.status === "POSTED" && key !== 'overrideReject') return null;
-                                if (canAction && (key == 'overrideApprove' || key == 'overrideReject')) return null;
+                                if (entry.status === "POSTED" && key !== "overrideReject") return null;
+                                if (canAction && (key === "overrideApprove" || key === "overrideReject")) return null;
                                 return (
                                     <Button
                                         key={key}
                                         variant={variant}
                                         disabled={actionLoading}
-                                        onClick={() => {console.log(key); SIGNATORY_MODALS[key].show()}}
+                                        onClick={() => signatoryModals[key].show()}
                                     >
                                         <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                         {label}
                                     </Button>
                                 );
                             })}
-
                         </div>
                     </Col>
 
@@ -525,58 +550,35 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                 </Row>
             </div>
 
-            {/* ── Entry lifecycle modals (no comment) ──────────────────── */}
+            {/* ── Entry lifecycle modal ─────────────────────────────────── */}
             {(submitModal.open || resubmitModal.open || reverseModal.open) && (
                 <ActionConfirmModal
-                    show={submitModal.open || resubmitModal.open || reverseModal.open}
-                    onHide={() => { submitModal.hide(); resubmitModal.hide(); reverseModal.hide(); }}
-                    icon={
-                        submitModal.open   ? "solar:check-circle-broken"        :
-                        resubmitModal.open ? "solar:restart-circle-broken"      :
-                                            "solar:arrow-to-down-left-broken"
-                    }
-                    actionName={
-                        submitModal.open   ? "Submit"  :
-                        resubmitModal.open ? "Resubmit":
-                                            "Reverse"
-                    }
-                    variant={
-                        submitModal.open   ? "success"  :
-                        resubmitModal.open ? "primary"  :   // ← was "info", now distinct
-                                            "info"       // ← was "secondary", reverse is destructive
-                    }
-                    message={
-                        submitModal.open
-                            ? `Post entry "${entry?.doc_no || "DRAFT"}" to the approval workflow?`
-                            : resubmitModal.open
-                            ? `Resubmit entry "${entry?.doc_no || "DRAFT"}" for re-approval?`
-                            : `Reverse entry "${entry?.doc_no || "DRAFT"}"? This will create a counter entry.`
-                    }
-                    onConfirm={() => {
-                        if (submitModal.open)        handleEntryAction("submit");
-                        else if (resubmitModal.open) handleEntryAction("resubmit");
-                        else                         handleEntryAction("reverse");
-                    }}
+                    show
+                    onHide={() => { submitModal.hide(); resubmitModal.hide(); reverseModal.hide(); setEntryModalError(""); setReversalReason(""); }}
+                    {...activeCfg}
+                    onConfirm={() => handleEntryAction(activeEntryAction)}
                     submitting={actionLoading}
                     error={entryModalError}
                 >
                     {reverseModal.open && (
                         <Form.Control
                             as="textarea"
-                            //rows={3}
                             required
-                            placeholder="Reason for reversal"
+                            placeholder="Reason for reversal *"
                             value={reversalReason}
-                            onChange={(e) => setReversalReason(e.target.value)}
+                            onChange={e => { setReversalReason(e.target.value); setEntryModalError(""); }}
+                            isInvalid={!!entryModalError && !reversalReason.trim()}
                         />
                     )}
                 </ActionConfirmModal>
             )}
-            {SIGNATORY_ACTIONS.map(({ key, label, variant, loading }) => (
-                SIGNATORY_MODALS[key].open && (
+
+            {/* ── Signatory action modals ───────────────────────────────── */}
+            {SIGNATORY_ACTIONS.map(({ key, label, variant, loading }) =>
+                signatoryModals[key].open && (
                     <ActionConfirmModal
                         key={key}
-                        show={SIGNATORY_MODALS[key].open}
+                        show
                         onHide={hideSignatoryModal}
                         onConfirm={() => handleSignatoryAction(key)}
                         actionName={label}
@@ -588,13 +590,33 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                     >
                         <Form.Control
                             type="text"
-                            placeholder="Write Comment"
+                            placeholder={COMMENT_REQUIRED.has(key) ? "Comment is required *" : "Write Comment (optional)"}
                             value={signatoryComment}
-                            onChange={(e) => setSignatoryComment(e.target.value)}
+                            onChange={e => { setSignatoryComment(e.target.value); setSignatoryModalError(""); }}
+                            isInvalid={!!signatoryModalError && COMMENT_REQUIRED.has(key) && !signatoryComment.trim()}
                         />
+                        {COMMENT_REQUIRED.has(key) && (
+                            <Form.Control.Feedback type="invalid">
+                                Comment is required to {key === "reject" ? "reject" : "override reject"} an entry.
+                            </Form.Control.Feedback>
+                        )}
                     </ActionConfirmModal>
                 )
-            ))}
+            )}
+
+            {/* ── Delete line confirm modal ─────────────────────────────── */}
+            {deleteLineModal.open && lineToDelete && (
+                <ActionConfirmModal
+                    show
+                    onHide={() => { deleteLineModal.hide(); setLineToDelete(null); }}
+                    icon="solar:trash-bin-minimalistic-broken"
+                    actionName="Delete Line"
+                    variant="danger"
+                    message={`Delete line #${lineToDelete.line_no} (${lineToDelete.account_name})? This cannot be undone.`}
+                    onConfirm={handleDeleteLine}
+                    submitting={deletingLineId === lineToDelete?.id}
+                />
+            )}
         </>
     );
 };
