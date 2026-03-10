@@ -223,7 +223,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             await journalLineApi.delete(lineToDelete.id);
             showAlert("Line deleted successfully", "success");
             cancelEdit();
-            loadEntry();
+            const newLineData = await journalLineApi.get(entryId);
+            if (newLineData && Array.isArray(newLineData.journal_lines))
+                setEntry(prev => ({ ...prev, lines: newLineData.journal_lines }));
+            
         } catch (err) {
             showAlert(err.message || "Failed to delete line", "danger");
         } finally {
