@@ -511,7 +511,7 @@ const JournalEntryModal = ({
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                                    Save Entry
+                                    Save Voucher
                                 </>
                             )}
                         </Button>
