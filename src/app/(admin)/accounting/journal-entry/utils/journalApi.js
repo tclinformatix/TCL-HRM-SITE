@@ -227,8 +227,8 @@ export const journalEntryApi = {
         return handleApiError(respo);
     },
 
-    getNextVouCode: async (typeId) => {
-        const respo = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/get-next-journal-doc-no/?journal_pk=${typeId}`, {
+    getNextVouCode: async (typeId, date) => {
+        const respo = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/get-next-journal-doc-no/?journal_pk=${typeId}&tx_date=${date}`, {
             headers: getHeaders(),
         });
         return handleApiError(respo);

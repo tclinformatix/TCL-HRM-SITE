@@ -11,6 +11,7 @@ import EntryInfoSection from "./EntryInfoSection";
 import LineRow from "./LineRow";
 import { signatoryApprovalApi } from "@/utils/erpSignatoryApi";
 import ActionConfirmModal from "@/components/modals/ActionConfirmModal";
+import Link from "next/link";
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
@@ -73,8 +74,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     const [lineOp,  setLineOp]  = useState({ saving: null, deleting: null }); // hold line.id while in-flight
 
     // ── Single active-modal state replaces 8 individual useModal hooks ────
-    // Values: null | "submit" | "resubmit" | "reverse" | "deleteLine"
-    //       | "approve" | "reject" | "overrideApprove" | "overrideReject"
+    // Values: null | "submit" | "resubmit" | "reverse" | "deleteLine" | "approve" | "reject" | "overrideApprove" | "overrideReject"
+
     const [activeModal,    setActiveModal]    = useState(null);
     const [lineToDelete,   setLineToDelete]   = useState(null);
     const [modalError,     setModalError]     = useState("");
@@ -82,8 +83,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     const [reversalReason, setReversalReason] = useState("");
 
     // ── Permissions ────────────────────────────────────────────────────────
-    const [canAction,   setCanAction]   = useState(false);
-    const [canOverride, setCanOverride] = useState(false);
+    const [canAction,   setCanAction]       = useState(false);
+    const [actionMessage, setActionMessage] = useState(null);
+    const [actionLink, setActionLink]       = useState("");
+    const [canOverride, setCanOverride]     = useState(false);
 
     // ── Helpers ────────────────────────────────────────────────────────────
     const setLoad    = (key, val) => setLoading(p => ({ ...p, [key]: val }));
@@ -115,7 +118,19 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                         actionId ? signatoryApprovalApi.canAction(actionId)           : null,
                         TASK_ID  ? signatoryApprovalApi.canOverride(TASK_ID, entryId) : null,
                     ]);
-                    if (actionRes)   setCanAction(actionRes.can_action);
+                    if (actionRes)   {
+                        setCanAction(actionRes.can_action);
+                        if(actionRes.ids && actionRes.ids["sequence 1"]) {
+                            setActionMessage(
+                                <span>{actionRes.message}. To load 
+                                    <Link 
+                                        style={{color: "blue"}} 
+                                        href={`/accounting/journal-details/${entryId}/?action=${actionRes.ids["sequence 1"]}`}
+                                    > Click </Link>.
+                                </span>
+                            )
+                        }
+                    }
                     if (overrideRes) setCanOverride(overrideRes.can_override);
                 } finally {
                     setLoad("action", false);
@@ -405,36 +420,38 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                     {/* ── Action Buttons ─────────────────────────────────── */}
                     <Col xs={12} className="d-flex align-items-center justify-content-between">
                         <h4 className="fw-bold px-1">Journal Posting Signatory Layer</h4>
-                        <div className="d-flex gap-2">
-
-                            {!resubmitable && isDraft && uiPermissions.canUpdate && (
-                                <Button variant="success" disabled={loading.action || !isBalanced || editingEntry} onClick={() => setActiveModal("submit")}>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit
-                                </Button>
-                            )}
-                            {resubmitable && uiPermissions.canUpdate && (
-                                <Button variant="primary" disabled={loading.action} onClick={() => setActiveModal("resubmit")}>
-                                    <IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit
-                                </Button>
-                            )}
-                            {entry.status === "POSTED" && (
-                                <Button variant="info" disabled={loading.action} onClick={() => setActiveModal("reverse")}>
-                                    <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse
-                                </Button>
-                            )}
-
-                            {/* Signatory buttons — fully driven by SIGNATORY_ACTIONS config */}
-                            {!isDraft && SIGNATORY_ACTIONS.map(({ key, actionName, variant, permKey, useOverride }) => {
-                                const hasAccess = useOverride ? canOverride : canAction;
-                                if (!hasAccess || !uiPermissions[permKey]) return null;
-                                if (entry.status === "POSTED" && key !== "overrideReject") return null;
-                                if (canAction && (key === "overrideApprove" || key === "overrideReject")) return null;
-                                return (
-                                    <Button key={key} variant={variant} disabled={loading.action} onClick={() => setActiveModal(key)}>
-                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />{actionName}
+                        <div className="d-flex flex-column align-items-end gap-1">
+                            <div className="d-flex gap-2">
+                                {!resubmitable && isDraft && uiPermissions.canUpdate && (
+                                    <Button variant="success" disabled={loading.action || !isBalanced || editingEntry} onClick={() => setActiveModal("submit")}>
+                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit
                                     </Button>
-                                );
-                            })}
+                                )}
+                                {resubmitable && uiPermissions.canUpdate && (
+                                    <Button variant="primary" disabled={loading.action} onClick={() => setActiveModal("resubmit")}>
+                                        <IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit
+                                    </Button>
+                                )}
+                                {entry.status === "POSTED" && (
+                                    <Button variant="info" disabled={loading.action} onClick={() => setActiveModal("reverse")}>
+                                        <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse
+                                    </Button>
+                                )}
+
+                                {/* Signatory buttons — fully driven by SIGNATORY_ACTIONS config */}
+                                {!isDraft && SIGNATORY_ACTIONS.map(({ key, actionName, variant, permKey, useOverride }) => {
+                                    const hasAccess = useOverride ? canOverride : canAction;
+                                    if (!hasAccess || !uiPermissions[permKey]) return null;
+                                    if (entry.status === "POSTED" && key !== "overrideReject") return null;
+                                    if (canAction && (key === "overrideApprove" || key === "overrideReject")) return null;
+                                    return (
+                                        <Button key={key} variant={variant} disabled={loading.action} onClick={() => setActiveModal(key)}>
+                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />{actionName}
+                                        </Button>
+                                    );
+                                })}
+                            </div>
+                            {actionMessage && <div className="text-muted small">{actionMessage}</div>}
                         </div>
                     </Col>
 

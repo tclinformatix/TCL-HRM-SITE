@@ -116,6 +116,16 @@ const JournalEntryModal = ({
         }
     };
 
+    useEffect(async ()=>{
+        if(!formData.journal || !formData.date){
+            setNextCode('');
+            return;
+        }
+        const next = await journalEntryApi.getNextVouCode(formData.journal, formData.date);
+        if(next && Array.isArray(next)) setNextCode(next[0]);
+        else setNextCode('');
+    }, [formData.date, formData.journal])
+
     const handleChange = async (e) => {
         const { name, value } = e.target;
 
@@ -126,13 +136,6 @@ const JournalEntryModal = ({
             }
             else return { ...prev, [name]: value };
         });
-
-        if( name === 'journal'){
-            const next = await journalEntryApi.getNextVouCode(value);
-            if(next && Array.isArray(next)) setNextCode(next[0]);
-            else setNextCode('');
-            console.log((next[0]))
-        }
         
         if( name === 'coa_entity_type' && value !== "" )
             handleCoaConfigChange(value);
