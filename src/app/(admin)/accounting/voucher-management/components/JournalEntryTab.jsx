@@ -420,7 +420,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                         </InputGroup>
                         {uiPermissions.canCreate && (
                             <Button variant="primary" size="sm" onClick={() => openModal('create')} disabled={!company}>
-                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Voucher Management
+                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Voucher
                             </Button>
                         )}
                     </div>
