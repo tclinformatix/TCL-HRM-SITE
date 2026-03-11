@@ -124,7 +124,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                 <span>{actionRes.message}. To load 
                                     <Link 
                                         style={{color: "blue"}} 
-                                        href={`/accounting/journal-details/${entryId}/?action=${actionRes.ids["sequence 1"]}`}
+                                        href={`/accounting/voucher-details/${entryId}/?action=${actionRes.ids["sequence 1"]}`}
                                     > Click </Link>.
                                 </span>
                             )

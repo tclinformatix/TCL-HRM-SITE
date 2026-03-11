@@ -17,6 +17,7 @@ import PaginationBar from '@/components/PaginationBar';
 import { toOpt } from '../utils/helper';
 import {useModal} from '@/hooks/useModalView';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
+import { useRouter } from "next/navigation";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -48,6 +49,8 @@ const useDebounce = (value, delay = 500) => {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
+
+    const router = useRouter();
 
     // ── State ─────────────────────────────────────────────────────────────────
     const [entries,         setEntries]         = useState([]);
@@ -175,7 +178,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         setModalError('');
         try {
             if (modalMode === 'create') {
-                await journalEntryApi.create(data);
+                const newVoucher = await journalEntryApi.create(data);
+                if(newVoucher.id) router.replace(`/accounting/voucher-details/${newVoucher.id}/?comp=${company}`)
                 showAlert('Journal entry created successfully');
             } else {
                 await journalEntryApi.update(entry.id, data);

@@ -169,7 +169,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
     const handlePageChange = (pageNo) => setPage(p => ({ ...p, currentPage: pageNo }));
 
     const goToDetail = useCallback((entryId, actionId) => {
-        router.push(`/accounting/journal-details/${entryId}/?action=${actionId}`);
+        router.push(`/accounting/voucher-details/${entryId}/?action=${actionId}`);
     }, [router]);
 
     // ── Client-side filtering: search + date range ────────────────────────────

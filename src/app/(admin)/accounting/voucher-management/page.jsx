@@ -17,7 +17,7 @@ const JournalManagementPage = () => {
     // ── On row click: navigate to lines page with IDs in URL ────────────────
     const handleRecordClick = useCallback((entryId, companyId) => {
         window.open(
-            `/accounting/journal-details/${entryId}/?comp=${companyId}`,
+            `/accounting/voucher-details/${entryId}/?comp=${companyId}`,
             '_blank'
         );
     }, []);
