@@ -229,7 +229,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     };
 
     const handleExport = async (vou) => {
-        if( !vou || !vou.id ) return;
+        if( !vou ) return;
         try{
             setSubmitting(true);
             const blob = await journalEntryApi.getExport(vou.id);
@@ -309,7 +309,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             variant: 'soft-success',    
             visible: uiPermissions.canExport,
             //visibleWhen: r => r.status !== 'ARCHIVED',
-            onClick: r => { handleExport(r.id); },
+            onClick: r => { handleExport(r); },
         },
         {
             key: 'history',    
