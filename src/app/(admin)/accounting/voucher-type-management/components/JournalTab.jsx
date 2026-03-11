@@ -171,7 +171,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 {/* ── Header ──────────────────────────────────────────── */}
                 <div className="d-flex justify-content-between align-items-center mb-3">
                     <div style={{ minWidth: 250 }}>
-                        <h5 className="mb-2">Journal Types</h5>
+                        <h5 className="mb-2">Voucher Types</h5>
                         <UniversalSearchableDropdown
                             required
                             options={companyOptions}
