@@ -438,8 +438,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
 
                     {/* ── Action Buttons ─────────────────────────────────── */}
                     <Col xs={12} className="d-flex align-items-center justify-content-between">
-                        <h4 className="fw-bold px-1">Journal Posting Signatory Layer</h4>
-                        <div className="d-flex flex-column align-items-end gap-1">
+                        {entry.signatory_details["1"] && <h4 className="fw-bold px-1">Journal Posting Signatory Layer</h4>}
+                        <div className="d-flex flex-column align-items-end gap-1 ms-auto">
                             <div className="d-flex gap-2">
                                 {uiPermissions.canExport &&
                                     <Button variant="info" onClick={handleExport} disabled={!entry || loading.export}>
@@ -482,9 +482,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                     </Col>
 
                     {/* ── Signatories ────────────────────────────────────── */}
-                    <Col xs={12}>
-                        <SignatoryCard signatory_details={entry.signatory_details ?? {}} />
-                    </Col>
+                    {entry.signatory_details["1"] && 
+                        <Col xs={12}>
+                            <SignatoryCard signatory_details={entry.signatory_details ?? {}} />
+                        </Col>
+                    }
 
                 </Row>
             </div>
