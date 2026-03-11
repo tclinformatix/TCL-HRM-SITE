@@ -20,7 +20,7 @@ const JournalTypeManagementPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
-    } = usePagePermissions('journal-type', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
+    } = usePagePermissions('voucher-type-management', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -45,14 +45,14 @@ const JournalTypeManagementPage = () => {
     // Permission loading check
     if (permissionsLoading) {
         return (
-            <LoadingComponent subName="Accounting" title="Journal Type Management" message='Checking Permissions ...' />
+            <LoadingComponent subName="Accounting" title="Voucher Type Management" message='Checking Permissions ...' />
         );
     }
 
     return (
-        <PageAccessGuard featureName="journal-type" requiredAction="view">
+        <PageAccessGuard featureName="voucher-type-management" requiredAction="view">
             <>
-                <PageTitle subName="Accounting" title="Journal Type Management" />
+                <PageTitle subName="Accounting" title="Voucher Type Management" />
 
                 {/* Alert */}
                 {alert.show && (

@@ -39,7 +39,7 @@ export const utilsApi = {
 
 // ==================== JOURNAL ====================
 
-export const journalApi = {
+export const voucherTypeApi = {
     getAll: async (companyId) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal/fetch-journals/?company_id=${companyId}`, {
             headers: getHeaders(),

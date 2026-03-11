@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { utilsApi } from '../utils/journalApi';
+import { utilsApi } from '../utils/voucherTypeApi';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -106,8 +106,8 @@ const JournalModal = ({
     };
 
     // ── Form handlers ─────────────────────────────────────────────────────────
-    const handleChange = (e) => {
-        const { name, value } = e.target;
+    const handleChange = ( name, value) => {
+        // const { name, value } = e.target;
 
         if (name === 'default_currency') {
             const selected = currencies.find(c => c.id === parseInt(value));
@@ -207,8 +207,8 @@ const JournalModal = ({
     const isCurrencyDisabled = isReadOnly || !formData.company || loadingCurrencies;
 
     const TITLE_MAP = {
-        create: { icon: 'solar:add-circle-broken',  label: 'Create Journal' },
-        edit:   { icon: 'solar:pen-2-broken',        label: 'Edit Journal' },
+        create: { icon: 'solar:add-circle-broken',  label: 'Create Voucher Type' },
+        edit:   { icon: 'solar:pen-2-broken',        label: 'Edit Voucher Type' },
         view:   { icon: 'solar:eye-broken',          label: 'View Voucher Details' },
     };
     const { icon: titleIcon, label: titleLabel } = TITLE_MAP[mode] ?? TITLE_MAP.view;
@@ -244,7 +244,7 @@ const JournalModal = ({
                             <Form.Group className="mb-3">
                                 <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                 <Form.Select
-                                    name="company" value={formData.company} onChange={handleChange}
+                                    name="company" value={formData.company} onChange={(e) => handleChange(e.target.name, e.target.value)}
                                     required disabled={isReadOnly || mode === 'edit'}
                                 >
                                     <option value="">Select Company</option>
@@ -259,7 +259,7 @@ const JournalModal = ({
                             <Form.Group className="mb-3">
                                 <Form.Label>Journal Name <span className="text-danger">*</span></Form.Label>
                                 <Form.Control
-                                    name="name" value={formData.name} onChange={handleChange}
+                                    name="name" value={formData.name} onChange={(e) => handleChange(e.target.name, e.target.value)}
                                     required disabled={isReadOnly}
                                     placeholder="e.g., General Journal, Sales Journal"
                                 />
@@ -281,7 +281,7 @@ const JournalModal = ({
                         <Col md={6}>
                             <Form.Group className="mb-3">
                                 <Form.Label>Journal Type <span className="text-danger">*</span></Form.Label>
-                                <Form.Select name="type" value={formData.type} onChange={handleChange} required disabled={isReadOnly}>
+                                <Form.Select name="type" value={formData.type} onChange={(e) => handleChange(e.target.name, e.target.value)} required disabled={isReadOnly}>
                                     {journalCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                                 </Form.Select>
                             </Form.Group>
@@ -296,7 +296,7 @@ const JournalModal = ({
                                 ) : (
                                     <Form.Select
                                         name="default_currency" value={formData.default_currency}
-                                        onChange={handleChange} required disabled={isCurrencyDisabled}
+                                        onChange={(e) => handleChange(e.target.name, e.target.value)} required disabled={isCurrencyDisabled}
                                     >
                                         <option value="">
                                             {!formData.company ? 'Select company first'
@@ -408,7 +408,7 @@ const JournalModal = ({
                         <Button variant="primary" type="submit" disabled={submitting || utilsLoading || loadingCurrencies}>
                             {submitting
                                 ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" /> Saving…</>
-                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" /> Save Journal</>
+                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" /> Save Type</>
                             }
                         </Button>
                     )}

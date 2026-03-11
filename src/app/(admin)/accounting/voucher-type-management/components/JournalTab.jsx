@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Button, Table, Badge } from 'react-bootstrap';
+import { Button, Table, Badge, InputGroup, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { journalApi, utilsApi } from '../utils/journalApi';
+import { voucherTypeApi, utilsApi } from '../utils/journalApi';
 import JournalModal from '../modals/JournalModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
@@ -25,6 +25,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     const [companies,         setCompanies]         = useState([]);
     const [journalCategories, setJournalCategories] = useState([]);
     const [selectedCompany,   setSelectedCompany]   = useState('');   // fixed typo: setSelectedComapany
+    const [searchInput,       setSearchInput]       = useState('');
 
     // ── Loading ───────────────────────────────────────────────────────────────
     const [loading,      setLoading]      = useState(false);
@@ -54,6 +55,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         try {
             const data = await utilsApi.getJournalUtils();
             setCompanies(data.companies || []);
+            if( data.companies.length > 0 ) handleCompanySelection( data.companies[0].id );
             setJournalCategories(data.journal_categories || ['General', 'Sales', 'Purchase', 'Cash', 'Bank', 'Payroll']);
         } catch (err) {
             showAlert(err.message || 'Failed to load filter options', 'danger');
@@ -66,7 +68,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         if (!companyId) return;
         setLoading(true);
         try {
-            const data = await journalApi.getAll(companyId);
+            const data = await voucherTypeApi.getAll(companyId);
             setJournals(data);
         } catch (err) {
             showAlert(err.message || 'Failed to fetch journals', 'danger');
@@ -96,10 +98,10 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         setModalError('');
         try {
             if (modalMode === 'create') {
-                await journalApi.create(data);
+                await voucherTypeApi.create(data);
                 showAlert('Journal created successfully', 'success');
             } else {
-                await journalApi.update(selectedJournal.id, data);
+                await voucherTypeApi.update(selectedJournal.id, data);
                 showAlert('Journal updated successfully', 'success');
             }
             journalModal.hide();
@@ -122,7 +124,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         setDeleting(true);
         setDeleteError('');
         try {
-            await journalApi.delete(selectedJournal.id);
+            await voucherTypeApi.delete(selectedJournal.id);
             showAlert('Journal deleted successfully', 'success');
             deleteModal.hide();
             setSelectedJournal(null);
@@ -141,6 +143,15 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
 
     // ─── Derived ──────────────────────────────────────────────────────────────
 
+    const filteredJournals = useMemo(() => {
+        if (!searchInput.trim()) return journals;
+        const q = searchInput.toLowerCase();
+        return journals.filter(j =>
+            j.name?.toLowerCase().includes(q) ||
+            j.category?.toLowerCase().includes(q)
+        );
+    }, [journals, searchInput]);
+
     const companyOptions = useMemo(
         () => companies.map(c => ({ value: c.id, label: c.company_name })),
         [companies]
@@ -149,7 +160,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     // ─── Guards ───────────────────────────────────────────────────────────────
 
     if (utilsLoading) {
-        return <LoadingComponent subName="Accounting" title="Journal Types" message="Loading..." />;
+        return <LoadingComponent subName="Accounting" title="Voucher Types" message="Loading..." />;
     }
 
     // ─── Render ───────────────────────────────────────────────────────────────
@@ -165,24 +176,43 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                             required
                             options={companyOptions}
                             value={selectedCompany}
-                            onChange={e => handleCompanySelection(e.target.value)}
+                            onChange={e => { handleCompanySelection(e.target.value); setSearchInput(''); }}
                             placeholder="Select Company…"
                             showIcon={false}
                         />
                     </div>
-                    <div className="d-flex gap-2">
-                        {uiPermissions.canCreate && (
-                            <Button variant="primary" size="sm" onClick={() => openJournalModal('create')} disabled={!selectedCompany}>
-                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                Create Journal
-                            </Button>
-                        )}
-                        {uiPermissions.canAuditViewModel && (
-                            <Button variant="secondary" size="sm" onClick={historyModal.show}>
-                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
-                                History
-                            </Button>
-                        )}
+                    <div className="d-flex flex-column gap-2 align-items-end">
+                        <div className="d-flex gap-2">
+                            {uiPermissions.canCreate && (
+                                <Button variant="primary" size="sm" onClick={() => openJournalModal('create')} disabled={!selectedCompany}>
+                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                    Create Voucher Type
+                                </Button>
+                            )}
+                            {uiPermissions.canAuditViewModel && (
+                                <Button variant="secondary" size="sm" onClick={historyModal.show}>
+                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                    History
+                                </Button>
+                            )}
+                        </div>
+                        <InputGroup style={{ width: 320 }}>
+                            <InputGroup.Text className="bg-light border-end-0">
+                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                            </InputGroup.Text>
+                            <Form.Control
+                                className="border-start-0 bg-light"
+                                placeholder="Search by name or type…"
+                                value={searchInput}
+                                onChange={e => setSearchInput(e.target.value)}
+                                disabled={!selectedCompany}
+                            />
+                            {searchInput && (
+                                <Button variant="outline-secondary" onClick={() => setSearchInput('')}>
+                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                </Button>
+                            )}
+                        </InputGroup>
                     </div>
                 </div>
 
@@ -206,16 +236,18 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                                         Loading…
                                     </td>
                                 </tr>
-                            ) : journals.length === 0 ? (
+                            ) : filteredJournals.length === 0 ? (
                                 <tr>
                                     <td colSpan={6} className="text-center py-4 text-muted">
-                                        {selectedCompany
-                                            ? 'No types found for this company. Create the first one.'
-                                            : 'Select a company to load journal types.'}
+                                        {!selectedCompany
+                                            ? 'Select a company to load journal types.'
+                                            : searchInput
+                                            ? `No journals match "${searchInput}".`
+                                            : 'No types found for this company. Create the first one.'}
                                     </td>
                                 </tr>
                             ) : (
-                                journals.map(journal => (
+                                filteredJournals.map(journal => (
                                     <tr key={journal.id}>
                                         <td>{journal.code}</td>
                                         <td>{journal.name}</td>
@@ -271,6 +303,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 error={modalError}
                 showAlert={showAlert}
                 companies={companies}
+                preselectedCompany={selectedCompany}
                 journalCategories={journalCategories}
                 utilsLoading={utilsLoading}
             />
@@ -279,8 +312,8 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 show={deleteModal.open}
                 onHide={() => { deleteModal.hide(); setSelectedJournal(null); setDeleteError(''); }}
                 onConfirm={handleDeleteConfirm}
-                title="Delete Journal"
-                message="Are you sure you want to delete this journal?"
+                title="Delete Voucher Type"
+                message="Are you sure you want to delete this Type?"
                 itemName={selectedJournal?.name}
                 submitting={deleting}
                 error={deleteError}
@@ -288,13 +321,13 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
 
             <HistoryViewModal
                 show={historyModal.open}
-                fetchData={journalApi.getHistory}
+                fetchData={voucherTypeApi.getHistory}
                 onHide={historyModal.hide}
             />
 
             <RecordHistoryModal
                 show={recordHistory.open}
-                fetchData={() => journalApi.getHistory(selectedJournal?.id)}
+                fetchData={() => voucherTypeApi.getHistory(selectedJournal?.id)}
                 onHide={() => { recordHistory.hide(); setSelectedJournal(null); }}
                 modelName="Journal Type"
             />
