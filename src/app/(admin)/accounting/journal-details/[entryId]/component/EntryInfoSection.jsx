@@ -1,11 +1,11 @@
-import { STATUS_COLORS, toOpt } from "../../../journal-entry/utils/helper";
+import { STATUS_COLORS, toOpt } from "../../../voucher-management/utils/helper";
 import formatDate from "@/utils/formatDate";
 import { useState, useCallback, useEffect } from "react";
 import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Alert } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
-import { journalEntryApi } from "../../../journal-entry/utils/journalApi";
-import { useCompanyFormData } from "../../../journal-entry/utils/useCompanyFormData";
+import { journalEntryApi } from "../../../voucher-management/utils/journalApi";
+import { useCompanyFormData } from "../../../voucher-management/utils/useCompanyFormData";
 
 // ─── Small presentational helpers ────────────────────────────────────────────
 

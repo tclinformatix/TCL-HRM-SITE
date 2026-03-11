@@ -27,7 +27,7 @@ const JournalManagementPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="journal-entry" requiredAction="view">
+        <PageAccessGuard featureName="voucher-management" requiredAction="view">
             <>
                 <PageTitle subName="Accounting" title="Voucher Management" />
 

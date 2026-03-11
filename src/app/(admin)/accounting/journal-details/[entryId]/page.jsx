@@ -7,7 +7,7 @@ import { Card, CardBody, Col, Row, Alert } from "react-bootstrap";
 import PageTitle from "@/components/PageTitle";
 import PageAccessGuard from "@/components/PageAccessGuard";
 import LoadingComponent from "@/components/LoadingComponent";
-import { usePageSetup } from "../../journal-entry/utils/usePageSetup";
+import { usePageSetup } from "../../voucher-management/utils/usePageSetup";
 import JournalDetailsTab from "./component/JournalDetailsTab";
 
 const JournalDetailsPage = () => {
@@ -36,7 +36,7 @@ const JournalDetailsPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="journal-entry" requiredAction="view">
+        <PageAccessGuard featureName="voucher-management" requiredAction="view">
             <>
                 <PageTitle subName="Accounting" title="Voucher Details" />
 

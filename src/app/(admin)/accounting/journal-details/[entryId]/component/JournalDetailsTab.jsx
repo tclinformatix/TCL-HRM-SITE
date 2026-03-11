@@ -3,9 +3,9 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Table, Form, InputGroup, Spinner } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import { journalEntryApi, journalLineApi } from "../../../journal-entry/utils/journalApi";
+import { journalEntryApi, journalLineApi } from "../../../voucher-management/utils/journalApi";
 import LoadingComponent from "@/components/LoadingComponent";
-import { fmt, toOpt } from "../../../journal-entry/utils/helper";
+import { fmt, toOpt } from "../../../voucher-management/utils/helper";
 import SignatoryCard from "./SignatoryCard";
 import EntryInfoSection from "./EntryInfoSection";
 import LineRow from "./LineRow";

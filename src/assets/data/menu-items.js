@@ -536,9 +536,9 @@ export const MENU_ITEMS = [
         parentKey: "accounting"
       },
       {
-        key: 'journal-entry',
-        label: "Journal Voucher",
-        url: "/accounting/journal-entry",
+        key: 'voucher-management',
+        label: "Voucher Management",
+        url: "/accounting/voucher-management",
         parentKey: "accounting"
       },]
   },

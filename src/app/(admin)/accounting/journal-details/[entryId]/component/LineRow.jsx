@@ -1,6 +1,6 @@
 import { Button, Form, Spinner } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import { fmt } from "../../../journal-entry/utils/helper";
+import { fmt } from "../../../voucher-management/utils/helper";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
 
 /**
