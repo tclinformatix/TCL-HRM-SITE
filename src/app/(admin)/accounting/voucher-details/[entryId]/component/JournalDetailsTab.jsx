@@ -197,7 +197,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     const filteredLines = useMemo(() => {
         const q = lineSearch.toLowerCase().trim();
         if (!q) return entry?.lines ?? [];
-        return (entry?.lines ?? []).filter(l =>
+        return (Array.isArray(entry?.lines) ? entry.lines : []).filter(l =>
             l.account_name?.toLowerCase().includes(q) ||
             l.cost_center_name?.toLowerCase().includes(q) ||
             l.description?.toLowerCase().includes(q)
@@ -205,7 +205,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     }, [entry?.lines, lineSearch]);
 
     const totals = useMemo(() => {
-        const base = (entry?.lines ?? []).reduce((acc, l) => {
+        const base = (Array.isArray(entry?.lines) ? entry.lines : []).reduce((acc, l) => {
             const live = editingLineId === l.id && editingData;
             return {
                 debit:  acc.debit  + parseFloat(live ? editingData.debit  || 0 : l.debit  || 0),
