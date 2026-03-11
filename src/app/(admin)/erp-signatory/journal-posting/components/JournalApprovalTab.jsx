@@ -356,6 +356,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
                                     : `No ${filters.status.toLowerCase()} approvals found.`
                             }
                             onRowClick={uiPermissions.canView ? (r) => goToDetail(r.task_object_id, r.id) : undefined}
+                            srStartsFrom={Number((page.currentPage - 1)*20)}
                         />
                     </CardBody>
                 </Card>
