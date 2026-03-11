@@ -440,6 +440,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                                 : filters.search   ? `No entries match "${filters.search}".`
                                 :                    'No entries found for the selected filters.'
                             }
+                            srStartsFrom={Number((page.currentPage - 1)*20)}
                             onRowClick={r => onRecordClick(r.id, company)}
                         />
                     </CardBody>

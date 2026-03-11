@@ -92,6 +92,7 @@ const TableView = ({
     striped   = false,
     bordered  = false,
     onRowClick = null,
+    srStartsFrom = 0,
     rowClassName = null,   // (record) => string  e.g. (r) => r.status === "inactive" ? "table-danger" : ""
                             /**
                              * table-success, table-danger, table-warning
@@ -144,7 +145,7 @@ const TableView = ({
                 className={typeof rowClassName === "function" ? rowClassName(record) : ""}
                 style={{ verticalAlign: "middle", cursor: onRowClick ? "pointer" : "default" }}
             >
-                <td className="text-muted" style={{ width: 40 }} onClick={() => onRowClick?.(record)}>{idx + 1}</td>
+                <td className="text-muted" style={{ width: 40 }} onClick={() => onRowClick?.(record)}>{idx + srStartsFrom + 1}</td>
 
                 {columns.map((col) => {
                     const value = col.key != null ? record[col.key] : undefined;
