@@ -101,6 +101,29 @@ const JournalEntryModal = ({
         }
     }, [formData.journal, journals]);
 
+    useEffect(() => {
+        //if (mode != 'create') return;
+        if ( !formData.journal || !formData.date) {
+            setNextCode('');
+            return;
+        }
+
+        let cancelled = false; // prevent stale state updates if deps change mid-flight
+
+        const fetchNextCode = async () => {
+            try {
+                const next = await journalEntryApi.getNextVouCode(formData.journal, formData.date);
+                if (!cancelled) {
+                    setNextCode(Array.isArray(next) ? next[0] : '');
+                }
+            } catch {
+                if (!cancelled) setNextCode('');
+            }
+        };
+        fetchNextCode();
+        return () => { cancelled = true; }; // cleanup on re-render or unmount
+    }, [formData.date, formData.journal, mode]);
+
     const findPeriodForDate = (dateStr) => {
         if (!dateStr || periods.length === 0) return;
 
@@ -115,16 +138,6 @@ const JournalEntryModal = ({
             setFormData(prev => ({ ...prev, period: matchingPeriod.id }));
         }
     };
-
-    useEffect(async ()=>{
-        if(!formData.journal || !formData.date){
-            setNextCode('');
-            return;
-        }
-        const next = await journalEntryApi.getNextVouCode(formData.journal, formData.date);
-        if(next && Array.isArray(next)) setNextCode(next[0]);
-        else setNextCode('');
-    }, [formData.date, formData.journal])
 
     const handleChange = async (e) => {
         const { name, value } = e.target;
