@@ -209,7 +209,7 @@ const JournalModal = ({
     const TITLE_MAP = {
         create: { icon: 'solar:add-circle-broken',  label: 'Create Journal' },
         edit:   { icon: 'solar:pen-2-broken',        label: 'Edit Journal' },
-        view:   { icon: 'solar:eye-broken',          label: 'View Journal Voucher Details' },
+        view:   { icon: 'solar:eye-broken',          label: 'View Voucher Details' },
     };
     const { icon: titleIcon, label: titleLabel } = TITLE_MAP[mode] ?? TITLE_MAP.view;
 

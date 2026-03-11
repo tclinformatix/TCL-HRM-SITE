@@ -317,7 +317,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     // ── Guards ─────────────────────────────────────────────────────────────
 
     if (loading.entry || loading.utils)
-        return <LoadingComponent subName="Accounting" title="Journal Voucher Details" message="Loading entry details…" />;
+        return <LoadingComponent subName="Accounting" title="Voucher Details" message="Loading entry details…" />;
     if (!entry) return null;
 
     const docNo = entry.doc_no || "DRAFT";

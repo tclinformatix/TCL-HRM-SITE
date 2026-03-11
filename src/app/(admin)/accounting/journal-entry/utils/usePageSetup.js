@@ -11,16 +11,16 @@ export const usePageSetup = () => {
     );
 
     const uiPermissions = useMemo(() => ({
-        canView:      hasPermission('view'),
-        canCreate:    hasPermission('create'),
-        canUpdate:    hasPermission('update'),
-        canDelete:    hasPermission('delete'),
-        canAuditView: hasPermission('audit-view'),
+        canView:           hasPermission('view'),
+        canCreate:         hasPermission('create'),
+        canUpdate:         hasPermission('update'),
+        canDelete:         hasPermission('delete'),
+        canAuditView:      hasPermission('audit-view'),
         canAuditViewModel: hasPermission('audit-view-model'),
-        canApprove:   hasPermission('approve'),
-        canReject:    hasPermission('reject'),
-        canOverride:  hasPermission('override'),
-        canExport:    hasPermission('export'),
+        canApprove:        hasPermission('approve'),
+        canReject:         hasPermission('reject'),
+        canOverride:       hasPermission('override'),
+        canExport:         hasPermission('export'),
         isSuperUser,
     }), [hasPermission, isSuperUser]);
 

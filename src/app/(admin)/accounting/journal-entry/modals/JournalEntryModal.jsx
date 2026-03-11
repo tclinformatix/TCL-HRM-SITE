@@ -207,8 +207,8 @@ const JournalEntryModal = ({
                             mode === 'edit'   ? 'solar:pen-2-broken'      : 'solar:eye-broken'}
                         className="me-2"
                     />
-                    {mode === 'create' ? 'Create Journal Voucher' :
-                    mode === 'edit'   ? 'Edit Journal Voucher'   : 'View Journal Voucher'}
+                    {mode === 'create' ? 'Create Voucher Management' :
+                    mode === 'edit'   ? 'Edit Voucher Management'   : 'View Voucher Management'}
                 </Modal.Title>
 
                 {nextCode && (

@@ -4,7 +4,6 @@ import PageTitle from '@/components/PageTitle';
 import { Card, CardBody, Col, Row, Alert } from 'react-bootstrap';
 import { useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import JournalEntryTab from './components/JournalEntryTab';
 import LoadingComponent from '@/components/LoadingComponent';
@@ -24,13 +23,13 @@ const JournalManagementPage = () => {
     }, []);
 
     if (permissionsLoading) {
-        return <LoadingComponent subName="Accounting" title="Journal Voucher" message="Checking permissions..." />;
+        return <LoadingComponent subName="Accounting" title="Voucher Management" message="Checking permissions..." />;
     }
 
     return (
         <PageAccessGuard featureName="journal-entry" requiredAction="view">
             <>
-                <PageTitle subName="Accounting" title="Journal Voucher" />
+                <PageTitle subName="Accounting" title="Voucher Management" />
 
                 {alert.show && (
                     <Row>

@@ -316,7 +316,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
     // ─── Early returns ────────────────────────────────────────────────────────
 
-    if (utilsLoading) return <LoadingComponent pageTitle="Journal Voucher" pageSubName="Accounting" message="Loading filters…" />;
+    if (utilsLoading) return <LoadingComponent pageTitle="Voucher Management" pageSubName="Accounting" message="Loading filters…" />;
 
     // ─── Render ───────────────────────────────────────────────────────────────
 
@@ -415,7 +415,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                         </InputGroup>
                         {uiPermissions.canCreate && (
                             <Button variant="primary" size="sm" onClick={() => openModal('create')} disabled={!company}>
-                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Journal Voucher
+                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Voucher Management
                             </Button>
                         )}
                     </div>
@@ -458,19 +458,19 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                 onSave={handleSave} submitting={submitting} error={modalError}
             />
             <DeleteConfirmModal
-                show={deleteModal.open} title="Delete Journal Voucher" submitting={submitting} error={modalError}
+                show={deleteModal.open} title="Delete Voucher Management" submitting={submitting} error={modalError}
                 message="Are you sure you want to delete this journal entry?"
                 itemName={entry?.doc_no || '--'}
                 onHide={() => { deleteModal.hide(); setEntry(null); }}
                 onConfirm={handleDeleteConfirm}
             />
             <HistoryViewModal
-                show={historyModal.open} modelName="Journal Voucher History"
+                show={historyModal.open} modelName="Voucher Management History"
                 fetchData={() => journalEntryApi.getHistory()}
                 onHide={historyModal.hide}
             />
             <RecordHistoryModal
-                show={recordHistory.open} modelName="Journal Voucher"
+                show={recordHistory.open} modelName="Voucher Management"
                 fetchData={() => journalEntryApi.getHistory(entry?.id)}
                 onHide={() => { recordHistory.hide(); setEntry(null); }}
             />
