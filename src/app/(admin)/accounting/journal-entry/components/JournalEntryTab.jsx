@@ -21,7 +21,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const COLUMNS = [
-    { key: 'doc_no',       label: 'Doc No',   render: (v)    => <strong>{v || '--'}</strong> },
+    { key: 'doc_no',       label: 'Voucher No',   render: (v)    => <strong>{v || '--'}</strong> },
     { key: 'date',         label: 'Date',     render: (v)    => v ? new Date(v).toLocaleDateString() : '—' },
     { key: 'journal_name', label: 'Journal Type',  render: (v, r) => <small className="text-muted">{v || r.journal_code || '—'}</small> },
     { key: 'period_name',  label: 'Period',   render: (v)    => <small className="text-muted">{v || '—'}</small> },

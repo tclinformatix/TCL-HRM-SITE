@@ -312,7 +312,7 @@ const JournalApprovalTab = ({ uiPermissions, showAlert, initialApprovalId = null
                                     </InputGroup.Text>
                                     <Form.Control
                                         className="border-start-0 bg-light"
-                                        placeholder="Doc no. or journal type…"
+                                        placeholder="Voucher no. or journal type…"
                                         value={searchRaw}
                                         onChange={e => setSearchRaw(e.target.value)}
                                     />
