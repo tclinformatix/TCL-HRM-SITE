@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Table, Form, InputGroup } from "react-bootstrap";
+import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Table, Form, InputGroup, Spinner } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { journalEntryApi, journalLineApi } from "../../../journal-entry/utils/journalApi";
 import LoadingComponent from "@/components/LoadingComponent";
@@ -70,7 +70,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     const [lineSearch,    setLineSearch]    = useState("");
 
     // ── Loading — grouped by concern ──────────────────────────────────────
-    const [loading, setLoading] = useState({ entry: false, utils: false, action: false, adding: false });
+    const [loading, setLoading] = useState({ entry: false, utils: false, action: false, adding: false, export: false });
     const [lineOp,  setLineOp]  = useState({ saving: null, deleting: null }); // hold line.id while in-flight
 
     // ── Single active-modal state replaces 8 individual useModal hooks ────
@@ -85,7 +85,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     // ── Permissions ────────────────────────────────────────────────────────
     const [canAction,   setCanAction]       = useState(false);
     const [actionMessage, setActionMessage] = useState(null);
-    const [actionLink, setActionLink]       = useState("");
     const [canOverride, setCanOverride]     = useState(false);
 
     // ── Helpers ────────────────────────────────────────────────────────────
@@ -238,6 +237,31 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         }
     }, [entry, reversalReason, showAlert, loadEntry]);
 
+    const handleExport = async () => {
+        const vou = entry;
+        if( !vou || !vou.id ) return;
+        try{
+            setLoading(prev => ({...prev, export: true}));
+            const blob = await journalEntryApi.getExport(vou.id);
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+
+            const filename = `${vou.doc_no || ''}_voucher_report_${vou.date || ''}.pdf`;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+            showAlert(`${filename} report exported successfullt`, 'success');
+        } catch(error){
+            showAlert(error?.message || 'Failed to export journal voucher', 'danger');
+        } finally{
+            setLoading(prev => ({...prev, export: false}));
+        }
+    }
+
     // ── Signatory (approve / reject / overrides) ──────────────────────────
 
     const handleSignatoryAction = useCallback(async (action) => {
@@ -311,12 +335,19 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             <div className="p-3">
 
                 {/* ── Page Header ────────────────────────────────────────── */}
-                <div className="d-flex align-items-center gap-3 mb-3">
-                    <Button variant="outline-secondary" size="sm" onClick={onBack}>
-                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
+                <section className="d-flex align-items-center justify-content-between">
+                    <div className="d-flex align-items-center gap-3 mb-3">
+                        <Button variant="outline-secondary" size="sm" onClick={onBack}>
+                            <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
+                        </Button>
+                        <h5 className="mb-0 fw-bold">Voucher No: {docNo}</h5>
+                    </div>
+                    <Button variant="success" onClick={handleExport} disabled={!entry || loading.export}>
+                        {loading.export 
+                            ? <span><Spinner size='sm'/> Exporting</span>
+                            : <span><IconifyIcon icon="solar:export-broken" /> Export</span>}
                     </Button>
-                    <h5 className="mb-0 fw-bold">Voucher No: {docNo}</h5>
-                </div>
+                </section>
 
                 <Row className="g-3">
 

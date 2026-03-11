@@ -102,7 +102,7 @@ const JournalEntryModal = ({
     }, [formData.journal, journals]);
 
     useEffect(() => {
-        //if (mode != 'create') return;
+        if (mode != 'create') return;
         if ( !formData.journal || !formData.date) {
             setNextCode('');
             return;

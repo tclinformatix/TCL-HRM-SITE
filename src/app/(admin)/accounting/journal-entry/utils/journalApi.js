@@ -232,6 +232,14 @@ export const journalEntryApi = {
             headers: getHeaders(),
         });
         return handleApiError(respo);
+    },
+
+    getExport: async (entryId) => {
+        const respo = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/export-journal-entry/`, {
+            headers: getHeaders(),
+        });
+        if (respo && respo.status===200) return await respo.blob();
+        return handleApiError(respo);
     }
 };
 

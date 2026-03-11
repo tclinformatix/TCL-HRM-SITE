@@ -228,6 +228,30 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         }
     };
 
+    const handleExport = async (vou) => {
+        if( !vou || !vou.id ) return;
+        try{
+            setSubmitting(true);
+            const blob = await journalEntryApi.getExport(vou.id);
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+
+            const filename = `${vou.doc_no || ''}_voucher_report_${vou.date || ''}.pdf`;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+            showAlert(`${filename} report exported successfullt`, 'success');
+        } catch(error){
+            showAlert(error?.message || 'Failed to export journal voucher', 'danger');
+        } finally{
+            setSubmitting(false);
+        }
+    }
+
     // ─── Derived ──────────────────────────────────────────────────────────────
 
     const activeFilterCount = useMemo(
@@ -277,6 +301,15 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             visible: uiPermissions.canDelete,
             visibleWhen: r => r.status !== 'ARCHIVED',
             onClick: r => { setEntry(r); deleteModal.show(); },
+        },
+        {
+            key: 'export',     
+            label: 'Export Voucher',     
+            icon: 'solar:export-broken',
+            variant: 'soft-success',    
+            visible: uiPermissions.canExport,
+            //visibleWhen: r => r.status !== 'ARCHIVED',
+            onClick: r => { handleExport(r.id); },
         },
         {
             key: 'history',    
