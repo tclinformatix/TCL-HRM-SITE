@@ -342,11 +342,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                         </Button>
                         <h5 className="mb-0 fw-bold">Voucher No: {docNo}</h5>
                     </div>
-                    <Button variant="success" onClick={handleExport} disabled={!entry || loading.export}>
-                        {loading.export 
-                            ? <span><Spinner size='sm'/> Exporting</span>
-                            : <span><IconifyIcon icon="solar:export-broken" /> Export</span>}
-                    </Button>
                 </section>
 
                 <Row className="g-3">
@@ -453,6 +448,13 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                         <h4 className="fw-bold px-1">Journal Posting Signatory Layer</h4>
                         <div className="d-flex flex-column align-items-end gap-1">
                             <div className="d-flex gap-2">
+                                {uiPermissions.canExport &&
+                                    <Button variant="info" onClick={handleExport} disabled={!entry || loading.export}>
+                                        {loading.export 
+                                            ? <span><Spinner size='sm'/> Exporting</span>
+                                            : <span><IconifyIcon icon="solar:export-broken" /> Export</span>}
+                                    </Button>
+                                }
                                 {!resubmitable && isDraft && uiPermissions.canUpdate && (
                                     <Button variant="success" disabled={loading.action || !isBalanced || editingEntry} onClick={() => setActiveModal("submit")}>
                                         <IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit
