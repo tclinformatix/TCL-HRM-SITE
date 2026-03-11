@@ -257,7 +257,7 @@ const JournalModal = ({
                         {/* Name */}
                         <Col md={mode === 'view' ? 6 : 12}>
                             <Form.Group className="mb-3">
-                                <Form.Label>Journal Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Label>Voucher Type Name <span className="text-danger">*</span></Form.Label>
                                 <Form.Control
                                     name="name" value={formData.name} onChange={(e) => handleChange(e.target.name, e.target.value)}
                                     required disabled={isReadOnly}
@@ -280,7 +280,7 @@ const JournalModal = ({
                         {/* Type */}
                         <Col md={6}>
                             <Form.Group className="mb-3">
-                                <Form.Label>Journal Type <span className="text-danger">*</span></Form.Label>
+                                <Form.Label>Type <span className="text-danger">*</span></Form.Label>
                                 <Form.Select name="type" value={formData.type} onChange={(e) => handleChange(e.target.name, e.target.value)} required disabled={isReadOnly}>
                                     {journalCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                                 </Form.Select>

@@ -329,7 +329,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 show={recordHistory.open}
                 fetchData={() => voucherTypeApi.getHistory(selectedJournal?.id)}
                 onHide={() => { recordHistory.hide(); setSelectedJournal(null); }}
-                modelName="Journal Type"
+                modelName="Voucher Type"
             />
         </>
     );
