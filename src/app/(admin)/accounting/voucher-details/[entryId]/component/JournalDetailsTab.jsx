@@ -195,9 +195,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     // ── Derived values ─────────────────────────────────────────────────────
 
     const filteredLines = useMemo(() => {
+        const lines = Array.isArray(entry?.lines) ? entry.lines : [];
         const q = lineSearch.toLowerCase().trim();
-        if (!q) return entry?.lines ?? [];
-        return (Array.isArray(entry?.lines) ? entry.lines : []).filter(l =>
+        if (!q) return lines;
+        return lines.filter(l =>
             l.account_name?.toLowerCase().includes(q) ||
             l.cost_center_name?.toLowerCase().includes(q) ||
             l.description?.toLowerCase().includes(q)
