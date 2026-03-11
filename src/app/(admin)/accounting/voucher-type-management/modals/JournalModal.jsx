@@ -370,6 +370,7 @@ const JournalModal = ({
                                             placeholder={field.type === 'int' ? 'e.g. 100' : field.type === 'float' ? 'e.g. 10.5' : 'e.g. Value'}
                                             value={field.value} onChange={e => updateField(i, 'value', e.target.value)}
                                             disabled={isReadOnly} style={{ flex: 2 }}
+                                            onWheel={(e) => e.target.blur()}
                                         />
                                         {!isReadOnly && (
                                             <Button variant="outline-danger" size="sm" onClick={() => removeField(i)}
