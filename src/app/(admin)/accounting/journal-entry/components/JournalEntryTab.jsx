@@ -234,17 +234,10 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             setSubmitting(true);
             const blob = await journalEntryApi.getExport(vou.id);
             const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
 
-            const filename = `${vou.doc_no || ''}_voucher_report_${vou.date || ''}.pdf`;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            window.URL.revokeObjectURL(url);
-            document.body.removeChild(a);
+            window.open(url, '_blank');
 
-            showAlert(`${filename} report exported successfullt`, 'success');
+            showAlert(`Voucher report opened in a new tab`, 'success');
         } catch(error){
             showAlert(error?.message || 'Failed to export journal voucher', 'danger');
         } finally{
