@@ -131,7 +131,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                     <Row className="g-3 mx-2">
                         {[
                             { label: "Voucher No",    value: entry.doc_no || "DRAFT"                       },
-                            { label: "Journal Type",  value: `${entry.journal_name} (${entry.journal_code})` },
+                            { label: "Voucher Type",  value: `${entry.journal_name} (${entry.journal_code})` },
                             { label: "Period",        value: entry.period_name                              },
                             { label: "Voucher Date",  value: entry.date                                     },
                             { label: "Reference",     value: entry.reference                                },

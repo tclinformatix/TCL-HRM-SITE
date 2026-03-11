@@ -23,7 +23,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 const COLUMNS = [
     { key: 'doc_no',       label: 'Voucher No',   render: (v)    => <strong>{v || '--'}</strong> },
     { key: 'date',         label: 'Date',     render: (v)    => v ? new Date(v).toLocaleDateString() : '—' },
-    { key: 'journal_name', label: 'Journal Type',  render: (v, r) => <small className="text-muted">{v || r.journal_code || '—'}</small> },
+    { key: 'journal_name', label: 'Voucher Type',  render: (v, r) => <small className="text-muted">{v || r.journal_code || '—'}</small> },
     { key: 'period_name',  label: 'Period',   render: (v)    => <small className="text-muted">{v || '—'}</small> },
     { key: 'status',       label: 'Status',   render: (v)    => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v}</Badge> },
     { key: 'total_debit',  label: 'Debit',    align: 'end',  render: (v) => parseFloat(v || 0).toFixed(2) },
@@ -101,6 +101,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             const data = await utilsApi.getJournalUtils();
             setStatuses(data.journal_entry_statuses || []);
             setCompanies(data.companies || []);
+            handleCompanyChange(data.companies[0].id);
         } catch (error) {
             showAlert( error || 'Failed to load filter options', 'danger');
         } finally {
@@ -359,7 +360,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                             <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
                                 <UniversalSearchableDropdown
                                     className="h-100 d-flex flex-column"
-                                    options={journalOptions} value={filters.journal_id} label="Journal Type"
+                                    options={journalOptions} value={filters.journal_id} label="Voucher Type"
                                     onChange={e => setFilter('journal_id', e.target.value)}
                                     placeholder="All journals" showIcon={false} disabled={!company}
                                 />
