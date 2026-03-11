@@ -62,7 +62,7 @@ const JournalDetailsPage = () => {
                                     uiPermissions={uiPermissions}
                                     entryId={entryId}
                                     compId={companyId}
-                                    actionId={actionId}
+                                    //actionId={actionId}
                                     onBack={handleBack}
                                     showAlert={showAlert}
                                 />

@@ -9,34 +9,19 @@ import { fmt, toOpt } from "../../../voucher-management/utils/helper";
 import SignatoryCard from "./SignatoryCard";
 import EntryInfoSection from "./EntryInfoSection";
 import LineRow from "./LineRow";
-import { signatoryApprovalApi } from "@/utils/erpSignatoryApi";
 import ActionConfirmModal from "@/components/modals/ActionConfirmModal";
-import Link from "next/link";
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
-const TASK_ID    = signatoryApprovalApi.taskTypes.journalentry ?? 36;
 const EMPTY_LINE = { account: "", cost_center: "", description: "", debit: "0.00", credit: "0.00" };
 
-// Modal actions whose comment field is mandatory before confirming
 const COMMENT_REQUIRED = new Set(["reject", "overrideReject"]);
 
-// Entry lifecycle: icon / label used by both action buttons and confirm modals
 const ENTRY_ACTIONS = {
-    submit:   { icon: "solar:check-circle-broken",       actionName: "Submit",   variant: "success", label: "posted"       },
-    resubmit: { icon: "solar:restart-circle-broken",     actionName: "Resubmit", variant: "primary", label: "resubmitted"  },
-    reverse:  { icon: "solar:arrow-to-down-left-broken", actionName: "Reverse",  variant: "info",    label: "reversed"     },
+    submit:   { icon: "solar:check-circle-broken",       actionName: "Submit",   variant: "success", label: "posted"      },
+    resubmit: { icon: "solar:restart-circle-broken",     actionName: "Resubmit", variant: "primary", label: "resubmitted" },
+    reverse:  { icon: "solar:arrow-to-down-left-broken", actionName: "Reverse",  variant: "info",    label: "reversed"    },
 };
-
-// Signatory actions — single source of truth for buttons, modals, and API dispatch
-const SIGNATORY_ACTIONS = [
-    { key: "approve",         actionName: "Approve Posting",          variant: "success", permKey: "canApprove",  useOverride: false, label: "approved"          },
-    { key: "reject",          actionName: "Reject Posting",           variant: "danger",  permKey: "canReject",   useOverride: false, label: "rejected"          },
-    { key: "overrideApprove", actionName: "Override Approve Posting", variant: "warning", permKey: "canOverride", useOverride: true,  label: "override approved" },
-    { key: "overrideReject",  actionName: "Override Reject Posting",  variant: "danger",  permKey: "canOverride", useOverride: true,  label: "override rejected" },
-];
-
-const SIGNATORY_KEYS = new Set(SIGNATORY_ACTIONS.map(a => a.key));
 
 const TABLE_COLS = [
     ["#","center"], ["Account","start"], ["Cost Center","start"], ["Description","start"],
@@ -45,16 +30,7 @@ const TABLE_COLS = [
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-/**
- * Full detail view for a journal entry.
- * @prop {string}   entryId       — journal entry UUID
- * @prop {string}   compId        — company UUID (for line-item dropdowns)
- * @prop {string}   actionId      — signatory action UUID
- * @prop {Function} onBack        — called when Back is clicked
- * @prop {Function} showAlert     — (message, variant?) => void
- * @prop {object}   uiPermissions — { canCreate, canUpdate, canDelete, canApprove, canReject, canOverride }
- */
-const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = null, onBack, showAlert }) => {
+const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, showAlert }) => {
 
     // ── Data ───────────────────────────────────────────────────────────────
     const [entry,             setEntry]             = useState(null);
@@ -69,29 +45,20 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     const [editingData,   setEditingData]   = useState(null);
     const [lineSearch,    setLineSearch]    = useState("");
 
-    // ── Loading — grouped by concern ──────────────────────────────────────
+    // ── Loading ────────────────────────────────────────────────────────────
     const [loading, setLoading] = useState({ entry: false, utils: false, action: false, adding: false, export: false });
-    const [lineOp,  setLineOp]  = useState({ saving: null, deleting: null }); // hold line.id while in-flight
+    const [lineOp,  setLineOp]  = useState({ saving: null, deleting: null });
 
-    // ── Single active-modal state replaces 8 individual useModal hooks ────
-    // Values: null | "submit" | "resubmit" | "reverse" | "deleteLine" | "approve" | "reject" | "overrideApprove" | "overrideReject"
-
+    // ── Modal state ────────────────────────────────────────────────────────
     const [activeModal,    setActiveModal]    = useState(null);
     const [lineToDelete,   setLineToDelete]   = useState(null);
     const [modalError,     setModalError]     = useState("");
-    const [comment,        setComment]        = useState("");   // signatory comment
     const [reversalReason, setReversalReason] = useState("");
-
-    // ── Permissions ────────────────────────────────────────────────────────
-    const [canAction,   setCanAction]       = useState(false);
-    const [actionMessage, setActionMessage] = useState(null);
-    const [canOverride, setCanOverride]     = useState(false);
 
     // ── Helpers ────────────────────────────────────────────────────────────
     const setLoad    = (key, val) => setLoading(p => ({ ...p, [key]: val }));
-    const closeModal = () => { setActiveModal(null); setModalError(""); setComment(""); };
+    const closeModal = () => { setActiveModal(null); setModalError(""); };
 
-    // Re-fetches only the lines array and patches entry in-place
     const refreshLines = useCallback(async () => {
         const data = await journalLineApi.get(entryId);
         if (data?.journal_lines) setEntry(prev => ({ ...prev, lines: data.journal_lines }));
@@ -108,39 +75,12 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
             ]);
             setEntry(data);
             if (resubRes) setResubmitable(resubRes.can_resubmit);
-
-            // Permissions only relevant outside DRAFT
-            if (data?.status !== "DRAFT") {
-                setLoad("action", true);
-                try {
-                    const [actionRes, overrideRes] = await Promise.all([
-                        actionId ? signatoryApprovalApi.canAction(actionId)           : null,
-                        TASK_ID  ? signatoryApprovalApi.canOverride(TASK_ID, entryId) : null,
-                    ]);
-                    if (actionRes)   {
-                        setCanAction(actionRes.can_action);
-                        if(actionRes.ids && actionRes.ids["sequence 1"]) {
-                            setActionMessage(
-                                <span>{actionRes.message}. To load 
-                                    <Link 
-                                        style={{color: "blue"}} 
-                                        href={`/accounting/voucher-details/${entryId}/?action=${actionRes.ids["sequence 1"]}`}
-                                    > Click </Link>.
-                                </span>
-                            )
-                        }
-                    }
-                    if (overrideRes) setCanOverride(overrideRes.can_override);
-                } finally {
-                    setLoad("action", false);
-                }
-            }
         } catch (err) {
             showAlert(err.message || "Failed to load entry", "danger");
         } finally {
             setLoad("entry", false);
         }
-    }, [entryId, actionId, showAlert]);
+    }, [entryId, showAlert]);
 
     const loadUtils = useCallback(async () => {
         if (!compId) return;
@@ -238,49 +178,19 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
     }, [entry, reversalReason, showAlert, loadEntry]);
 
     const handleExport = async () => {
-        const vou = entry;
-        if (!vou || !vou.id) return;
+        if (!entry?.id) return;
         try {
-            setLoading(prev => ({ ...prev, export: true }));
-            const blob = await journalEntryApi.getExport(vou.id);
-            const url = window.URL.createObjectURL(blob);
-
-            window.open(url, '_blank');
-
-            showAlert(`Voucher report opened in a new tab`, 'success');
+            setLoad("export", true);
+            const blob = await journalEntryApi.getExport(entry.id);
+            const url  = window.URL.createObjectURL(blob);
+            window.open(url, "_blank");
+            showAlert("Voucher report opened in a new tab", "success");
         } catch (error) {
-            showAlert(error?.message || 'Failed to export journal voucher', 'danger');
+            showAlert(error?.message || "Failed to export journal voucher", "danger");
         } finally {
-            setLoading(prev => ({ ...prev, export: false }));
+            setLoad("export", false);
         }
     };
-
-    // ── Signatory (approve / reject / overrides) ──────────────────────────
-
-    const handleSignatoryAction = useCallback(async (action) => {
-        const c = comment.trim();
-        if (COMMENT_REQUIRED.has(action) && !c) { setModalError("A comment is required for this action."); return; }
-
-        const apiMap = {
-            approve:         () => signatoryApprovalApi.approve(actionId, c),
-            reject:          () => signatoryApprovalApi.reject(actionId, c),
-            overrideApprove: () => signatoryApprovalApi.overrideApprove(TASK_ID, entryId, c),
-            overrideReject:  () => signatoryApprovalApi.overrideReject(TASK_ID, entryId, c),
-        };
-
-        const { label } = SIGNATORY_ACTIONS.find(a => a.key === action);
-        setLoad("action", true);
-        try {
-            await apiMap[action]();
-            showAlert(`Journal entry ${label} successfully`, "success");
-            closeModal();
-            loadEntry();
-        } catch (err) {
-            setModalError(err.message || `Failed to ${action} entry`);
-        } finally {
-            setLoad("action", false);
-        }
-    }, [comment, actionId, entryId, showAlert, loadEntry]);
 
     // ── Derived values ─────────────────────────────────────────────────────
 
@@ -305,14 +215,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
         return { debit: base.debit + parseFloat(newLine.debit || 0), credit: base.credit + parseFloat(newLine.credit || 0) };
     }, [entry?.lines, editingLineId, editingData, newLine]);
 
-    const isBalanced = totals.debit.toFixed(2) === totals.credit.toFixed(2);
-    const isDraft    = entry?.status === "DRAFT";
-
-    // ── Modal type resolution ──────────────────────────────────────────────
-    const isEntryModal     = activeModal && activeModal in ENTRY_ACTIONS;
-    const isSignatoryModal = activeModal && SIGNATORY_KEYS.has(activeModal);
-    const isDeleteModal    = activeModal === "deleteLine";
-    const activeSignCfg    = isSignatoryModal ? SIGNATORY_ACTIONS.find(a => a.key === activeModal) : null;
+    const isBalanced   = totals.debit.toFixed(2) === totals.credit.toFixed(2);
+    const isDraft      = entry?.status === "DRAFT";
+    const isEntryModal = activeModal && activeModal in ENTRY_ACTIONS;
+    const isDeleteModal = activeModal === "deleteLine";
 
     // ── Guards ─────────────────────────────────────────────────────────────
 
@@ -438,16 +344,16 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
 
                     {/* ── Action Buttons ─────────────────────────────────── */}
                     <Col xs={12} className="d-flex align-items-center justify-content-between">
-                        {entry.signatory_details["1"] && <h4 className="fw-bold px-1">Journal Posting Signatory Layer</h4>}
+                        {entry.signatory_details?.["1"] && <h4 className="fw-bold px-1">Journal Posting Signatory Layer</h4>}
                         <div className="d-flex flex-column align-items-end gap-1 ms-auto">
                             <div className="d-flex gap-2">
-                                {uiPermissions.canExport &&
+                                {uiPermissions.canExport && (
                                     <Button variant="info" onClick={handleExport} disabled={!entry || loading.export}>
-                                        {loading.export 
-                                            ? <span><Spinner size='sm'/> Exporting</span>
+                                        {loading.export
+                                            ? <span><Spinner size="sm" /> Exporting</span>
                                             : <span><IconifyIcon icon="solar:export-broken" /> Export</span>}
                                     </Button>
-                                }
+                                )}
                                 {!resubmitable && isDraft && uiPermissions.canUpdate && (
                                     <Button variant="success" disabled={loading.action || !isBalanced || editingEntry} onClick={() => setActiveModal("submit")}>
                                         <IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit
@@ -463,30 +369,21 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                                         <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse
                                     </Button>
                                 )}
-
-                                {/* Signatory buttons — fully driven by SIGNATORY_ACTIONS config */}
-                                {!isDraft && SIGNATORY_ACTIONS.map(({ key, actionName, variant, permKey, useOverride }) => {
-                                    const hasAccess = useOverride ? canOverride : canAction;
-                                    if (!hasAccess || !uiPermissions[permKey]) return null;
-                                    if (entry.status === "POSTED" && key !== "overrideReject") return null;
-                                    if (canAction && (key === "overrideApprove" || key === "overrideReject")) return null;
-                                    return (
-                                        <Button key={key} variant={variant} disabled={loading.action} onClick={() => setActiveModal(key)}>
-                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />{actionName}
-                                        </Button>
-                                    );
-                                })}
                             </div>
-                            {actionMessage && <div className="text-muted small">{actionMessage}</div>}
                         </div>
                     </Col>
 
                     {/* ── Signatories ────────────────────────────────────── */}
-                    {entry.signatory_details["1"] && 
+                    {entry.signatory_details?.["1"] && (
                         <Col xs={12}>
-                            <SignatoryCard signatory_details={entry.signatory_details ?? {}} />
+                            <SignatoryCard
+                                signatory_details={entry.signatory_details ?? {}}
+                                entryId={entryId}
+                                uiPermissions={uiPermissions}
+                                onActionSuccess={loadEntry}
+                            />
                         </Col>
-                    }
+                    )}
 
                 </Row>
             </div>
@@ -500,8 +397,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                     actionName={ENTRY_ACTIONS[activeModal].actionName}
                     variant={ENTRY_ACTIONS[activeModal].variant}
                     message={
-                        activeModal === "submit"   ? `Post entry "${docNo}" to the approval workflow?`             :
-                        activeModal === "resubmit" ? `Resubmit entry "${docNo}" for re-approval?`                  :
+                        activeModal === "submit"   ? `Post entry "${docNo}" to the approval workflow?`              :
+                        activeModal === "resubmit" ? `Resubmit entry "${docNo}" for re-approval?`                   :
                                                      `Reverse entry "${docNo}"? This will create a counter entry.`
                     }
                     onConfirm={() => handleEntryAction(activeModal)}
@@ -517,34 +414,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, actionId = n
                             isInvalid={!!modalError && !reversalReason.trim()}
                             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleEntryAction("reverse"); } }}
                         />
-                    )}
-                </ActionConfirmModal>
-            )}
-
-            {/* ── Signatory modal (approve / reject / overrides) ────────── */}
-            {isSignatoryModal && (
-                <ActionConfirmModal
-                    show
-                    onHide={closeModal}
-                    actionName={activeSignCfg.actionName}
-                    variant={activeSignCfg.variant}
-                    message={`${activeSignCfg.actionName} entry "${docNo}"?`}
-                    onConfirm={() => handleSignatoryAction(activeModal)}
-                    submitting={loading.action}
-                    error={modalError}
-                >
-                    <Form.Control
-                        type="text"
-                        placeholder={COMMENT_REQUIRED.has(activeModal) ? "Comment is required *" : "Write Comment (optional)"}
-                        value={comment}
-                        onChange={e => { setComment(e.target.value); setModalError(""); }}
-                        isInvalid={!!modalError && COMMENT_REQUIRED.has(activeModal) && !comment.trim()}
-                        onKeyDown={e => { if (e.key === "Enter") handleSignatoryAction(activeModal); }}
-                    />
-                    {COMMENT_REQUIRED.has(activeModal) && (
-                        <Form.Control.Feedback type="invalid">
-                            A comment is required to {activeModal === "reject" ? "reject" : "override reject"} this entry.
-                        </Form.Control.Feedback>
                     )}
                 </ActionConfirmModal>
             )}
