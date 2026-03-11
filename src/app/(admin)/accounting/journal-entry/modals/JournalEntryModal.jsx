@@ -7,7 +7,7 @@ import { useCompanyFormData } from '../utils/useCompanyFormData';
 import { journalEntryApi } from '../utils/journalApi';
 
 const JournalEntryModal = ({
-    show, mode, entry, onHide, onSave, submitting, error, companies, companiesLoading = false
+    show, mode, entry, onHide, onSave, submitting, error, companies, selectedComp, companiesLoading = false
 }) => {
 
     const [nextCode, setNextCode] = useState('');
@@ -76,7 +76,8 @@ const JournalEntryModal = ({
                 reference_id: ''
             });
             // Clear company-specific data
-            resetCompanyData();
+            //resetCompanyData();
+            handleChange("company", selectedComp)
         }
     }, [entry, mode, show]);
 
@@ -139,8 +140,8 @@ const JournalEntryModal = ({
         }
     };
 
-    const handleChange = async (e) => {
-        const { name, value } = e.target;
+    const handleChange = async (name, value) => {
+        //const { name, value } = e.target;
 
         setFormData(prev => {
             if( name === 'coa_entity_id' ){
@@ -249,7 +250,7 @@ const JournalEntryModal = ({
                                 <Form.Select
                                     name="company"
                                     value={formData.company}
-                                    onChange={handleChange}
+                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
                                     required
                                     disabled={isReadOnly || companiesLoading || mode === 'edit'}
                                 >
@@ -276,9 +277,9 @@ const JournalEntryModal = ({
                                 <Form.Select
                                     name="journal"
                                     value={formData.journal}
-                                    onChange={handleChange}
+                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
                                     required
-                                    disabled={isReadOnly || !formData.company || companyDataLoading}
+                                    disabled={isReadOnly || !formData.company || companyDataLoading || mode==='edit'}
                                 >
                                     <option value="">
                                         {!formData.company ? 'Select company first' : 'Select Journal'}
@@ -308,7 +309,7 @@ const JournalEntryModal = ({
                                     type="date"
                                     name="date"
                                     value={formData.date}
-                                    onChange={handleChange}
+                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
                                     required
                                     disabled={isReadOnly}
                                 />
@@ -323,7 +324,7 @@ const JournalEntryModal = ({
                                 <Form.Select
                                     name="period"
                                     value={formData.period}
-                                    onChange={handleChange}
+                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
                                     required
                                     disabled={isReadOnly || !formData.company || companyDataLoading}
                                 >
@@ -347,9 +348,10 @@ const JournalEntryModal = ({
                                 <Form.Select
                                     name="currency"
                                     value={formData.currency}
-                                    onChange={handleChange}
+                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
                                     required
-                                    disabled={isReadOnly || !formData.company || companyDataLoading}
+                                    disabled
+                                    //disabled={isReadOnly || !formData.company || companyDataLoading}
                                 >
                                     <option value="">
                                         {!formData.company ? 'Select company first' : 'Select Currency'}
@@ -373,7 +375,7 @@ const JournalEntryModal = ({
                                     type="text"
                                     name="reference"
                                     value={formData.reference}
-                                    onChange={handleChange}
+                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
                                     disabled={isReadOnly}
                                     placeholder="e.g., INV-2024-001"
                                 />
@@ -388,7 +390,7 @@ const JournalEntryModal = ({
                                     rows={3}
                                     name="narration"
                                     value={formData.narration}
-                                    onChange={handleChange}
+                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
                                     disabled={isReadOnly}
                                     placeholder="Enter description or notes for this entry..."
                                 />
@@ -402,7 +404,7 @@ const JournalEntryModal = ({
                                     type="text"
                                     name="external_id"
                                     value={formData.external_id}
-                                    onChange={handleChange}
+                                    onChange={(e) => handleChange(e.target.name, e.target.value)}
                                     disabled={isReadOnly}
                                     placeholder="Optional external reference ID"
                                 />
@@ -435,7 +437,7 @@ const JournalEntryModal = ({
                                             name="coa_entity_type"
                                             options={coaConfig || []}
                                             value={formData.coa_entity_type}
-                                            onChange={handleChange}
+                                            onChange={(e) => handleChange(e.target.name, e.target.value)}
                                             required={!!coaConfig}
                                             disabled={isReadOnly}
                                             placeholder={entry?.coa_entity_type || "Select entity type"}
@@ -449,7 +451,7 @@ const JournalEntryModal = ({
                                             name="coa_entity_id"
                                             options={entityTypeIds || []}
                                             value={formData.coa_entity_id}
-                                            onChange={handleChange}
+                                            onChange={(e) => handleChange(e.target.name, e.target.value)}
                                             required
                                             disabled={isReadOnly}
                                             placeholder={formData.coa_entity_type ? "Select entity type ID" : "First select an entity type"}
@@ -465,7 +467,7 @@ const JournalEntryModal = ({
                                             type="text"
                                             name="reference_id"
                                             value={formData.reference_id}
-                                            onChange={handleChange}
+                                            onChange={(e) => handleChange(e.target.name, e.target.value)}
                                             required={coaConfig}
                                             disabled={isReadOnly}
                                             placeholder="Reference identifier"

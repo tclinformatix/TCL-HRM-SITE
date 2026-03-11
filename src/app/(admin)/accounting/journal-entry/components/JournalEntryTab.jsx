@@ -453,6 +453,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                 show={entryModal.open} mode={modalMode} entry={entry} companies={companies}
                 companiesLoading={utilsLoading}
                 onHide={() => { entryModal.hide(); setEntry(null); }}
+                selectedComp={company}
                 onSave={handleSave} submitting={submitting} error={modalError}
             />
             <DeleteConfirmModal
