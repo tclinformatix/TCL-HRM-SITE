@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { toOpt } from '../utils/helper';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
@@ -196,10 +197,15 @@ const JournalEntryModal = ({
         onSave(submitData);
     };
 
+    const companyOptions  = useMemo(() => toOpt(companies,  c => c.id,         c => c.company_name),              [companies]);
+    const journalOptions  = useMemo(() => toOpt(journals,   j => j.id,         j => `${j.code} - ${j.name}`),     [journals]);
+    const periodOptions   = useMemo(() => toOpt(periods,    p => p.id,         p => `${p.name} (${formatDate(p.start_date)} - ${formatDate(p.end_date)})`), [periods]);
+    const currencyOptions = useMemo(() => toOpt(currencies, c => c.id,         c => `${c.code} - ${c.name}`),     [currencies]);
+
     const isReadOnly = mode === 'view';
 
     return (
-        <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
+        <Modal show={show} onHide={onHide} size="lg" centered backdrop="static" enforceFocus={false}>
             <Modal.Header closeButton className="d-flex align-items-center">
                 <Modal.Title className="d-flex align-items-center flex-grow-1">
                     <IconifyIcon
@@ -207,8 +213,8 @@ const JournalEntryModal = ({
                             mode === 'edit'   ? 'solar:pen-2-broken'      : 'solar:eye-broken'}
                         className="me-2"
                     />
-                    {mode === 'create' ? 'Create Voucher Management' :
-                    mode === 'edit'   ? 'Edit Voucher Management'   : 'View Voucher Management'}
+                    {mode === 'create' ? 'Create Voucher' :
+                    mode === 'edit'   ? 'Edit Voucher'   : 'View Voucher'}
                 </Modal.Title>
 
                 {nextCode && (
@@ -247,20 +253,16 @@ const JournalEntryModal = ({
                                 <Form.Label>
                                     Company <span className="text-danger">*</span>
                                 </Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
                                     name="company"
+                                    options={companyOptions}
                                     value={formData.company}
                                     onChange={(e) => handleChange(e.target.name, e.target.value)}
+                                    placeholder="Select Company"
                                     required
                                     disabled={isReadOnly || companiesLoading || mode === 'edit'}
-                                >
-                                    <option value="">Select Company</option>
-                                    {companies.map(company => (
-                                        <option key={company.id} value={company.id}>
-                                            {company.company_name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                    showIcon={false}
+                                />
                                 {mode === 'create' && (
                                     <Form.Text className="text-muted">
                                         Select a company to load journals, periods, and currencies
@@ -274,22 +276,16 @@ const JournalEntryModal = ({
                                 <Form.Label>
                                     Voucher Type <span className="text-danger">*</span>
                                 </Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
                                     name="journal"
+                                    options={journalOptions}
                                     value={formData.journal}
                                     onChange={(e) => handleChange(e.target.name, e.target.value)}
+                                    placeholder={!formData.company ? 'Select company first' : 'Select Journal'}
                                     required
-                                    disabled={isReadOnly || !formData.company || companyDataLoading || mode==='edit'}
-                                >
-                                    <option value="">
-                                        {!formData.company ? 'Select company first' : 'Select Journal'}
-                                    </option>
-                                    {journals.map(journal => (
-                                        <option key={journal.id} value={journal.id}>
-                                            {journal.code} - {journal.name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                    disabled={isReadOnly || !formData.company || companyDataLoading || mode === 'edit'}
+                                    showIcon={false}
+                                />
                             </Form.Group>
                         </Col>
 
@@ -321,22 +317,16 @@ const JournalEntryModal = ({
                                 <Form.Label>
                                     Period <span className="text-danger">*</span>
                                 </Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
                                     name="period"
+                                    options={periodOptions}
                                     value={formData.period}
                                     onChange={(e) => handleChange(e.target.name, e.target.value)}
+                                    placeholder={!formData.company ? 'Select company first' : 'Select Period'}
                                     required
                                     disabled={isReadOnly || !formData.company || companyDataLoading}
-                                >
-                                    <option value="">
-                                        {!formData.company ? 'Select company first' : 'Select Period'}
-                                    </option>
-                                    {periods.map(period => (
-                                        <option key={period.id} value={period.id}>
-                                            {period.name} ({formatDate(period.start_date)} - {formatDate(period.end_date)})
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                    showIcon={false}
+                                />
                             </Form.Group>
                         </Col>
 
@@ -345,23 +335,16 @@ const JournalEntryModal = ({
                                 <Form.Label>
                                     Currency <span className="text-danger">*</span>
                                 </Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
                                     name="currency"
+                                    options={currencyOptions}
                                     value={formData.currency}
                                     onChange={(e) => handleChange(e.target.name, e.target.value)}
+                                    placeholder={!formData.company ? 'Select company first' : 'Select Currency'}
                                     required
-                                    disabled
-                                    //disabled={isReadOnly || !formData.company || companyDataLoading}
-                                >
-                                    <option value="">
-                                        {!formData.company ? 'Select company first' : 'Select Currency'}
-                                    </option>
-                                    {currencies.map(currency => (
-                                        <option key={currency.id} value={currency.id}>
-                                            {currency.code} - {currency.name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                    disabled   // always disabled — auto-set from journal
+                                    showIcon={false}
+                                />
                                 <Form.Text className="text-muted">
                                     Auto-set from journal
                                 </Form.Text>
