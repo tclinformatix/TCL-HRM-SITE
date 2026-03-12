@@ -200,7 +200,7 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
                 ]);
                 setActionablePks(new Set(allPks.filter((_, i) => actionResults[i]?.can_action)));
                 setCanOverride(new Set(allPks.filter((_, i) => overrideRes[i]?.can_override)));
-                console.log(new Set(allPks.filter((_, i) => overrideRes[i]?.can_override)));
+                //console.log(new Set(allPks.filter((_, i) => overrideRes[i]?.can_override)));
             } catch {
                 // silently fail — buttons just won't show
             }

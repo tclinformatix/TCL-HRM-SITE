@@ -214,9 +214,9 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                             </Form.Select>
                         </Col>
 
-                        <Col xs={6}>
+                        <Col xs={12}>
                             <Form.Label className="small mb-1">Reference</Form.Label>
-                            <Form.Control name="reference" value={formData.reference} onChange={handleChange} placeholder="e.g., INV-2024-001" disabled={busy} />
+                            <Form.Control as="textarea" name="reference" value={formData.reference} onChange={handleChange} placeholder="e.g., INV-2024-001" disabled={busy} />
                         </Col>
 
                         <Col xs={12}>
