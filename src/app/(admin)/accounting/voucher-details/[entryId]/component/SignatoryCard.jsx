@@ -29,15 +29,18 @@ const STATUS_MAP = {
 const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default;
 
 // ─── Employee row ─────────────────────────────────────────────────────────────
-
-// ─── Employee row ─────────────────────────────────────────────────────────────
-
-const EmployeeRow = ({ emp, showStatus, canAct, uiPermissions, onAction, actionLoading }) => {
+const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAction, actionLoading, layerStatus }) => {
     const approver           = emp.sequence_approver_informtion ?? {};
     const { bg, text, icon } = getStatus(emp.status);
     const isPending          = emp.status === "Pending";
 
     const recordHistoryModal = useModal();
+
+    // Override is only for last-layer signatories who can't act normally.
+    // emp.status IS the last approval status since canOverride only resolves true for last-layer employees.
+    const showOverride        = canOverride && !canAct && uiPermissions.canOverride;
+    const showOverrideApprove = showOverride && emp.status !== "Approved";
+    const showOverrideReject  = showOverride && emp.status !== "Rejected";
 
     return (
         <>
@@ -53,7 +56,7 @@ const EmployeeRow = ({ emp, showStatus, canAct, uiPermissions, onAction, actionL
                 </div>
 
                 <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                    {/* Normal approve/reject — only if this employee is actionable and pending */}
+                    {/* Normal approve/reject */}
                     {canAct && isPending && (
                         <>
                             {uiPermissions.canApprove && (
@@ -73,6 +76,22 @@ const EmployeeRow = ({ emp, showStatus, canAct, uiPermissions, onAction, actionL
                         </>
                     )}
 
+                    {/* Override approve/reject — task-level, shown on the overriding employee's row */}
+                    {layerStatus != 'Approved' && showOverrideApprove && (
+                        <Button size="sm" variant="warning" disabled={actionLoading}
+                            onClick={() => onAction("overrideApprove", null)}
+                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
+                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Override Approve
+                        </Button>
+                    )}
+                    {layerStatus != 'Rejected' && showOverrideReject && (
+                        <Button size="sm" variant="danger" disabled={actionLoading}
+                            onClick={() => onAction("overrideReject", null)}
+                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Override Reject
+                        </Button>
+                    )}
+
                     {showStatus ? (
                         <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
                             <IconifyIcon icon={icon} /> {emp.status}
@@ -82,14 +101,9 @@ const EmployeeRow = ({ emp, showStatus, canAct, uiPermissions, onAction, actionL
                     )}
 
                     {uiPermissions.canAuditView && (
-                        <Button
-                            size="sm"
-                            disabled={actionLoading}
-                            onClick={recordHistoryModal.show}
-                            title="View History"
-                            className="rounded-pill"
-                            style={{ fontSize: 10, padding: "2px 4px", lineHeight: 1.5, backgroundColor: "#C0C0C0", borderColor: "#C0C0C0", color: "#fff" }}
-                        >
+                        <Button size="sm" disabled={actionLoading} onClick={recordHistoryModal.show}
+                            title="View History" className="rounded-pill"
+                            style={{ fontSize: 10, padding: "2px 4px", lineHeight: 1.5, backgroundColor: "#C0C0C0", borderColor: "#C0C0C0", color: "#fff" }}>
                             <IconifyIcon icon="solar:info-circle-broken" style={{ color: "#000" }} />
                         </Button>
                     )}
@@ -106,23 +120,11 @@ const EmployeeRow = ({ emp, showStatus, canAct, uiPermissions, onAction, actionL
 };
 
 // ─── Layer card ───────────────────────────────────────────────────────────────
-
 const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, onAction, actionLoading }) => {
     const actor              = employees.find(e => e.status === "Approved" || e.status === "Rejected");
     const layerStatus        = actor?.status ?? "Pending";
     const { bg, text, icon } = getStatus(layerStatus);
-
-    // Override is task-level — show once per layer if any employee in this layer has override permission.
-    // Exclude employees who can already act normally (they use normal approve/reject).
-    const overridableEmp     = employees.find(emp => canOverride.has(emp.pk) && !actionablePks.has(emp.pk));
-    const showOverride       = !!overridableEmp && uiPermissions.canOverride;
-
-    // Backend raises error if last_approval is already in that state, so hide accordingly.
-    // Use the last employee's status in this layer as the proxy for the last_approval status.
-    const lastEmpStatus      = employees[employees.length - 1]?.status;
-    const canOverrideApprove = showOverride && lastEmpStatus !== "Approved";
-    const canOverrideReject  = showOverride && lastEmpStatus !== "Rejected";
-
+    console.log(layerStatus)
     return (
         <div className="border rounded-3 overflow-auto">
             <div className={`d-flex align-items-center justify-content-between px-3 py-2 bg-${bg} bg-opacity-10 border-bottom`}>
@@ -138,26 +140,9 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
                         · {employees.length} {employees.length === 1 ? "approver" : "approvers"}
                     </span>
                 </span>
-                <div className="d-flex align-items-center gap-2">
-                    {/* Override buttons shown ONCE per layer, task-level action */}
-                    {layerStatus != 'Approved' && canOverrideApprove && (
-                        <Button size="sm" variant="warning" disabled={actionLoading}
-                            onClick={() => onAction("overrideApprove", null)}
-                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
-                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Override Approve
-                        </Button>
-                    )}
-                    {layerStatus != 'Rejected' && canOverrideReject && (
-                        <Button size="sm" variant="danger" disabled={actionLoading}
-                            onClick={() => onAction("overrideReject", null)}
-                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
-                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Override Reject
-                        </Button>
-                    )}
-                    <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-                        <IconifyIcon icon={icon} /> {layerStatus}
-                    </Badge>
-                </div>
+                <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
+                    <IconifyIcon icon={icon} /> {layerStatus}
+                </Badge>
             </div>
 
             <div className="px-3 py-2 d-flex flex-column gap-1">
@@ -165,8 +150,10 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
                     <EmployeeRow
                         key={emp.sequence_approver_informtion?.id ?? Math.random()}
                         emp={emp}
+                        layerStatus={layerStatus}
                         showStatus={!actor || emp === actor}
                         canAct={actionablePks.has(emp.pk)}
+                        canOverride={canOverride.has(emp.pk)}
                         uiPermissions={uiPermissions}
                         onAction={onAction}
                         actionLoading={actionLoading}
