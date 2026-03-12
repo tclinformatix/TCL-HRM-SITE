@@ -166,7 +166,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         setLoad("action", true);
         try {
             await apiMap[action]();
-            showAlert(`Journal entry ${ENTRY_ACTIONS[action].label} successfully`);
+            showAlert(`Voucher entry ${ENTRY_ACTIONS[action].label} successfully`);
             setReversalReason("");
             closeModal();
             loadEntry();
@@ -257,14 +257,14 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                         />
                     </Col>
 
-                    {/* ── Journal Lines ──────────────────────────────────── */}
+                    {/* ── Voucher Lines ──────────────────────────────────── */}
                     <Col xs={12}>
                         <Card className="border">
                             <CardHeader className="py-2 border-bottom">
                                 <div className="d-flex align-items-center justify-content-between gap-2">
                                     <span className="fw-medium d-flex align-items-center gap-2">
                                         <IconifyIcon icon="solar:list-broken" className="fs-16 text-primary" />
-                                        Journal Lines
+                                        Voucher Lines
                                         <Badge bg="primary" pill>{entry.lines?.length ?? 0}</Badge>
                                     </span>
                                     <InputGroup size="sm" style={{ width: 240 }}>
@@ -345,7 +345,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
 
                     {/* ── Action Buttons ─────────────────────────────────── */}
                     <Col xs={12} className="d-flex align-items-center justify-content-between">
-                        {entry.signatory_details?.["1"] && <h4 className="fw-bold px-1">Journal Posting Signatory Layer</h4>}
+                        {entry.signatory_details?.["1"] && <h4 className="fw-bold px-1">Voucher Posting Signatory Layer</h4>}
                         <div className="d-flex flex-column align-items-end gap-1 ms-auto">
                             <div className="d-flex gap-2">
                                 {uiPermissions.canExport && (

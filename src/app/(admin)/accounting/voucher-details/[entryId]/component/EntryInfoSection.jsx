@@ -183,7 +183,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                     <Row className="g-2">
 
                         <Col xs={12}>
-                            <Form.Label className="small mb-1">Journal <Req /></Form.Label>
+                            <Form.Label className="small mb-1">Voucher <Req /></Form.Label>
                             <Form.Select name="journal" value={formData.journal} onChange={handleChange} required disabled={busy}>
                                 <option value="">{ph("Journal")}</option>
                                 {journals.map(j => <option key={j.id} value={j.id}>{j.code} – {j.name}</option>)}

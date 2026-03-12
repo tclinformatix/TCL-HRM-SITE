@@ -180,10 +180,10 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             if (modalMode === 'create') {
                 const newVoucher = await journalEntryApi.create(data);
                 if(newVoucher.id) router.replace(`/accounting/voucher-details/${newVoucher.id}/?comp=${company}`)
-                showAlert('Journal entry created successfully');
+                showAlert('Voucher entry created successfully');
             } else {
                 await journalEntryApi.update(entry.id, data);
-                showAlert('Journal entry updated successfully');
+                showAlert('Voucher entry updated successfully');
             }
             entryModal.hide();
             fetchEntries(company, page.currentPage);
@@ -204,7 +204,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         try {
 
             await apiCall();
-            showAlert(`Journal entry ${label} successfully`);
+            showAlert(`Voucher entry ${label} successfully`);
             fetchEntries(company, page.currentPage);
             submitModal.hide();
             resubmitModal.hide();
@@ -222,12 +222,12 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         setSubmitting(true);
         try {
             const msg = await journalEntryApi.archive(entry.id);
-            showAlert(msg?.message || 'Journal entry archived successfully', 'success');
+            showAlert(msg?.message || 'Voucher entry archived successfully', 'success');
             deleteModal.hide();
             setEntry(null);
             fetchEntries(company, page.currentPage);
         } catch (err) {
-            showAlert(err?.message || 'Failed to archive journal entry', 'danger');
+            showAlert(err?.message || 'Failed to archive voucher entry', 'danger');
         } finally {
             setSubmitting(false);
         }

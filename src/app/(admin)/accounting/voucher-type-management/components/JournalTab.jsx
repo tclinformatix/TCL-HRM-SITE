@@ -99,15 +99,15 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         try {
             if (modalMode === 'create') {
                 await voucherTypeApi.create(data);
-                showAlert('Journal created successfully', 'success');
+                showAlert('Voucher type created successfully', 'success');
             } else {
                 await voucherTypeApi.update(selectedJournal.id, data);
-                showAlert('Journal updated successfully', 'success');
+                showAlert('Voucher type updated successfully', 'success');
             }
             journalModal.hide();
             fetchJournals(selectedCompany);
         } catch (err) {
-            setModalError(err.message || 'Failed to save journal');
+            setModalError(err.message || 'Failed to save voucher type');
         } finally {
             setSubmitting(false);
         }
@@ -125,12 +125,12 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         setDeleteError('');
         try {
             await voucherTypeApi.delete(selectedJournal.id);
-            showAlert('Journal deleted successfully', 'success');
+            showAlert('Voucher type deleted successfully', 'success');
             deleteModal.hide();
             setSelectedJournal(null);
             fetchJournals(selectedCompany);
         } catch (err) {
-            setDeleteError(err.message || 'Failed to delete journal');
+            setDeleteError(err.message || 'Failed to delete voucher type');
         } finally {
             setDeleting(false);
         }

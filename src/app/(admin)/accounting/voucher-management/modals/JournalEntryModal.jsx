@@ -281,7 +281,7 @@ const JournalEntryModal = ({
                                     options={journalOptions}
                                     value={formData.journal}
                                     onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                    placeholder={!formData.company ? 'Select company first' : 'Select Journal'}
+                                    placeholder={!formData.company ? 'Select company first' : 'Select Voucher Type'}
                                     required
                                     disabled={isReadOnly || !formData.company || companyDataLoading || mode === 'edit'}
                                     showIcon={false}

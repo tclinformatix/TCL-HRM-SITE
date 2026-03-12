@@ -87,7 +87,7 @@ const CreateLayerModal = ({
                                 <Form.Control
                                     value={name}
                                     onChange={(e) => onChange({ name: e.target.value })}
-                                    placeholder="e.g. Journal Voucher Signatory Layer 1"
+                                    placeholder="e.g. Voucher Signatory Layer 1"
                                     disabled={submitting}
                                     required
                                 />
