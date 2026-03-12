@@ -30,7 +30,9 @@ const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default;
 
 // ─── Employee row ─────────────────────────────────────────────────────────────
 
-const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAction, actionLoading }) => {
+// ─── Employee row ─────────────────────────────────────────────────────────────
+
+const EmployeeRow = ({ emp, showStatus, canAct, uiPermissions, onAction, actionLoading }) => {
     const approver           = emp.sequence_approver_informtion ?? {};
     const { bg, text, icon } = getStatus(emp.status);
     const isPending          = emp.status === "Pending";
@@ -51,46 +53,26 @@ const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAc
                 </div>
 
                 <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                    {/* Normal approve/reject — only if this employee is actionable and pending */}
                     {canAct && isPending && (
                         <>
                             {uiPermissions.canApprove && (
-                                <Button size="sm" variant="success" disabled={actionLoading} onClick={() => onAction("approve", emp.pk)}
+                                <Button size="sm" variant="success" disabled={actionLoading}
+                                    onClick={() => onAction("approve", emp.pk)}
                                     style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Approve
                                 </Button>
                             )}
                             {uiPermissions.canReject && (
-                                <Button size="sm" variant="danger" disabled={actionLoading} onClick={() => onAction("reject", emp.pk)}
+                                <Button size="sm" variant="danger" disabled={actionLoading}
+                                    onClick={() => onAction("reject", emp.pk)}
                                     style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
                                     <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Reject
                                 </Button>
                             )}
                         </>
                     )}
-                    {canOverride && !canAct && uiPermissions.canOverride && (
-                        <>
-                            {isPending &&
-                                <Button 
-                                    size="sm"
-                                    variant="warning" 
-                                    disabled={actionLoading} 
-                                    onClick={() => onAction("overrideApprove", emp.pk)}
-                                    style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}
-                                >
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Override Approve
-                                </Button>
-                            }
-                            <Button 
-                                size="sm" 
-                                variant="danger" 
-                                disabled={actionLoading} 
-                                onClick={() => onAction("overrideReject", emp.pk)}
-                                style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}
-                            >
-                                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Override Reject
-                            </Button>
-                        </>
-                    )}
+
                     {showStatus ? (
                         <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
                             <IconifyIcon icon={icon} /> {emp.status}
@@ -98,6 +80,7 @@ const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAc
                     ) : (
                         <span className="text-muted" style={{ fontSize: 11 }}>—</span>
                     )}
+
                     {uiPermissions.canAuditView && (
                         <Button
                             size="sm"
@@ -105,17 +88,17 @@ const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAc
                             onClick={recordHistoryModal.show}
                             title="View History"
                             className="rounded-pill"
-                            style={{ fontSize: 10, padding: "2px 4px", lineHeight: 1.5, backgroundColor: "#C0C0C0", borderColor: "#C0C0C0", color: "#fff"}}
+                            style={{ fontSize: 10, padding: "2px 4px", lineHeight: 1.5, backgroundColor: "#C0C0C0", borderColor: "#C0C0C0", color: "#fff" }}
                         >
                             <IconifyIcon icon="solar:info-circle-broken" style={{ color: "#000" }} />
                         </Button>
                     )}
                 </div>
             </div>
-            <RecordHistoryModal 
+            <RecordHistoryModal
                 show={recordHistoryModal.open}
                 title={`Action History for ${approver.full_name || "this approver"}`}
-                fetchData={ () => signatoryApprovalApi.getHistory(emp.pk) }
+                fetchData={() => signatoryApprovalApi.getHistory(emp.pk)}
                 onHide={recordHistoryModal.hide}
             />
         </>
@@ -128,6 +111,17 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
     const actor              = employees.find(e => e.status === "Approved" || e.status === "Rejected");
     const layerStatus        = actor?.status ?? "Pending";
     const { bg, text, icon } = getStatus(layerStatus);
+
+    // Override is task-level — show once per layer if any employee in this layer has override permission.
+    // Exclude employees who can already act normally (they use normal approve/reject).
+    const overridableEmp     = employees.find(emp => canOverride.has(emp.pk) && !actionablePks.has(emp.pk));
+    const showOverride       = !!overridableEmp && uiPermissions.canOverride;
+
+    // Backend raises error if last_approval is already in that state, so hide accordingly.
+    // Use the last employee's status in this layer as the proxy for the last_approval status.
+    const lastEmpStatus      = employees[employees.length - 1]?.status;
+    const canOverrideApprove = showOverride && lastEmpStatus !== "Approved";
+    const canOverrideReject  = showOverride && lastEmpStatus !== "Rejected";
 
     return (
         <div className="border rounded-3 overflow-auto">
@@ -144,9 +138,26 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
                         · {employees.length} {employees.length === 1 ? "approver" : "approvers"}
                     </span>
                 </span>
-                <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-                    <IconifyIcon icon={icon} /> {layerStatus}
-                </Badge>
+                <div className="d-flex align-items-center gap-2">
+                    {/* Override buttons shown ONCE per layer, task-level action */}
+                    {layerStatus != 'Approved' && canOverrideApprove && (
+                        <Button size="sm" variant="warning" disabled={actionLoading}
+                            onClick={() => onAction("overrideApprove", null)}
+                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
+                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Override Approve
+                        </Button>
+                    )}
+                    {layerStatus != 'Rejected' && canOverrideReject && (
+                        <Button size="sm" variant="danger" disabled={actionLoading}
+                            onClick={() => onAction("overrideReject", null)}
+                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Override Reject
+                        </Button>
+                    )}
+                    <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
+                        <IconifyIcon icon={icon} /> {layerStatus}
+                    </Badge>
+                </div>
             </div>
 
             <div className="px-3 py-2 d-flex flex-column gap-1">
@@ -156,7 +167,6 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
                         emp={emp}
                         showStatus={!actor || emp === actor}
                         canAct={actionablePks.has(emp.pk)}
-                        canOverride={canOverride.has(emp.pk)}
                         uiPermissions={uiPermissions}
                         onAction={onAction}
                         actionLoading={actionLoading}
