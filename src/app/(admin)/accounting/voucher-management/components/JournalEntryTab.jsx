@@ -143,7 +143,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                 previousPage: data.previous,
             });
         } catch (err) {
-            showAlert(err.message || 'Failed to fetch journal entries', 'danger');
+            showAlert(err.message || 'Failed to fetch voucher entries', 'danger');
         } finally {
             setLoading(false);
         }
@@ -188,7 +188,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             entryModal.hide();
             fetchEntries(company, page.currentPage);
         } catch (err) {
-            showModalError(err.message || 'Failed to save journal entry');
+            showModalError(err.message || 'Failed to save voucher entry');
         } finally {
             setSubmitting(false);
         }
@@ -210,7 +210,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             resubmitModal.hide();
             setEntry(null);
         } catch (err) {
-            setModalError(err.message || `Failed to ${action} journal entry`, 'danger');
+            setModalError(err.message || `Failed to ${action} voucher entry`, 'danger');
             setTimeout(() => setModalError(''), 5000);
         } finally {
             setSubmitting(false);
@@ -244,7 +244,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
             showAlert(`Voucher report opened in a new tab`, 'success');
         } catch(error){
-            showAlert(error?.message || 'Failed to export journal voucher', 'danger');
+            showAlert(error?.message || 'Failed to export voucher', 'danger');
         } finally{
             setSubmitting(false);
         }
@@ -409,7 +409,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                                 <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
                             </InputGroup.Text>
                             <Form.Control
-                                className="border-start-0 bg-light" placeholder="Search voucher no, journal type…"
+                                className="border-start-0 bg-light" placeholder="Search voucher no, voucher type…"
                                 value={searchInput} onChange={e => setSearchInput(e.target.value)} disabled={!company}
                             />
                             {searchInput && (
@@ -430,7 +430,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                 <Alert variant="primary" className="mb-3">
                     <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                     <small>
-                        Click on a journal entry to view its lines & details. Use the filters to narrow down entries by company, journal, date, or status. You can also search by document number or journal name.
+                        Click on a voucher entry to view its lines & details. Use the filters to narrow down entries by company, voucher, date, or status. You can also search by document number or voucher name.
                     </small>
                 </Alert>
 
@@ -464,7 +464,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             />
             <DeleteConfirmModal
                 show={deleteModal.open} title="Delete Voucher Management" submitting={submitting} error={modalError}
-                message="Are you sure you want to delete this journal entry?"
+                message="Are you sure you want to delete this voucher entry?"
                 itemName={entry?.doc_no || '--'}
                 onHide={() => { deleteModal.hide(); setEntry(null); }}
                 onConfirm={handleDeleteConfirm}

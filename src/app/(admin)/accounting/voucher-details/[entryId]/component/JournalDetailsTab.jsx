@@ -186,7 +186,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
             window.open(url, "_blank");
             showAlert("Voucher report opened in a new tab", "success");
         } catch (error) {
-            showAlert(error?.message || "Failed to export journal voucher", "danger");
+            showAlert(error?.message || "Failed to export voucher", "danger");
         } finally {
             setLoad("export", false);
         }

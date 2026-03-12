@@ -409,7 +409,7 @@ const JournalModal = ({
                         <Button variant="primary" type="submit" disabled={submitting || utilsLoading || loadingCurrencies}>
                             {submitting
                                 ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" /> Saving…</>
-                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" /> Save Type</>
+                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" /> Save Voucher Type</>
                             }
                         </Button>
                     )}

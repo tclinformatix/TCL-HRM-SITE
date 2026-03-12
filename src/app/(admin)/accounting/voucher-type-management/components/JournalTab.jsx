@@ -240,9 +240,9 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                                 <tr>
                                     <td colSpan={6} className="text-center py-4 text-muted">
                                         {!selectedCompany
-                                            ? 'Select a company to load journal types.'
+                                            ? 'Select a company to load voucher types.'
                                             : searchInput
-                                            ? `No journals match "${searchInput}".`
+                                            ? `No voucher types match "${searchInput}".`
                                             : 'No types found for this company. Create the first one.'}
                                     </td>
                                 </tr>

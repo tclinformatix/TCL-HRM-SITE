@@ -60,11 +60,11 @@ export const utilsApi = {
     }
 };
 
-// ============================ JOURNAL ENTRY ====================================
+// ============================ voucher management ====================================
 
 export const journalEntryApi = {
     /**
-     * Fetch a paginated list of journal entries.
+     * Fetch a paginated list of voucher management.
      *
      * @param {string|number} companyId
      * @param {Object} params
@@ -94,7 +94,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Fetch a single journal entry by id.
+     * Fetch a single voucher management by id.
      */
     get: async (id) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/fetch-journal-entry/`, {
@@ -123,7 +123,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Fetch journal lines for an entry.
+     * Fetch voucher lines for an entry.
      *
      * Returns an array (falls back to empty if backend returns no `lines` key).
      */
@@ -136,7 +136,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Create a new journal entry.
+     * Create a new voucher management.
      */
     create: async (data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/create-journal-entry/`, {
@@ -148,7 +148,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Partially update an existing journal entry.
+     * Partially update an existing voucher management.
      */
     update: async (id, data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/update-journal-entry/`, {
@@ -160,7 +160,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Delete a journal entry.
+     * Delete a voucher management.
      */
     delete: async (id) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/delete-journal-entry/`, {
@@ -171,7 +171,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Submit/post a journal entry (e.g., DRAFT → POSTED).
+     * Submit/post a voucher management (e.g., DRAFT → POSTED).
      */
     submitJournal: async (id) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/submit-journal-entry/`, {
@@ -182,7 +182,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Resubmit a journal entry (typically after rejection).
+     * Resubmit a voucher management (typically after rejection).
      *
      * Backend determines the exact workflow/state transition.
      */
@@ -195,7 +195,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Reverse a journal entry.
+     * Reverse a voucher management.
      */
     reverse: async (id, data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/reverse-journal-entry/`, {
@@ -207,7 +207,7 @@ export const journalEntryApi = {
     },
 
     /**
-     * Archive a journal entry.
+     * Archive a voucher management.
      *
      * Backend determines what fields are required in `data` for archival.
      */
@@ -243,7 +243,7 @@ export const journalEntryApi = {
     }
 };
 
-// ==================== JOURNAL LINE ====================
+// ==================== voucher line ====================
 
 export const journalLineApi = {
 
@@ -259,7 +259,7 @@ export const journalLineApi = {
     },
 
     /**
-     * Add a new line to a journal entry.
+     * Add a new line to a voucher management.
      */
     create: async (data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/add-journal-line/`, {
@@ -271,7 +271,7 @@ export const journalLineApi = {
     },
 
     /**
-     * Partially update a journal line.
+     * Partially update a voucher line.
      */
     update: async (lineId, data) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/update-journal-line/`, {
@@ -283,7 +283,7 @@ export const journalLineApi = {
     },
 
     /**
-     * Delete a journal line.
+     * Delete a voucher line.
      */
     delete: async (lineId) => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/delete-journal-line/`, {

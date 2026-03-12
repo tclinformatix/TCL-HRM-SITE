@@ -68,7 +68,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
         if (match) setFormData(prev => ({ ...prev, period: match.id }));
     }, [formData.date, periods]);
 
-    // Auto-set currency when journal changes
+    // Auto-set currency when voucher changes
     useEffect(() => {
         if (!formData.journal || !journals.length) return;
         const j = journals.find(x => x.id === formData.journal);

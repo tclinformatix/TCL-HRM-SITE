@@ -116,7 +116,7 @@ const JournalEntryModal = ({
             try {
                 const next = await journalEntryApi.getNextVouCode(formData.journal, formData.date);
                 if (!cancelled) {
-                    setNextCode(Array.isArray(next) ? next[0] : '');
+                    setNextCode(next || ''); // if API returns null/undefined, reset to empty string
                 }
             } catch {
                 if (!cancelled) setNextCode('');
