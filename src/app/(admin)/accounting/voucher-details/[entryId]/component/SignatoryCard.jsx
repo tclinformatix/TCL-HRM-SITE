@@ -29,18 +29,13 @@ const STATUS_MAP = {
 const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default;
 
 // ─── Employee row ─────────────────────────────────────────────────────────────
-const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAction, actionLoading, layerStatus }) => {
+// ─── Employee row ─────────────────────────────────────────────────────────────
+const EmployeeRow = ({ emp, showStatus, displayStatus, displayComment, canAct, canOverride, uiPermissions, onAction, actionLoading, layerStatus }) => {
     const approver           = emp.sequence_approver_informtion ?? {};
-    const { bg, text, icon } = getStatus(emp.status);
+    const { bg, text, icon } = getStatus(displayStatus ?? emp.status);
     const isPending          = emp.status === "Pending";
 
     const recordHistoryModal = useModal();
-
-    // Override is only for last-layer signatories who can't act normally.
-    // emp.status IS the last approval status since canOverride only resolves true for last-layer employees.
-    const showOverride        = canOverride && !canAct && uiPermissions.canOverride;
-    const showOverrideApprove = showOverride && emp.status !== "Approved";
-    const showOverrideReject  = showOverride && emp.status !== "Rejected";
 
     return (
         <>
@@ -50,13 +45,12 @@ const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAc
                         {approver.full_name || "—"}
                     </div>
                     <div className="text-muted" style={{ fontSize: 11 }}>ID: {approver.id}</div>
-                    {emp?.action_by_information?.comments && (
-                        <div className="text-muted small">Comment: {emp.action_by_information.comments}</div>
+                    {displayComment && (
+                        <div className="text-muted small">Comment: {displayComment}</div>
                     )}
                 </div>
 
                 <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                    {/* Normal approve/reject */}
                     {canAct && isPending && (
                         <>
                             {uiPermissions.canApprove && (
@@ -76,15 +70,14 @@ const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAc
                         </>
                     )}
 
-                    {/* Override approve/reject — task-level, shown on the overriding employee's row */}
-                    {layerStatus != 'Approved' && showOverrideApprove && (
+                    {canOverride && layerStatus !== "Approved" && uiPermissions.canOverride && (
                         <Button size="sm" variant="warning" disabled={actionLoading}
                             onClick={() => onAction("overrideApprove", null)}
                             style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
                             <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Override Approve
                         </Button>
                     )}
-                    {layerStatus != 'Rejected' && showOverrideReject && (
+                    {canOverride && layerStatus !== "Rejected" && uiPermissions.canOverride && (
                         <Button size="sm" variant="danger" disabled={actionLoading}
                             onClick={() => onAction("overrideReject", null)}
                             style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
@@ -94,7 +87,7 @@ const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAc
 
                     {showStatus ? (
                         <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-                            <IconifyIcon icon={icon} /> {emp.status}
+                            <IconifyIcon icon={icon} /> {displayStatus ?? emp.status}
                         </Badge>
                     ) : (
                         <span className="text-muted" style={{ fontSize: 11 }}>—</span>
@@ -121,10 +114,17 @@ const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAc
 
 // ─── Layer card ───────────────────────────────────────────────────────────────
 const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, onAction, actionLoading }) => {
-    const actor              = employees.find(e => e.status === "Approved" || e.status === "Rejected");
-    const layerStatus        = actor?.status ?? "Pending";
+    const layerStatus        = employees[0]?.status ?? "Pending";
     const { bg, text, icon } = getStatus(layerStatus);
-    console.log(layerStatus)
+
+    // The first employee's action_by_information tells us who actually acted.
+    // Find that employee in this layer to attach the status/comment to their row.
+    const firstActionBy   = employees[0]?.action_by_information ?? {};
+    const actionActorId   = firstActionBy?.id;
+    const actionActorEmp  = actionActorId
+        ? employees.find(e => e.sequence_approver_informtion?.id === actionActorId)
+        : null;
+
     return (
         <div className="border rounded-3 overflow-auto">
             <div className={`d-flex align-items-center justify-content-between px-3 py-2 bg-${bg} bg-opacity-10 border-bottom`}>
@@ -146,23 +146,30 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
             </div>
 
             <div className="px-3 py-2 d-flex flex-column gap-1">
-                {employees.map(emp => (
-                    <EmployeeRow
-                        key={emp.sequence_approver_informtion?.id ?? Math.random()}
-                        emp={emp}
-                        layerStatus={layerStatus}
-                        showStatus={!actor || emp === actor}
-                        canAct={actionablePks.has(emp.pk)}
-                        canOverride={canOverride.has(emp.pk)}
-                        uiPermissions={uiPermissions}
-                        onAction={onAction}
-                        actionLoading={actionLoading}
-                    />
-                ))}
-                {(actor ?? employees[0])?.action_at && (
+                {employees.map(emp => {
+                    // If this emp is the one who actually acted, show the real status + comment from first emp's data
+                    const isActionActor = actionActorEmp && emp === actionActorEmp;
+
+                    return (
+                        <EmployeeRow
+                            key={emp.sequence_approver_informtion?.id ?? Math.random()}
+                            emp={emp}
+                            showStatus={isActionActor || (!actionActorEmp && emp === employees[0])}
+                            displayStatus={isActionActor ? employees[0].status : undefined}
+                            displayComment={isActionActor ? firstActionBy.comments : undefined}
+                            canAct={actionablePks.has(emp.pk)}
+                            canOverride={canOverride.has(emp.pk)}
+                            layerStatus={layerStatus}
+                            uiPermissions={uiPermissions}
+                            onAction={onAction}
+                            actionLoading={actionLoading}
+                        />
+                    );
+                })}
+                {employees[0]?.action_at && (
                     <div className="text-muted d-flex align-items-center gap-1 mt-1 pt-1 border-top" style={{ fontSize: 11 }}>
                         <IconifyIcon icon="solar:calendar-broken" />
-                        {(actor ?? employees[0]).action_at}
+                        {employees[0].action_at}
                     </div>
                 )}
             </div>
