@@ -43,7 +43,7 @@ const LineRow = ({
         const busy = isSaving || isDeleting;
         return (
             <tr>
-                <td className="text-muted text-center" style={{ width: 36 }}>{line.line_no}</td>
+                {/* <td className="text-muted text-center" style={{ width: 36 }}>{line.line_no}</td> */}
                 <td style={{ whiteSpace: "nowrap" }}>
                     <div className="fw-medium">{line.account_name}</div>
                     <code className="text-primary small">Code: {line.account_code}</code>

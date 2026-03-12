@@ -118,7 +118,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                     <div className="d-flex align-items-center justify-content-between">
                         <span className="fw-medium d-flex align-items-center gap-2">
                             <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary" />
-                            Entry Information
+                            Voucher Information
                         </span>
                         {canEdit && (
                             <Button variant="soft-warning" size="sm" onClick={startEditing}>
@@ -168,7 +168,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
             <CardHeader className="py-2 border-bottom bg-warning bg-opacity-10">
                 <span className="fw-medium d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:pen-2-broken" className="fs-16 text-warning" />
-                    Edit Entry Information
+                    Edit Voucher Information
                 </span>
             </CardHeader>
             <CardBody>

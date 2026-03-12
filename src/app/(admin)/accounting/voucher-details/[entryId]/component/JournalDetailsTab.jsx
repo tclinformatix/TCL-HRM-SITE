@@ -24,7 +24,8 @@ const ENTRY_ACTIONS = {
 };
 
 const TABLE_COLS = [
-    ["#","center"], ["Account","start"], ["Cost Center","start"], ["Description","start"],
+    //["#","center"], 
+    ["Account","start"], ["Cost Center","start"], ["Description","start"],
     ["Debit","end"], ["Credit","end"],   ["Actions","center"],
 ];
 
@@ -246,7 +247,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
 
                 <Row className="g-3">
 
-                    {/* ── Entry Information ──────────────────────────────── */}
+                    {/* ── Voucher Information ──────────────────────────────── */}
                     <Col xs={12}>
                         <EntryInfoSection
                             onEditingChange={setEditingEntry}
@@ -427,7 +428,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                     icon="solar:trash-bin-minimalistic-broken"
                     actionName="Delete Line"
                     variant="danger"
-                    message={`Delete line #${lineToDelete.line_no} (${lineToDelete.account_name})? This cannot be undone.`}
+                    message={`Delete Code #${lineToDelete.account_code} (${lineToDelete.account_name})? This cannot be undone.`}
                     onConfirm={handleDeleteLine}
                     submitting={lineOp.deleting === lineToDelete?.id}
                 />
