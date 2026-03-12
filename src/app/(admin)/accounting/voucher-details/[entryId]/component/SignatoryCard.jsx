@@ -49,12 +49,14 @@ const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAc
                 {canAct && isPending && (
                     <>
                         {uiPermissions.canApprove && (
-                            <Button size="sm" variant="success" disabled={actionLoading} onClick={() => onAction("approve", emp.pk)}>
+                            <Button size="sm" variant="success" disabled={actionLoading} onClick={() => onAction("approve", emp.pk)}
+                                style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
                                 <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Approve
                             </Button>
                         )}
                         {uiPermissions.canReject && (
-                            <Button size="sm" variant="danger" disabled={actionLoading} onClick={() => onAction("reject", emp.pk)}>
+                            <Button size="sm" variant="danger" disabled={actionLoading} onClick={() => onAction("reject", emp.pk)}
+                                style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
                                 <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Reject
                             </Button>
                         )}
