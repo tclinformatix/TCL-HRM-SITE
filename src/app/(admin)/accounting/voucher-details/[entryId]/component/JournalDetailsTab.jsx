@@ -352,7 +352,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                                     <Button variant="info" onClick={handleExport} disabled={!entry || loading.export}>
                                         {loading.export
                                             ? <span><Spinner size="sm" /> Exporting</span>
-                                            : <span><IconifyIcon icon="solar:export-broken" /> Export</span>}
+                                            : <span><IconifyIcon icon="solar:download-broken" /> Export</span>}
                                     </Button>
                                 )}
                                 {!resubmitable && isDraft && uiPermissions.canUpdate && (

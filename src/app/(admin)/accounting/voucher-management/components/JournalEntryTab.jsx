@@ -303,7 +303,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         {
             key: 'export',     
             label: 'Export Voucher',     
-            icon: 'solar:export-broken',
+            icon: 'solar:download-broken',
             variant: 'soft-success',    
             visible: uiPermissions.canExport,
             //visibleWhen: r => r.status !== 'ARCHIVED',
