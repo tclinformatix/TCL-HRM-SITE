@@ -154,7 +154,7 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
                         emp={emp}
                         showStatus={!actor || emp === actor}
                         canAct={actionablePks.has(emp.pk)}
-                        canOverride={canOverride}
+                        canOverride={canOverride.has(emp.pk)}
                         uiPermissions={uiPermissions}
                         onAction={onAction}
                         actionLoading={actionLoading}
@@ -176,7 +176,7 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
 const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, onActionSuccess }) => {
 
     const [actionablePks, setActionablePks] = useState(new Set());
-    const [canOverride,   setCanOverride]   = useState(false);
+    const [canOverride,   setCanOverride]   = useState(new Set());
     const [activeModal,   setActiveModal]   = useState(null);
     const [selectedPk,    setSelectedPk]    = useState(null);
     const [comment,       setComment]       = useState("");
@@ -196,10 +196,10 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
             try {
                 const [actionResults, overrideRes] = await Promise.all([
                     Promise.all(allPks.map(pk => signatoryApprovalApi.canAction(pk).catch(() => null))),
-                    TASK_ID ? signatoryApprovalApi.canOverride(TASK_ID, entryId) : null,
+                    Promise.all(allPks.map(pk => signatoryApprovalApi.canOverride(pk, TASK_ID, entryId).catch(() => null))),
                 ]);
                 setActionablePks(new Set(allPks.filter((_, i) => actionResults[i]?.can_action)));
-                if (overrideRes) setCanOverride(overrideRes.can_override);
+                setCanOverride(new Set(overrideRes.filter((_, i) => overrideRes[i]?.can_override)));
             } catch {
                 // silently fail — buttons just won't show
             }

@@ -339,13 +339,13 @@ export const signatoryApprovalApi = {
      * @param {number} taskContentTypeId
      * @param {string} taskObjectId - UUID of the target record
      */
-    canOverride: async (taskContentTypeId, taskObjectId) => {
+    canOverride: async (actionId, taskContentTypeId, taskObjectId) => {
         const params = new URLSearchParams({
             task_content_type_id: taskContentTypeId,
             task_object_id: taskObjectId,
         });
         const response = await fetch(
-            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/can-override/?${params}`,
+            `${API_BASE_URL}/api/system-manager/signatory-layer-approval/${actionId}/can-override/?${params}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
