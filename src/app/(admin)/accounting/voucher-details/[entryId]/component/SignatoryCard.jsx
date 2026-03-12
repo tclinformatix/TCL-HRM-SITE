@@ -199,7 +199,8 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
                     Promise.all(allPks.map(pk => signatoryApprovalApi.canOverride(pk, TASK_ID, entryId).catch(() => null))),
                 ]);
                 setActionablePks(new Set(allPks.filter((_, i) => actionResults[i]?.can_action)));
-                setCanOverride(new Set(overrideRes.filter((_, i) => overrideRes[i]?.can_override)));
+                setCanOverride(new Set(allPks.filter((_, i) => overrideRes[i]?.can_override)));
+                console.log(new Set(allPks.filter((_, i) => overrideRes[i]?.can_override)));
             } catch {
                 // silently fail — buttons just won't show
             }
