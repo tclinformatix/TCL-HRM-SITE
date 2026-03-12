@@ -134,16 +134,15 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                             { label: "Voucher Type",  value: `${entry.journal_name} (${entry.journal_code})` },
                             { label: "Period",        value: entry.period_name                              },
                             { label: "Voucher Date",  value: entry.date                                     },
-                            { label: "Reference",     value: entry.reference                                },
+                            // { label: "Reference",     value: entry.reference                                },
                         ].map(({ label, value }) => (
                             <Col key={label} xs={6} md={3}>
                                 <InfoField label={label} value={value || "N/A"} />
                             </Col>
                         ))}
-
+                        {entry.reference     && <Col xs={12} className="bg-info" ><InfoField label="Reference"  value={entry.reference} /></Col>}
                         <Col xs={12}><InfoField label="Narration" value={entry.narration || "N/A"} /></Col>
-
-                        {entry.coa_entity_type && <Col xs={6} md={4}><InfoField label="Entity Type"  value={entry.coa_entity_type} /></Col>}
+                        {entry.reference && <Col xs={6} md={4}><InfoField label="Entity Type"  value={entry.coa_entity_type} /></Col>}
                         {entry.coa_entity_id   && <Col xs={6} md={3}><InfoField label="Entity"       value={entry.coa_entity_name} /></Col>}
                         {entry.reference_id    && <Col xs={6} md={3}><InfoField label="Reference ID" value={entry.reference_id}    /></Col>}
 
