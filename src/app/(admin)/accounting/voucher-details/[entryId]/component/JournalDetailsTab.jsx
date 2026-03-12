@@ -332,7 +332,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                                             )}
 
                                             <tr className="table-light fw-bold">
-                                                <td colSpan={4} className="text-end pe-3 text-muted small">Totals</td>
+                                                <td colSpan={3} className="text-end pe-3 text-muted small">Totals</td>
                                                 <td className="text-end text-success">{fmt(totals.debit)}</td>
                                                 <td className="text-end text-danger">{fmt(totals.credit)}</td>
                                                 <td />
@@ -399,9 +399,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                     actionName={ENTRY_ACTIONS[activeModal].actionName}
                     variant={ENTRY_ACTIONS[activeModal].variant}
                     message={
-                        activeModal === "submit"   ? `Post entry "${docNo}" to the approval workflow?`              :
-                        activeModal === "resubmit" ? `Resubmit entry "${docNo}" for re-approval?`                   :
-                                                     `Reverse entry "${docNo}"? This will create a counter entry.`
+                        activeModal === "submit"   ? `Post voucher "${docNo}" to the approval workflow?`              :
+                        activeModal === "resubmit" ? `Resubmit voucher "${docNo}" for re-approval?`                   :
+                                                     `Reverse voucher "${docNo}"? This will create a counter entry.`
                     }
                     onConfirm={() => handleEntryAction(activeModal)}
                     submitting={loading.action}

@@ -89,7 +89,7 @@ const LineRow = ({
 
     return (
         <tr className={isNew ? "table-light" : "table-warning"}>
-            <td style={{ width: 20 }} />
+            {/* <td style={{ width: 20 }} /> */}
             <td style={{ minWidth: 180, padding: "6px 8px" }}>{selectField("account",      accountOptions,    "-- Account")}</td>
             <td style={{ minWidth: 160, padding: "6px 8px" }}>{selectField("cost_center",  costCenterOptions, "-- Cost Center")}</td>
             <td style={{ width: "40%", padding: "6px 8px" }}>

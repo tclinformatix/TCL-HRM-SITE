@@ -486,8 +486,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                     onConfirm={() => handleAction(submitModal.open ? 'submit' : 'resubmit')}
                     itemName={entry?.doc_no || 'DRAFT'}
                     message={submitModal.open 
-                        ? `Post entry "${entry?.doc_no || "DRAFT"}"?` 
-                        : `Resubmit entry "${entry?.doc_no || "DRAFT"}"?`
+                        ? `Post voucher "${entry?.doc_no || "DRAFT"}"?` 
+                        : `Resubmit voucher "${entry?.doc_no || "DRAFT"}"?`
                     }
                     variant={submitModal.open ? "success" : "primary"}
                     error={modalError}
