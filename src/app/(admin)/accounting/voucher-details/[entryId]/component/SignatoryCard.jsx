@@ -89,25 +89,24 @@ const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAc
                             </Button>
                         </>
                     )}
-                    <>
-                        <Button
-                            size="sm"
-                            variant="info"
-                            disabled={actionLoading}
-                            onClick={recordHistoryModal.show}
-                            title="View History"
-                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}
-                        >
-                            <IconifyIcon icon="solar:info-circle-broken" />
-                        </Button>
-
-                    </>
                     {showStatus ? (
                         <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
                             <IconifyIcon icon={icon} /> {emp.status}
                         </Badge>
                     ) : (
                         <span className="text-muted" style={{ fontSize: 11 }}>—</span>
+                    )}
+                    {uiPermissions.canAuditView && (
+                        <Button
+                            size="sm"
+                            disabled={actionLoading}
+                            onClick={recordHistoryModal.show}
+                            title="View History"
+                            className="rounded-pill"
+                            style={{ fontSize: 10, padding: "2px 4px", lineHeight: 1.5, backgroundColor: "#C0C0C0", borderColor: "#C0C0C0", color: "#fff"}}
+                        >
+                            <IconifyIcon icon="solar:info-circle-broken" style={{ color: "#000" }} />
+                        </Button>
                     )}
                 </div>
             </div>
