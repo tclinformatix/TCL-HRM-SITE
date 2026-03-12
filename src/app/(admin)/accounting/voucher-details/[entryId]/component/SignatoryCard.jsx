@@ -3,6 +3,8 @@ import { Card, CardBody, CardHeader, Badge, Button, Form } from "react-bootstrap
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { signatoryApprovalApi } from "@/utils/erpSignatoryApi";
 import ActionConfirmModal from "@/components/modals/ActionConfirmModal";
+import { useModal } from "@/hooks/useModalView";
+import RecordHistoryModal from "@/components/modals/RecordHistoryModal";
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -33,66 +35,89 @@ const EmployeeRow = ({ emp, showStatus, canAct, canOverride, uiPermissions, onAc
     const { bg, text, icon } = getStatus(emp.status);
     const isPending          = emp.status === "Pending";
 
-    return (
-        <div className="d-flex align-items-center justify-content-between gap-2 py-1">
-            <div className="min-w-0">
-                <div className="fw-medium lh-sm text-truncate" style={{ fontSize: 13 }}>
-                    {approver.full_name || "—"}
-                </div>
-                <div className="text-muted" style={{ fontSize: 11 }}>ID: {approver.id}</div>
-                {emp?.action_by_information?.comments && (
-                    <div className="text-muted small">Comment: {emp.action_by_information.comments}</div>
-                )}
-            </div>
+    const recordHistoryModal = useModal();
 
-            <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                {canAct && isPending && (
-                    <>
-                        {uiPermissions.canApprove && (
-                            <Button size="sm" variant="success" disabled={actionLoading} onClick={() => onAction("approve", emp.pk)}
-                                style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Approve
+    return (
+        <>
+            <div className="d-flex align-items-center justify-content-between gap-2 py-1">
+                <div className="min-w-0">
+                    <div className="fw-medium lh-sm text-truncate" style={{ fontSize: 13 }}>
+                        {approver.full_name || "—"}
+                    </div>
+                    <div className="text-muted" style={{ fontSize: 11 }}>ID: {approver.id}</div>
+                    {emp?.action_by_information?.comments && (
+                        <div className="text-muted small">Comment: {emp.action_by_information.comments}</div>
+                    )}
+                </div>
+
+                <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                    {canAct && isPending && (
+                        <>
+                            {uiPermissions.canApprove && (
+                                <Button size="sm" variant="success" disabled={actionLoading} onClick={() => onAction("approve", emp.pk)}
+                                    style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Approve
+                                </Button>
+                            )}
+                            {uiPermissions.canReject && (
+                                <Button size="sm" variant="danger" disabled={actionLoading} onClick={() => onAction("reject", emp.pk)}
+                                    style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
+                                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Reject
+                                </Button>
+                            )}
+                        </>
+                    )}
+                    {canOverride && !canAct && isPending && uiPermissions.canOverride && (
+                        <>
+                            <Button 
+                                size="sm"
+                                variant="warning" 
+                                disabled={actionLoading} 
+                                onClick={() => onAction("overrideApprove", emp.pk)}
+                                style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}
+                            >
+                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Override Approve
                             </Button>
-                        )}
-                        {uiPermissions.canReject && (
-                            <Button size="sm" variant="danger" disabled={actionLoading} onClick={() => onAction("reject", emp.pk)}
-                                style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
-                                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Reject
+                            <Button 
+                                size="sm" 
+                                variant="danger" 
+                                disabled={actionLoading} 
+                                onClick={() => onAction("overrideReject", emp.pk)}
+                                style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}
+                            >
+                                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Override Reject
                             </Button>
-                        )}
-                    </>
-                )}
-                {canOverride && !canAct && isPending && uiPermissions.canOverride && (
+                        </>
+                    )}
                     <>
-                        <Button 
+                        <Button
                             size="sm"
-                            variant="warning" 
-                            disabled={actionLoading} 
-                            onClick={() => onAction("overrideApprove", emp.pk)}
+                            variant="info"
+                            disabled={actionLoading}
+                            onClick={recordHistoryModal.show}
+                            title="View History"
                             style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}
                         >
-                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Override Approve
+                            <IconifyIcon icon="solar:info-circle-broken" />
                         </Button>
-                        <Button 
-                            size="sm" 
-                            variant="danger" 
-                            disabled={actionLoading} 
-                            onClick={() => onAction("overrideReject", emp.pk)}
-                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}
-                        >
-                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Override Reject
-                        </Button>
+
                     </>
-                )}
-                {showStatus ? (
-                    <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-                        <IconifyIcon icon={icon} /> {emp.status}
-                    </Badge>
-                ) : (
-                    <span className="text-muted" style={{ fontSize: 11 }}>—</span>
-                )}
+                    {showStatus ? (
+                        <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
+                            <IconifyIcon icon={icon} /> {emp.status}
+                        </Badge>
+                    ) : (
+                        <span className="text-muted" style={{ fontSize: 11 }}>—</span>
+                    )}
+                </div>
             </div>
-        </div>
+            <RecordHistoryModal 
+                show={recordHistoryModal.open}
+                title={`Action History for ${approver.full_name || "this approver"}`}
+                fetchData={ () => signatoryApprovalApi.getHistory(emp.pk) }
+                onHide={recordHistoryModal.hide}
+            />
+        </>
     );
 };
 
