@@ -141,7 +141,7 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions
     const layerStatus        = employees.find(emp => emp.layer_final_status === emp.status)?.status ?? "Pending";
     const { bg, text, icon } = getStatus(layerStatus);
 
-    console.log(layerStatus)
+    //console.log(layerStatus)
     return (
         <div className="border rounded-3 overflow-auto">
             <div className={`d-flex align-items-center justify-content-between px-3 py-2 bg-${bg} bg-opacity-10 border-bottom`}>

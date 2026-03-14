@@ -106,7 +106,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             setCompanies(data.companies || []);
             if(data && data.companies) handleCompanyChange(data.companies[0].id);
         } catch (error) {
-            console.log(error);
+            console.error(error);
             // ✅ Extract .message from the error
             showAlert(error?.message || 'Failed to load filter options', 'danger');
         } finally {
