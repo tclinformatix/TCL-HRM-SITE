@@ -87,7 +87,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
                     )}
 
                     {/* Last-layer override — only shown on the override-eligible employee's own row */}
-                    {canOverride && uiPermissions.canOverride && (
+                    {!(showApproveBtn || showRejectBtn) && canOverride && uiPermissions.canOverride && (
                         <>
                             {layerStatus !== "Approved" && (
                                 <Button size="sm" variant="success" disabled={actionLoading}
