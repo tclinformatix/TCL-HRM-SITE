@@ -114,16 +114,18 @@ const EmployeeRow = ({ emp, showStatus, displayStatus, displayComment, canAct, c
 
 // ─── Layer card ───────────────────────────────────────────────────────────────
 const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, onAction, actionLoading }) => {
-    const layerStatus        = employees[0]?.status ?? "Pending";
+    const layerStatus        = employees.find(emp => emp.status !== "Pending")?.status ?? "Pending";
     const { bg, text, icon } = getStatus(layerStatus);
 
     // The first employee's action_by_information tells us who actually acted.
     // Find that employee in this layer to attach the status/comment to their row.
-    const firstActionBy   = employees[0]?.action_by_information ?? {};
+    const firstActionBy   = employees.find(emp => emp.action_by_information?.id)?.action_by_information ||  {};
     const actionActorId   = firstActionBy?.id;
     const actionActorEmp  = actionActorId
         ? employees.find(e => e.sequence_approver_informtion?.id === actionActorId)
         : null;
+
+    console.log(actionActorEmp);
 
     return (
         <div className="border rounded-3 overflow-auto">
@@ -154,8 +156,8 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
                         <EmployeeRow
                             key={emp.sequence_approver_informtion?.id ?? Math.random()}
                             emp={emp}
-                            showStatus={isActionActor || (!actionActorEmp && emp === employees[0])}
-                            displayStatus={isActionActor ? employees[0].status : undefined}
+                            showStatus={layerStatus === "Pending" || isActionActor}
+                            displayStatus={isActionActor ? layerStatus : emp.status}
                             displayComment={isActionActor ? firstActionBy.comments : undefined}
                             canAct={actionablePks.has(emp.pk)}
                             canOverride={canOverride.has(emp.pk)}
