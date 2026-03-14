@@ -30,15 +30,28 @@ const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default;
 
 // ─── Employee Row ─────────────────────────────────────────────────────────────
 
-const EmployeeRow = ({ emp, layerStatus, canAct, canOverride, uiPermissions, onAction, actionLoading }) => {
+const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiPermissions, onAction, actionLoading }) => {
     const approver        = emp.sequence_approver_informtion ?? {};
     const empStatus       = emp.status;
     const isLayerPending  = layerStatus === "Pending";
-    
-    // Show real status only if: layer is Pending (all rows), or this employee actually acted
-    const showRealStatus  = isLayerPending || empStatus === "Approved" || empStatus === "Rejected";
-    const displayStatus   = showRealStatus ? empStatus : null;
+
+    const isTimeLimitRevert = canAct && actionMessage?.includes("change decision within time limit");
+    const isOverrideLower   = canAct && actionMessage?.includes("override permission");
+
+    const showRealStatus = isLayerPending || empStatus === "Approved" || empStatus === "Rejected";
+    const displayStatus  = showRealStatus ? empStatus : null;
     const { bg, text, icon } = getStatus(displayStatus);
+
+    // Time-limit revert: only the opposite button is meaningful
+    const showApproveBtn = canAct && uiPermissions.canApprove && (
+        isTimeLimitRevert ? empStatus === "Rejected" : displayStatus !== "Approved"
+    );
+    const showRejectBtn = canAct && uiPermissions.canReject && (
+        isTimeLimitRevert ? empStatus === "Approved" : displayStatus !== "Rejected"
+    );
+
+    const approveBtnLabel = isTimeLimitRevert ? "Revert Approve" : isOverrideLower ? "Override Approve" : "Approve";
+    const rejectBtnLabel  = isTimeLimitRevert ? "Revert Reject"  : isOverrideLower ? "Override Reject"  : "Reject";
 
     const recordHistoryModal = useModal();
 
@@ -57,27 +70,23 @@ const EmployeeRow = ({ emp, layerStatus, canAct, canOverride, uiPermissions, onA
 
                 <div className="d-flex align-items-center gap-2 flex-shrink-0">
 
-                    {/* Approve / Reject — only when layer is Pending, this emp is Pending, and canAct */}
-                    {isLayerPending && empStatus === "Pending" && canAct && (
-                        <>
-                            {uiPermissions.canApprove && (
-                                <Button size="sm" variant="success" disabled={actionLoading}
-                                    onClick={() => onAction("approve", emp.pk)}
-                                    style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Approve
-                                </Button>
-                            )}
-                            {uiPermissions.canReject && (
-                                <Button size="sm" variant="danger" disabled={actionLoading}
-                                    onClick={() => onAction("reject", emp.pk)}
-                                    style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
-                                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Reject
-                                </Button>
-                            )}
-                        </>
+                    {showApproveBtn && (
+                        <Button size="sm" variant="success" disabled={actionLoading}
+                            onClick={() => onAction("approve", emp.pk)}
+                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
+                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />{approveBtnLabel}
+                        </Button>
                     )}
 
-                    {/* Override — controlled by canOverride set + uiPermissions */}
+                    {showRejectBtn && (
+                        <Button size="sm" variant="danger" disabled={actionLoading}
+                            onClick={() => onAction("reject", emp.pk)}
+                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />{rejectBtnLabel}
+                        </Button>
+                    )}
+
+                    {/* Last-layer override — only shown on the override-eligible employee's own row */}
                     {canOverride && uiPermissions.canOverride && (
                         <>
                             {layerStatus !== "Approved" && (
@@ -97,7 +106,6 @@ const EmployeeRow = ({ emp, layerStatus, canAct, canOverride, uiPermissions, onA
                         </>
                     )}
 
-                    {/* Status badge or dash */}
                     {displayStatus ? (
                         <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
                             <IconifyIcon icon={icon} /> {displayStatus}
@@ -128,9 +136,9 @@ const EmployeeRow = ({ emp, layerStatus, canAct, canOverride, uiPermissions, onA
 
 // ─── Layer Card ───────────────────────────────────────────────────────────────
 
-const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, onAction, actionLoading }) => {
-    // Use layer_final_status from the API directly (consistent across all employees in a layer)
-    const layerStatus        = employees.find(e => e.layer_final_status === e.status)?.status || "Pending";
+const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions, onAction, actionLoading }) => {
+    // layer_final_status is consistent across all employees in a layer — use it directly
+    const layerStatus        = employees[0]?.layer_final_status ?? "Pending";
     const { bg, text, icon } = getStatus(layerStatus);
 
     return (
@@ -159,7 +167,8 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
                         key={emp.sequence_approver_informtion?.id ?? emp.pk}
                         emp={emp}
                         layerStatus={layerStatus}
-                        canAct={actionablePks.has(emp.pk)}
+                        canAct={actionablePkMap.has(emp.pk)}
+                        actionMessage={actionablePkMap.get(emp.pk) ?? ""}
                         canOverride={canOverride.has(emp.pk)}
                         uiPermissions={uiPermissions}
                         onAction={onAction}
@@ -181,13 +190,14 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
 
 const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, onActionSuccess }) => {
 
-    const [actionablePks, setActionablePks] = useState(new Set());
-    const [canOverride,   setCanOverride]   = useState(new Set());
-    const [activeModal,   setActiveModal]   = useState(null);
-    const [selectedPk,    setSelectedPk]    = useState(null);
-    const [comment,       setComment]       = useState("");
-    const [modalError,    setModalError]    = useState("");
-    const [actionLoading, setActionLoading] = useState(false);
+    // Map<pk, message> — message drives button label + behavior in EmployeeRow
+    const [actionablePkMap, setActionablePkMap] = useState(new Map());
+    const [canOverride,     setCanOverride]     = useState(new Set());
+    const [activeModal,     setActiveModal]     = useState(null);
+    const [selectedPk,      setSelectedPk]      = useState(null);
+    const [comment,         setComment]         = useState("");
+    const [modalError,      setModalError]      = useState("");
+    const [actionLoading,   setActionLoading]   = useState(false);
 
     const closeModal = () => { setActiveModal(null); setModalError(""); setComment(""); setSelectedPk(null); };
 
@@ -204,7 +214,18 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
                     Promise.all(allPks.map(pk => signatoryApprovalApi.canAction(pk).catch(() => null))),
                     Promise.all(allPks.map(pk => signatoryApprovalApi.canOverride(pk, TASK_ID, entryId).catch(() => null))),
                 ]);
-                setActionablePks(new Set(allPks.filter((_, i) => actionResults[i]?.can_action)));
+
+                // Store the message alongside the boolean so EmployeeRow can
+                // distinguish: "Authorized to approve." (normal sequential),
+                // "Authorized via override permission." (override lower layer),
+                // "Authorized to change decision within time limit." (revert)
+                const pkMap = new Map();
+                allPks.forEach((pk, i) => {
+                    if (actionResults[i]?.can_action) {
+                        pkMap.set(pk, actionResults[i].message ?? "");
+                    }
+                });
+                setActionablePkMap(pkMap);
                 setCanOverride(new Set(allPks.filter((_, i) => overrideResults[i]?.can_override)));
             } catch {
                 // silently fail — buttons simply won't render
@@ -276,7 +297,7 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
                         : layers.map(([seq, employees]) => (
                             <LayerCard
                                 key={seq} seq={seq} employees={employees}
-                                actionablePks={actionablePks}
+                                actionablePkMap={actionablePkMap}
                                 canOverride={canOverride}
                                 uiPermissions={uiPermissions}
                                 onAction={handleOpenModal}
