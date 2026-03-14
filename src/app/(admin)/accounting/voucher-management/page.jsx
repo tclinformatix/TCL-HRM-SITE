@@ -26,7 +26,7 @@ const JournalManagementPage = () => {
         return <LoadingComponent subName="Accounting" title="Voucher Management" message="Checking permissions..." />;
     }
 
-    return (
+    else return (
         <PageAccessGuard featureName="voucher-management" requiredAction="view">
             <>
                 <PageTitle subName="Accounting" title="Voucher Management" />
