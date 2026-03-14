@@ -50,8 +50,8 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
         isTimeLimitRevert ? empStatus === "Approved" : displayStatus !== "Rejected"
     );
 
-    const approveBtnLabel = isTimeLimitRevert ? "Approve" : isOverrideLower ? "Override Approve" : "Approve";
-    const rejectBtnLabel  = isTimeLimitRevert ? "Reject"  : isOverrideLower ? "Override Reject"  : "Reject";
+    const approveBtnLabel = isTimeLimitRevert ? "Approve" : isOverrideLower ? "Approve" : "Approve";
+    const rejectBtnLabel  = isTimeLimitRevert ? "Reject"  : isOverrideLower ? "Reject"  : "Reject";
 
     const recordHistoryModal = useModal();
 
