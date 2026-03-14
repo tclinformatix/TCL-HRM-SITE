@@ -131,7 +131,7 @@ const LineRow = ({
                                 title={isNew ? "Add Line" : "Save Changes"}
                                 {...ICON_BTN}
                             >
-                                <IconifyIcon icon={isNew ? "solar:add-circle-broken" : "solar:check-circle-broken"} className="fs-16" />
+                                <IconifyIcon icon={isNew ? "material-symbols:add-2" : "solar:check-circle-broken"} className="fs-16" />
                             </Button>
                             {!isNew && (
                                 <Button variant="soft-secondary" size="sm" onClick={onCancel} title="Cancel" {...ICON_BTN}>
