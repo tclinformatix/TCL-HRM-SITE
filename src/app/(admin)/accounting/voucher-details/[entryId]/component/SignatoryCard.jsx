@@ -11,10 +11,10 @@ import RecordHistoryModal from "@/components/modals/RecordHistoryModal";
 const TASK_ID = signatoryApprovalApi.taskTypes.journalentry ?? 36;
 
 const SIGNATORY_ACTIONS = [
-    { key: "approve",         actionName: "Approve",          variant: "success", permKey: "canApprove",  useOverride: false, label: "approved"          },
-    { key: "reject",          actionName: "Reject",           variant: "danger",  permKey: "canReject",   useOverride: false, label: "rejected"          },
-    { key: "overrideApprove", actionName: "Override Approve", variant: "success", permKey: "canOverride", useOverride: true,  label: "override approved" },
-    { key: "overrideReject",  actionName: "Override Reject",  variant: "danger",  permKey: "canOverride", useOverride: true,  label: "override rejected" },
+    { key: "approve",         actionName: "Approve",          variant: "success", label: "approved"          },
+    { key: "reject",          actionName: "Reject",           variant: "danger",  label: "rejected"          },
+    { key: "overrideApprove", actionName: "Override Approve", variant: "success", label: "override approved" },
+    { key: "overrideReject",  actionName: "Override Reject",  variant: "danger",  label: "override rejected" },
 ];
 
 const COMMENT_REQUIRED = new Set(["reject", "overrideReject"]);
@@ -28,12 +28,17 @@ const STATUS_MAP = {
 };
 const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default;
 
-// ─── Employee row ─────────────────────────────────────────────────────────────
-// ─── Employee row ─────────────────────────────────────────────────────────────
-const EmployeeRow = ({ emp, showStatus, displayStatus, displayComment, canAct, canOverride, uiPermissions, onAction, actionLoading, layerStatus }) => {
-    const approver           = emp.sequence_approver_informtion ?? {};
-    const { bg, text, icon } = getStatus(displayStatus ?? emp.status);
-    const isPending          = emp.status === "Pending";
+// ─── Employee Row ─────────────────────────────────────────────────────────────
+
+const EmployeeRow = ({ emp, layerStatus, canAct, canOverride, uiPermissions, onAction, actionLoading }) => {
+    const approver        = emp.sequence_approver_informtion ?? {};
+    const empStatus       = emp.status;
+    const isLayerPending  = layerStatus === "Pending";
+    
+    // Show real status only if: layer is Pending (all rows), or this employee actually acted
+    const showRealStatus  = isLayerPending || empStatus === "Approved" || empStatus === "Rejected";
+    const displayStatus   = showRealStatus ? empStatus : null;
+    const { bg, text, icon } = getStatus(displayStatus);
 
     const recordHistoryModal = useModal();
 
@@ -45,13 +50,15 @@ const EmployeeRow = ({ emp, showStatus, displayStatus, displayComment, canAct, c
                         {approver.full_name || "—"}
                     </div>
                     <div className="text-muted" style={{ fontSize: 11 }}>ID: {approver.id}</div>
-                    {displayComment && (
-                        <div className="text-muted small">Comment: {displayComment}</div>
+                    {approver.comments && (
+                        <div className="text-muted small">Comment: {approver.comments}</div>
                     )}
                 </div>
 
                 <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                    {canAct && isPending && (
+
+                    {/* Approve / Reject — only when layer is Pending, this emp is Pending, and canAct */}
+                    {isLayerPending && empStatus === "Pending" && canAct && (
                         <>
                             {uiPermissions.canApprove && (
                                 <Button size="sm" variant="success" disabled={actionLoading}
@@ -70,24 +77,30 @@ const EmployeeRow = ({ emp, showStatus, displayStatus, displayComment, canAct, c
                         </>
                     )}
 
-                    {canOverride && layerStatus !== "Approved" && uiPermissions.canOverride && (
-                        <Button size="sm" variant="success" disabled={actionLoading}
-                            onClick={() => onAction("overrideApprove", null)}
-                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
-                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Override Approve
-                        </Button>
-                    )}
-                    {canOverride && layerStatus !== "Rejected" && uiPermissions.canOverride && (
-                        <Button size="sm" variant="danger" disabled={actionLoading}
-                            onClick={() => onAction("overrideReject", null)}
-                            style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
-                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Override Reject
-                        </Button>
+                    {/* Override — controlled by canOverride set + uiPermissions */}
+                    {canOverride && uiPermissions.canOverride && (
+                        <>
+                            {layerStatus !== "Approved" && (
+                                <Button size="sm" variant="success" disabled={actionLoading}
+                                    onClick={() => onAction("overrideApprove", null)}
+                                    style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Override Approve
+                                </Button>
+                            )}
+                            {layerStatus !== "Rejected" && (
+                                <Button size="sm" variant="danger" disabled={actionLoading}
+                                    onClick={() => onAction("overrideReject", null)}
+                                    style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
+                                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />Override Reject
+                                </Button>
+                            )}
+                        </>
                     )}
 
-                    {showStatus ? (
+                    {/* Status badge or dash */}
+                    {displayStatus ? (
                         <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-                            <IconifyIcon icon={icon} /> {displayStatus ?? emp.status}
+                            <IconifyIcon icon={icon} /> {displayStatus}
                         </Badge>
                     ) : (
                         <span className="text-muted" style={{ fontSize: 11 }}>—</span>
@@ -102,6 +115,7 @@ const EmployeeRow = ({ emp, showStatus, displayStatus, displayComment, canAct, c
                     )}
                 </div>
             </div>
+
             <RecordHistoryModal
                 show={recordHistoryModal.open}
                 title={`Action History for ${approver.full_name || "this approver"}`}
@@ -112,20 +126,12 @@ const EmployeeRow = ({ emp, showStatus, displayStatus, displayComment, canAct, c
     );
 };
 
-// ─── Layer card ───────────────────────────────────────────────────────────────
+// ─── Layer Card ───────────────────────────────────────────────────────────────
+
 const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, onAction, actionLoading }) => {
-    const layerStatus        = employees.find(emp => emp.status !== "Pending")?.status ?? "Pending";
+    // Use layer_final_status from the API directly (consistent across all employees in a layer)
+    const layerStatus        = employees.find(e => e.layer_final_status === e.status)?.status || "Pending";
     const { bg, text, icon } = getStatus(layerStatus);
-
-    // The first employee's action_by_information tells us who actually acted.
-    // Find that employee in this layer to attach the status/comment to their row.
-    const firstActionBy   = employees.find(emp => emp.action_by_information?.id)?.action_by_information ||  {};
-    const actionActorId   = firstActionBy?.id;
-    const actionActorEmp  = actionActorId
-        ? employees.find(e => e.sequence_approver_informtion?.id === actionActorId)
-        : null;
-
-    console.log(actionActorEmp);
 
     return (
         <div className="border rounded-3 overflow-auto">
@@ -148,26 +154,18 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
             </div>
 
             <div className="px-3 py-2 d-flex flex-column gap-1">
-                {employees.map(emp => {
-                    // If this emp is the one who actually acted, show the real status + comment from first emp's data
-                    const isActionActor = actionActorEmp && emp === actionActorEmp;
-
-                    return (
-                        <EmployeeRow
-                            key={emp.sequence_approver_informtion?.id ?? Math.random()}
-                            emp={emp}
-                            showStatus={layerStatus === "Pending" || isActionActor}
-                            displayStatus={isActionActor ? layerStatus : emp.status}
-                            displayComment={isActionActor ? firstActionBy.comments : undefined}
-                            canAct={actionablePks.has(emp.pk)}
-                            canOverride={canOverride.has(emp.pk)}
-                            layerStatus={layerStatus}
-                            uiPermissions={uiPermissions}
-                            onAction={onAction}
-                            actionLoading={actionLoading}
-                        />
-                    );
-                })}
+                {employees.map(emp => (
+                    <EmployeeRow
+                        key={emp.sequence_approver_informtion?.id ?? emp.pk}
+                        emp={emp}
+                        layerStatus={layerStatus}
+                        canAct={actionablePks.has(emp.pk)}
+                        canOverride={canOverride.has(emp.pk)}
+                        uiPermissions={uiPermissions}
+                        onAction={onAction}
+                        actionLoading={actionLoading}
+                    />
+                ))}
                 {employees[0]?.action_at && (
                     <div className="text-muted d-flex align-items-center gap-1 mt-1 pt-1 border-top" style={{ fontSize: 11 }}>
                         <IconifyIcon icon="solar:calendar-broken" />
@@ -179,7 +177,7 @@ const LayerCard = ({ seq, employees, actionablePks, canOverride, uiPermissions, 
     );
 };
 
-// ─── Main panel ───────────────────────────────────────────────────────────────
+// ─── Main Panel ───────────────────────────────────────────────────────────────
 
 const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, onActionSuccess }) => {
 
@@ -193,31 +191,28 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
 
     const closeModal = () => { setActiveModal(null); setModalError(""); setComment(""); setSelectedPk(null); };
 
-    // ── Fetch which pks the current user can act on ────────────────────────
+    // ── Fetch actionable / override permissions per pk ─────────────────────
     useEffect(() => {
         const allEmps = Object.values(signatory_details).flat();
-        if (allEmps.length === 0) return;
+        if (!allEmps.length) return;
 
         const allPks = allEmps.map(e => e.pk);
 
-        const fetchPermissions = async () => {
+        (async () => {
             try {
-                const [actionResults, overrideRes] = await Promise.all([
+                const [actionResults, overrideResults] = await Promise.all([
                     Promise.all(allPks.map(pk => signatoryApprovalApi.canAction(pk).catch(() => null))),
                     Promise.all(allPks.map(pk => signatoryApprovalApi.canOverride(pk, TASK_ID, entryId).catch(() => null))),
                 ]);
                 setActionablePks(new Set(allPks.filter((_, i) => actionResults[i]?.can_action)));
-                setCanOverride(new Set(allPks.filter((_, i) => overrideRes[i]?.can_override)));
-                //console.log(new Set(allPks.filter((_, i) => overrideRes[i]?.can_override)));
+                setCanOverride(new Set(allPks.filter((_, i) => overrideResults[i]?.can_override)));
             } catch {
-                // silently fail — buttons just won't show
+                // silently fail — buttons simply won't render
             }
-        };
-
-        fetchPermissions();
+        })();
     }, [signatory_details, entryId]);
 
-    // ── Open modal ─────────────────────────────────────────────────────────
+    // ── Open confirmation modal ────────────────────────────────────────────
     const handleOpenModal = useCallback((action, pk) => {
         setSelectedPk(pk);
         setActiveModal(action);
@@ -254,8 +249,12 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
     // ── Derived ────────────────────────────────────────────────────────────
     const layers         = Object.entries(signatory_details);
     const totalLayers    = layers.length;
-    const resolvedLayers = layers.filter(([, emps]) => emps.some(e => e.status === "Approved" || e.status === "Rejected")).length;
-    const activeSignCfg  = activeModal && SIGNATORY_KEYS.has(activeModal) ? SIGNATORY_ACTIONS.find(a => a.key === activeModal) : null;
+    const resolvedLayers = layers.filter(([, emps]) =>
+        emps.some(e => e.status === "Approved" || e.status === "Rejected")
+    ).length;
+    const activeSignCfg  = activeModal && SIGNATORY_KEYS.has(activeModal)
+        ? SIGNATORY_ACTIONS.find(a => a.key === activeModal)
+        : null;
 
     return (
         <>
@@ -266,7 +265,9 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
                             <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
                             Signatories
                         </span>
-                        {totalLayers > 0 && <span className="text-muted small">{resolvedLayers}/{totalLayers} layers</span>}
+                        {totalLayers > 0 && (
+                            <span className="text-muted small">{resolvedLayers}/{totalLayers} layers</span>
+                        )}
                     </div>
                 </CardHeader>
                 <CardBody className="d-flex flex-column gap-1">
