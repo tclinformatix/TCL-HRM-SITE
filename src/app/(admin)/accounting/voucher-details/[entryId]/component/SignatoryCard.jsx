@@ -50,8 +50,8 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
         isTimeLimitRevert ? empStatus === "Approved" : displayStatus !== "Rejected"
     );
 
-    const approveBtnLabel = isTimeLimitRevert ? "Revert Approve" : isOverrideLower ? "Override Approve" : "Approve";
-    const rejectBtnLabel  = isTimeLimitRevert ? "Revert Reject"  : isOverrideLower ? "Override Reject"  : "Reject";
+    const approveBtnLabel = isTimeLimitRevert ? "Approve" : isOverrideLower ? "Override Approve" : "Approve";
+    const rejectBtnLabel  = isTimeLimitRevert ? "Reject"  : isOverrideLower ? "Override Reject"  : "Reject";
 
     const recordHistoryModal = useModal();
 
@@ -138,9 +138,10 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
 
 const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions, onAction, actionLoading }) => {
     // layer_final_status is consistent across all employees in a layer — use it directly
-    const layerStatus        = employees[0]?.layer_final_status ?? "Pending";
+    const layerStatus        = employees.find(emp => emp.layer_final_status === emp.status)?.status ?? "Pending";
     const { bg, text, icon } = getStatus(layerStatus);
 
+    console.log(layerStatus)
     return (
         <div className="border rounded-3 overflow-auto">
             <div className={`d-flex align-items-center justify-content-between px-3 py-2 bg-${bg} bg-opacity-10 border-bottom`}>

@@ -299,7 +299,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             icon: 'solar:trash-bin-minimalistic-broken',
             variant: 'soft-danger',    
             visible: uiPermissions.canDelete,
-            visibleWhen: r => r.status !== 'ARCHIVED',
+            visibleWhen: r => (r.status === 'DRAFT' || r.status === 'SUBMITTED' || r.status === 'RESUBMITTED' ),
             onClick: r => { setEntry(r); deleteModal.show(); },
         },
         {
