@@ -13,7 +13,7 @@ const TASK_ID = signatoryApprovalApi.taskTypes.journalentry ?? 36;
 const SIGNATORY_ACTIONS = [
     { key: "approve",         actionName: "Approve",          variant: "success", permKey: "canApprove",  useOverride: false, label: "approved"          },
     { key: "reject",          actionName: "Reject",           variant: "danger",  permKey: "canReject",   useOverride: false, label: "rejected"          },
-    { key: "overrideApprove", actionName: "Override Approve", variant: "warning", permKey: "canOverride", useOverride: true,  label: "override approved" },
+    { key: "overrideApprove", actionName: "Override Approve", variant: "success", permKey: "canOverride", useOverride: true,  label: "override approved" },
     { key: "overrideReject",  actionName: "Override Reject",  variant: "danger",  permKey: "canOverride", useOverride: true,  label: "override rejected" },
 ];
 
@@ -71,7 +71,7 @@ const EmployeeRow = ({ emp, showStatus, displayStatus, displayComment, canAct, c
                     )}
 
                     {canOverride && layerStatus !== "Approved" && uiPermissions.canOverride && (
-                        <Button size="sm" variant="warning" disabled={actionLoading}
+                        <Button size="sm" variant="success" disabled={actionLoading}
                             onClick={() => onAction("overrideApprove", null)}
                             style={{ fontSize: 10, padding: "2px 6px", lineHeight: 1.5 }}>
                             <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Override Approve
