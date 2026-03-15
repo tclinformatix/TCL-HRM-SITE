@@ -59,7 +59,7 @@ export const projectTypeApi = {
         return handleApiError(response);
     },
 
-    upadte: async(id, data) => {
+    update: async(id, data) => {
         const response = await fetch(`${API_BASE_URL}/api/project-management/project-types/${id}/update-project-type/`, {
             method: 'PATCH',
             headers: getHeaders(),

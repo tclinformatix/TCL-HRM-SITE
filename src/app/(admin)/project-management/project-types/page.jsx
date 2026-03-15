@@ -14,6 +14,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 // ── Shared components ─────────────────────────────────────────────────────────
 import TableView from '@/components/TableView';
 import PaginationBar from '@/components/PaginationBar';
+import ProjectTypeModal from './components/ProjectTypeModal';
 
 // ── Modals ────────────────────────────────────────────────────────────────────
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
@@ -452,7 +453,7 @@ const ProjectTypesPage = () => {
                 </Row>
 
                 {/* ── Modals ──────────────────────────────────────────── */}
-                {/* <ProjectTypeModal
+                <ProjectTypeModal
                     show={projectTypeModal.open}
                     mode={modalMode}
                     projectType={selectedProjectType}
@@ -464,7 +465,7 @@ const ProjectTypesPage = () => {
                     companies={companies}
                     preselectedCompany={selectedCompany}
                     utilsLoading={utilsLoading}
-                /> */}
+                />
 
                 <DeleteConfirmModal
                     show={deleteModal.open}
