@@ -293,7 +293,6 @@ const ProjectTypeModal = ({
                                 </Form.Group>
                             </Col>
                         )}
-
                     </Row>
 
                     {/* ── Info note (create / edit only) ────────────── */}
@@ -301,8 +300,7 @@ const ProjectTypeModal = ({
                         <Alert variant="info" className="mb-0 mt-2">
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                             <small>
-                                <strong>Note:</strong> Once a project type is created, the company
-                                assignment cannot be changed.
+                                <strong>Note:</strong> The company assignment cannot be changed.
                             </small>
                         </Alert>
                     )}
