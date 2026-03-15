@@ -86,6 +86,21 @@ export const projectTypeApi = {
 };
 
 export const projectApi = {
+
+    getUtils: async (params = {}) => {
+
+        const queryParams = new URLSearchParams();
+
+        if(params.companyId)   queryParams.append('company_id', params.companyId);
+        if(params.location_id) queryParams.append('location_id', params.location_id);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/project-management-utils/project/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`, {
+                headers: getHeaders()
+            });
+        return handleApiError(response);
+    },
+
     get: async (params = {}) => {
 
         const queryParams = new URLSearchParams();
