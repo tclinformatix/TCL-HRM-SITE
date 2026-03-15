@@ -4,28 +4,31 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
     Badge, Button, Card, CardBody, Col, Row, Alert,
-    Form, InputGroup, Table,
+    Form, InputGroup,
 } from 'react-bootstrap';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 
-// Modals — swap for your actual modal components
-import ProjectTypeModal from './components/ProjectTypeModal';
-import DeleteConfirmModal from '@/components/DeleteConfirmModal';
-import HistoryViewModal from '@/components/HistoryViewModal';
-import RecordHistoryModal from '@/components/RecordHistoryModal';
+// ── Shared components ─────────────────────────────────────────────────────────
+import TableView from '@/components/TableView';
+import PaginationBar from '@/components/PaginationBar';
 
-// API
-import { projectTypeApi } from '@/api/projectTypeApi';
-import { utilsApi } from '@/api/utilsApi';
+// ── Modals ────────────────────────────────────────────────────────────────────
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
+import HistoryViewModal   from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 
-// Hooks
-import { usePagePermissions } from '@/hooks/usePagePermissions';
-import { useModal } from '@/hooks/useModal';
+// ── Hooks / API ───────────────────────────────────────────────────────────────
+import { usePagePermissions } from '@/hooks/usePermissions';
+import { useModal }           from '@/hooks/useModalView';
+import { projectTypeApi }     from '@/utils/projectManagementApi';
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Page
+// ─────────────────────────────────────────────────────────────────────────────
+const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 };
 
 const ProjectTypesPage = () => {
 
@@ -34,16 +37,16 @@ const ProjectTypesPage = () => {
         loading: permissionsLoading,
         hasPermission,
         isSuperUser,
-    } = usePagePermissions('project-type', [
+    } = usePagePermissions('project-types', [
         'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
     ]);
 
     const uiPermissions = useMemo(() => ({
-        canView:          hasPermission('view'),
-        canCreate:        hasPermission('create'),
-        canUpdate:        hasPermission('update'),
-        canDelete:        hasPermission('delete'),
-        canAuditView:     hasPermission('audit-view'),
+        canView:           hasPermission('view'),
+        canCreate:         hasPermission('create'),
+        canUpdate:         hasPermission('update'),
+        canDelete:         hasPermission('delete'),
+        canAuditView:      hasPermission('audit-view'),
         canAuditViewModel: hasPermission('audit-view-model'),
         isSuperUser,
     }), [hasPermission, isSuperUser]);
@@ -58,11 +61,11 @@ const ProjectTypesPage = () => {
     }, []);
 
     // ── Data ──────────────────────────────────────────────────────────────────
-    const [projectTypes,         setProjectTypes]         = useState([]);
-    const [companies,            setCompanies]            = useState([]);
-    const [projectTypeCategories, setProjectTypeCategories] = useState([]);
-    const [selectedCompany,      setSelectedCompany]      = useState('');
-    const [searchInput,          setSearchInput]          = useState('');
+    const [projectTypes,    setProjectTypes]    = useState([]);
+    const [companies,       setCompanies]       = useState([]);
+    const [selectedCompany, setSelectedCompany] = useState('');
+    const [searchInput,     setSearchInput]     = useState('');
+    const [paginationInfo,  setPaginationInfo]  = useState(EMPTY_PAGINATION);
 
     // ── Loading ───────────────────────────────────────────────────────────────
     const [loading,      setLoading]      = useState(false);
@@ -70,7 +73,7 @@ const ProjectTypesPage = () => {
     const [submitting,   setSubmitting]   = useState(false);
     const [deleting,     setDeleting]     = useState(false);
 
-    // ── Selected row + modal mode ─────────────────────────────────────────────
+    // ── Selected row ──────────────────────────────────────────────────────────
     const [selectedProjectType, setSelectedProjectType] = useState(null);
     const [modalMode,           setModalMode]           = useState('create');
     const [modalError,          setModalError]          = useState('');
@@ -85,17 +88,14 @@ const ProjectTypesPage = () => {
     // ── Initial load ──────────────────────────────────────────────────────────
     useEffect(() => { fetchUtils(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ─── API ──────────────────────────────────────────────────────────────────
-
+    // ── API ───────────────────────────────────────────────────────────────────
     const fetchUtils = async () => {
         setUtilsLoading(true);
         try {
-            const data = await utilsApi.getProjectTypeUtils();
-            setCompanies(data.companies || []);
-            if (data.companies?.length > 0) handleCompanySelection(data.companies[0].id);
-            setProjectTypeCategories(
-                data.project_type_categories || ['General', 'Internal', 'External', 'Research', 'Operations']
-            );
+            const data = await projectTypeApi.getUtils();
+            const list = data.companies || [];
+            setCompanies(list);
+            if (list.length > 0) handleCompanySelection(list[0].id, 1);
         } catch (err) {
             showAlert(err.message || 'Failed to load filter options', 'danger');
         } finally {
@@ -103,12 +103,20 @@ const ProjectTypesPage = () => {
         }
     };
 
-    const fetchProjectTypes = useCallback(async (companyId) => {
+    const fetchProjectTypes = useCallback(async (companyId, page = 1) => {
         if (!companyId) return;
         setLoading(true);
         try {
-            const data = await projectTypeApi.getAll(companyId);
-            setProjectTypes(data);
+            // Response shape: { count, total_pages, current_page, next, previous, results }
+            const data = await projectTypeApi.get(companyId, page);
+            setProjectTypes(data.results || []);
+            setPaginationInfo({
+                currentPage:  data.current_page  ?? 1,
+                totalPage:    data.total_pages   ?? 1,
+                previousPage: data.previous,
+                nextPage:     data.next,
+                totalRecords: data.count         ?? 0,
+            });
         } catch (err) {
             showAlert(err.message || 'Failed to fetch project types', 'danger');
         } finally {
@@ -116,13 +124,18 @@ const ProjectTypesPage = () => {
         }
     }, [showAlert]);
 
-    // ─── Handlers ─────────────────────────────────────────────────────────────
-
-    const handleCompanySelection = useCallback(async (id) => {
+    // ── Handlers ──────────────────────────────────────────────────────────────
+    const handleCompanySelection = useCallback((id, page = 1) => {
         setSelectedCompany(id);
         setProjectTypes([]);
-        await fetchProjectTypes(id);
+        setSearchInput('');
+        setPaginationInfo(EMPTY_PAGINATION);
+        fetchProjectTypes(id, page);
     }, [fetchProjectTypes]);
+
+    const handlePageChange = useCallback((page) => {
+        fetchProjectTypes(selectedCompany, page);
+    }, [selectedCompany, fetchProjectTypes]);
 
     const openProjectTypeModal = useCallback((mode, projectType = null) => {
         setModalMode(mode);
@@ -143,16 +156,17 @@ const ProjectTypesPage = () => {
                 showAlert('Project type updated successfully', 'success');
             }
             projectTypeModal.hide();
-            fetchProjectTypes(selectedCompany);
+            fetchProjectTypes(selectedCompany, paginationInfo.currentPage);
         } catch (err) {
             setModalError(err.message || 'Failed to save project type');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selectedProjectType, selectedCompany, projectTypeModal, fetchProjectTypes, showAlert]);
+    }, [modalMode, selectedProjectType, selectedCompany, paginationInfo.currentPage,
+        projectTypeModal, fetchProjectTypes, showAlert]);
 
-    const handleDeleteClick = useCallback((projectType) => {
-        setSelectedProjectType(projectType);
+    const handleDeleteClick = useCallback((pt) => {
+        setSelectedProjectType(pt);
         setDeleteError('');
         deleteModal.show();
     }, [deleteModal]);
@@ -166,37 +180,111 @@ const ProjectTypesPage = () => {
             showAlert('Project type deleted successfully', 'success');
             deleteModal.hide();
             setSelectedProjectType(null);
-            fetchProjectTypes(selectedCompany);
+            fetchProjectTypes(selectedCompany, paginationInfo.currentPage);
         } catch (err) {
             setDeleteError(err.message || 'Failed to delete project type');
         } finally {
             setDeleting(false);
         }
-    }, [selectedProjectType, selectedCompany, deleteModal, fetchProjectTypes, showAlert]);
+    }, [selectedProjectType, selectedCompany, paginationInfo.currentPage,
+        deleteModal, fetchProjectTypes, showAlert]);
 
-    const handleShowRecordHistory = useCallback((projectType) => {
-        setSelectedProjectType(projectType);
+    const handleShowRecordHistory = useCallback((pt) => {
+        setSelectedProjectType(pt);
         recordHistory.show();
     }, [recordHistory]);
 
-    // ─── Derived ──────────────────────────────────────────────────────────────
+    // ── TableView: column definitions ─────────────────────────────────────────
+    const columns = useMemo(() => [
+        {
+            key:   'type_name',
+            label: 'Type Name',
+        },
+        {
+            key:   'company_name',
+            label: 'Company',
+        },
+        {
+            key:    'company_reference_id',
+            label:  'Ref. ID',
+            render: (val) => (
+                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                    {val ?? '—'}
+                </Badge>
+            ),
+        },
+        {
+            key:    'project_count',
+            label:  'Projects',
+            align:  'center',
+            render: (val) => (
+                <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
+                    {val ?? 0}
+                </Badge>
+            ),
+        },
+    ], []);
 
+    // ── TableView: action definitions ─────────────────────────────────────────
+    const actions = useMemo(() => [
+        {
+            key:     'view',
+            label:   'View',
+            icon:    'solar:eye-broken',
+            variant: 'soft-primary',
+            visible: true,
+            onClick: (pt) => openProjectTypeModal('view', pt),
+        },
+        {
+            key:     'edit',
+            label:   'Edit',
+            icon:    'solar:pen-2-broken',
+            variant: 'soft-warning',
+            visible: uiPermissions.canUpdate,
+            onClick: (pt) => openProjectTypeModal('edit', pt),
+        },
+        {
+            key:     'delete',
+            label:   'Delete',
+            icon:    'solar:trash-bin-minimalistic-broken',
+            variant: 'soft-danger',
+            visible: uiPermissions.canDelete,
+            onClick: handleDeleteClick,
+        },
+        {
+            key:     'history',
+            label:   'View History',
+            icon:    'solar:history-broken',
+            variant: 'soft-secondary',
+            visible: uiPermissions.canAuditView,
+            onClick: handleShowRecordHistory,
+        },
+    ], [uiPermissions, openProjectTypeModal, handleDeleteClick, handleShowRecordHistory]);
+
+    // ── Client-side search filter (on current page's data) ────────────────────
     const filteredProjectTypes = useMemo(() => {
         if (!searchInput.trim()) return projectTypes;
         const q = searchInput.toLowerCase();
         return projectTypes.filter(pt =>
-            pt.name?.toLowerCase().includes(q) ||
-            pt.category?.toLowerCase().includes(q)
+            pt.type_name?.toLowerCase().includes(q) ||
+            pt.company_name?.toLowerCase().includes(q)
         );
     }, [projectTypes, searchInput]);
 
+    // ── Empty message ─────────────────────────────────────────────────────────
+    const emptyText = useMemo(() => {
+        if (!selectedCompany) return 'Select a company to load project types.';
+        if (searchInput)      return `No project types match "${searchInput}".`;
+        return 'No types found for this company. Create the first one.';
+    }, [selectedCompany, searchInput]);
+
+    // ── Company options for UniversalSearchableDropdown ───────────────────────
     const companyOptions = useMemo(
         () => companies.map(c => ({ value: c.id, label: c.company_name })),
         [companies]
     );
 
-    // ─── Guards ───────────────────────────────────────────────────────────────
-
+    // ── Guard ─────────────────────────────────────────────────────────────────
     if (permissionsLoading) {
         return (
             <LoadingComponent
@@ -207,9 +295,9 @@ const ProjectTypesPage = () => {
         );
     }
 
-    // ─── Render ───────────────────────────────────────────────────────────────
+    // ── Render ────────────────────────────────────────────────────────────────
     return (
-        <PageAccessGuard featureName="project-type" requiredAction="view">
+        <PageAccessGuard featureName="project-types" requiredAction="view">
             <>
                 <PageTitle subName="Accounting" title="Project Type Management" />
 
@@ -245,14 +333,16 @@ const ProjectTypesPage = () => {
 
                                         {/* ── Header ──────────────────────────────── */}
                                         <div className="d-flex justify-content-between align-items-center mb-3">
-                                            <div style={{ minWidth: 250 }}>
+
+                                            {/* Company picker */}
+                                            <div style={{ minWidth: 280 }}>
                                                 <h5 className="mb-2">Project Types</h5>
                                                 <UniversalSearchableDropdown
                                                     required
                                                     options={companyOptions}
                                                     value={selectedCompany}
                                                     onChange={e => {
-                                                        handleCompanySelection(e.target.value);
+                                                        handleCompanySelection(e.target.value, 1);
                                                         setSearchInput('');
                                                     }}
                                                     placeholder="Select Company…"
@@ -260,6 +350,7 @@ const ProjectTypesPage = () => {
                                                 />
                                             </div>
 
+                                            {/* Toolbar */}
                                             <div className="d-flex flex-column gap-2 align-items-end">
                                                 <div className="d-flex gap-2">
                                                     {uiPermissions.canCreate && (
@@ -285,13 +376,14 @@ const ProjectTypesPage = () => {
                                                     )}
                                                 </div>
 
+                                                {/* Search */}
                                                 <InputGroup style={{ width: 320 }}>
                                                     <InputGroup.Text className="bg-light border-end-0">
                                                         <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
                                                     </InputGroup.Text>
                                                     <Form.Control
                                                         className="border-start-0 bg-light"
-                                                        placeholder="Search by name or category…"
+                                                        placeholder="Search by name or company…"
                                                         value={searchInput}
                                                         onChange={e => setSearchInput(e.target.value)}
                                                         disabled={!selectedCompany}
@@ -308,88 +400,48 @@ const ProjectTypesPage = () => {
                                             </div>
                                         </div>
 
-                                        {/* ── Table ───────────────────────────────── */}
-                                        <div className="table-responsive">
-                                            <Table hover className="mb-0">
-                                                <thead>
-                                                    <tr>
-                                                        <th>Code</th>
-                                                        <th>Name</th>
-                                                        <th>Category</th>
-                                                        <th>Company</th>
-                                                        <th>Currency</th>
-                                                        <th>Actions</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {loading ? (
-                                                        <tr>
-                                                            <td colSpan={6} className="text-center py-4 text-muted">
-                                                                Loading…
-                                                            </td>
-                                                        </tr>
-                                                    ) : filteredProjectTypes.length === 0 ? (
-                                                        <tr>
-                                                            <td colSpan={6} className="text-center py-4 text-muted">
-                                                                {!selectedCompany
-                                                                    ? 'Select a company to load project types.'
-                                                                    : searchInput
-                                                                    ? `No project types match "${searchInput}".`
-                                                                    : 'No types found for this company. Create the first one.'}
-                                                            </td>
-                                                        </tr>
-                                                    ) : (
-                                                        filteredProjectTypes.map(pt => (
-                                                            <tr key={pt.id}>
-                                                                <td>{pt.code}</td>
-                                                                <td>{pt.name}</td>
-                                                                <td>
-                                                                    <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                                                                        {pt.category}
-                                                                    </Badge>
-                                                                </td>
-                                                                <td>{pt.company_name}</td>
-                                                                <td>{pt.default_currency_name}</td>
-                                                                <td>
-                                                                    <div className="d-flex gap-1">
-                                                                        <Button
-                                                                            variant="soft-primary" size="sm" title="View"
-                                                                            onClick={() => openProjectTypeModal('view', pt)}
-                                                                        >
-                                                                            <IconifyIcon icon="solar:eye-broken" />
-                                                                        </Button>
-                                                                        {uiPermissions.canUpdate && (
-                                                                            <Button
-                                                                                variant="soft-warning" size="sm" title="Edit"
-                                                                                onClick={() => openProjectTypeModal('edit', pt)}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:pen-2-broken" />
-                                                                            </Button>
-                                                                        )}
-                                                                        {uiPermissions.canDelete && (
-                                                                            <Button
-                                                                                variant="soft-danger" size="sm" title="Delete"
-                                                                                onClick={() => handleDeleteClick(pt)}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                                                            </Button>
-                                                                        )}
-                                                                        {uiPermissions.canAuditView && (
-                                                                            <Button
-                                                                                variant="soft-secondary" size="sm" title="View History"
-                                                                                onClick={() => handleShowRecordHistory(pt)}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:history-broken" />
-                                                                            </Button>
-                                                                        )}
-                                                                    </div>
-                                                                </td>
-                                                            </tr>
-                                                        ))
-                                                    )}
-                                                </tbody>
-                                            </Table>
-                                        </div>
+                                        {/* ── Pagination meta ──────────────────────── */}
+                                        {selectedCompany && !loading && (
+                                            <div className="d-flex align-items-center justify-content-between mb-2 px-1">
+                                                <small className="text-muted">
+                                                    Page{' '}
+                                                    <span className="fw-semibold text-dark">{paginationInfo.currentPage}</span>
+                                                    {' '}of{' '}
+                                                    <span className="fw-semibold text-dark">{paginationInfo.totalPage}</span>
+                                                    {' '}—{' '}
+                                                    <span className="fw-semibold text-dark">{paginationInfo.totalRecords}</span>
+                                                    {' '}total record{paginationInfo.totalRecords !== 1 ? 's' : ''}
+                                                </small>
+
+                                                {searchInput && (
+                                                    <small className="text-muted fst-italic">
+                                                        Showing{' '}
+                                                        <span className="fw-semibold text-dark">{filteredProjectTypes.length}</span>
+                                                        {' '}filtered result{filteredProjectTypes.length !== 1 ? 's' : ''}
+                                                    </small>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {/* ── TableView ───────────────────────────── */}
+                                        <TableView
+                                            data={filteredProjectTypes}
+                                            columns={columns}
+                                            actions={actions}
+                                            loading={loading}
+                                            emptyText={emptyText}
+                                            srStartsFrom={(paginationInfo.currentPage - 1) * 10}
+                                        />
+
+                                        {/* ── PaginationBar — always shown once a company is selected ── */}
+                                        {selectedCompany && !loading && !searchInput && (
+                                            <div className="mt-3 px-1">
+                                                <PaginationBar
+                                                    info={paginationInfo}
+                                                    onPage={handlePageChange}
+                                                />
+                                            </div>
+                                        )}
 
                                     </div>
                                 )}
@@ -400,7 +452,7 @@ const ProjectTypesPage = () => {
                 </Row>
 
                 {/* ── Modals ──────────────────────────────────────────── */}
-                <ProjectTypeModal
+                {/* <ProjectTypeModal
                     show={projectTypeModal.open}
                     mode={modalMode}
                     projectType={selectedProjectType}
@@ -411,9 +463,8 @@ const ProjectTypesPage = () => {
                     showAlert={showAlert}
                     companies={companies}
                     preselectedCompany={selectedCompany}
-                    projectTypeCategories={projectTypeCategories}
                     utilsLoading={utilsLoading}
-                />
+                /> */}
 
                 <DeleteConfirmModal
                     show={deleteModal.open}
@@ -421,7 +472,7 @@ const ProjectTypesPage = () => {
                     onConfirm={handleDeleteConfirm}
                     title="Delete Project Type"
                     message="Are you sure you want to delete this project type?"
-                    itemName={selectedProjectType?.name}
+                    itemName={selectedProjectType?.type_name}
                     submitting={deleting}
                     error={deleteError}
                 />
