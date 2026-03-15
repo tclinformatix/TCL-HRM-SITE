@@ -102,10 +102,10 @@ export const projectApi = {
     },
 
     get: async (params = {}) => {
-
+        
         const queryParams = new URLSearchParams();
         
-        if(params.companyId)   queryParams.append('company_id',   params.compId);
+        if(params.companyId)   queryParams.append('company_id',   params.companyId);
         if(params.projectType) queryParams.append('project_type', params.projectType);
         if(params.location_id) queryParams.append('location',     params.location_id);
         if(params.manager_id)  queryParams.append('manager',      params.manager_id);
