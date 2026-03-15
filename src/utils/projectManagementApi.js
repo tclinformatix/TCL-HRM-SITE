@@ -54,36 +54,112 @@ export const projectTypeApi = {
         const response = await fetch(`${API_BASE_URL}/api/project-management/project-types/create-project-type/`, {
             method: 'POST',
             headers: getHeaders(),
-            body: JSON.stringify(data)
+            body: JSON.stringify(data),
         });
         return handleApiError(response);
     },
 
-    update: async(id, data) => {
+    update: async (id, data) => {
         const response = await fetch(`${API_BASE_URL}/api/project-management/project-types/${id}/update-project-type/`, {
             method: 'PATCH',
             headers: getHeaders(),
-            body: JSON.stringify(data)
+            body: JSON.stringify(data),
         });
         return handleApiError(response);
     },
 
-    delete: async(id) => {
-        const response = await fetch(`${API_BASE_URL}/api/project-management/project-types/${id}/delete-project-type/` ,{
+    delete: async (id) => {
+        const response = await fetch(`${API_BASE_URL}/api/project-management/project-types/${id}/delete-project-type/`, {
             method: 'DELETE',
             headers: getHeaders(),
-        })
+        });
+        return handleApiError(response);
     },
 
-    getHistory: async (id=null) => {
+    getHistory: async (id = null) => {
         const url = id
             ? `${API_BASE_URL}/api/project-management/project-types/${id}/get-project-type-history/`
             : `${API_BASE_URL}/api/project-management/project-types/get-project-type-model-history/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+};
+
+export const projectApi = {
+    get: async (params = {}) => {
+
+        const queryParams = new URLSearchParams();
         
-        const respo = await fetch(url,
+        if(params.companyId)   queryParams.append('company_id',   params.compId);
+        if(params.projectType) queryParams.append('project_type', params.projectType);
+        if(params.location_id) queryParams.append('location',     params.location_id);
+        if(params.manager_id)  queryParams.append('manager',      params.manager_id);
+        if(params.search)      queryParams.append('search',       params.search);// Name, Code, Short Name
+        if(params.page)        queryParams.append('page',         params.page);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/projects/fetch-projects/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
             { headers: getHeaders() }
         );
-        return handleApiError(respo);
+        return handleApiError(response);
     },
-}
 
+    getById: async (projectCode) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/projects/${projectCode}/get-project/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    create: async (data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/projects/create-project/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    update: async (projectCode, data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/projects/${projectCode}/update-project/`,
+            {
+                method: 'PUT',
+                headers: getHeaders(),
+                body: JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    delete: async (projectCode) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/projects/${projectCode}/delete-project/`,
+            {
+                method: 'DELETE',
+                headers: getHeaders(),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    getHistory: async (projectCode = null) => {
+        const url = projectCode
+            ? `${API_BASE_URL}/api/project-management/projects/${projectCode}/get-project-history/`
+            : `${API_BASE_URL}/api/project-management/projects/get-project-model-history/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    getStatistics: async (projectCode) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/projects/${projectCode}/get-project-statistics/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+};
