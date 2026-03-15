@@ -553,6 +553,12 @@ export const MENU_ITEMS = [
         url: "/project-management/project-types",
         parentKey: "project-management"
       },
+      {
+        key: 'project',
+        label: "Project",
+        url: "/project-management/project",
+        parentKey: "project-management"
+      },
     ]
   },
   {
