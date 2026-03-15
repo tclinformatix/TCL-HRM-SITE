@@ -86,8 +86,22 @@ const ProjectTypesPage = () => {
     const historyModal     = useModal();
     const recordHistory    = useModal();
 
+    const selectedCompanyName = useMemo(
+        () => companies.find(c => c.id === selectedCompany)?.company_name ?? '',
+        [companies, selectedCompany]
+    );
+
     // ── Initial load ──────────────────────────────────────────────────────────
     useEffect(() => { fetchUtils(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+        document.title = selectedCompanyName
+            ? `Project Type - ${selectedCompanyName} - NEXORA`
+            : 'Project Type - NEXORA';
+
+        // Restore a sensible default when the user navigates away
+        return () => { document.title = 'NEXORA'; };
+    }, [selectedCompanyName]);
 
     // ── API ───────────────────────────────────────────────────────────────────
     const fetchUtils = async () => {
