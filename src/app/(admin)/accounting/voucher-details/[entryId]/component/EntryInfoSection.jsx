@@ -140,7 +140,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                                 <InfoField label={label} value={value || "N/A"} />
                             </Col>
                         ))}
-                        {entry.reference     && <Col xs={12}><InfoField label="Reference"  value={entry.reference} /></Col>}
+                        <Col xs={12}><InfoField label="Reference"  value={entry.reference || "N/A"} /></Col>
                         <Col xs={12}><InfoField label="Narration" value={entry.narration || "N/A"} /></Col>
                         {entry.reference && <Col xs={6} md={4}><InfoField label="Entity Type"  value={entry.coa_entity_type} /></Col>}
                         {entry.coa_entity_id   && <Col xs={6} md={3}><InfoField label="Entity"       value={entry.coa_entity_name} /></Col>}

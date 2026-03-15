@@ -64,7 +64,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     const [modalMode,       setModalMode]       = useState('create');
     const [modalError,      setModalError]      = useState('');
     const [loading,         setLoading]         = useState(false);
-    const [utilsLoading,    setUtilsLoading]    = useState(false);
+    const [utilsLoading,    setUtilsLoading]    = useState(true);
     const [submitting,      setSubmitting]      = useState(false);
     const [searchInput,     setSearchInput]     = useState('');     // raw; debounced → filters.search
 
@@ -104,9 +104,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             const data = await utilsApi.getJournalUtils();
             setStatuses(data.journal_entry_statuses || []);
             setCompanies(data.companies || []);
-            handleCompanyChange(data.companies[0].id);
+            if(data && data.companies) handleCompanyChange(data.companies[0].id);
         } catch (error) {
-            showAlert( error || 'Failed to load filter options', 'danger');
+            console.error(error);
+            // ✅ Extract .message from the error
+            showAlert(error?.message || 'Failed to load filter options', 'danger');
         } finally {
             setUtilsLoading(false);
         }
@@ -259,7 +261,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
     const companyOptions = useMemo(() => toOpt(companies, c => c.id,            c => c.company_name),           [companies]);
     const statusOptions  = useMemo(() => toOpt(statuses,  s => s.toUpperCase(), s => s),                        [statuses]);
-    const journalOptions = useMemo(() => toOpt(journals,  j => j.id,            j => `${j.name} (${j.code})`), [journals]);
+    const journalOptions = useMemo(() => toOpt(journals,  j => j.id,            j => `${j.name} (${j.code})`),  [journals]);
 
     // ─── Table action definitions ─────────────────────────────────────────────
 
@@ -297,7 +299,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             icon: 'solar:trash-bin-minimalistic-broken',
             variant: 'soft-danger',    
             visible: uiPermissions.canDelete,
-            visibleWhen: r => r.status !== 'ARCHIVED',
+            visibleWhen: r => (r.status === 'DRAFT' || r.status === 'SUBMITTED' || r.status === 'RESUBMITTED' ),
             onClick: r => { setEntry(r); deleteModal.show(); },
         },
         {

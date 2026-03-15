@@ -543,6 +543,19 @@ export const MENU_ITEMS = [
       },]
   },
   {
+    key: 'project-management',
+    label: 'Project Management',
+    icon: 'ri-projector-2-line',
+    children: [
+      {
+        key: 'project-types',
+        label: "Project Types",
+        url: "/project-management/project-types",
+        parentKey: "project-management"
+      },
+    ]
+  },
+  {
     key: 'erp-signatory',
     label: 'ERP Signatory',
     icon: 'ri-pen-nib-line',
