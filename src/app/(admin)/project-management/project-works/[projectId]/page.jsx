@@ -16,8 +16,6 @@ import StatisticsSection  from './components/StatisticsSection';
 
 const ProjectWorksPage = () => {
     const { projectId } = useParams();
-    const searchParams  = useSearchParams();
-    const companyId     = searchParams.get('companyId');
     const router        = useRouter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
@@ -55,6 +53,8 @@ const ProjectWorksPage = () => {
         setTimeout(() => setAlert(a => ({ ...a, show: false })), 5000);
     }, []);
 
+    const [companyData, setCompanyData] = useState();
+
     // ── Tab title ─────────────────────────────────────────────────────────────
     useEffect(() => {
         const name = data?.project_name ?? projectId;
@@ -67,7 +67,9 @@ const ProjectWorksPage = () => {
         if (!projectId) return;
         setLoading(true); setError('');
         try {
-            setData(await projectApi.getById(projectId));
+            const data = await projectApi.getById(projectId)
+            setData(data);
+            setCompanyData(data?.project_type?.company)
         } catch (err) {
             setError(err.message || 'Failed to load project data.');
         } finally {
@@ -131,7 +133,7 @@ const ProjectWorksPage = () => {
                                 works={works}
                                 can={can}
                                 projectCode={data.project_code}
-                                companyId={companyId}
+                                companyId={companyData.id}
                             />
                             <StatisticsSection
                                 breakdown={breakdown}

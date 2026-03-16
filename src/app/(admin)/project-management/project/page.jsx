@@ -16,7 +16,6 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import ProjectModal       from './components/ProjectModal';
-import ProjectViewModal   from './components/ProjectViewModal';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
@@ -274,7 +273,7 @@ const ProjectPage = () => {
 
     // ── Actions ───────────────────────────────────────────────────────────────
     const actions = useMemo(() => [
-        { key: 'view',    label: 'View',         icon: 'solar:arrow-right-up-broken',         variant: 'soft-primary',   visible: true,            onClick: p => router.push(`project-works/${p.project_code}?companyId=${company}`)},
+        { key: 'view',    label: 'View',         icon: 'solar:arrow-right-up-broken',         variant: 'soft-primary',   visible: true,            onClick: p => router.push(`project-works/${p.project_code}`)},
         { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: can.update,      onClick: p => openModal('edit', p)},
         { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: can.delete,      onClick: p => { setSelected(p); setDeleteError(''); deleteModal.show(); }},
         { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: can.auditView,   onClick: p => { setSelected(p); recordHistory.show(); }},
