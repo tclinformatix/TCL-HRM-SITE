@@ -6,11 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useModal }    from '@/hooks/useModalView';
 import { projectApi }  from '@/utils/projectManagementApi';
 import ProjectModal from '../../../project/components/ProjectModal';
-
-const fmt = (iso) => {
-    if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-};
+import formatDateText from '@/utils/formatDateText';
 
 const Field = ({ label, children, md = 3 }) => (
     <Col md={md} xs={6}>
@@ -91,8 +87,8 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
                         <Field label="Location"      md={3}>{data.project_location}</Field>
                         <Field label="Manager"       md={3}>{data.manager}</Field>
                         <Field label="Project Value" md={3}>{data.project_value}</Field>
-                        <Field label="Created"       md={3}>{fmt(data.created_at)}</Field>
-                        <Field label="Last Updated"  md={3}>{fmt(data.updated_at)}</Field>
+                        <Field label="Created"       md={3}>{formatDateText(data.created_at)}</Field>
+                        <Field label="Last Updated"  md={3}>{formatDateText(data.updated_at)}</Field>
                     </Row>
                 </CardBody>
             </Card>

@@ -5,11 +5,7 @@ import { Badge, Button, Card, CardBody, CardHeader } from 'react-bootstrap';
 import IconifyIcon  from '@/components/wrappers/IconifyIcon';
 import TableView    from '@/components/TableView';
 import { useModal } from '@/hooks/useModalView';
-
-const fmt = (iso) => {
-    if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-};
+import formatDateText from '@/utils/formatDateText';
 
 const WORK_STATUS = {
     pending:     { bg: 'warning',   label: 'Pending'     },
@@ -52,8 +48,8 @@ const WorksSection = ({ works, can, projectCode, companyId }) => {
                 );
             },
         },
-        { key: 'expected_delivery_date', label: 'Expected Delivery', render: fmt },
-        { key: 'created_at',             label: 'Created',           render: fmt },
+        { key: 'expected_delivery_date', label: 'Expected Delivery', render: formatDateText },
+        { key: 'created_at',             label: 'Created',           render: formatDateText },
     ], []);
 
     const actions = useMemo(() => [
