@@ -20,7 +20,7 @@ const ProjectWorksPage = () => {
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, hasPermission, isSuperUser } =
-        usePagePermissions('project-work', [
+        usePagePermissions('project-works', [
             'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
         ]);
 
@@ -80,7 +80,6 @@ const ProjectWorksPage = () => {
     useEffect(() => { fetchData(); }, [fetchData]);
 
     // ── Derived ───────────────────────────────────────────────────────────────
-    const works     = data?.works                  ?? [];
     const breakdown = data?.statistics?.status_breakdown ?? {};
     const total     = data?.statistics?.total_works      ?? 0;
     const done      = (breakdown.completed ?? 0) + (breakdown.closed ?? 0);
@@ -93,7 +92,7 @@ const ProjectWorksPage = () => {
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
-        <PageAccessGuard featureName="project-work" requiredAction="view">
+        <PageAccessGuard featureName="project-works" requiredAction="view">
             <>
                 <PageTitle subName="Project Management" title="Project Works" />
 
