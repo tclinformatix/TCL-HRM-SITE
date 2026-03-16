@@ -303,7 +303,7 @@ const ProjectTypesPage = () => {
     if (permissionsLoading) {
         return (
             <LoadingComponent
-                subName="Accounting"
+                subName="Project Management"
                 title="Project Type Management"
                 message="Checking Permissions…"
             />
@@ -314,7 +314,7 @@ const ProjectTypesPage = () => {
     return (
         <PageAccessGuard featureName="project-types" requiredAction="view">
             <>
-                <PageTitle subName="Accounting" title="Project Type Management" />
+                <PageTitle subName="Project Management" title="Project Type Management" />
 
                 {/* ── Alert ───────────────────────────────────────────── */}
                 {alert.show && (
@@ -339,7 +339,7 @@ const ProjectTypesPage = () => {
 
                                 {utilsLoading ? (
                                     <LoadingComponent
-                                        subName="Accounting"
+                                        subName="Project Management"
                                         title="Project Types"
                                         message="Loading…"
                                     />
