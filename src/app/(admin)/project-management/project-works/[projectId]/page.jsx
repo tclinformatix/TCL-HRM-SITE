@@ -24,7 +24,7 @@ const ProjectWorksPage = () => {
             'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
         ]);
 
-    const can = useMemo(() => ({
+    const uiPermissions = useMemo(() => ({
         canCreate:         hasPermission('create'),
         canUpdate:         hasPermission('update'),
         canDelete:         hasPermission('delete'),
@@ -130,10 +130,11 @@ const ProjectWorksPage = () => {
                                 }}
                             />
                             <WorksSection
-                                works={works}
-                                can={can}
+                                //works={works}
+                                uiPermissions={uiPermissions}
                                 projectCode={data.project_code}
                                 companyId={companyData.id}
+                                showAlert={showAlert}
                             />
                             <StatisticsSection
                                 breakdown={breakdown}
