@@ -100,7 +100,10 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
             <ProjectModal
                 show={projectModal.open}
                 mode="edit"
-                project={data}
+                project={{
+                    project_type_name: data?.project_type?.type_name || "",
+                    project_name: data?.project_name || "",
+                }}
                 onHide={() => { projectModal.hide(); setModalError(''); }}
                 onSave={handleSave}
                 submitting={submitting}
