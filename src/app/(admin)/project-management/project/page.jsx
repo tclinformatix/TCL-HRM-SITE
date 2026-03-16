@@ -15,10 +15,13 @@ import PaginationBar from '@/components/PaginationBar';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import ProjectModal       from './components/ProjectModal';
+import ProjectViewModal   from './components/ProjectViewModal';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
 import { projectApi }         from '@/utils/projectManagementApi';
+import { useRouter } from 'next/navigation';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const toOpt = (arr, valFn, labelFn) => arr.map(i => ({ value: valFn(i), label: labelFn(i) }));
@@ -33,6 +36,8 @@ const STATUS_MAP = {
 
 // ─────────────────────────────────────────────────────────────────────────────
 const ProjectPage = () => {
+
+    const router = useRouter();
 
     const { loading: permissionsLoading, hasPermission, isSuperUser } =
         usePagePermissions('project', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
@@ -82,6 +87,7 @@ const ProjectPage = () => {
     const [modalError,  setModalError]  = useState('');
     const [deleteError, setDeleteError] = useState('');
     const [deleting,    setDeleting]    = useState(false);
+    const [submitting,  setSubmitting]  = useState(false);
 
     const projectModal  = useModal();
     const deleteModal   = useModal();
@@ -107,7 +113,7 @@ const ProjectPage = () => {
         setTableLoading(true);
         try {
             const data = await projectApi.get({
-                companyId : companyId,
+                companyId,
                 location_id: f.location    || undefined,
                 projectType: f.projectType || undefined,
                 manager_id:  f.manager     || undefined,
@@ -219,6 +225,25 @@ const ProjectPage = () => {
         }
     }, [selected, company, filters, pagination.currentPage, deleteModal, fetchProjects, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    const handleSaveProject = useCallback(async (data) => {
+        setSubmitting(true); setModalError('');
+        try {
+            if (modalMode === 'create') {
+                await projectApi.create(data);
+                showAlert('Project created successfully.', 'success');
+            } else {
+                await projectApi.update(selected.project_code, data);
+                showAlert('Project updated successfully.', 'success');
+            }
+            projectModal.hide(); setSelected(null);
+            fetchProjects(company, filters, pagination.currentPage);
+        } catch (err) {
+            setModalError(err.message || 'Failed to save project.');
+        } finally {
+            setSubmitting(false);
+        }
+    }, [modalMode, selected, company, filters, pagination.currentPage, projectModal, fetchProjects, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+
     const openModal = (mode, project = null) => {
         setModalMode(mode); setSelected(project); setModalError(''); projectModal.show();
     };
@@ -244,25 +269,15 @@ const ProjectPage = () => {
         { key: 'project_type_name', label: 'Type'         },
         { key: 'location_name',     label: 'Location'     },
         { key: 'project_manager',   label: 'Manager'      },
-        {
-            key: 'status', label: 'Status',
-            render: val => {
-                const s = STATUS_MAP[val?.toLowerCase()] ?? { bg: 'secondary', label: val ?? '—' };
-                return (
-                    <Badge bg={s.bg} className="bg-opacity-10 fw-normal" style={{ color: `var(--bs-${s.bg})` }}>
-                        {s.label}
-                    </Badge>
-                );
-            },
-        },
+        { key: 'works_count',       label: 'Works Count', },
     ], []);
 
     // ── Actions ───────────────────────────────────────────────────────────────
     const actions = useMemo(() => [
-        { key: 'view',    label: 'View',         icon: 'solar:eye-broken',                    variant: 'soft-primary',   visible: true,            onClick: p => openModal('view', p)                               },
-        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: can.update,      onClick: p => openModal('edit', p)                               },
-        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: can.delete,      onClick: p => { setSelected(p); setDeleteError(''); deleteModal.show(); } },
-        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: can.auditView,   onClick: p => { setSelected(p); recordHistory.show(); }          },
+        { key: 'view',    label: 'View',         icon: 'solar:arrow-right-up-broken',         variant: 'soft-primary',   visible: true,            onClick: p => router.push(`project-works/${p.project_code}?companyId=${company}`)},
+        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: can.update,      onClick: p => openModal('edit', p)},
+        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: can.delete,      onClick: p => { setSelected(p); setDeleteError(''); deleteModal.show(); }},
+        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: can.auditView,   onClick: p => { setSelected(p); recordHistory.show(); }},
     ], [can, deleteModal, recordHistory]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Guard ─────────────────────────────────────────────────────────────────
@@ -416,16 +431,23 @@ const ProjectPage = () => {
                 </Row>
 
                 {/* ── Modals ──────────────────────────────────────────── */}
-                {/* <ProjectModal
+                <ProjectModal
                     show={projectModal.open}
-                    mode={modalMode} project={selected}
-                    onHide={() => { projectModal.hide(); setSelected(null); }}
+                    mode={modalMode}
+                    project={selected}
+                    onHide={() => { projectModal.hide(); setSelected(null); setModalError(''); }}
                     onSave={handleSaveProject}
-                    submitting={submitting} error={modalError}
-                    companies={companies} preselectedCompany={company}
-                    locations={locations} projectTypes={projectTypes}
-                    managers={managers} utilsLoading={utilsLoading}
-                    showAlert={showAlert}
+                    submitting={submitting}
+                    error={modalError}
+                    companies={companies}
+                    preselectedCompany={company}
+                    utilsLoading={utilsLoading}
+                />
+
+                {/* <ProjectViewModal
+                    show={modalMode === 'view' && projectModal.open}
+                    projectCode={selected?.project_code}
+                    onHide={() => { projectModal.hide(); setSelected(null); }}
                 /> */}
 
                 <DeleteConfirmModal
