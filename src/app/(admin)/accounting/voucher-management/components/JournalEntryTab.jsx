@@ -280,7 +280,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             label: 'Submit Entry',     
             icon: 'solar:check-circle-broken',
             variant: 'soft-success',   
-            visible: uiPermissions.canUpdate,
+            visible: uiPermissions.canSubmit,
             visibleWhen: r => r.status === 'DRAFT',
             onClick: r => {setEntry(r); submitModal.show();},
         },
