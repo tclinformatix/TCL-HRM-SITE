@@ -23,14 +23,14 @@ const handleApiError = async (response) => {
 
 export const utilsApi = {
     getJournalUtils: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/`, {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal/utils/`, {
             headers: getHeaders(),
         });
         return handleApiError(response);
     },
 
     getCompanyCurrencies: async (companyId) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/?company_id=${companyId}`, {
+        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal/utils/?company_id=${companyId}`, {
             headers: getHeaders(),
         });
         return handleApiError(response);

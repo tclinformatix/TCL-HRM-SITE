@@ -7,7 +7,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
  */
 export const usePageSetup = () => {
     const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-        'voucher-management', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'override', 'export']
+        'voucher-management', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'override', 'export', 'submit', 'resubmit']
     );
 
     const uiPermissions = useMemo(() => ({
@@ -21,6 +21,8 @@ export const usePageSetup = () => {
         canReject:         hasPermission('reject'),
         canOverride:       hasPermission('override'),
         canExport:         hasPermission('export'),
+        canSubmit:         hasPermission('submit'),
+        canResubmit:       hasPermission('resubmit'),
         isSuperUser,
     }), [hasPermission, isSuperUser]);
 
