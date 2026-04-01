@@ -559,6 +559,12 @@ export const MENU_ITEMS = [
         url: "/project-management/project",
         parentKey: "project-management"
       },
+      {
+        key: 'boq-management',
+        label: "BOQ Management",
+        url: "/project-management/boq-management",
+        parentKey: "project-management"
+      }
     ]
   },
   {

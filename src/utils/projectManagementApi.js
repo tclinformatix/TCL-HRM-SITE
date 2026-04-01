@@ -302,3 +302,135 @@ export const projectWorkApi = {
         return handleApiError(response);
     },
 };
+
+export const boqHeaderApi = {
+
+    /**
+     * Fetch BOQ header utils.
+     * - No params              → { companies, boq_header_statuses }
+     * - With companyId         → adds { projects }
+     * - With companyId + projectCode → adds { project_works }
+     * @param {Object} [params]
+     * @param {string} [params.companyId]
+     * @param {string} [params.projectCode]
+     */
+    getUtils: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+
+        if (params.companyId)   queryParams.append('company_id',   params.companyId);
+        if (params.projectCode) queryParams.append('project_code', params.projectCode);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/project-management-utils/boq-header/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch BOQ headers with optional filters.
+     * @param {Object} params
+     * @param {string}  params.companyId    - (Required) Company UUID
+     * @param {string} [params.projectCode] - Filter by project code
+     * @param {string} [params.projectWork] - Filter by project work ID
+     * @param {string} [params.status]      - Filter by status: draft | pending | approved
+     * @param {string} [params.search]      - Search by title, version, or code
+     * @param {number} [params.page]        - Page number for pagination
+     */
+    get: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+
+        if (params.companyId)   queryParams.append('company_id',   params.companyId);
+        if (params.projectCode) queryParams.append('project_code', params.projectCode);
+        if (params.projectWork) queryParams.append('project_work_id', params.projectWork);
+        if (params.status)      queryParams.append('status',       params.status);
+        if (params.search)      queryParams.append('search',       params.search);
+        if (params.page)        queryParams.append('page',         params.page);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/boq-management/boq-header/fetch-boq-header/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch a single BOQ header by its numeric PK.
+     * @param {number} id
+     */
+    getById: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/get-boq-header/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Create a new BOQ header.
+     * @param {Object} data
+     * @param {string} data.project      - Project code (e.g. "SAM-494")
+     * @param {string} data.project_work - Project work ID (e.g. "SAM-SAM-494-001")
+     * @param {string} data.title        - BOQ header title
+     * @param {number} data.version      - Version number
+     */
+    create: async (data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/boq-management/boq-header/create-boq-header/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Update a BOQ header (only title is updatable).
+     * @param {number} id
+     * @param {Object} data
+     * @param {string} data.title
+     */
+    update: async (id, data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/update-boq-header/`,
+            {
+                method: 'PUT',
+                headers: getHeaders(),
+                body: JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Delete a BOQ header by its numeric PK.
+     * @param {number} id
+     */
+    delete: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/delete-boq-header/`,
+            {
+                method: 'DELETE',
+                headers: getHeaders(),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch audit history.
+     * - If id is provided → returns history for that specific BOQ header.
+     * - If id is omitted  → returns the full model-level history for all BOQ headers.
+     * @param {number|null} [id]
+     */
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/get-boq-header-history/`
+            : `${API_BASE_URL}/api/project-management/boq-management/boq-header/get-boq-header-model-history/`;
+
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+};
