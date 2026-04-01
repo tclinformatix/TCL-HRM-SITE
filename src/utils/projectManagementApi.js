@@ -387,10 +387,12 @@ export const boqHeaderApi = {
     },
 
     /**
-     * Update a BOQ header (only title is updatable).
+     * Update a BOQ header.
      * @param {number} id
      * @param {Object} data
      * @param {string} data.title
+     * @param {number} [data.version]
+     * @param {string} [data.status]  - draft | pending | approved
      */
     update: async (id, data) => {
         const response = await fetch(
@@ -429,6 +431,126 @@ export const boqHeaderApi = {
         const url = id
             ? `${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/get-boq-header-history/`
             : `${API_BASE_URL}/api/project-management/boq-management/boq-header/get-boq-header-model-history/`;
+
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+};
+
+export const boqLineItemApi = {
+
+    /**
+     * Fetch BOQ line item utils (work breakdowns and units).
+     * @param {Object} params
+     * @param {string} params.companyId - (Required) Company UUID
+     */
+    getUtils: async ({ companyId }) => {
+        const queryParams = new URLSearchParams();
+        if (companyId) queryParams.append('company_id', companyId);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/project-management-utils/boq-header-line-items/utils${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch BOQ line items for a BOQ header.
+     * @param {Object} params
+     * @param {string} params.boqHeaderCode - (Required) BOQ header code
+     * @param {number} [params.page]
+     */
+    getAll: async ({ boqHeaderCode, page } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (boqHeaderCode) queryParams.append('boq_header_code', boqHeaderCode);
+        if (page)          queryParams.append('page',            page);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch a single BOQ line item by its numeric PK.
+     * @param {number} id
+     */
+    getById: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/get-boq-header-line-item/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Create a new BOQ line item.
+     * @param {Object} data
+     * @param {number} data.boq_header
+     * @param {number} data.work_breakdown
+     * @param {string} data.description
+     * @param {string} data.unit
+     * @param {number} data.quantity
+     * @param {number} data.rate
+     * @param {number} data.estimated_cost
+     * @param {string} [data.reference_to_client_BOQ]
+     */
+    create: async (data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/create-boq-header-line-item/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Update a BOQ line item (full update).
+     * @param {number} id
+     * @param {Object} data
+     */
+    update: async (id, data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/update-boq-header-line-item/`,
+            {
+                method: 'PUT',
+                headers: getHeaders(),
+                body: JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Delete a BOQ line item by its numeric PK.
+     * @param {number} id
+     */
+    delete: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/delete-boq-header-line-item/`,
+            {
+                method: 'DELETE',
+                headers: getHeaders(),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch audit history.
+     * - If id is provided → returns history for that specific line item.
+     * - If id is omitted  → returns the full model-level history for all line items.
+     * @param {number|null} [id]
+     */
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/get-boq-header-line-item-history`
+            : `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/get-boq-header-line-item-model-history/`;
 
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);

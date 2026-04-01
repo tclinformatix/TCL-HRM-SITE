@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter }    from 'next/navigation';
 import PageTitle        from '@/components/PageTitle';
 import IconifyIcon      from '@/components/wrappers/IconifyIcon';
 import {
@@ -33,7 +34,8 @@ const STATUS_BADGE = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-const BoqItemsPage = () => {
+const BoqManagementPage = () => {
+    const router = useRouter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, hasPermission, isSuperUser } =
@@ -421,6 +423,7 @@ const BoqItemsPage = () => {
                                                            'No BOQ headers found. Create the first one.'
                                     }
                                     srStartsFrom={(pagination.currentPage - 1) * 10}
+                                    onRowClick={row => router.push(`/project-management/boq-management/boq-items/${row.id}?company_id=${company}`)}
                                 />
 
                                 {company && !tableLoading && (
@@ -448,6 +451,7 @@ const BoqItemsPage = () => {
                     error={modalError}
                     companies={companies}
                     preselectedCompany={company}
+                    statuses={statuses}
                 />
 
                 <DeleteConfirmModal
@@ -473,4 +477,4 @@ const BoqItemsPage = () => {
     );
 };
 
-export default BoqItemsPage;
+export default BoqManagementPage;

@@ -1,3 +1,5 @@
+** BOQ Headers **
+
 Fetch BOQ headers:
 
 endpoint: {{baseURL}}/api/project-management/boq-management/boq-header/fetch-boq-header/
@@ -122,16 +124,17 @@ method: PUT
 sample request:
 {
     "title":"samsam123123UrtyU"
-    //"version":2
+    "version": 2,
+    "status": "pending"
 }
 sample response:
 {
     "id": 1,
     "code": "BOQH-2603-0001-V01",
     "title": "samsam123123UrtyU",
-    "version": 1,
-    "status": "draft",
-    "status_display": "Draft",
+    "version": 2,
+    "status": "pending",
+    "status_display": "Pending",
     "project": {
         "project_code": "SAM-494",
         "project_name": "SAMMMM2323",
@@ -161,7 +164,7 @@ sample response:
 }
 
 
-Get audit history by id:
+Get BOQ header audit history by id:
 
 endpoint: {{baseURL}}/api/project-management/boq-management/boq-header/1/get-boq-header-history/
 method: GET
@@ -243,7 +246,7 @@ sample response:
 }
 
 
-Get audit model history:
+Get BOQ headers audit model history:
 
 endpoint: {{baseURL}}/api/project-management/boq-management/boq-header/get-boq-header-model-history/
 method: GET
@@ -326,7 +329,7 @@ sample response:
 }
 
 
-BOQ items utils:
+BOQ header items utils:
 
 endpoint: {{baseURL}}/api/project-management/project-management-utils/boq-header/utils/
 method: GET
@@ -514,6 +517,306 @@ sample response (with project_code):
             "expected_delivery_date": null,
             "is_overdue": false,
             "boq_header_pk": null
+        }
+    ]
+}
+
+
+
+** BOQ line items **
+
+Fetch BOQ line items:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/
+method: GET
+params: boq_header_code (mandatory)
+sample response:
+{
+    "count": 1,
+    "total_pages": 1,
+    "current_page": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+        {
+            "id": 1,
+            "boq_header_title": "samsam123123UrtyU",
+            "work_type": "Sami worktype",
+            "work_breakdown_name": "samiWorkBreakdown",
+            "work_breakdown_code": "WW",
+            "created_at": "2026-03-09T15:29:10.531118+06:00",
+            "updated_at": "2026-03-09T15:30:14.829136+06:00"
+        }
+    ]
+}
+
+
+Get BOQ line item by id:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/1/get-boq-header-line-item/
+method: GET
+sample response:
+{
+    "id": 1,
+    "boq_header_title": "samsam123123UrtyU",
+    "boq_header_version": "1",
+    "work_breakdown": {
+        "work_type": "Sami worktype",
+        "name": "samiWorkBreakdown",
+        "code": "WW"
+    },
+    "description": "asdasdasd2323",
+    "unit": "63eaf59d-53e1-466a-9851-44991f391ff0",
+    "quantity": "1200.0000",
+    "rate": "12.4500",
+    "estimated_cost": "123213.0000",
+    "created_at": "2026-03-09T15:29:10.531118+06:00",
+    "updated_at": "2026-03-09T15:30:14.829136+06:00",
+    "reference_to_client_BOQ": "popop"
+}
+
+
+Create BOQ line item:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/create-boq-header-line-item/
+method: POST
+sample request:
+{
+    "boq_header":1,
+    "work_breakdown":1,
+    "description":"asdasdasd",
+    "unit":"63eaf59d-53e1-466a-9851-44991f391ff0",
+    "quantity":12,
+    "rate":12,
+    "estimated_cost":123213,
+    "reference_to_client_BOQ":"popop"
+}
+sample response:
+{
+    "id": 1,
+    "boq_header_title": "samsam123123UrtyU",
+    "boq_header_version": "1",
+    "work_breakdown": {
+        "work_type": "Sami worktype",
+        "name": "samiWorkBreakdown",
+        "code": "WW"
+    },
+    "description": "asdasdasd",
+    "unit": "63eaf59d-53e1-466a-9851-44991f391ff0",
+    "quantity": "12.0000",
+    "rate": "12.0000",
+    "estimated_cost": "123213.0000",
+    "created_at": "2026-03-09T15:29:10.531118+06:00",
+    "updated_at": "2026-03-09T15:29:10.531128+06:00"
+}
+
+
+Update BOQ line item:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/1/update-boq-header-line-item/
+method: PUT
+sample request:
+{
+    "description":"asdasdasd2323",
+    "quantity":1200,
+    "rate":12.45,
+    "estimated_cost":123213
+}
+sample response:
+{
+    "id": 1,
+    "boq_header_title": "samsam123123UrtyU",
+    "boq_header_version": "1",
+    "work_breakdown": {
+        "work_type": "Sami worktype",
+        "name": "samiWorkBreakdown",
+        "code": "WW"
+    },
+    "description": "asdasdasd2323",
+    "unit": "63eaf59d-53e1-466a-9851-44991f391ff0",
+    "quantity": "1200.0000",
+    "rate": "12.4500",
+    "estimated_cost": "123213.0000",
+    "created_at": "2026-03-09T15:29:10.531118+06:00",
+    "updated_at": "2026-03-09T15:30:14.829136+06:00",
+    "reference_to_client_BOQ": "popop"
+}
+
+
+Delete BOQ line item:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/12682/delete-boq-header-line-item/
+method: DELETE
+sample response:
+{
+    "message": "BOQ Item deleted successfully"
+}
+
+
+Get BOQ line item audit history by id:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/1/get-boq-header-line-item-history
+method: GET
+sample response:
+{
+    "boq_header_title": "samsam123123UrtyU",
+    "boq_header_version": 1,
+    "description": "asdasdasd2323",
+    "unit": {
+        "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+        "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+        "company_name": "Tanvir Constructions Limited",
+        "name": "Inch",
+        "symbol": "I"
+    },
+    "quantity": 1200,
+    "rate": 12.45,
+    "estimated_cost": 123213,
+    "total_changes": 2,
+    "history": [
+        {
+            "id": "abe8d384-fbeb-4d56-96e4-11a6bf8720f0",
+            "timestamp": "2026-03-09T15:30:15.058105+06:00",
+            "action": "UPDATE",
+            "action_type": "Update",
+            "performed_by": "TCL10114 (TCL10114)",
+            "user_type": "HRM User",
+            "description": "Update",
+            "ip_address": "127.0.0.1",
+            "changes_made": [
+                {
+                    "field": "rate",
+                    "field_name": "Rate",
+                    "old_value": "12.0000",
+                    "new_value": "12.4500",
+                    "display": "Changed Rate from 12.0000 to 12.4500"
+                },
+                {
+                    "field": "quantity",
+                    "field_name": "Quantity",
+                    "old_value": "12.0000",
+                    "new_value": "1200.0000",
+                    "display": "Changed Quantity from 12.0000 to 1200.0000"
+                },
+                {
+                    "field": "description",
+                    "field_name": "Description",
+                    "old_value": "asdasdasd",
+                    "new_value": "asdasdasd2323",
+                    "display": "Changed Description from asdasdasd to asdasdasd2323"
+                }
+            ],
+            "changes_count": 3,
+            "summary": "Updated 3 fields: rate, quantity, description"
+        },
+        {
+            "id": "714ff4d5-0258-4085-a71a-bbcc0a9ccb9e",
+            "timestamp": "2026-03-09T15:29:10.765283+06:00",
+            "action": "CREATE",
+            "action_type": "Create",
+            "performed_by": "TCL10114 (TCL10114)",
+            "user_type": "HRM User",
+            "description": "Create",
+            "ip_address": "127.0.0.1",
+            "changes_made": [],
+            "changes_count": 0,
+            "summary": "BOQ Header Line Item created"
+        }
+    ],
+    "created_at": "2026-03-09T15:29:10.765283+06:00",
+    "created_by": "TCL10114 (TCL10114)",
+    "created_by_type": "HRM User",
+    "last_modified_at": "2026-03-09T15:30:15.058105+06:00",
+    "last_modified_by": "TCL10114 (TCL10114)",
+    "last_modified_by_type": "HRM User"
+}
+
+
+Get BOQ line items audit model history:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/get-boq-header-line-item-model-history/
+method: GET
+sample response:
+{
+    "model_name": "Boq Header Line Item",
+    "model_type": "boqheaderlineitem",
+    "total_changes": 2,
+    "total_instances_affected": 1,
+    "history": {
+        "2026": {
+            "March": {
+                "09": [
+                    {
+                        "id": "abe8d384-fbeb-4d56-96e4-11a6bf8720f0",
+                        "object_id": "1",
+                        "object_display": "BOQ Header Line Item: BOQ Header Code:BOQH-2603-0001-V01 | Work Breakdown Code: WW | Work Quantity: 1200.0000 | Rate: 12.4500 | Estimated Cost 123213.0000",
+                        "time": "15:30:15",
+                        "timestamp": "2026-03-09T15:30:15.058105+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [
+                            {
+                                "field": "rate",
+                                "field_name": "Rate",
+                                "old_value": "12.0000",
+                                "new_value": "12.4500",
+                                "display": "Changed Rate from 12.0000 to 12.4500"
+                            },
+                            {
+                                "field": "quantity",
+                                "field_name": "Quantity",
+                                "old_value": "12.0000",
+                                "new_value": "1200.0000",
+                                "display": "Changed Quantity from 12.0000 to 1200.0000"
+                            },
+                            {
+                                "field": "description",
+                                "field_name": "Description",
+                                "old_value": "asdasdasd",
+                                "new_value": "asdasdasd2323",
+                                "display": "Changed Description from asdasdasd to asdasdasd2323"
+                            }
+                        ],
+                        "changes_count": 3,
+                        "operation": null,
+                        "summary": "Updated 3 fields for BOQ Header Line Item: BOQ Header Code:BOQH-2603-0001-V01 | Work Breakdown Code: WW | Work Quantity: 1200.0000 | Rate: 12.4500 | Estimated Cost 123213.0000"
+                    }
+                ]
+            }
+        }
+    }
+}
+
+
+BOQ line items utils:
+
+endpoint: {{baseURL}}/api/project-management/project-management-utils/boq-header-line-items/utils
+method: GET
+params: company_id (mandatory)
+sample response:
+{
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ],
+    "work_breakdown": [
+        {
+            "pk": 1,
+            "name": "samiWorkBreakdown",
+            "code": "WW"
+        }
+    ],
+    "units": [
+        {
+            "pk": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "name": "Inch",
+            "symbol": "I"
         }
     ]
 }

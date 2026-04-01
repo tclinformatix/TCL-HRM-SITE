@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { Badge, Button, Card, CardBody, CardHeader, InputGroup, Col, Form, Row } from 'react-bootstrap';
 import IconifyIcon         from '@/components/wrappers/IconifyIcon';
 import TableView           from '@/components/TableView';
@@ -52,6 +53,8 @@ const WorksSection = ({
     companyId,
     showAlert,
 }) => {
+
+    const router = useRouter();
 
     // ── Table data ────────────────────────────────────────────────────────────
     const [works,        setWorks]        = useState([]);
@@ -239,7 +242,15 @@ const WorksSection = ({
         { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,      onClick: openEditModal    },
         { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,      onClick: openDeleteModal  },
         { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView,   onClick: openRecordHistory },
-    ], [uiPermissions]); 
+        {
+            key: 'boq-item', label: 'BOQ Item', icon: 'solar:document-text-broken', variant: 'soft-info',
+            visible: true,
+            visibleWhen: row => row.boq_header_pk != null,
+            onClick: row => router.push(
+                `/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${companyId}`
+            ),
+        },
+    ], [uiPermissions, companyId, router]);
 
     // ─────────────────────────────────────────────────────────────────────────
     return (

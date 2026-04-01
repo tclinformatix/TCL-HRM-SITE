@@ -1,0 +1,305 @@
+'use client';
+
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Badge, Button, Card, CardBody, CardHeader } from 'react-bootstrap';
+import IconifyIcon        from '@/components/wrappers/IconifyIcon';
+import TableView          from '@/components/TableView';
+import PaginationBar      from '@/components/PaginationBar';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryViewModal   from '@/components/modals/HistoryViewModal';
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
+import BoqItemModal       from './BoqItemModal';
+import { useModal }       from '@/hooks/useModalView';
+import { boqLineItemApi } from '@/utils/projectManagementApi';
+import formatDateText     from '@/utils/formatDateText';
+
+const EMPTY_PAGINATION = {
+    currentPage: 1, totalPage: 1,
+    previousPage: null, nextPage: null,
+    totalRecords: 0,
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+const BoqItemsSection = ({
+    boqHeaderId,
+    boqHeaderCode,
+    companyId,
+    uiPermissions,
+    showAlert,
+}) => {
+
+    // ── Table data ────────────────────────────────────────────────────────────
+    const [items,        setItems]        = useState([]);
+    const [pagination,   setPagination]   = useState(EMPTY_PAGINATION);
+    const [tableLoading, setTableLoading] = useState(false);
+
+    // ── Utils ─────────────────────────────────────────────────────────────────
+    const [workBreakdowns, setWorkBreakdowns] = useState([]);
+    const [units,          setUnits]          = useState([]);
+
+    // ── Modal state ───────────────────────────────────────────────────────────
+    const [selected,    setSelected]    = useState(null);
+    const [modalMode,   setModalMode]   = useState('create');
+    const [modalError,  setModalError]  = useState('');
+    const [submitting,  setSubmitting]  = useState(false);
+    const [deleteError, setDeleteError] = useState('');
+    const [deleting,    setDeleting]    = useState(false);
+    const [itemLoading, setItemLoading] = useState(false);
+
+    // ── Modal instances ───────────────────────────────────────────────────────
+    const itemModal     = useModal();
+    const deleteModal   = useModal();
+    const historyModal  = useModal();
+    const recordHistory = useModal();
+
+    // ── Load utils once ───────────────────────────────────────────────────────
+    useEffect(() => {
+        if (!companyId) return;
+        (async () => {
+            try {
+                const data = await boqLineItemApi.getUtils({ companyId });
+                setWorkBreakdowns(data.work_breakdown || []);
+                setUnits(data.units || []);
+            } catch (err) {
+                showAlert(err.message || 'Failed to load item utils.', 'danger');
+            }
+        })();
+    }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // ── Fetch items ───────────────────────────────────────────────────────────
+    const fetchItems = useCallback(async (page = 1) => {
+        if (!boqHeaderCode) return;
+        setTableLoading(true);
+        try {
+            const data = await boqLineItemApi.getAll({ boqHeaderCode, page });
+            setItems(data.results || []);
+            setPagination({
+                currentPage:  data.current_page ?? 1,
+                totalPage:    data.total_pages  ?? 1,
+                previousPage: data.previous,
+                nextPage:     data.next,
+                totalRecords: data.count        ?? 0,
+            });
+        } catch (err) {
+            showAlert(err.message || 'Failed to fetch BOQ items.', 'danger');
+        } finally {
+            setTableLoading(false);
+        }
+    }, [boqHeaderCode, showAlert]);
+
+    useEffect(() => { fetchItems(); }, [fetchItems]);
+
+    // ── Open modals ───────────────────────────────────────────────────────────
+    const openCreateModal = () => {
+        setSelected(null); setModalMode('create'); setModalError(''); itemModal.show();
+    };
+
+    const openEditModal = async (row) => {
+        setItemLoading(true);
+        try {
+            const full = await boqLineItemApi.getById(row.id);
+            setSelected(full);
+            setModalMode('edit');
+            setModalError('');
+            itemModal.show();
+        } catch (err) {
+            showAlert(err.message || 'Failed to load item details.', 'danger');
+        } finally {
+            setItemLoading(false);
+        }
+    };
+
+    const openDeleteModal = (row) => {
+        setSelected(row); setDeleteError(''); deleteModal.show();
+    };
+
+    const openRecordHistory = (row) => {
+        setSelected(row); recordHistory.show();
+    };
+
+    const closeItemModal = () => {
+        itemModal.hide(); setSelected(null); setModalError('');
+    };
+
+    const closeDeleteModal = () => {
+        deleteModal.hide(); setSelected(null); setDeleteError('');
+    };
+
+    const closeRecordHistory = () => {
+        recordHistory.hide(); setSelected(null);
+    };
+
+    // ── Save ──────────────────────────────────────────────────────────────────
+    const handleSave = useCallback(async (payload) => {
+        setSubmitting(true); setModalError('');
+        try {
+            if (modalMode === 'create') {
+                await boqLineItemApi.create({ boq_header: Number(boqHeaderId), ...payload });
+                showAlert('BOQ item created successfully.', 'success');
+            } else {
+                await boqLineItemApi.update(selected.id, payload);
+                showAlert('BOQ item updated successfully.', 'success');
+            }
+            closeItemModal();
+            fetchItems(pagination.currentPage);
+        } catch (err) {
+            setModalError(err.message || 'Failed to save BOQ item.');
+        } finally {
+            setSubmitting(false);
+        }
+    }, [modalMode, selected, boqHeaderId, pagination.currentPage, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // ── Delete ────────────────────────────────────────────────────────────────
+    const handleDeleteConfirm = useCallback(async () => {
+        setDeleting(true); setDeleteError('');
+        try {
+            await boqLineItemApi.delete(selected.id);
+            showAlert('BOQ item deleted successfully.', 'success');
+            closeDeleteModal();
+            fetchItems(pagination.currentPage);
+        } catch (err) {
+            setDeleteError(err.message || 'Failed to delete BOQ item.');
+        } finally {
+            setDeleting(false);
+        }
+    }, [selected, pagination.currentPage, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // ── Columns ───────────────────────────────────────────────────────────────
+    const columns = useMemo(() => [
+        {
+            key: 'work_breakdown_code', label: 'Code',
+            render: val => (
+                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">
+                    {val ?? '—'}
+                </Badge>
+            ),
+        },
+        { key: 'work_breakdown_name', label: 'Work Breakdown' },
+        { key: 'work_type',           label: 'Work Type'      },
+        {
+            key: 'description', label: 'Description',
+            render: val => (
+                <div style={{ minWidth: 200, maxWidth: 350, whiteSpace: 'normal', wordBreak: 'break-word' }}>
+                    {val ?? '—'}
+                </div>
+            ),
+        },
+        { key: 'unit',                label: 'Unit'           },
+        { key: 'quantity',            label: 'Quantity'       },
+        { key: 'rate',                label: 'Rate'           },
+        { key: 'estimated_cost',      label: 'Estimated Cost' },
+    ], []);
+
+    // ── Actions ───────────────────────────────────────────────────────────────
+    const actions = useMemo(() => [
+        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,      onClick: openEditModal    },
+        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,      onClick: openDeleteModal  },
+        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView,   onClick: openRecordHistory },
+    ], [uiPermissions]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // ─────────────────────────────────────────────────────────────────────────
+    return (
+        <>
+            <Card className="mb-3">
+
+                {/* ── Header ───────────────────────────────────── */}
+                <CardHeader className="py-2 border-bottom">
+                    <div className="d-flex align-items-center justify-content-between">
+
+                        <span className="fw-semibold d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18" />
+                            BOQ Items
+                            <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
+                                {pagination.totalRecords}
+                            </Badge>
+                        </span>
+
+                        <div className="d-flex gap-2">
+                            {uiPermissions.canCreate && (
+                                <Button variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
+                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add BOQ Item
+                                </Button>
+                            )}
+                            {uiPermissions.canAuditViewModel && (
+                                <Button variant="secondary" size="sm" onClick={historyModal.show}>
+                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                </CardHeader>
+
+                {/* ── Pagination info + table ───────────────────── */}
+                <CardBody className="p-0">
+                    {!tableLoading && (
+                        <div className="d-flex align-items-center justify-content-between px-3 py-2">
+                            <small className="text-muted">
+                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
+                                {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
+                                {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
+                                {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
+                            </small>
+                        </div>
+                    )}
+
+                    <TableView
+                        data={items}
+                        columns={columns}
+                        actions={actions}
+                        loading={tableLoading || itemLoading}
+                        emptyText="No BOQ items found. Add the first item."
+                        srStartsFrom={(pagination.currentPage - 1) * 10}
+                    />
+
+                    {!tableLoading && (
+                        <div className="px-3 pb-3 pt-2">
+                            <PaginationBar
+                                info={pagination}
+                                onPage={page => fetchItems(page)}
+                            />
+                        </div>
+                    )}
+                </CardBody>
+            </Card>
+
+            {/* ── Modals ───────────────────────────────────────── */}
+            <BoqItemModal
+                show={itemModal.open}
+                mode={modalMode}
+                item={selected}
+                onHide={closeItemModal}
+                onSave={handleSave}
+                submitting={submitting}
+                error={modalError}
+                workBreakdowns={workBreakdowns}
+                units={units}
+            />
+
+            <DeleteConfirmModal
+                show={deleteModal.open}
+                onHide={closeDeleteModal}
+                onConfirm={handleDeleteConfirm}
+                title="Delete BOQ Item"
+                message="Are you sure you want to delete this BOQ item?"
+                itemName={selected?.work_breakdown_name}
+                submitting={deleting}
+                error={deleteError}
+            />
+
+            <HistoryViewModal
+                show={historyModal.open}
+                fetchData={boqLineItemApi.getHistory}
+                onHide={historyModal.hide}
+            />
+
+            <RecordHistoryModal
+                show={recordHistory.open}
+                fetchData={() => boqLineItemApi.getHistory(selected?.id)}
+                onHide={closeRecordHistory}
+                modelName="BOQ Item"
+            />
+        </>
+    );
+};
+
+export default BoqItemsSection;
