@@ -91,7 +91,7 @@ const BoqItemsPage = () => {
     return (
         <PageAccessGuard featureName="boq-items" requiredAction="view">
             <>
-                <PageTitle subName="BOQ Management" title="BOQ Items" />
+                <PageTitle subName="BOQ Management" title="Bill Of Quotation (BOQ) Items" />
 
                 {alert.show && (
                     <Row><Col xl={12}>

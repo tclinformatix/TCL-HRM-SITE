@@ -240,8 +240,6 @@ const WorksSection = ({
     // ── Table row actions ─────────────────────────────────────────────────────
     const actions = useMemo(() => [
         { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,      onClick: openEditModal    },
-        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,      onClick: openDeleteModal  },
-        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView,   onClick: openRecordHistory },
         {
             key: 'boq-item', label: 'BOQ Item', icon: 'solar:document-text-broken', variant: 'soft-info',
             visible: true,
@@ -250,6 +248,8 @@ const WorksSection = ({
                 `/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${companyId}`
             ),
         },
+        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,      onClick: openDeleteModal  },
+        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView,   onClick: openRecordHistory }
     ], [uiPermissions, companyId, router]);
 
     // ─────────────────────────────────────────────────────────────────────────

@@ -461,10 +461,11 @@ export const boqLineItemApi = {
      * @param {string} params.boqHeaderCode - (Required) BOQ header code
      * @param {number} [params.page]
      */
-    getAll: async ({ boqHeaderCode, page } = {}) => {
+    getAll: async ({ boqHeaderCode, page, search } = {}) => {
         const queryParams = new URLSearchParams();
         if (boqHeaderCode) queryParams.append('boq_header_code', boqHeaderCode);
         if (page)          queryParams.append('page',            page);
+        if (search)        queryParams.append('search',          search);
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,

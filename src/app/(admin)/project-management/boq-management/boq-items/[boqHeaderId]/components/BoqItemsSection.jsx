@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Badge, Button, Card, CardBody, CardHeader } from 'react-bootstrap';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Badge, Button, Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap';
 import IconifyIcon        from '@/components/wrappers/IconifyIcon';
 import TableView          from '@/components/TableView';
 import PaginationBar      from '@/components/PaginationBar';
@@ -32,6 +32,26 @@ const BoqItemsSection = ({
     const [items,        setItems]        = useState([]);
     const [pagination,   setPagination]   = useState(EMPTY_PAGINATION);
     const [tableLoading, setTableLoading] = useState(false);
+
+    // ── Search ────────────────────────────────────────────────────────────────
+    const [searchText,       setSearchText]       = useState('');
+    const searchTimerRef     = useRef(null);
+    const activeBackendSearch = useRef('');   // search term used for the current `items`
+    const itemsRef           = useRef([]);
+
+    useEffect(() => { itemsRef.current = items; }, [items]);
+
+    const SEARCH_KEYS = ['work_breakdown_code', 'work_breakdown_name', 'work_type',
+                         'description', 'unit', 'quantity', 'rate', 'estimated_cost'];
+
+    const displayItems = useMemo(() => {
+        if (!searchText) return items;
+        const q = searchText.toLowerCase();
+        const filtered = items.filter(row =>
+            SEARCH_KEYS.some(k => String(row[k] ?? '').toLowerCase().includes(q))
+        );
+        return filtered.length > 0 ? filtered : items;
+    }, [items, searchText]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Utils ─────────────────────────────────────────────────────────────────
     const [workBreakdowns, setWorkBreakdowns] = useState([]);
@@ -67,11 +87,11 @@ const BoqItemsSection = ({
     }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Fetch items ───────────────────────────────────────────────────────────
-    const fetchItems = useCallback(async (page = 1) => {
+    const fetchItems = useCallback(async (page = 1, search = '') => {
         if (!boqHeaderCode) return;
         setTableLoading(true);
         try {
-            const data = await boqLineItemApi.getAll({ boqHeaderCode, page });
+            const data = await boqLineItemApi.getAll({ boqHeaderCode, page, search });
             setItems(data.results || []);
             setPagination({
                 currentPage:  data.current_page ?? 1,
@@ -88,6 +108,33 @@ const BoqItemsSection = ({
     }, [boqHeaderCode, showAlert]);
 
     useEffect(() => { fetchItems(); }, [fetchItems]);
+
+    // ── Debounced backend search fallback ─────────────────────────────────────
+    useEffect(() => {
+        clearTimeout(searchTimerRef.current);
+
+        if (!searchText) {
+            if (activeBackendSearch.current !== '') {
+                activeBackendSearch.current = '';
+                fetchItems(1, '');
+            }
+            return;
+        }
+
+        const q = searchText.toLowerCase();
+        const clientHasMatch = itemsRef.current.some(row =>
+            SEARCH_KEYS.some(k => String(row[k] ?? '').toLowerCase().includes(q))
+        );
+
+        if (clientHasMatch) return;
+
+        searchTimerRef.current = setTimeout(() => {
+            activeBackendSearch.current = searchText;
+            fetchItems(1, searchText);
+        }, 500);
+
+        return () => clearTimeout(searchTimerRef.current);
+    }, [searchText, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Open modals ───────────────────────────────────────────────────────────
     const openCreateModal = () => {
@@ -167,14 +214,18 @@ const BoqItemsSection = ({
     // ── Columns ───────────────────────────────────────────────────────────────
     const columns = useMemo(() => [
         {
-            key: 'work_breakdown_code', label: 'Code',
-            render: val => (
-                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">
+            key: 'work_breakdown_name', label: 'Work Breakdown',
+            render: (val, row) => (
+                <span className="d-flex align-items-center gap-2">
+                    {row.work_breakdown_code && (
+                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">
+                            {row.work_breakdown_code}
+                        </Badge>
+                    )}
                     {val ?? '—'}
-                </Badge>
+                </span>
             ),
         },
-        { key: 'work_breakdown_name', label: 'Work Breakdown' },
         { key: 'work_type',           label: 'Work Type'      },
         {
             key: 'description', label: 'Description',
@@ -229,21 +280,37 @@ const BoqItemsSection = ({
                     </div>
                 </CardHeader>
 
-                {/* ── Pagination info + table ───────────────────── */}
+                {/* ── Pagination info + search ──────────────────── */}
                 <CardBody className="p-0">
-                    {!tableLoading && (
-                        <div className="d-flex align-items-center justify-content-between px-3 py-2">
+                    <div className="d-flex align-items-center justify-content-between px-3 py-2">
+                        {!tableLoading ? (
                             <small className="text-muted">
                                 Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
                                 {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
                                 {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
                                 {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
                             </small>
-                        </div>
-                    )}
+                        ) : <div />}
+                        <InputGroup style={{ width: 280 }}>
+                            <InputGroup.Text className="bg-light border-end-0">
+                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                            </InputGroup.Text>
+                            <Form.Control
+                                className="border-start-0 bg-light"
+                                placeholder="Search items…"
+                                value={searchText}
+                                onChange={e => setSearchText(e.target.value)}
+                            />
+                            {searchText && (
+                                <Button variant="outline-secondary" onClick={() => setSearchText('')}>
+                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                </Button>
+                            )}
+                        </InputGroup>
+                    </div>
 
                     <TableView
-                        data={items}
+                        data={displayItems}
                         columns={columns}
                         actions={actions}
                         loading={tableLoading || itemLoading}
@@ -255,7 +322,7 @@ const BoqItemsSection = ({
                         <div className="px-3 pb-3 pt-2">
                             <PaginationBar
                                 info={pagination}
-                                onPage={page => fetchItems(page)}
+                                onPage={page => fetchItems(page, activeBackendSearch.current)}
                             />
                         </div>
                     )}
