@@ -238,7 +238,10 @@ const BoqItemsSection = ({
         { key: 'unit',                label: 'Unit'           },
         { key: 'quantity',            label: 'Quantity'       },
         { key: 'rate',                label: 'Rate'           },
-        { key: 'estimated_cost',      label: 'Estimated Cost' },
+        {
+            key: 'estimated_cost', label: 'Estimated Cost',
+            render: (_, row) => ((Number(row.quantity) || 0) * (Number(row.rate) || 0)).toFixed(2),
+        },
     ], []);
 
     // ── Actions ───────────────────────────────────────────────────────────────

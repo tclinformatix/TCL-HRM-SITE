@@ -11,8 +11,9 @@ import HistoryViewModal    from '@/components/modals/HistoryViewModal';
 import DeleteConfirmModal  from '@/components/modals/DeleteConfirmModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import WorkModal           from './WorkModal';
+import BoqModal            from '@/app/(admin)/project-management/boq-management/components/BoqModal';
 import { useModal }        from '@/hooks/useModalView';
-import { projectWorkApi }  from '@/utils/projectManagementApi';
+import { projectWorkApi, boqHeaderApi } from '@/utils/projectManagementApi';
 import formatDateText      from '@/utils/formatDateText';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -82,6 +83,12 @@ const WorksSection = ({
     const deleteModal   = useModal();
     const historyModal  = useModal();   // model-level history
     const recordHistory = useModal();   // single-record history
+    const boqCreateModal = useModal();
+
+    // ── BOQ create modal state ────────────────────────────────────────────────
+    const [boqCreateWork,  setBoqCreateWork]  = useState(null);
+    const [boqModalError,  setBoqModalError]  = useState('');
+    const [boqSubmitting,  setBoqSubmitting]  = useState(false);
 
     // ── Helpers: open modals cleanly ──────────────────────────────────────────
     const openCreateModal = () => {
@@ -211,6 +218,21 @@ const WorksSection = ({
         }
     }, [selectedWork, filters, pagination.currentPage, fetchWorks, showAlert]);
 
+    // ── Create BOQ Header from this page ─────────────────────────────────────
+    const handleCreateBoq = useCallback(async (data) => {
+        setBoqSubmitting(true); setBoqModalError('');
+        try {
+            const created = await boqHeaderApi.create(data);
+            boqCreateModal.hide();
+            setBoqCreateWork(null);
+            router.push(`/project-management/boq-management/boq-items/${created.id}?company_id=${companyId}`);
+        } catch (err) {
+            setBoqModalError(err.message || 'Failed to create BOQ Header.');
+        } finally {
+            setBoqSubmitting(false);
+        }
+    }, [companyId, boqCreateModal, router]); // eslint-disable-line react-hooks/exhaustive-deps
+
     // ── Table columns ─────────────────────────────────────────────────────────
     const columns = useMemo(() => [
         {
@@ -241,16 +263,22 @@ const WorksSection = ({
     const actions = useMemo(() => [
         { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,      onClick: openEditModal    },
         {
-            key: 'boq-item', label: 'BOQ Item', icon: 'solar:document-text-broken', variant: 'soft-info',
+            key: 'boq-item-view', label: 'BOQ Items', icon: 'solar:document-text-broken', variant: 'soft-info',
             visible: true,
             visibleWhen: row => row.boq_header_pk != null,
             onClick: row => router.push(
                 `/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${companyId}`
             ),
         },
+        {
+            key: 'boq-item-create', label: 'Create BOQ', icon: 'solar:add-square-broken', variant: 'soft-success',
+            visible: true,
+            visibleWhen: row => row.boq_header_pk == null,
+            onClick: row => { setBoqCreateWork(row); setBoqModalError(''); boqCreateModal.show(); },
+        },
         { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,      onClick: openDeleteModal  },
         { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView,   onClick: openRecordHistory }
-    ], [uiPermissions, companyId, router]);
+    ], [uiPermissions, companyId, router, boqCreateModal]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -419,6 +447,22 @@ const WorksSection = ({
                 fetchData={() => projectWorkApi.getHistory(selectedWork?.project_work_id)}
                 onHide={closeRecordHistory}
                 modelName="Project Work"
+            />
+
+            <BoqModal
+                show={boqCreateModal.open}
+                mode="create"
+                item={null}
+                onHide={() => { boqCreateModal.hide(); setBoqCreateWork(null); setBoqModalError(''); }}
+                onSave={handleCreateBoq}
+                submitting={boqSubmitting}
+                error={boqModalError}
+                prefilledWork={boqCreateWork ? {
+                    project_code:      boqCreateWork.project_code,
+                    project_name:      boqCreateWork.project_name,
+                    project_work_id:   boqCreateWork.project_work_id,
+                    project_work_name: boqCreateWork.project_work_name,
+                } : null}
             />
         </>
     );

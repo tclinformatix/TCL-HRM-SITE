@@ -22,7 +22,6 @@ const BoqItemModal = ({
         unit:                  '',
         quantity:              '',
         rate:                  '',
-        estimated_cost:        '',
         reference_to_client_BOQ: '',
     };
 
@@ -41,13 +40,14 @@ const BoqItemModal = ({
                 unit:                    item.unit                                      ?? '',
                 quantity:                item.quantity                                  ?? '',
                 rate:                    item.rate                                      ?? '',
-                estimated_cost:          item.estimated_cost                            ?? '',
                 reference_to_client_BOQ: item.reference_to_client_BOQ                  ?? '',
             });
         }
     }, [show, mode, item]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
+
+    const estimatedCost = (Number(formData.quantity) || 0) * (Number(formData.rate) || 0);
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -57,7 +57,6 @@ const BoqItemModal = ({
             unit:                    formData.unit,
             quantity:                Number(formData.quantity),
             rate:                    Number(formData.rate),
-            estimated_cost:          Number(formData.estimated_cost),
             reference_to_client_BOQ: formData.reference_to_client_BOQ.trim() || undefined,
         });
     };
@@ -177,15 +176,12 @@ const BoqItemModal = ({
                         {/* Estimated Cost */}
                         <Col md={4}>
                             <Form.Group>
-                                <Form.Label>Estimated Cost <span className="text-danger">*</span></Form.Label>
+                                <Form.Label>Estimated Cost</Form.Label>
                                 <Form.Control
                                     type="number"
-                                    min={0}
-                                    step="any"
-                                    value={formData.estimated_cost}
-                                    onChange={e => set('estimated_cost', e.target.value)}
-                                    placeholder="0.00"
-                                    required
+                                    value={estimatedCost.toFixed(2)}
+                                    readOnly
+                                    className="bg-light"
                                 />
                             </Form.Group>
                         </Col>
