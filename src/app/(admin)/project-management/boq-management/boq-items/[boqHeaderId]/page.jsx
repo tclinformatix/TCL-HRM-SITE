@@ -126,6 +126,7 @@ const BoqItemsPage = () => {
                                     showAlert('BOQ header updated successfully.', 'success');
                                 }}
                             />
+                            
                             <BoqItemsSection
                                 boqHeaderId={boqHeaderId}
                                 boqHeaderCode={data.code}
