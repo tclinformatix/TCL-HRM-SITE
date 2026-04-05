@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Card, CardBody, CardHeader, Badge, Button, Form } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { signatoryApprovalApi } from "@/utils/erpSignatoryApi";
@@ -191,48 +191,33 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions
 
 const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, onActionSuccess }) => {
 
-    // Map<pk, message> — message drives button label + behavior in EmployeeRow
-    const [actionablePkMap, setActionablePkMap] = useState(new Map());
-    const [canOverride,     setCanOverride]     = useState(new Set());
-    const [activeModal,     setActiveModal]     = useState(null);
-    const [selectedPk,      setSelectedPk]      = useState(null);
-    const [comment,         setComment]         = useState("");
-    const [modalError,      setModalError]      = useState("");
-    const [actionLoading,   setActionLoading]   = useState(false);
+    // Actionable / override permissions Derived directly from the signatory_details payload
+    const actionablePkMap = useMemo(() => {
+        // Map<pk, message> — message drives button label + behavior in EmployeeRow
+        const map = new Map();
+        Object.values(signatory_details).flat().forEach(emp => {
+            if (emp.can_approve?.can_action) {
+                map.set(emp.pk, emp.can_approve.message ?? "");
+            }
+        });
+        return map;
+    }, [signatory_details]);
+
+    const canOverride = useMemo(() => {
+        const set = new Set();
+        Object.values(signatory_details).flat().forEach(emp => {
+            if (emp.can_override?.can_override) set.add(emp.pk);
+        });
+        return set;
+    }, [signatory_details]);
+
+    const [activeModal,     setActiveModal]   = useState(null);
+    const [selectedPk,      setSelectedPk]    = useState(null);
+    const [comment,         setComment]       = useState("");
+    const [modalError,      setModalError]    = useState("");
+    const [actionLoading,   setActionLoading] = useState(false);
 
     const closeModal = () => { setActiveModal(null); setModalError(""); setComment(""); setSelectedPk(null); };
-
-    // ── Fetch actionable / override permissions per pk ─────────────────────
-    useEffect(() => {
-        const allEmps = Object.values(signatory_details).flat();
-        if (!allEmps.length) return;
-
-        const allPks = allEmps.map(e => e.pk);
-
-        (async () => {
-            try {
-                const [actionResults, overrideResults] = await Promise.all([
-                    Promise.all(allPks.map(pk => signatoryApprovalApi.canAction(pk).catch(() => null))),
-                    Promise.all(allPks.map(pk => signatoryApprovalApi.canOverride(pk, TASK_ID, entryId).catch(() => null))),
-                ]);
-
-                // Store the message alongside the boolean so EmployeeRow can
-                // distinguish: "Authorized to approve." (normal sequential),
-                // "Authorized via override permission." (override lower layer),
-                // "Authorized to change decision within time limit." (revert)
-                const pkMap = new Map();
-                allPks.forEach((pk, i) => {
-                    if (actionResults[i]?.can_action) {
-                        pkMap.set(pk, actionResults[i].message ?? "");
-                    }
-                });
-                setActionablePkMap(pkMap);
-                setCanOverride(new Set(allPks.filter((_, i) => overrideResults[i]?.can_override)));
-            } catch {
-                // silently fail — buttons simply won't render
-            }
-        })();
-    }, [signatory_details, entryId]);
 
     // ── Open confirmation modal ────────────────────────────────────────────
     const handleOpenModal = useCallback((action, pk) => {
