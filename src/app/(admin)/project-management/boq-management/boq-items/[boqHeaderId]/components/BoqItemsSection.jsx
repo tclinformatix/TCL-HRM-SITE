@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Badge, Button, Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Form, InputGroup, Modal } from 'react-bootstrap';
 import IconifyIcon        from '@/components/wrappers/IconifyIcon';
 import TableView          from '@/components/TableView';
 import PaginationBar      from '@/components/PaginationBar';
@@ -10,7 +11,7 @@ import HistoryViewModal   from '@/components/modals/HistoryViewModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import BoqItemModal       from './BoqItemModal';
 import { useModal }       from '@/hooks/useModalView';
-import { boqLineItemApi } from '@/utils/projectManagementApi';
+import { boqLineItemApi, boqBudgetingApi } from '@/utils/projectManagementApi';
 import formatDateText     from '@/utils/formatDateText';
 
 const EMPTY_PAGINATION = {
@@ -27,6 +28,8 @@ const BoqItemsSection = ({
     uiPermissions,
     showAlert,
 }) => {
+
+    const router = useRouter();
 
     // ── Table data ────────────────────────────────────────────────────────────
     const [items,        setItems]        = useState([]);
@@ -71,6 +74,45 @@ const BoqItemsSection = ({
     const deleteModal   = useModal();
     const historyModal  = useModal();
     const recordHistory = useModal();
+
+    // ── Create Budgeting Header (from BOQ item row) ───────────────────────────
+    const [budgetTarget,       setBudgetTarget]       = useState(null);  // row that triggered create
+    const [budgetCreateTitle,  setBudgetCreateTitle]  = useState('');
+    const [budgetCreateError,  setBudgetCreateError]  = useState('');
+    const [budgetCreating,     setBudgetCreating]     = useState(false);
+    const budgetCreateModal = useModal();
+
+    const openBudgetCreateModal = (row) => {
+        setBudgetTarget(row);
+        setBudgetCreateTitle('');
+        setBudgetCreateError('');
+        budgetCreateModal.show();
+    };
+
+    const closeBudgetCreateModal = () => {
+        budgetCreateModal.hide();
+        setBudgetTarget(null);
+        setBudgetCreateTitle('');
+        setBudgetCreateError('');
+    };
+
+    const handleBudgetCreate = async (e) => {
+        e.preventDefault();
+        setBudgetCreating(true); setBudgetCreateError('');
+        try {
+            await boqBudgetingApi.create({
+                boq_header_line: String(budgetTarget.id),
+                title:           budgetCreateTitle.trim(),
+            });
+            showAlert('Budgeting header created successfully.', 'success');
+            closeBudgetCreateModal();
+            fetchItems(pagination.currentPage, activeBackendSearch.current);
+        } catch (err) {
+            setBudgetCreateError(err.message || 'Failed to create budgeting header.');
+        } finally {
+            setBudgetCreating(false);
+        }
+    };
 
     // ── Load utils once ───────────────────────────────────────────────────────
     useEffect(() => {
@@ -246,10 +288,22 @@ const BoqItemsSection = ({
 
     // ── Actions ───────────────────────────────────────────────────────────────
     const actions = useMemo(() => [
-        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,      onClick: openEditModal    },
-        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,      onClick: openDeleteModal  },
-        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView,   onClick: openRecordHistory },
-    ], [uiPermissions]); // eslint-disable-line react-hooks/exhaustive-deps
+        { key: 'edit',      label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,    onClick: openEditModal    },
+        { key: 'delete',    label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,    onClick: openDeleteModal  },
+        { key: 'history',   label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: openRecordHistory },
+        {
+            key: 'budgeting', label: 'Budgeting', icon: 'solar:dollar-minimalistic-broken', variant: 'soft-info',
+            visible: true,
+            visibleWhen: row => !!row.boq_budgeting_header_pk,
+            onClick: row => router.push(`/project-management/budgeting/budget-items/${row.boq_budgeting_header_pk}?company_id=${companyId}`),
+        },
+        {
+            key: 'create-budgeting', label: 'Create Budget', icon: 'solar:add-circle-broken', variant: 'soft-success',
+            visible: true,
+            visibleWhen: row => !row.boq_budgeting_header_pk,
+            onClick: row => openBudgetCreateModal(row),
+        },
+    ], [uiPermissions, companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -368,6 +422,43 @@ const BoqItemsSection = ({
                 onHide={closeRecordHistory}
                 modelName="BOQ Item"
             />
+
+            {/* ── Create Budgeting Header modal ─────────────── */}
+            <Modal show={budgetCreateModal.open} onHide={closeBudgetCreateModal} centered backdrop="static">
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:add-circle-broken" className="me-2" />Create Budgeting Header
+                    </Modal.Title>
+                </Modal.Header>
+                <Form onSubmit={handleBudgetCreate}>
+                    <Modal.Body>
+                        {budgetCreateError && (
+                            <Alert variant="danger" className="mb-3">
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{budgetCreateError}
+                            </Alert>
+                        )}
+                        <Form.Group>
+                            <Form.Label>Title <span className="text-danger">*</span></Form.Label>
+                            <Form.Control
+                                value={budgetCreateTitle}
+                                onChange={e => setBudgetCreateTitle(e.target.value)}
+                                placeholder="e.g. Phase 1 Budget"
+                                required
+                                autoFocus
+                            />
+                        </Form.Group>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={closeBudgetCreateModal} disabled={budgetCreating}>Cancel</Button>
+                        <Button variant="primary" type="submit" disabled={budgetCreating}>
+                            {budgetCreating
+                                ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Creating…</>
+                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />Create</>
+                            }
+                        </Button>
+                    </Modal.Footer>
+                </Form>
+            </Modal>
         </>
     );
 };

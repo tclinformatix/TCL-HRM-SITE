@@ -21,7 +21,11 @@ const handleApiError = async (response) => {
     if (!response.ok) {
         const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
         console.error(error);
-        throw new Error(error.error || error.detail || 'API request failed');
+        const message = error.error || error.detail || 'API request failed';
+        // Extract the human-readable string from Python repr of non_field_errors, e.g.:
+        // "... {'non_field_errors': [ErrorDetail(string='Some message.', code='invalid')]}"
+        const nonFieldMatch = message.match(/non_field_errors.*?string='([^']+)'/);
+        throw new Error(nonFieldMatch ? nonFieldMatch[1] : message);
     }
     return response.json();
 };
@@ -552,6 +556,286 @@ export const boqLineItemApi = {
         const url = id
             ? `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/get-boq-header-line-item-history`
             : `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/get-boq-header-line-item-model-history/`;
+
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+};
+
+export const boqBudgetingApi = {
+
+    /**
+     * Fetch budgeting header utils.
+     * - No params                              → { status, companies }
+     * - With companyId                         → adds { projects }
+     * - With companyId + projectCode           → adds { boq_headers }
+     * - With companyId + projectCode + boqHeaderPk → adds { boq_header_items }
+     * @param {Object} [params]
+     * @param {string} [params.companyId]
+     * @param {string} [params.projectCode]
+     * @param {string|number} [params.boqHeaderPk]
+     */
+    getUtils: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        if (params.companyId)   queryParams.append('company_id',    params.companyId);
+        if (params.projectCode) queryParams.append('project_code',  params.projectCode);
+        if (params.boqHeaderPk) queryParams.append('boq_header_pk', params.boqHeaderPk);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/project-management-utils/boq-budgeting-header/utils${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch budgeting headers with optional filters.
+     * @param {Object} params
+     * @param {string}  params.companyId    - (Required) Company UUID
+     * @param {string} [params.projectCode] - Filter by project code
+     * @param {string} [params.status]      - Filter by status
+     * @param {string} [params.search]      - Search by title
+     * @param {number} [params.page]        - Page number for pagination
+     */
+    get: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        if (params.companyId)   queryParams.append('company_id',   params.companyId);
+        if (params.projectCode) queryParams.append('project_code', params.projectCode);
+        if (params.status)      queryParams.append('status',       params.status);
+        if (params.search)      queryParams.append('search',       params.search);
+        if (params.page)        queryParams.append('page',         params.page);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/fetch-boq-budgeting-header/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Create a new budgeting header.
+     * @param {Object} data
+     * @param {string} data.boq_header_line - BOQ item ID (string)
+     * @param {string} data.title
+     */
+    create: async (data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/create-boq-budgeting-header/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Update a budgeting header.
+     * @param {string} id - UUID
+     * @param {Object} data
+     * @param {string} data.title
+     */
+    update: async (id, data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/update-boq-budgeting-header/`,
+            {
+                method: 'PUT',
+                headers: getHeaders(),
+                body: JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Delete a budgeting header by UUID.
+     * @param {string} id
+     */
+    delete: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/delete-boq-budgeting-header/`,
+            {
+                method: 'DELETE',
+                headers: getHeaders(),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch audit history.
+     * - If id is provided → record-level history for that budgeting header.
+     * - If id is omitted  → model-level history for all budgeting headers.
+     * @param {string|null} [id]
+     */
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/get-boq-budgeting-header-history/`
+            : `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/get-boq-budgeting-header-model-history/`;
+
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    /**
+     * Get a single budgeting header by UUID.
+     * @param {string} id
+     */
+    getById: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/get-boq-budgeting-header/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Submit a budgeting header for approval.
+     * @param {string} id
+     */
+    submitForApproval: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/submit-for-approval/`,
+            { method: 'POST', headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Check if a budgeting header can be resubmitted for approval.
+     * @param {string} id
+     */
+    canResubmit: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/can-resubmit-for-approval/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Resubmit a budgeting header for approval.
+     * @param {string} id
+     */
+    resubmit: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/resubmit-approval/`,
+            { method: 'POST', headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+};
+
+export const boqBudgetingLineApi = {
+
+    /**
+     * Fetch budgeting line item utils (item types, items, units).
+     * @param {Object} params
+     * @param {string} params.companyId - (Required) Company UUID
+     */
+    getUtils: async ({ companyId }) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/project-management-utils/boq-budgeting-line/utils?company_id=${companyId}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch budgeting line items for a header.
+     * @param {Object} params
+     * @param {string}  params.budgetHeaderId - (Required) Budget header UUID
+     * @param {number} [params.page]
+     * @param {number} [params.versionId]
+     * @param {string} [params.search]
+     */
+    getAll: async ({ budgetHeaderId, page, versionId, search }) => {
+        const queryParams = new URLSearchParams();
+        queryParams.append('boq_budgeting_header_id', budgetHeaderId);
+        if (page)      queryParams.append('page',       page);
+        if (versionId) queryParams.append('version_id', versionId);
+        if (search)    queryParams.append('search',     search);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-boq-budgeting-line/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Get a single budgeting line item by UUID.
+     * @param {string} id
+     */
+    getById: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/get-boq-budgeting-line/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Create a budgeting line item.
+     * @param {Object} data
+     */
+    create: async (data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/create-boq-budgeting-line/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Update a budgeting line item.
+     * @param {string} id
+     * @param {Object} data
+     */
+    update: async (id, data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/update-boq-budgeting-line/`,
+            { method: 'PUT', headers: getHeaders(), body: JSON.stringify(data) }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Delete a budgeting line item.
+     * Note: The API uses the same URL as update but with DELETE method.
+     * @param {string} id
+     */
+    delete: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/update-boq-budgeting-line/`,
+            { method: 'DELETE', headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Check if the current user can update a budgeting line item.
+     * @param {string} id
+     */
+    canUpdate: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/can-update-boq-budgeting-line/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch audit history.
+     * - If id is provided → record-level history for that line item.
+     * - If id is omitted  → model-level history for all line items.
+     * @param {string|null} [id]
+     */
+    getHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/get-boq-budgeting-line-history/`
+            : `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/get-boq-budgeting-line-model-history/`;
 
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);

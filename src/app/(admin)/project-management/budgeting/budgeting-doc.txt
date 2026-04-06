@@ -1,0 +1,1310 @@
+*Budgeting Header*
+
+Fetch Budgeting headers:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-header/fetch-boq-budgeting-header/
+method: GET
+query param: company_id (mandatory), project_code, status
+sample response:
+{
+    "count": 1,
+    "total_pages": 1,
+    "current_page": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+        {
+            "id": "bb5361d9-ea7d-4c86-af17-083280f3f32c",
+            "title": "Testing BOQ Budgeting Header Creation Day 1",
+            "boq_header_pk": "3",
+            "boq_header_code": "BOQH-2604-0001-V01",
+            "boq_header_project_code": "DUP-A0A",
+            "status_display": "Draft",
+            "created_at": "2026-04-02T15:55:02.939059+06:00",
+            "boq_budget_versions": [
+                {
+                    "id": 2,
+                    "budget_header_title": "Testing BOQ Budgeting Header Creation Day 1",
+                    "version_no": 1,
+                    "created_at": "2026-04-02T15:55:02.967532+06:00"
+                }
+            ]
+        }
+    ]
+}
+
+
+Get Budgeting header by id:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-header/4a543871-cfa7-4293-86c6-2c2fc4d25d99/get-boq-budgeting-header/
+method: GET
+sample response:
+{
+    "id": "4a543871-cfa7-4293-86c6-2c2fc4d25d99",
+    "title": "Testing BOQ Budgeting Header Creation Day 1",
+    "boq_header_pk": "1",
+    "boq_header_code": "BOQH-2603-0001-V01",
+    "boq_header_project_code": "SAM-494",
+    "boq_header_project_name": "SAMMMM 123456",
+    "status_display": "Draft",
+    "boq_budget_versions": [
+        {
+            "id": 5,
+            "budget_header_title": "Testing BOQ Budgeting Header Creation Day 1",
+            "version_no": 1,
+            "description": null,
+            "created_by": {
+                "employee_id": "TCL10114",
+                "employee_full_name": "Md Jahid Hasan",
+                "company_name": "Tanvir Constructions Limited"
+            },
+            "created_at": "2026-04-02T17:14:32.718243+06:00"
+        }
+    ],
+    "signatory_details": {},
+    "created_at": "2026-04-02T17:14:32.714654+06:00",
+    "created_by": {
+        "employee_id": "TCL10114",
+        "employee_full_name": "Md Jahid Hasan",
+        "company_name": "Tanvir Constructions Limited"
+    }
+}
+
+
+Create Budgeting header:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-header/create-boq-budgeting-header/
+method: POST
+sample request:
+{
+    "boq_header_line":"5",
+    "title":"Testing BOQ Budgeting Header Creation Day 1"
+}
+sample response:
+{
+    "id": "bb5361d9-ea7d-4c86-af17-083280f3f32c",
+    "title": "Testing BOQ Budgeting Header Creation Day 1",
+    "boq_header_pk": "3",
+    "boq_header_code": "BOQH-2604-0001-V01",
+    "boq_header_project_code": "DUP-A0A",
+    "boq_header_project_name": "Duplicate the replica test",
+    "status_display": "Draft",
+    "boq_budget_versions": [
+        {
+            "id": 2,
+            "budget_header_title": "Testing BOQ Budgeting Header Creation Day 1",
+            "version_no": 1,
+            "description": null,
+            "created_by": {
+                "employee_id": "TCL10114",
+                "employee_full_name": "Md Jahid Hasan",
+                "company_name": "Tanvir Constructions Limited"
+            },
+            "created_at": "2026-04-02T15:55:02.967532+06:00"
+        }
+    ],
+    "created_at": "2026-04-02T15:55:02.939059+06:00",
+    "created_by": {
+        "employee_id": "TCL10114",
+        "employee_full_name": "Md Jahid Hasan",
+        "company_name": "Tanvir Constructions Limited"
+    }
+}
+
+
+Update Budgeting header:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-header/6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62/update-boq-budgeting-header/
+method: PUT
+sample request:
+{
+    "title":"Testing BOQ Budgeting Header Creation and Update Day 111" 
+}
+sample response:
+{
+    "id": "6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62",
+    "title": "Testing BOQ Budgeting Header Creation and Update Day 111",
+    "boq_header_pk": "1",
+    "boq_header_code": "BOQH-2603-0001-V01",
+    "boq_header_project_code": "SAM-494",
+    "boq_header_project_name": "SAMMMM 123456",
+    "status_display": "Draft",
+    "boq_budget_versions": [
+        {
+            "id": 4,
+            "budget_header_title": "Testing BOQ Budgeting Header Creation and Update Day 111",
+            "version_no": 1,
+            "description": null,
+            "created_by": {
+                "employee_id": "TCL10114",
+                "employee_full_name": "Md Jahid Hasan",
+                "company_name": "Tanvir Constructions Limited"
+            },
+            "created_at": "2026-04-02T15:57:41.664648+06:00"
+        }
+    ],
+    "created_at": "2026-04-02T15:57:41.661295+06:00",
+    "created_by": {
+        "employee_id": "TCL10114",
+        "employee_full_name": "Md Jahid Hasan",
+        "company_name": "Tanvir Constructions Limited"
+    }
+}
+
+
+Change Budgeting header status:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-header/6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62/change-status/
+method: POST
+sample request:
+{
+    "status":"draft"
+}
+sample response:
+{
+    "message": "BOQ Budgeting Header status changed from draft to draft during approval workflow."
+}
+
+
+Delete Budgeting header:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-header/1f8bc607-92fa-4d40-b9e3-d3b8a28db492/delete-boq-budgeting-header/
+method: DELETE
+sample response:
+{
+    "message":"Budgeting header deleted successfully"
+}
+
+
+Get Budgeting header model history:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-header/get-boq-budgeting-header-model-history/
+method: GET
+sample response:
+{
+    "model_name": "Boq Budgeting",
+    "model_type": "boqbudgetingheader",
+    "total_changes": 9,
+    "total_instances_affected": 4,
+    "history": {
+        "2026": {
+            "April": {
+                "02": [
+                    {
+                        "id": "3b67c8ea-2eb8-4861-9d77-e47858b4a296",
+                        "object_id": "6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62",
+                        "object_display": "6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62",
+                        "time": "15:59:32",
+                        "timestamp": "2026-04-02T15:59:32.027069+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [],
+                        "changes_count": 0,
+                        "operation": "Status change from draft to draft during approval workflow",
+                        "summary": "Updated 6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62"
+                    },
+                    {
+                        "id": "3ef12b05-fdc8-4935-a304-8f2ddd233030",
+                        "object_id": "6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62",
+                        "object_display": "6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62",
+                        "time": "15:59:11",
+                        "timestamp": "2026-04-02T15:59:11.546473+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [
+                            {
+                                "field": "title",
+                                "field_name": "Title",
+                                "old_value": "Testing BOQ Budgeting Header Creation Day 1",
+                                "new_value": "Testing BOQ Budgeting Header Creation and Update Day 111",
+                                "display": "Changed Title from Testing BOQ Budgeting Header Creation Day 1 to Testing BOQ Budgeting Header Creation and Update Day 111"
+                            },
+                            {
+                                "field": "boq_budget_versions",
+                                "field_name": "Boq Budget Versions",
+                                "old_value": "[{'id': 4, 'created_at': '2026-04-02T15:57:41.664648+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation Day 1'}]",
+                                "new_value": "[{'id': 4, 'created_at': '2026-04-02T15:57:41.664648+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation and Update Day 111'}]",
+                                "display": "Changed Boq Budget Versions from [{'id': 4, 'created_at': '2026-04-02T15:57:41.664648+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation Day 1'}] to [{'id': 4, 'created_at': '2026-04-02T15:57:41.664648+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation and Update Day 111'}]"
+                            }
+                        ],
+                        "changes_count": 2,
+                        "operation": null,
+                        "summary": "Updated 2 fields for 6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62"
+                    },
+                    {
+                        "id": "0b7665fb-c73d-4d0b-b497-9a681b2813b8",
+                        "object_id": "6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62",
+                        "object_display": "6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62",
+                        "time": "15:57:41",
+                        "timestamp": "2026-04-02T15:57:41.665785+06:00",
+                        "action": "CREATE",
+                        "action_display": "Create",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [],
+                        "changes_count": 0,
+                        "operation": null,
+                        "summary": "Created 6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62"
+                    },
+                    {
+                        "id": "af0d0a35-a791-4fc0-be56-118288c6b9cc",
+                        "object_id": "822a749a-6d54-43cf-b113-1c4ad9df493b",
+                        "object_display": "822a749a-6d54-43cf-b113-1c4ad9df493b",
+                        "time": "15:56:57",
+                        "timestamp": "2026-04-02T15:56:57.785636+06:00",
+                        "action": "CREATE",
+                        "action_display": "Create",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [],
+                        "changes_count": 0,
+                        "operation": null,
+                        "summary": "Created 822a749a-6d54-43cf-b113-1c4ad9df493b"
+                    },
+                    {
+                        "id": "cd822a6e-d711-42aa-994d-9fc7e8f77393",
+                        "object_id": "bb5361d9-ea7d-4c86-af17-083280f3f32c",
+                        "object_display": "bb5361d9-ea7d-4c86-af17-083280f3f32c",
+                        "time": "15:55:02",
+                        "timestamp": "2026-04-02T15:55:02.984682+06:00",
+                        "action": "CREATE",
+                        "action_display": "Create",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [],
+                        "changes_count": 0,
+                        "operation": null,
+                        "summary": "Created bb5361d9-ea7d-4c86-af17-083280f3f32c"
+                    }
+                ]
+            },
+            "March": {
+                "10": [
+                    {
+                        "id": "45ad1cb1-4cef-444e-8388-26b5c2d20efc",
+                        "object_id": "9498261c-50d3-4ab7-8631-28514f456816",
+                        "object_display": "9498261c-50d3-4ab7-8631-28514f456816",
+                        "time": "11:05:26",
+                        "timestamp": "2026-03-10T11:05:26.132332+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [
+                            {
+                                "field": "status_display",
+                                "field_name": "Status Display",
+                                "old_value": "Rejected",
+                                "new_value": "Draft",
+                                "display": "Changed Status Display from Rejected to Draft"
+                            }
+                        ],
+                        "changes_count": 1,
+                        "operation": "Status change from rejected to draft during approval workflow",
+                        "summary": "Updated Status Display for 9498261c-50d3-4ab7-8631-28514f456816"
+                    },
+                    {
+                        "id": "abc71f79-accb-42c1-af13-e7b377897a03",
+                        "object_id": "9498261c-50d3-4ab7-8631-28514f456816",
+                        "object_display": "9498261c-50d3-4ab7-8631-28514f456816",
+                        "time": "11:04:59",
+                        "timestamp": "2026-03-10T11:04:59.754062+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [
+                            {
+                                "field": "status_display",
+                                "field_name": "Status Display",
+                                "old_value": "Draft",
+                                "new_value": "Rejected",
+                                "display": "Changed Status Display from Draft to Rejected"
+                            }
+                        ],
+                        "changes_count": 1,
+                        "operation": "Status change from draft to rejected during approval workflow",
+                        "summary": "Updated Status Display for 9498261c-50d3-4ab7-8631-28514f456816"
+                    },
+                    {
+                        "id": "e2142f01-1a6c-474b-82cd-6a6d17583e9a",
+                        "object_id": "9498261c-50d3-4ab7-8631-28514f456816",
+                        "object_display": "9498261c-50d3-4ab7-8631-28514f456816",
+                        "time": "11:04:28",
+                        "timestamp": "2026-03-10T11:04:28.333987+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [
+                            {
+                                "field": "title",
+                                "field_name": "Title",
+                                "old_value": "Testing BOQ Budgeting Header Creation Day 1",
+                                "new_value": "Testing BOQ Budgeting Header Creation and Update Day 1",
+                                "display": "Changed Title from Testing BOQ Budgeting Header Creation Day 1 to Testing BOQ Budgeting Header Creation and Update Day 1"
+                            },
+                            {
+                                "field": "boq_budget_versions",
+                                "field_name": "Boq Budget Versions",
+                                "old_value": "[{'id': 1, 'created_at': '2026-03-10T11:03:30.976378+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation Day 1'}]",
+                                "new_value": "[{'id': 1, 'created_at': '2026-03-10T11:03:30.976378+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation and Update Day 1'}]",
+                                "display": "Changed Boq Budget Versions from [{'id': 1, 'created_at': '2026-03-10T11:03:30.976378+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation Day 1'}] to [{'id': 1, 'created_at': '2026-03-10T11:03:30.976378+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation and Update Day 1'}]"
+                            }
+                        ],
+                        "changes_count": 2,
+                        "operation": null,
+                        "summary": "Updated 2 fields for 9498261c-50d3-4ab7-8631-28514f456816"
+                    },
+                    {
+                        "id": "587fa832-c8c4-4186-896d-8e1fc5843096",
+                        "object_id": "9498261c-50d3-4ab7-8631-28514f456816",
+                        "object_display": "9498261c-50d3-4ab7-8631-28514f456816",
+                        "time": "11:03:31",
+                        "timestamp": "2026-03-10T11:03:31.319108+06:00",
+                        "action": "CREATE",
+                        "action_display": "Create",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [],
+                        "changes_count": 0,
+                        "operation": null,
+                        "summary": "Created 9498261c-50d3-4ab7-8631-28514f456816"
+                    }
+                ]
+            }
+        }
+    }
+}
+
+
+Get Budgeting header history by id:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-header/6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62/get-boq-budgeting-header-history/
+method: GET
+sample response:
+{
+    "id": "6d53ea8d-82c3-4e0d-adbf-a9c1c72e1e62",
+    "boq_code": "BOQH-2603-0001-V01",
+    "title": "Testing BOQ Budgeting Header Creation and Update Day 111",
+    "status": "draft",
+    "created_by": "TCL10114 (TCL10114)",
+    "total_changes": 3,
+    "history": [
+        {
+            "id": "3b67c8ea-2eb8-4861-9d77-e47858b4a296",
+            "timestamp": "2026-04-02T15:59:32.027069+06:00",
+            "action": "UPDATE",
+            "action_type": "Update",
+            "performed_by": "TCL10114 (TCL10114)",
+            "user_type": "HRM User",
+            "description": "Status change from draft to draft during approval workflow",
+            "ip_address": "127.0.0.1",
+            "changes_made": [],
+            "changes_count": 0,
+            "summary": "Updated (no changes recorded)"
+        },
+        {
+            "id": "3ef12b05-fdc8-4935-a304-8f2ddd233030",
+            "timestamp": "2026-04-02T15:59:11.546473+06:00",
+            "action": "UPDATE",
+            "action_type": "Update",
+            "performed_by": "TCL10114 (TCL10114)",
+            "user_type": "HRM User",
+            "description": "Update",
+            "ip_address": "127.0.0.1",
+            "changes_made": [
+                {
+                    "field": "title",
+                    "field_name": "Title",
+                    "old_value": "Testing BOQ Budgeting Header Creation Day 1",
+                    "new_value": "Testing BOQ Budgeting Header Creation and Update Day 111",
+                    "display": "Changed Title from Testing BOQ Budgeting Header Creation Day 1 to Testing BOQ Budgeting Header Creation and Update Day 111"
+                },
+                {
+                    "field": "boq_budget_versions",
+                    "field_name": "Boq Budget Versions",
+                    "old_value": "[{'id': 4, 'created_at': '2026-04-02T15:57:41.664648+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation Day 1'}]",
+                    "new_value": "[{'id': 4, 'created_at': '2026-04-02T15:57:41.664648+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation and Update Day 111'}]",
+                    "display": "Changed Boq Budget Versions from [{'id': 4, 'created_at': '2026-04-02T15:57:41.664648+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation Day 1'}] to [{'id': 4, 'created_at': '2026-04-02T15:57:41.664648+06:00', 'created_by': {'employee_id': 'TCL10114', 'company_name': 'Tanvir Constructions Limited', 'employee_full_name': 'Md Jahid Hasan'}, 'version_no': 1, 'description': None, 'budget_header_title': 'Testing BOQ Budgeting Header Creation and Update Day 111'}]"
+                }
+            ],
+            "changes_count": 2,
+            "summary": "Updated 2 fields: title, boq_budget_versions"
+        },
+        {
+            "id": "0b7665fb-c73d-4d0b-b497-9a681b2813b8",
+            "timestamp": "2026-04-02T15:57:41.665785+06:00",
+            "action": "CREATE",
+            "action_type": "Create",
+            "performed_by": "TCL10114 (TCL10114)",
+            "user_type": "HRM User",
+            "description": "Create",
+            "ip_address": "127.0.0.1",
+            "changes_made": [],
+            "changes_count": 0,
+            "summary": "BOQ Budgeting Header created"
+        }
+    ],
+    "created_at": "2026-04-02T15:57:41.665785+06:00",
+    "created_by_type": "HRM User",
+    "last_modified_at": "2026-04-02T15:59:32.027069+06:00",
+    "last_modified_by": "TCL10114 (TCL10114)",
+    "last_modified_by_type": "HRM User"
+}
+
+
+Budgeting header utils:
+
+endpoint: {{baseURL}}/api/project-management/project-management-utils/boq-budgeting-header/utils
+method: GET
+query params: company_id, project_code, boq_header_pk
+sample response (no params):
+{
+    "status": [
+        "Draft",
+        "Submitted",
+        "Approved",
+        "Rejected",
+        "Deleted"
+    ],
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ]
+}
+sample response (company_id included):
+{
+    "projects": [
+        {
+            "project_code": "DUP-A0A",
+            "project_name": "Duplicate the replica test",
+            "short_name": null,
+            "project_type_name": "Commercial New Building",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 3,
+            "created_at": "2026-04-02T15:18:49.678310+06:00"
+        },
+        {
+            "project_code": "RIN-A0A",
+            "project_name": "Ring Road Royal Building A",
+            "short_name": null,
+            "project_type_name": "Commercial New Building",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 3,
+            "created_at": "2026-03-29T11:35:30.011617+06:00"
+        },
+        {
+            "project_code": "SUP-30D",
+            "project_name": "Super Human Building XYZ",
+            "short_name": null,
+            "project_type_name": "Commercial",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 2,
+            "created_at": "2026-03-16T14:26:22.886320+06:00"
+        },
+        {
+            "project_code": "HOL-494",
+            "project_name": "Hola Hola",
+            "short_name": null,
+            "project_type_name": "Sami Type 2222",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 0,
+            "created_at": "2026-03-15T16:01:02.795547+06:00"
+        },
+        {
+            "project_code": "SAM-494",
+            "project_name": "SAMMMM 123456",
+            "short_name": null,
+            "project_type_name": "Sami Type 2222",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 4,
+            "created_at": "2026-03-07T13:58:34.253230+06:00"
+        }
+    ],
+    "status": [
+        "Draft",
+        "Submitted",
+        "Approved",
+        "Rejected",
+        "Deleted"
+    ],
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ]
+}
+sample response (company_id, project_code included):
+{
+    "projects": [
+        {
+            "project_code": "DUP-A0A",
+            "project_name": "Duplicate the replica test",
+            "short_name": null,
+            "project_type_name": "Commercial New Building",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 3,
+            "created_at": "2026-04-02T15:18:49.678310+06:00"
+        },
+        {
+            "project_code": "RIN-A0A",
+            "project_name": "Ring Road Royal Building A",
+            "short_name": null,
+            "project_type_name": "Commercial New Building",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 3,
+            "created_at": "2026-03-29T11:35:30.011617+06:00"
+        },
+        {
+            "project_code": "SUP-30D",
+            "project_name": "Super Human Building XYZ",
+            "short_name": null,
+            "project_type_name": "Commercial",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 2,
+            "created_at": "2026-03-16T14:26:22.886320+06:00"
+        },
+        {
+            "project_code": "HOL-494",
+            "project_name": "Hola Hola",
+            "short_name": null,
+            "project_type_name": "Sami Type 2222",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 0,
+            "created_at": "2026-03-15T16:01:02.795547+06:00"
+        },
+        {
+            "project_code": "SAM-494",
+            "project_name": "SAMMMM 123456",
+            "short_name": null,
+            "project_type_name": "Sami Type 2222",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 4,
+            "created_at": "2026-03-07T13:58:34.253230+06:00"
+        }
+    ],
+    "boq_headers": [
+        {
+            "id": 4,
+            "code": "BOQH-2604-0002-V01",
+            "title": "This is the the first phase",
+            "version": 1,
+            "status": "pending",
+            "status_display": "Pending",
+            "project_name": "Duplicate the replica test",
+            "project_code": "DUP-A0A",
+            "project_work_name": "Good luck",
+            "project_work_id": "GOO-DUP-A0A-001",
+            "created_at": "2026-04-02T15:59:42.516465+06:00",
+            "updated_at": "2026-04-02T16:00:03.710775+06:00"
+        },
+        {
+            "id": 3,
+            "code": "BOQH-2604-0001-V01",
+            "title": "Phase 1 test sqa",
+            "version": 212,
+            "status": "draft",
+            "status_display": "Draft",
+            "project_name": "Duplicate the replica test",
+            "project_code": "DUP-A0A",
+            "project_work_name": "Duplicate the replica Works add test",
+            "project_work_id": "DUP-DUP-A0A-001",
+            "created_at": "2026-04-02T15:22:32.486991+06:00",
+            "updated_at": "2026-04-02T15:24:24.020970+06:00"
+        }
+    ],
+    "status": [
+        "Draft",
+        "Submitted",
+        "Approved",
+        "Rejected",
+        "Deleted"
+    ],
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ]
+}
+sample response (company_id, project_code, boq_header_pk included):
+{
+    "projects": [
+        {
+            "project_code": "DUP-A0A",
+            "project_name": "Duplicate the replica test",
+            "short_name": null,
+            "project_type_name": "Commercial New Building",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 3,
+            "created_at": "2026-04-02T15:18:49.678310+06:00"
+        },
+        {
+            "project_code": "RIN-A0A",
+            "project_name": "Ring Road Royal Building A",
+            "short_name": null,
+            "project_type_name": "Commercial New Building",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 3,
+            "created_at": "2026-03-29T11:35:30.011617+06:00"
+        },
+        {
+            "project_code": "SUP-30D",
+            "project_name": "Super Human Building XYZ",
+            "short_name": null,
+            "project_type_name": "Commercial",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 2,
+            "created_at": "2026-03-16T14:26:22.886320+06:00"
+        },
+        {
+            "project_code": "HOL-494",
+            "project_name": "Hola Hola",
+            "short_name": null,
+            "project_type_name": "Sami Type 2222",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 0,
+            "created_at": "2026-03-15T16:01:02.795547+06:00"
+        },
+        {
+            "project_code": "SAM-494",
+            "project_name": "SAMMMM 123456",
+            "short_name": null,
+            "project_type_name": "Sami Type 2222",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 4,
+            "created_at": "2026-03-07T13:58:34.253230+06:00"
+        }
+    ],
+    "boq_headers": [
+        {
+            "id": 2,
+            "code": "BOQH-2603-0002-V01",
+            "title": "BOQ test niloy",
+            "version": 2,
+            "status": "draft",
+            "status_display": "Draft",
+            "project_name": "SAMMMM 123456",
+            "project_code": "SAM-494",
+            "project_work_name": "Suske",
+            "project_work_id": "SUS-SAM-494-001",
+            "created_at": "2026-03-31T16:37:56.952263+06:00",
+            "updated_at": "2026-04-01T17:02:08.577318+06:00"
+        },
+        {
+            "id": 1,
+            "code": "BOQH-2603-0001-V01",
+            "title": "samsam123123UrtyU",
+            "version": 1,
+            "status": "draft",
+            "status_display": "Draft",
+            "project_name": "SAMMMM 123456",
+            "project_code": "SAM-494",
+            "project_work_name": "Sami123233 work nme",
+            "project_work_id": "SAM-SAM-494-001",
+            "created_at": "2026-03-09T14:33:01.922913+06:00",
+            "updated_at": "2026-03-09T14:34:56.558832+06:00"
+        }
+    ],
+    "boq_header_items": [
+        {
+            "id": 7,
+            "boq_header_title": "samsam123123UrtyU",
+            "work_type": "Sami worktype",
+            "work_breakdown_name": "samiWorkBreakdown",
+            "work_breakdown_code": "WW",
+            "code": "SAM-494-0204-0001",
+            "description": "asdasdasd",
+            "unit": "Inch",
+            "quantity": "12.0000",
+            "rate": "12.0000",
+            "estimated_cost": "123213.0000",
+            "item_name": null,
+            "boq_budgeting_header_pk": null,
+            "created_at": "2026-04-02T17:08:29.904759+06:00",
+            "updated_at": "2026-04-02T17:08:29.904768+06:00"
+        },
+        {
+            "id": 8,
+            "boq_header_title": "samsam123123UrtyU",
+            "work_type": "Sami worktype",
+            "work_breakdown_name": "samiWorkBreakdown",
+            "work_breakdown_code": "WW",
+            "code": "SAM-494-0204-0002",
+            "description": "asdasdasd",
+            "unit": "Inch",
+            "quantity": "12.0000",
+            "rate": "12.0000",
+            "estimated_cost": "123213.0000",
+            "item_name": null,
+            "boq_budgeting_header_pk": null,
+            "created_at": "2026-04-02T17:08:32.526040+06:00",
+            "updated_at": "2026-04-02T17:08:32.526049+06:00"
+        },
+        {
+            "id": 9,
+            "boq_header_title": "samsam123123UrtyU",
+            "work_type": "Sami worktype",
+            "work_breakdown_name": "samiWorkBreakdown",
+            "work_breakdown_code": "WW",
+            "code": "SAM-494-0204-0003",
+            "description": "asdasdasd",
+            "unit": "Inch",
+            "quantity": "12.0000",
+            "rate": "12.0000",
+            "estimated_cost": "123213.0000",
+            "item_name": null,
+            "boq_budgeting_header_pk": null,
+            "created_at": "2026-04-02T17:08:34.366905+06:00",
+            "updated_at": "2026-04-02T17:08:34.366913+06:00"
+        },
+        {
+            "id": 10,
+            "boq_header_title": "samsam123123UrtyU",
+            "work_type": "Sami worktype",
+            "work_breakdown_name": "samiWorkBreakdown",
+            "work_breakdown_code": "WW",
+            "code": "SAM-494-0204-0004",
+            "description": "asdasdasd",
+            "unit": "Inch",
+            "quantity": "12.0000",
+            "rate": "12.0000",
+            "estimated_cost": "123213.0000",
+            "item_name": null,
+            "boq_budgeting_header_pk": null,
+            "created_at": "2026-04-02T17:08:35.618319+06:00",
+            "updated_at": "2026-04-02T17:08:35.618327+06:00"
+        },
+        {
+            "id": 11,
+            "boq_header_title": "samsam123123UrtyU",
+            "work_type": "Sami worktype",
+            "work_breakdown_name": "samiWorkBreakdown",
+            "work_breakdown_code": "WW",
+            "code": "SAM-494-0204-0005",
+            "description": "asdasdasd",
+            "unit": "Inch",
+            "quantity": "12.0000",
+            "rate": "12.0000",
+            "estimated_cost": "123213.0000",
+            "item_name": null,
+            "boq_budgeting_header_pk": "4a543871-cfa7-4293-86c6-2c2fc4d25d99",
+            "created_at": "2026-04-02T17:08:36.608817+06:00",
+            "updated_at": "2026-04-02T17:08:36.608826+06:00"
+        }
+    ],
+    "status": [
+        "Draft",
+        "Submitted",
+        "Approved",
+        "Rejected",
+        "Deleted"
+    ],
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ]
+}
+
+
+Submit Budgeting header for approval:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-header/9498261c-50d3-4ab7-8631-28514f456816/submit-for-approval/
+method: POST
+sample response:
+{
+    "error": "BOQ Budgeting Header has no line items"
+}
+
+
+Can resubmit budgeting header for approval:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-header/6af87df0-ddc3-46f1-8bb8-148845ced581/can-resubmit-for-approval/
+method: GET
+sample response:
+
+
+
+Resubmit budgeting header:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-header/5274b5c7-ec5b-4851-a18f-680d1e16d8e3/resubmit-approval/
+method: POST
+sample response:
+
+
+
+*Budgeting Items*
+
+Fetch Budgeting items:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-boq-budgeting-line/
+method: GET
+query params: boq_budgeting_header_id (mandatory), page
+sample response:
+{
+    "count": 26,
+    "total_pages": 2,
+    "current_page": 1,
+    "next": "http://127.0.0.1:4000/api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-boq-budgeting-line/?boq_budgeting_header_id=4a543871-cfa7-4293-86c6-2c2fc4d25d99&page=2&version_id=5",
+    "previous": null,
+    "results": {
+        "raw_material": [
+            {
+                "id": "f9642b77-9c9e-49ba-908d-9839692a40dc",
+                "boq_budgeting_header_title": "Testing BOQ Budgeting Header Creation Day 1",
+                "boq_budgeting_header_version": "1",
+                "boq_item": {
+                    "id": "cb2756e1-9529-4b38-9f79-ad80e0dbdfd5",
+                    "sku": "123",
+                    "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+                    "company_name": "Tanvir Constructions Limited",
+                    "sub_category": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+                    "category_name": "Chocolate",
+                    "category_code": "SAMI",
+                    "sub_category_name": "Cocoa",
+                    "name": "sami item",
+                    "base_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+                    "base_uom_symbol": "I",
+                    "purchase_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+                    "purchase_uom_symbol": "I",
+                    "sale_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+                    "sale_uom_symbol": "I",
+                    "is_stock_item": false,
+                    "is_service": false,
+                    "is_producible": false,
+                    "is_tool": false,
+                    "min_stock_level": "0.000",
+                    "reorder_qty": "0.000",
+                    "is_batch_tracked": false,
+                    "is_serial_tracked": false,
+                    "is_active": true
+                },
+                "boq_item_type": "raw_material"
+            }
+        ],
+        "cost_break_down": {
+            "raw_material": 1800
+        },
+        "total_cost": 1800
+    }
+}
+
+
+Get budgeting item by id:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-line/c9de7693-34fd-4c8b-81e0-51eb534c81f5/get-boq-budgeting-line/
+method: GET
+sample response:
+
+
+
+Create budgeting item:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-line/create-boq-budgeting-line/
+method: POST
+sample request:
+{
+    "boq_budgeting_header":"4a543871-cfa7-4293-86c6-2c2fc4d25d99",
+    "boq_item":"cb2756e1-9529-4b38-9f79-ad80e0dbdfd5",
+    "boq_item_type":"raw_material",
+    "planned_quantity":10,
+    "unit":"63eaf59d-53e1-466a-9851-44991f391ff0",
+    "planned_rate":8,
+    "planned_cost":90,
+    "consumption":22
+}
+sample response:
+{
+    "id": "27228c77-a612-4da9-812c-fe7a282252d8",
+    "boq_budgeting_header_title": "Testing BOQ Budgeting Header Creation Day 1",
+    "boq_budgeting_header_version": "1",
+    "boq_item": {
+        "id": "cb2756e1-9529-4b38-9f79-ad80e0dbdfd5",
+        "company_name": "Tanvir Constructions Limited",
+        "category": {
+            "id": "f3956bef-87b1-4580-b49c-a5267f35335c",
+            "code": "SAMI",
+            "name": "Chocolate"
+        },
+        "sub_category_detail": {
+            "id": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+            "name": "Cocoa"
+        },
+        "base_uom_detail": {
+            "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "name": "Inch",
+            "symbol": "I"
+        },
+        "purchase_uom_detail": {
+            "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "name": "Inch",
+            "symbol": "I"
+        },
+        "sale_uom_detail": {
+            "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "name": "Inch",
+            "symbol": "I"
+        },
+        "sku": "123",
+        "name": "sami item",
+        "is_stock_item": false,
+        "is_service": false,
+        "is_producible": false,
+        "is_tool": false,
+        "min_stock_level": "0.000",
+        "reorder_qty": "0.000",
+        "is_batch_tracked": false,
+        "is_serial_tracked": false,
+        "is_active": true,
+        "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+        "sub_category": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+        "base_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+        "purchase_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+        "sale_uom": "63eaf59d-53e1-466a-9851-44991f391ff0"
+    },
+    "planned_quantity": "10.0000",
+    "unit": {
+        "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+        "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+        "company_name": "Tanvir Constructions Limited",
+        "name": "Inch",
+        "symbol": "I"
+    },
+    "planned_rate": "8.00",
+    "planned_cost": "90.00",
+    "consumption": "22.0000",
+    "boq_item_type": "raw_material"
+}
+
+
+Update budgeting item:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-line/c8cb1363-e3e3-4423-8924-39fff5d890ee/update-boq-budgeting-line/
+method: PUT
+sample request:
+{
+    "consumption": 678912343
+}
+sample response:
+{
+    "id": "c8cb1363-e3e3-4423-8924-39fff5d890ee",
+    "boq_budgeting_header_title": "Testing BOQ Budgeting Header Creation and Update Day 1",
+    "boq_budgeting_header_version": "1",
+    "boq_item": {
+        "id": "cb2756e1-9529-4b38-9f79-ad80e0dbdfd5",
+        "company_name": "Tanvir Constructions Limited",
+        "category": {
+            "id": "f3956bef-87b1-4580-b49c-a5267f35335c",
+            "code": "SAMI",
+            "name": "Chocolate"
+        },
+        "sub_category_detail": {
+            "id": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+            "name": "Cocoa"
+        },
+        "base_uom_detail": {
+            "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "name": "Inch",
+            "symbol": "I"
+        },
+        "purchase_uom_detail": {
+            "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "name": "Inch",
+            "symbol": "I"
+        },
+        "sale_uom_detail": {
+            "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "name": "Inch",
+            "symbol": "I"
+        },
+        "sku": "123",
+        "name": "sami item",
+        "is_stock_item": false,
+        "is_service": false,
+        "is_producible": false,
+        "is_tool": false,
+        "min_stock_level": "0.000",
+        "reorder_qty": "0.000",
+        "is_batch_tracked": false,
+        "is_serial_tracked": false,
+        "is_active": true,
+        "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+        "sub_category": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+        "base_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+        "purchase_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+        "sale_uom": "63eaf59d-53e1-466a-9851-44991f391ff0"
+    },
+    "planned_quantity": "10.0000",
+    "unit": {
+        "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+        "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+        "company_name": "Tanvir Constructions Limited",
+        "name": "Inch",
+        "symbol": "I"
+    },
+    "planned_rate": "8.00",
+    "planned_cost": "90.00",
+    "consumption": "678912343.0000",
+    "boq_item_type": null
+}
+
+
+Delete budgeting item:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-line/c8cb1363-e3e3-4423-8924-39fff5d890ee/update-boq-budgeting-line/
+method: DELETE
+sample response:
+{
+    "message": "Budgeting item deleted successfully"
+}
+
+
+Budgeting item audit model history:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-line/get-boq-budgeting-line-model-history/
+method: GET
+sample response:
+{
+    "model_name": "Boq Budgeting Line",
+    "model_type": "boqbudgetingline",
+    "total_changes": 2,
+    "total_instances_affected": 1,
+    "history": {
+        "2026": {
+            "April": {
+                "02": [
+                    {
+                        "id": "d9cb3fe5-d20d-405d-bf54-52492300d7d1",
+                        "object_id": "c8cb1363-e3e3-4423-8924-39fff5d890ee",
+                        "object_display": "BOQ Budgeting Line: sami item | Quantity: 10.0000 | Unit: Inch | Unit Price: 8.00",
+                        "time": "13:38:10",
+                        "timestamp": "2026-04-02T13:38:10.172342+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [
+                            {
+                                "field": "consumption",
+                                "field_name": "Consumption",
+                                "old_value": "22.0000",
+                                "new_value": "678912343.0000",
+                                "display": "Changed Consumption from 22.0000 to 678912343.0000"
+                            }
+                        ],
+                        "changes_count": 1,
+                        "operation": null,
+                        "summary": "Updated Consumption for BOQ Budgeting Line: sami item | Quantity: 10.0000 | Unit: Inch | Unit Price: 8.00"
+                    },
+                    {
+                        "id": "5ad38273-a914-440f-b60e-6ccf0abfcb34",
+                        "object_id": "c8cb1363-e3e3-4423-8924-39fff5d890ee",
+                        "object_display": "BOQ Budgeting Line: sami item | Quantity: 10.0000 | Unit: Inch | Unit Price: 8.00",
+                        "time": "13:36:53",
+                        "timestamp": "2026-04-02T13:36:53.420308+06:00",
+                        "action": "CREATE",
+                        "action_display": "Create",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [],
+                        "changes_count": 0,
+                        "operation": null,
+                        "summary": "Created BOQ Budgeting Line: sami item | Quantity: 10.0000 | Unit: Inch | Unit Price: 8.00"
+                    }
+                ]
+            }
+        }
+    }
+}
+
+
+Budgeting item audit history by id:
+
+endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-line/c8cb1363-e3e3-4423-8924-39fff5d890ee/get-boq-budgeting-line-history/
+method: GET
+sample response:
+{
+    "id": "c8cb1363-e3e3-4423-8924-39fff5d890ee",
+    "boq_budgeting_header": "Testing BOQ Budgeting Header Creation and Update Day 1",
+    "version_id": 1,
+    "boq_item": "sami item",
+    "planned_quantity": 10,
+    "unit": "Inch",
+    "planned_rate": 8,
+    "planned_cost": 90,
+    "consumption": 678912343,
+    "total_changes": 2,
+    "history": [
+        {
+            "id": "d9cb3fe5-d20d-405d-bf54-52492300d7d1",
+            "timestamp": "2026-04-02T13:38:10.172342+06:00",
+            "action": "UPDATE",
+            "action_type": "Update",
+            "performed_by": "TCL10114 (TCL10114)",
+            "user_type": "HRM User",
+            "description": "Update",
+            "ip_address": "127.0.0.1",
+            "changes_made": [
+                {
+                    "field": "consumption",
+                    "field_name": "Consumption",
+                    "old_value": "22.0000",
+                    "new_value": "678912343.0000",
+                    "display": "Changed Consumption from 22.0000 to 678912343.0000"
+                }
+            ],
+            "changes_count": 1,
+            "summary": "Updated consumption"
+        },
+        {
+            "id": "5ad38273-a914-440f-b60e-6ccf0abfcb34",
+            "timestamp": "2026-04-02T13:36:53.420308+06:00",
+            "action": "CREATE",
+            "action_type": "Create",
+            "performed_by": "TCL10114 (TCL10114)",
+            "user_type": "HRM User",
+            "description": "Create",
+            "ip_address": "127.0.0.1",
+            "changes_made": [],
+            "changes_count": 0,
+            "summary": "BOQ Budgeting Line created"
+        }
+    ],
+    "created_at": "2026-04-02T13:36:53.420308+06:00",
+    "created_by": "TCL10114 (TCL10114)",
+    "created_by_type": "HRM User",
+    "last_modified_at": "2026-04-02T13:38:10.172342+06:00",
+    "last_modified_by": "TCL10114 (TCL10114)",
+    "last_modified_by_type": "HRM User"
+}
+
+
+Budgeting items utils:
+
+endpoint: {{baseURL}}/api/project-management/project-management-utils/boq-budgeting-line/utils?company_id=9dbef4fc-f248-4a40-bfe6-a1454436b893
+method: GET
+query param: company_id (mandatory)
+sample response:
+{
+    "boq_item_types": {
+        "raw_material": "Raw Material",
+        "service": "Service",
+        "overhead": "Overhead"
+    },
+    "items": [
+        {
+            "id": "cb2756e1-9529-4b38-9f79-ad80e0dbdfd5",
+            "sku": "123",
+            "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "company_name": "Tanvir Constructions Limited",
+            "sub_category": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+            "category_name": "Chocolate",
+            "category_code": "SAMI",
+            "sub_category_name": "Cocoa",
+            "name": "sami item",
+            "base_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "base_uom_symbol": "I",
+            "purchase_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "purchase_uom_symbol": "I",
+            "sale_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "sale_uom_symbol": "I",
+            "is_stock_item": false,
+            "is_service": false,
+            "is_producible": false,
+            "is_tool": false,
+            "min_stock_level": "0.000",
+            "reorder_qty": "0.000",
+            "is_batch_tracked": false,
+            "is_serial_tracked": false,
+            "is_active": true
+        }
+    ],
+    "units": [
+        {
+            "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "company_name": "Tanvir Constructions Limited",
+            "name": "Inch",
+            "symbol": "I"
+        }
+    ],
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ]
+}
+
+

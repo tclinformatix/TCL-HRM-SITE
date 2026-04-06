@@ -202,7 +202,7 @@ export const signatoryLayerApi = {
 }
 
 export const signatoryApprovalApi = {
-    taskTypes: {journalentry: 36}, 
+    taskTypes: {journalentry: 36, boqbudgetingheader: 61}, 
 
     /**
      * Fetch all pending approvals for the current employee by content type

@@ -281,7 +281,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
             icon: 'solar:check-circle-broken',
             variant: 'soft-success',   
             visible: uiPermissions.canSubmit,
-            visibleWhen: r => r.status === 'DRAFT',
+            visibleWhen: r => r.status === 'DRAFT' && r.can_be_resubmitted === false,
             onClick: r => {setEntry(r); submitModal.show();},
         },
         // {
@@ -290,7 +290,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         //     icon: 'solar:restart-broken',
         //     variant: 'soft-teal',      
         //     visible: uiPermissions.canUpdate,
-        //     visibleWhen: r => r.can_be_resubmitted,
+        //     visibleWhen: r => r.status === 'DRAFT' && r.can_be_resubmitted,
         //     onClick: r => {setEntry(r); resubmitModal.show();},
         // },
         {
