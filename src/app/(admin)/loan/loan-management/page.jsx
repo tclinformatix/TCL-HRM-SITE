@@ -25,6 +25,7 @@ import {
     exportLoanPeriodsAPI,
     fetchSingleLoanExportApi,
     fetchUtilsAPI,
+    fetchLoanPeriodicBreakdownAPI
 } from './api';
 
 // Import Components
@@ -36,6 +37,7 @@ import DeleteModal from './components/DeleteModal';
 import ExportModal from './components/ExportModal';
 import PeriodicExportModal from './components/PeriodicExportModal';
 import BulkUploadModal from './components/BulkUploadModal';
+import LoanBreakdownModal from './components/LoanBreakdownModal';
 
 const LoanManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -80,7 +82,8 @@ const LoanManagementPage = () => {
     const [filters, setFilters] = useState({
         status: 'PENDING',
         employeeId: '',
-        loanDate: '',
+        startDate: '',      
+        endDate: '',       
         companyId: '',
         loanTypeId: ''
     });
@@ -93,6 +96,9 @@ const LoanManagementPage = () => {
     const [showExportModal, setShowExportModal] = useState(false);
     const [showPeriodicExportModal, setShowPeriodicExportModal] = useState(false);
     const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
+    const [showBreakdownModal, setShowBreakdownModal] = useState(false);
+    const [breakdownData, setBreakdownData] = useState(null);
+    const [breakdownLoading, setBreakdownLoading] = useState(false);
 
     // Form states
     const [formData, setFormData] = useState({
@@ -202,13 +208,7 @@ const LoanManagementPage = () => {
     };
 
     const clearFilters = () => {
-        setFilters({
-            status: '',
-            employeeId: '',
-            loanDate: '',
-            companyId: '',
-            loanTypeId: ''
-        });
+        setFilters({ status: '', employeeId: '', startDate: '', endDate: '', companyId: '', loanTypeId: '' });
         setSearchTerm('');
         setCurrentPage(1);
     };
@@ -221,13 +221,20 @@ const LoanManagementPage = () => {
 
     // ==================== API FUNCTIONS ====================
     const fetchLoans = useCallback(async () => {
+        if (!filters.companyId) {
+            setLoans([]);
+            setLoading(false);
+            return;
+        }
         try {
             setLoading(true);
             const filterParams = {
                 status: filters.status !== 'null' ? filters.status : '',
                 employee_id: filters.employeeId,
-                start_date: filters.loanDate,
-                end_date: filters.loanDate
+                start_date: filters.startDate,
+                end_date: filters.endDate,
+                company_id: filters.companyId, 
+                loan_type_id: filters.loanTypeId,
             };
 
             const response = await fetchAllLoansAPI(filterParams);
@@ -243,7 +250,7 @@ const LoanManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [filters.status, filters.employeeId, filters.loanDate, showAlert]);
+    }, [filters.status, filters.employeeId, filters.startDate, filters.endDate, filters.companyId, filters.loanTypeId, showAlert]);
 
     const fetchEmployees = useCallback(async () => {
         try {
@@ -827,20 +834,38 @@ const LoanManagementPage = () => {
         }
     };
 
+    const handleLoanBreakdown = async (loan) => {
+        try {
+            setBreakdownLoading(true);
+            setBreakdownData(null);
+            setShowBreakdownModal(true);
+
+            const response = await fetchLoanPeriodicBreakdownAPI(loan.id);
+            const data = await response.json();
+            setBreakdownData(data);
+        } catch (error) {
+            console.error('Error fetching loan breakdown:', error);
+            showAlert('Failed to fetch loan breakdown', 'danger');
+            setShowBreakdownModal(false);
+        } finally {
+            setBreakdownLoading(false);
+        }
+    };
+
     // ==================== FILTERED DATA & PAGINATION ====================
     const filteredLoans = useMemo(() => {
         let filtered = loans;
 
         if (filters.employeeId) {
-            filtered = filtered.filter(loan => loan.employee?.employee_id === filters.employeeId);
+            filtered = filtered.filter(loan => loan.employee === filters.employeeId);
         }
 
         if (filters.companyId) {
-            filtered = filtered.filter(loan => String(loan.company) === String(filters.companyId));
+            filtered = filtered.filter(loan => String(loan.company_id) === String(filters.companyId));
         }
 
         if (filters.loanTypeId) {
-            filtered = filtered.filter(loan => String(loan.loan_type?.id) === String(filters.loanTypeId));
+            filtered = filtered.filter(loan => String(loan.loan_type) === String(filters.loanTypeId));
         }
 
         if (searchTerm.trim()) {
@@ -870,7 +895,7 @@ const LoanManagementPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [filters.status, permissionsLoading, uiPermissions.canView, fetchInitialData]);
+    }, [filters.status, filters.companyId, filters.startDate, filters.endDate, filters.loanTypeId, filters.employeeId, permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
     useEffect(() => {
         if (periodicExportFilters.company && showPeriodicExportModal) {
@@ -1010,7 +1035,7 @@ const LoanManagementPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label>Employee</Form.Label>
                                             <SearchableEmployeeDropdown
@@ -1041,16 +1066,28 @@ const LoanManagementPage = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label>Loan Date</Form.Label>
+                                            <Form.Label>Start Date</Form.Label>
                                             <Form.Control
                                                 type="date"
-                                                name="loanDate"
-                                                value={filters.loanDate}
+                                                name="startDate"
+                                                value={filters.startDate}
                                                 onChange={handleFilterChange}
                                             />
                                         </Form.Group>
                                     </Col>
                                     <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label>End Date</Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                name="endDate"
+                                                value={filters.endDate}
+                                                onChange={handleFilterChange}
+                                                min={filters.startDate || undefined}
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={1}>
                                         <Form.Group>
                                             <Form.Label>Status</Form.Label>
                                             <Form.Select
@@ -1074,7 +1111,7 @@ const LoanManagementPage = () => {
                                                 <Button
                                                     variant="outline-secondary"
                                                     onClick={clearFilters}
-                                                    disabled={!filters.status && !filters.employeeId && !filters.loanDate && !filters.companyId && !filters.loanTypeId && !searchTerm.trim()}
+                                                    disabled={!filters.status && !filters.employeeId && !filters.startDate && !filters.endDate && !filters.companyId && !filters.loanTypeId && !searchTerm.trim()}
                                                 >
                                                     <IconifyIcon icon="solar:refresh-broken" />
                                                 </Button>
@@ -1085,27 +1122,29 @@ const LoanManagementPage = () => {
                             </CardHeader>
 
                             <CardBody>
-                                {currentData.length === 0 ? (
+                                {!filters.companyId ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">Select a Company</h5>
+                                        <p className="text-muted">Please select a company from the filter above to view loans.</p>
+                                    </div>
+                                ) : currentData.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:wallet-money-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Loans Found</h5>
                                         <p className="text-muted">
                                             {filteredLoans.length === 0
                                                 ? 'No loans have been created yet.'
-                                                : 'No loans match your current filters.'
-                                            }
+                                                : 'No loans match your current filters.'}
                                         </p>
                                         {uiPermissions.canCreate && (
-                                            <Button
-                                                variant="primary"
-                                                onClick={() => setShowCreateModal(true)}
-                                            >
+                                            <Button variant="primary" onClick={() => setShowCreateModal(true)}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Loan
                                             </Button>
                                         )}
                                     </div>
-                                ) : (
+                                ) :(
                                     <>
                                         <div className="table-responsive">
                                             <Table striped hover>
@@ -1175,7 +1214,16 @@ const LoanManagementPage = () => {
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
                                                                     </Button>
-
+                                                                    {uiPermissions.canView && (
+                                                                        <Button
+                                                                            variant="soft-info"
+                                                                            title="Periodic Breakdown"
+                                                                            size="sm"
+                                                                            onClick={() => handleLoanBreakdown(loan)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:chart-broken" />
+                                                                        </Button>
+                                                                    )}
                                                                     {loan.status === 'PENDING' && uiPermissions.canUpdate && (
                                                                         <Button
                                                                             variant="soft-primary"
@@ -1370,6 +1418,17 @@ const LoanManagementPage = () => {
                     uploadLoading={uploadLoading}
                     uploadResult={uploadResult}
                     setUploadResult={setUploadResult}
+                />
+                <LoanBreakdownModal
+                    show={showBreakdownModal}
+                    onHide={() => {
+                        setShowBreakdownModal(false);
+                        setBreakdownData(null);
+                    }}
+                    breakdownData={breakdownData}
+                    loading={breakdownLoading}
+                    formatCurrency={formatCurrency}
+                    formatDate={formatDate}
                 />
             </>
         </PageAccessGuard>
