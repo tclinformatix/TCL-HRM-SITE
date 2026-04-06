@@ -68,12 +68,12 @@ const LoanManagementPage = () => {
 
     // ==================== STATE MANAGEMENT ====================
     const [loading, setLoading] = useState(true);
+    const [tableLoading, setTableLoading] = useState(false);
     const [loans, setLoans] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [companies, setCompanies] = useState([]);
     const [loanTypes, setLoanTypes] = useState([]);
     const [locations, setLocations] = useState([]);
-    const [payPeriods, setPayPeriods] = useState([]);
     // const [statistics, setStatistics] = useState({});
     const [selectedLoan, setSelectedLoan] = useState(null);
     const [submitting, setSubmitting] = useState(false);
@@ -148,7 +148,8 @@ const LoanManagementPage = () => {
 
     // Pagination
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(10);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
 
     // Search
     const [searchTerm, setSearchTerm] = useState('');
@@ -220,35 +221,38 @@ const LoanManagementPage = () => {
     };
 
     // ==================== API FUNCTIONS ====================
-    const fetchLoans = useCallback(async () => {
+    const fetchLoans = useCallback(async (page = 1) => {
         if (!filters.companyId) {
             setLoans([]);
-            setLoading(false);
+            setTableLoading(false);
             return;
         }
         try {
-            setLoading(true);
+            setTableLoading(true);
             const filterParams = {
                 status: filters.status !== 'null' ? filters.status : '',
                 employee_id: filters.employeeId,
                 start_date: filters.startDate,
                 end_date: filters.endDate,
-                company_id: filters.companyId, 
+                company_id: filters.companyId,
                 loan_type_id: filters.loanTypeId,
+                page: page,
             };
 
             const response = await fetchAllLoansAPI(filterParams);
             if (response.ok) {
                 const data = await response.json();
-                setLoans(data);
-                console.log('Fetched loans:', data);
+                setLoans(data.results);        // CHANGED: was setLoans(data)
+                setTotalPages(data.total_pages);
+                setTotalCount(data.count);
+                setCurrentPage(data.current_page);
             } else {
                 throw new Error('Failed to fetch loans');
             }
         } catch (error) {
             showAlert('Failed to fetch loans', 'danger');
         } finally {
-            setLoading(false);
+            setTableLoading(false);
         }
     }, [filters.status, filters.employeeId, filters.startDate, filters.endDate, filters.companyId, filters.loanTypeId, showAlert]);
 
@@ -300,11 +304,22 @@ const LoanManagementPage = () => {
         }
     }, []);
 
-    const getCompanyInfo = (loan) => {
-        // The company ID might be in loan.company or loan.employee.employee_company
-        const companyId = loan.company || loan.employee?.employee_company;
-        return companies.find(c => c.id === companyId);
-    };
+    const fetchStaticData = useCallback(async () => {
+        try {
+            setLoading(true);
+            await Promise.all([
+                fetchEmployees(),
+                fetchCompanies(),
+                fetchLoanTypes(),
+                fetchLocations()
+            ]);
+        } catch (error) {
+            console.error('Error fetching static data:', error);
+            showAlert('Failed to load initial data', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    }, [fetchEmployees, fetchCompanies, fetchLoanTypes, fetchLocations, showAlert]);
 
     const fetchPayPeriods = useCallback(async (companyId) => {
         if (!companyId) return;
@@ -388,25 +403,6 @@ const LoanManagementPage = () => {
     // }, [fetchLoans, fetchEmployees, fetchCompanies, fetchLoanTypes, fetchLocations, fetchStatistics, showAlert]);
 
     // ==================== CRUD OPERATIONS ====================
-    
-    const fetchInitialData = useCallback(async () => {
-        try {
-            setLoading(true);
-            await Promise.all([
-                fetchLoans(),
-                fetchEmployees(),
-                fetchCompanies(),
-                fetchLoanTypes(),
-                fetchLocations()
-                // REMOVE: fetchStatistics() - doesn't exist
-            ]);
-        } catch (error) {
-            console.error('Error fetching initial data:', error);
-            showAlert('Failed to load initial data', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    }, [fetchLoans, fetchEmployees, fetchCompanies, fetchLoanTypes, fetchLocations, showAlert]);
 
 
     const createLoan = async () => {
@@ -854,48 +850,32 @@ const LoanManagementPage = () => {
 
     // ==================== FILTERED DATA & PAGINATION ====================
     const filteredLoans = useMemo(() => {
-        let filtered = loans;
+        if (!searchTerm.trim()) return loans;
+        
+        const searchLower = searchTerm.toLowerCase().trim();
+        return loans.filter(loan =>
+            loan.employee_name?.toLowerCase().includes(searchLower) ||
+            loan.employee?.toLowerCase().includes(searchLower) ||
+            loan.loan_type_name?.toLowerCase().includes(searchLower)
+        );
+    }, [loans, searchTerm]);
 
-        if (filters.employeeId) {
-            filtered = filtered.filter(loan => loan.employee === filters.employeeId);
-        }
-
-        if (filters.companyId) {
-            filtered = filtered.filter(loan => String(loan.company_id) === String(filters.companyId));
-        }
-
-        if (filters.loanTypeId) {
-            filtered = filtered.filter(loan => String(loan.loan_type) === String(filters.loanTypeId));
-        }
-
-        if (searchTerm.trim()) {
-            const searchLower = searchTerm.toLowerCase().trim();
-            filtered = filtered.filter(loan =>
-                loan.employee?.employee_first_name?.toLowerCase().includes(searchLower) ||
-                loan.employee?.employee_last_name?.toLowerCase().includes(searchLower) ||
-                loan.employee?.employee_id?.toLowerCase().includes(searchLower) ||
-                loan.loan_type?.loan_name?.toLowerCase().includes(searchLower)
-            );
-        }
-
-        return filtered;
-    }, [loans, filters, searchTerm]);
-
-    const totalPages = Math.ceil(filteredLoans.length / itemsPerPage);
-    const currentData = useMemo(() => {
-        const start = (currentPage - 1) * itemsPerPage;
-        const end = start + itemsPerPage;
-        return filteredLoans.slice(start, end);
-    }, [filteredLoans, currentPage, itemsPerPage]);
 
     // ==================== EFFECTS ====================
     useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchInitialData();
+    if (!permissionsLoading && uiPermissions.canView) {
+        fetchStaticData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [filters.status, filters.companyId, filters.startDate, filters.endDate, filters.loanTypeId, filters.employeeId, permissionsLoading, uiPermissions.canView, fetchInitialData]);
+    }, [permissionsLoading, uiPermissions.canView, fetchStaticData]);
+
+    useEffect(() => {
+    if (!permissionsLoading && uiPermissions.canView) {
+            setCurrentPage(1);   
+            fetchLoans(1);        
+        }
+    }, [filters.status, filters.companyId, filters.startDate, filters.endDate, filters.loanTypeId, filters.employeeId, permissionsLoading, uiPermissions.canView, fetchLoans]);
 
     useEffect(() => {
         if (periodicExportFilters.company && showPeriodicExportModal) {
@@ -1128,7 +1108,13 @@ const LoanManagementPage = () => {
                                         <h5 className="text-muted">Select a Company</h5>
                                         <p className="text-muted">Please select a company from the filter above to view loans.</p>
                                     </div>
-                                ) : currentData.length === 0 ? (
+
+                                ) : tableLoading ? (
+                                    <div className="text-center py-4">
+                                        <Spinner animation="border" variant="primary" size="sm" />
+                                        <p className="mt-2 text-muted">Loading loans...</p>
+                                    </div>
+                                ) : filteredLoans.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:wallet-money-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Loans Found</h5>
@@ -1162,7 +1148,7 @@ const LoanManagementPage = () => {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {currentData.map((loan) => (
+                                                    {filteredLoans.map((loan) => (
                                                         <tr key={loan.id}>
                                                             <td>
                                                                 <div>
@@ -1269,13 +1255,16 @@ const LoanManagementPage = () => {
 
                                         {/* Pagination */}
                                         {totalPages > 1 && (
-                                            <div className="d-flex justify-content-end mt-3">
+                                            <div className="d-flex justify-content-between align-items-center mt-3">
+                                                <small className="text-muted">
+                                                    Showing page {currentPage} of {totalPages} ({totalCount} total loans)
+                                                </small>
                                                 <nav>
-                                                    <ul className="pagination">
+                                                    <ul className="pagination mb-0">
                                                         <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
                                                             <button
                                                                 className="page-link"
-                                                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                                                onClick={() => fetchLoans(currentPage - 1)}
                                                                 disabled={currentPage === 1}
                                                             >
                                                                 Previous
@@ -1285,7 +1274,7 @@ const LoanManagementPage = () => {
                                                             <li key={index} className={`page-item ${currentPage === index + 1 ? 'active' : ''}`}>
                                                                 <button
                                                                     className="page-link"
-                                                                    onClick={() => setCurrentPage(index + 1)}
+                                                                    onClick={() => fetchLoans(index + 1)}
                                                                 >
                                                                     {index + 1}
                                                                 </button>
@@ -1294,7 +1283,7 @@ const LoanManagementPage = () => {
                                                         <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
                                                             <button
                                                                 className="page-link"
-                                                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                                                onClick={() => fetchLoans(currentPage + 1)}
                                                                 disabled={currentPage === totalPages}
                                                             >
                                                                 Next

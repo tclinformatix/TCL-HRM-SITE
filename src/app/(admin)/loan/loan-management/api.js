@@ -16,6 +16,7 @@ export const fetchAllLoansAPI = async (filters = {}) => {
     if (filters.employee_id) params.append('employee_id', filters.employee_id);
     if (filters.start_date) params.append('start_date', filters.start_date);
     if (filters.end_date) params.append('end_date', filters.end_date);
+    if (filters.page) params.append('page', filters.page);
 
     const url = `${API_BASE_URL}/api/service_payroll/loan/fetch/${params.toString() ? `?${params.toString()}` : ''}`;
     
