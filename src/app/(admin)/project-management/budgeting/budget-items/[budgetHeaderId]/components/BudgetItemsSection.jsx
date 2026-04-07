@@ -70,7 +70,7 @@ const BudgetItemsSection = ({
     const [selectedVersionId, setSelectedVersionId] = useState('');
 
     const versionOptions = useMemo(
-        () => budgetVersions.map(v => ({ value: String(v.id), label: `${v.version_no} — ${formatDateText(v.created_at)}` })),
+        () => budgetVersions.map(v => ({ value: String(v.id), label: `Version ${v.version_no} (${formatDateText(v.created_at)})` })),
         [budgetVersions]
     );
 
