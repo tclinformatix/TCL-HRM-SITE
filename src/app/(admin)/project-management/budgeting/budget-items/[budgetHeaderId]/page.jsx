@@ -125,6 +125,7 @@ const BudgetItemsPage = () => {
                             <BudgetItemsSection
                                 budgetHeaderId={budgetHeaderId}
                                 budgetVersions={data.boq_budget_versions || []}
+                                latestVersionId={data.boq_budget_latest_version ?? null}
                                 headerStatus={data.status_display}
                                 companyId={companyId}
                                 uiPermissions={uiPermissions}

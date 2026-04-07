@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Badge, Button, Card, CardBody, CardHeader, Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap';
-import IconifyIcon        from '@/components/wrappers/IconifyIcon';
-import PaginationBar      from '@/components/PaginationBar';
-import TableView          from '@/components/TableView';
+import IconifyIcon                  from '@/components/wrappers/IconifyIcon';
+import PaginationBar                from '@/components/PaginationBar';
+import TableView                    from '@/components/TableView';
+import UniversalSearchableDropdown  from '@/components/UniversalSearchableDropdown';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
 import DeleteConfirmModal  from '@/components/modals/DeleteConfirmModal';
@@ -44,6 +45,7 @@ const labelToKey = (label) => label.toLowerCase().replace(/\s+/g, '_');
 const BudgetItemsSection = ({
     budgetHeaderId,
     budgetVersions,       // boq_budget_versions array from header
+    latestVersionId,      // boq_budget_latest_version — id of the latest version
     headerStatus,         // status_display string e.g. "Draft"
     companyId,
     uiPermissions,
@@ -66,6 +68,11 @@ const BudgetItemsSection = ({
 
     // ── Version selector ──────────────────────────────────────────────────────
     const [selectedVersionId, setSelectedVersionId] = useState('');
+
+    const versionOptions = useMemo(
+        () => budgetVersions.map(v => ({ value: String(v.id), label: `${v.version_no} — ${formatDateText(v.created_at)}` })),
+        [budgetVersions]
+    );
 
     // ── Search ────────────────────────────────────────────────────────────────
     const [searchText,        setSearchText]        = useState('');
@@ -267,14 +274,16 @@ const BudgetItemsSection = ({
     const handleSave = useCallback(async (payload) => {
         setSubmitting(true); setModalError('');
         try {
+            const versionPayload = latestVersionId != null ? { version_id: String(latestVersionId) } : {};
             if (modalMode === 'create') {
                 await boqBudgetingLineApi.create({
                     boq_budgeting_header: budgetHeaderId,
+                    ...versionPayload,
                     ...payload,
                 });
                 showAlert('Budget item created successfully.', 'success');
             } else {
-                await boqBudgetingLineApi.update(selected.id, payload);
+                await boqBudgetingLineApi.update(selected.id, { ...versionPayload, ...payload });
                 showAlert('Budget item updated successfully.', 'success');
             }
             closeItemModal();
@@ -392,26 +401,6 @@ const BudgetItemsSection = ({
 
                         <div className="d-flex gap-2 align-items-center flex-wrap">
 
-                            {/* Version selector */}
-                            {budgetVersions.length > 0 && (
-                                <Form.Select
-                                    size="sm"
-                                    style={{ width: 'auto', minWidth: 160 }}
-                                    value={selectedVersionId}
-                                    onChange={e => {
-                                        setSelectedVersionId(e.target.value);
-                                        setSearchText('');
-                                    }}
-                                >
-                                    <option value="">All Versions</option>
-                                    {budgetVersions.map(v => (
-                                        <option key={v.id} value={v.id}>
-                                            {v.version_no} — {formatDateText(v.created_at)}
-                                        </option>
-                                    ))}
-                                </Form.Select>
-                            )}
-
                             {uiPermissions.canCreate && (
                                 <Button variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Budget Item
@@ -428,32 +417,53 @@ const BudgetItemsSection = ({
 
                 <CardBody className="p-0">
 
-                    {/* ── Search bar ───────────────────────────────── */}
-                    <div className="d-flex align-items-center justify-content-between px-3 py-2">
+                    {/* ── Filters / Search bar ─────────────────────── */}
+                    <div className="d-flex align-items-end justify-content-between px-3 py-2 gap-2 flex-wrap">
                         {!tableLoading ? (
-                            <small className="text-muted">
+                            <small className="text-muted align-self-end">
                                 Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
                                 {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
                                 {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
                                 {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
                             </small>
                         ) : <div />}
-                        <InputGroup style={{ width: 280 }}>
-                            <InputGroup.Text className="bg-light border-end-0">
-                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                            </InputGroup.Text>
-                            <Form.Control
-                                className="border-start-0 bg-light"
-                                placeholder="Search items…"
-                                value={searchText}
-                                onChange={e => setSearchText(e.target.value)}
-                            />
-                            {searchText && (
-                                <Button variant="outline-secondary" onClick={() => setSearchText('')}>
-                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                </Button>
+
+                        <div className="d-flex align-items-end gap-2 flex-wrap">
+                            {/* Version selector */}
+                            {versionOptions.length > 0 && (
+                                <div style={{ minWidth: 220 }}>
+                                    <UniversalSearchableDropdown
+                                        // label="Version"
+                                        options={versionOptions}
+                                        value={selectedVersionId}
+                                        onChange={e => { setSelectedVersionId(e.target.value || ''); setSearchText(''); }}
+                                        placeholder="All Versions"
+                                        showIcon={false}
+                                    />
+                                </div>
                             )}
-                        </InputGroup>
+
+                            {/* Search */}
+                            <div>
+                                {/* <Form.Label>Search</Form.Label> */}
+                                <InputGroup style={{ width: 280 }}>
+                                    <InputGroup.Text className="bg-light border-end-0">
+                                        <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                    </InputGroup.Text>
+                                    <Form.Control
+                                        className="border-start-0 bg-light"
+                                        placeholder="Search items…"
+                                        value={searchText}
+                                        onChange={e => setSearchText(e.target.value)}
+                                    />
+                                    {searchText && (
+                                        <Button variant="outline-secondary" onClick={() => setSearchText('')}>
+                                            <IconifyIcon icon="solar:close-circle-broken" />
+                                        </Button>
+                                    )}
+                                </InputGroup>
+                            </div>
+                        </div>
                     </div>
 
                     {/* ── Loading ──────────────────────────────────── */}

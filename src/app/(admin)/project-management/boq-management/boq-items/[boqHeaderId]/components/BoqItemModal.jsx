@@ -57,6 +57,7 @@ const BoqItemModal = ({
             unit:                    formData.unit,
             quantity:                Number(formData.quantity),
             rate:                    Number(formData.rate),
+            estimated_cost:          estimatedCost,
             reference_to_client_BOQ: formData.reference_to_client_BOQ.trim() || undefined,
         });
     };

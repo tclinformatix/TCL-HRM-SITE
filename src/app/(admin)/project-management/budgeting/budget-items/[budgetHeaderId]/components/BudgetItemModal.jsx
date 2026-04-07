@@ -156,21 +156,6 @@ const BudgetItemModal = ({
                                 </Form.Group>
                             </Col>
 
-                            {/* Planned Quantity */}
-                            <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label>Planned Quantity <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        min="0"
-                                        step="any"
-                                        value={formData.planned_quantity}
-                                        onChange={e => set('planned_quantity', e.target.value)}
-                                        required
-                                    />
-                                </Form.Group>
-                            </Col>
-
                             {/* Unit */}
                             <Col md={6}>
                                 <Form.Group>
@@ -185,6 +170,21 @@ const BudgetItemModal = ({
                                             <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>
                                         ))}
                                     </Form.Select>
+                                </Form.Group>
+                            </Col>
+
+                            {/* Planned Quantity */}
+                            <Col md={6}>
+                                <Form.Group>
+                                    <Form.Label>Planned Quantity <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        value={formData.planned_quantity}
+                                        onChange={e => set('planned_quantity', e.target.value)}
+                                        required
+                                    />
                                 </Form.Group>
                             </Col>
 
