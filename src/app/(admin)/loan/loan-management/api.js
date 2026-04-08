@@ -11,10 +11,12 @@ const API_TOKEN = secureTokenManager.getToken('access_token');
  */
 export const fetchAllLoansAPI = async (filters = {}) => {
     const params = new URLSearchParams();
+    if (filters.company_id) params.append('company_id', filters.company_id); 
     if (filters.status && filters.status !== 'null') params.append('status', filters.status);
     if (filters.employee_id) params.append('employee_id', filters.employee_id);
     if (filters.start_date) params.append('start_date', filters.start_date);
     if (filters.end_date) params.append('end_date', filters.end_date);
+    if (filters.page) params.append('page', filters.page);
 
     const url = `${API_BASE_URL}/api/service_payroll/loan/fetch/${params.toString() ? `?${params.toString()}` : ''}`;
     
@@ -168,6 +170,7 @@ export const exportLoansPDFAPI = async (filters) => {
     if (filters.status) params.append('status', filters.status);
     if (filters.start_date) params.append('start_date', filters.start_date);
     if (filters.end_date) params.append('end_date', filters.end_date);
+    if (filters.loan_type_id) params.append('loan_type_id', filters.loan_type_id); 
     if (filters.location_id) params.append('location_id', filters.location_id);
     if (filters.loan_type_id) params.append('loan_type_id', filters.loan_type_id);
 
@@ -292,3 +295,30 @@ export const fetchSingleLoanExportApi = async (loanId) => {
     }
     return response;
 }
+
+/**
+ * Fetch loan periodic breakdown by loan ID
+ * @param {number} loanId - Loan ID
+ * @param {number|null} payPeriodId - Optional pay period ID
+ * @returns {Promise<Response>}
+ */
+export const fetchLoanPeriodicBreakdownAPI = async (loanId, payPeriodId = null) => {
+    const params = new URLSearchParams();
+    if (payPeriodId) params.append('pay_period_id', payPeriodId);
+
+    const response = await fetch(
+        `${API_BASE_URL}/api/service_payroll/loan/${loanId}/get_loan_periodic_breakdown/${params.toString() ? `?${params.toString()}` : ''}`,
+        {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error('Failed to fetch loan periodic breakdown');
+    }
+    return response;
+};

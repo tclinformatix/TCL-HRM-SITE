@@ -160,17 +160,17 @@ const LoanApprovalPage = () => {
      */
     const checkApprovalPermissions = useCallback(async (approval) => {
         try {
-            const loanId = approval.loan; // Use loan ID, not approval ID
-            
+            const loanId = approval.loan;
+
             const [canApproveReject, canUpdate, canOverride] = await Promise.all([
-                checkCanApproveRejectAPI(loanId).then(r => r.json()),
-                checkCanUpdateAPI(loanId).then(r => r.json()),
-                checkCanOverrideAPI().then(r => r.json())
+                checkCanApproveRejectAPI(loanId).then(r => r.json()).catch(() => ({})),
+                checkCanUpdateAPI(loanId).then(r => r.json()).catch(() => ({})),
+                checkCanOverrideAPI().then(r => r.json()).catch(() => ({}))
             ]);
 
             return {
                 canApproveReject: canApproveReject.success === 'true',
-                canUpdate: canUpdate.success === 'true' || canUpdate.error !== 'false',
+                canUpdate: canUpdate.success === 'true',
                 canOverride: canOverride.can_override === 'true'
             };
         } catch (error) {
@@ -178,6 +178,7 @@ const LoanApprovalPage = () => {
             return { canApproveReject: false, canUpdate: false, canOverride: false };
         }
     }, []);
+
 
     /**
      * Load approval permissions for all approvals
