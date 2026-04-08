@@ -730,13 +730,20 @@ export const boqBudgetingApi = {
 export const boqBudgetingLineApi = {
 
     /**
-     * Fetch budgeting line item utils (item types, items, units).
+     * Fetch budgeting line item utils (item types, item categories, sub-categories, items, units).
      * @param {Object} params
-     * @param {string} params.companyId - (Required) Company UUID
+     * @param {string}  params.companyId          - (Required) Company UUID
+     * @param {string} [params.itemCategoryPk]    - Filter item_sub_category by category
+     * @param {string} [params.itemSubcategoryPk] - Filter items by sub-category
      */
-    getUtils: async ({ companyId }) => {
+    getUtils: async ({ companyId, itemCategoryPk, itemSubcategoryPk } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (companyId)         queryParams.append('company_id',          companyId);
+        if (itemCategoryPk)    queryParams.append('item_category_pk',    itemCategoryPk);
+        if (itemSubcategoryPk) queryParams.append('item_subcategory_pk', itemSubcategoryPk);
+
         const response = await fetch(
-            `${API_BASE_URL}/api/project-management/project-management-utils/boq-budgeting-line/utils?company_id=${companyId}`,
+            `${API_BASE_URL}/api/project-management/project-management-utils/boq-budgeting-line/utils?${queryParams.toString()}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);

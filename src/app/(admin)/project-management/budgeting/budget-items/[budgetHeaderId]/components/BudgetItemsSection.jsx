@@ -54,10 +54,10 @@ const BudgetItemsSection = ({
 }) => {
 
     // ── Utils ─────────────────────────────────────────────────────────────────
-    const [itemTypes,   setItemTypes]   = useState({});  // { raw_material: "Raw Material", ... }
-    const [boqItems,    setBoqItems]    = useState([]);
-    const [units,       setUnits]       = useState([]);
-    const [labelMap,    setLabelMap]    = useState({});  // { raw_material: "Raw Material", ... }
+    const [itemTypes,      setItemTypes]      = useState({});  // { raw_material: "Raw Material", ... }
+    const [itemCategories, setItemCategories] = useState([]);
+    const [units,          setUnits]          = useState([]);
+    const [labelMap,       setLabelMap]       = useState({});  // { raw_material: "Raw Material", ... }
 
     // ── Table data ────────────────────────────────────────────────────────────
     const [sections,      setSections]      = useState({});  // { raw_material: [...], ... }
@@ -110,7 +110,7 @@ const BudgetItemsSection = ({
                 const data = await boqBudgetingLineApi.getUtils({ companyId });
                 const types = data.boq_item_types || {};
                 setItemTypes(types);
-                setBoqItems(data.items || []);
+                setItemCategories(data.item_category || []);
                 setUnits(data.units || []);
                 setLabelMap(types);  // already { raw_material: "Raw Material", ... }
             } catch (err) {
@@ -278,6 +278,7 @@ const BudgetItemsSection = ({
             if (modalMode === 'create') {
                 await boqBudgetingLineApi.create({
                     boq_budgeting_header: budgetHeaderId,
+                    consumption: 0, // default for new items
                     ...versionPayload,
                     ...payload,
                 });
@@ -482,6 +483,8 @@ const BudgetItemsSection = ({
                         </div>
                     )}
 
+                    
+
                     {!tableLoading && Object.entries(filteredSections).map(([typeKey, rows]) => (
                         <div key={typeKey} className="border-top p-2">
                             {/* Section header */}
@@ -575,8 +578,9 @@ const BudgetItemsSection = ({
                 submitting={submitting}
                 error={modalError}
                 itemTypes={itemTypes}
-                items={boqItems}
+                itemCategories={itemCategories}
                 units={units}
+                companyId={companyId}
             />
 
             <DeleteConfirmModal

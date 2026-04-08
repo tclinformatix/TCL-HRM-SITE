@@ -908,7 +908,7 @@ Fetch Budgeting items:
 endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-boq-budgeting-line/
 method: GET
 query params: boq_budgeting_header_id (mandatory), page
-sample response:
+sample response (old):
 {
     "count": 26,
     "total_pages": 2,
@@ -954,6 +954,75 @@ sample response:
             "raw_material": 1800
         },
         "total_cost": 1800
+    }
+}
+sample response (new):
+{
+    "count": 26,
+    "total_pages": 2,
+    "current_page": 1,
+    "next": "http://127.0.0.1:4000/api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-boq-budgeting-line/?boq_budgeting_header_id=4a543871-cfa7-4293-86c6-2c2fc4d25d99&page=2",
+    "previous": null,
+    "results": {
+        "item_types": [
+            {
+                "raw_material": [
+                    {
+                        "Chocolate": {
+                            "data": [
+                                {
+                                    "id": "f9642b77-9c9e-49ba-908d-9839692a40dc",
+                                    "boq_budgeting_header_title": "Testing BOQ Budgeting Header Creation Day 1",
+                                    "boq_budgeting_header_version": "1",
+                                    "boq_item": {
+                                        "id": "cb2756e1-9529-4b38-9f79-ad80e0dbdfd5",
+                                        "sku": "123",
+                                        "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+                                        "company_name": "Tanvir Constructions Limited",
+                                        "sub_category": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+                                        "category_name": "Chocolate",
+                                        "category_code": "SAMI",
+                                        "sub_category_name": "Cocoa",
+                                        "name": "sami item",
+                                        "base_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+                                        "base_uom_name": "Inch",
+                                        "base_uom_symbol": "I",
+                                        "purchase_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+                                        "purchase_uom_name": "Inch",
+                                        "purchase_uom_symbol": "I",
+                                        "sale_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+                                        "sale_uom_name": "Inch",
+                                        "sale_uom_symbol": "I",
+                                        "is_stock_item": false,
+                                        "is_service": false,
+                                        "is_producible": false,
+                                        "is_tool": false,
+                                        "min_stock_level": "0.000",
+                                        "reorder_qty": "0.000",
+                                        "is_batch_tracked": false,
+                                        "is_serial_tracked": false,
+                                        "is_active": true
+                                    },
+                                    "boq_item_type": "raw_material",
+                                    "planned_quantity": "10.0000",
+                                    "planned_rate": "8.00",
+                                    "planned_cost": "90.00",
+                                    "consumption": "22.0000"
+                                }
+                            ],
+                            "total_cost": 0,
+                            "total_quantity": 0
+                        }
+                    }
+                ],
+                "total_cost": 1800,
+                "total_quantity": 200
+            }
+        ],
+        "grand_total": {
+            "total_cost": 1800,
+            "total_quantity": 200
+        }
     }
 }
 
@@ -1249,9 +1318,9 @@ sample response:
 }
 
 
-Budgeting items utils:
+Budgeting items utils (old):
 
-endpoint: {{baseURL}}/api/project-management/project-management-utils/boq-budgeting-line/utils?company_id=9dbef4fc-f248-4a40-bfe6-a1454436b893
+endpoint: {{baseURL}}/api/project-management/project-management-utils/boq-budgeting-line/utils
 method: GET
 query param: company_id (mandatory)
 sample response:
@@ -1308,3 +1377,94 @@ sample response:
 }
 
 
+Budgeting items utils (new):
+
+endpoint: {{baseURL}}/api/project-management/project-management-utils/boq-budgeting-line/utils
+method: GET
+query params: company_id (mandatory), item_category_pk, item_subcategory_pk
+sample response:
+{
+    "boq_item_types": {
+        "raw_material": "Raw Material",
+        "service": "Service",
+        "overhead": "Overhead"
+    },
+    "item_category": [
+        {
+            "id": "f3956bef-87b1-4580-b49c-a5267f35335c",
+            "code": "SAMI",
+            "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "company_name": "Tanvir Constructions Limited",
+            "name": "Chocolate",
+            "parent": null,
+            "parent_name": null,
+            "valuation_method": "WEIGHTED_AVG",
+            "valuation_method_display": "Weighted Average",
+            "inventory_account": null,
+            "inventory_account_name": null,
+            "cogs_account": null,
+            "cogs_account_name": null,
+            "adjustment_account": null,
+            "adjustment_account_name": null,
+            "is_active": true,
+            "category_priority": 0
+        }
+    ],
+    "item_sub_category": [
+        {
+            "id": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+            "category": "f3956bef-87b1-4580-b49c-a5267f35335c",
+            "category_name": "Chocolate",
+            "category_code": "SAMI",
+            "company_name": "Tanvir Constructions Limited",
+            "name": "Cocoa"
+        }
+    ],
+    "items": [
+        {
+            "id": "cb2756e1-9529-4b38-9f79-ad80e0dbdfd5",
+            "sku": "123",
+            "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "company_name": "Tanvir Constructions Limited",
+            "sub_category": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+            "category_name": "Chocolate",
+            "category_code": "SAMI",
+            "sub_category_name": "Cocoa",
+            "name": "sami item",
+            "base_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "base_uom_name": "Inch",
+            "base_uom_symbol": "I",
+            "purchase_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "purchase_uom_name": "Inch",
+            "purchase_uom_symbol": "I",
+            "sale_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "sale_uom_name": "Inch",
+            "sale_uom_symbol": "I",
+            "is_stock_item": false,
+            "is_service": false,
+            "is_producible": false,
+            "is_tool": false,
+            "min_stock_level": "0.000",
+            "reorder_qty": "0.000",
+            "is_batch_tracked": false,
+            "is_serial_tracked": false,
+            "is_active": true
+        }
+    ],
+    "units": [
+        {
+            "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "company_name": "Tanvir Constructions Limited",
+            "name": "Inch",
+            "symbol": "I"
+        }
+    ],
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ]
+}
