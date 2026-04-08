@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Badge, Button, Card, CardBody, CardHeader, Form, InputGroup, Spinner } from 'react-bootstrap';
+import { Badge, Button, Card, CardBody, CardHeader, Collapse, Form, InputGroup, Spinner } from 'react-bootstrap';
 import IconifyIcon                  from '@/components/wrappers/IconifyIcon';
 import PaginationBar                from '@/components/PaginationBar';
 import BudgetItemsTable             from './BudgetItemsTable';
@@ -82,6 +82,18 @@ const BudgetItemsSection = ({
     const [resubmitChecking, setResubmitChecking] = useState(false);
     const [confirmAction,    setConfirmAction]    = useState(null); // 'submit' | 'resubmit' | null
     const [confirmError,     setConfirmError]     = useState('');
+
+    // ── Collapsible sections ──────────────────────────────────────────────────
+    const [collapsedSections, setCollapsedSections] = useState(new Set());
+
+    const toggleSection = (key) => {
+        setCollapsedSections(prev => {
+            const next = new Set(prev);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+        });
+    };
 
     // ── Modal state ───────────────────────────────────────────────────────────
     const [selected,       setSelected]       = useState(null);
@@ -462,10 +474,20 @@ const BudgetItemsSection = ({
 
                     {!tableLoading && Object.entries(filteredSections).map(([typeKey, typeData]) => {
                         const itemCount = typeData.categories.reduce((a, c) => a + c.data.length, 0);
+                        const isCollapsed = collapsedSections.has(typeKey);
                         return (
                             <div key={typeKey} className="border-top">
                                 {/* Section header */}
-                                <div className="px-3 py-2 bg-light d-flex align-items-center gap-2">
+                                <div
+                                    className="px-3 py-2 bg-light d-flex align-items-center gap-2"
+                                    onClick={() => toggleSection(typeKey)}
+                                    style={{ cursor: 'pointer', userSelect: 'none' }}
+                                >
+                                    <IconifyIcon
+                                        icon={isCollapsed ? 'solar:alt-arrow-right-bold' : 'solar:alt-arrow-down-bold'}
+                                        className="text-muted"
+                                        style={{ fontSize: '0.85rem' }}
+                                    />
                                     <IconifyIcon icon="solar:layers-minimalistic-broken" className="text-muted" />
                                     <span className="fw-semibold text-dark" style={{ fontSize: 13 }}>
                                         {labelMap[typeKey] || typeKey}
@@ -476,12 +498,16 @@ const BudgetItemsSection = ({
                                 </div>
 
                                 {/* Section table */}
-                                <BudgetItemsTable
-                                    categories={typeData.categories}
-                                    typeTotalCost={typeData.total_cost}
-                                    typeTotalQuantity={typeData.total_quantity}
-                                    actions={tableActions}
-                                />
+                                <Collapse in={!isCollapsed}>
+                                    <div>
+                                        <BudgetItemsTable
+                                            categories={typeData.categories}
+                                            typeTotalCost={typeData.total_cost}
+                                            typeTotalQuantity={typeData.total_quantity}
+                                            actions={tableActions}
+                                        />
+                                    </div>
+                                </Collapse>
                             </div>
                         );
                     })}
