@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col, Badge, Spinner, Table } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { projectTypeApi } from '@/utils/projectManagementApi';
+import { useRouter } from 'next/navigation';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -24,6 +25,8 @@ const ProjectTypeModal = ({
     preselectedCompany = '',
     utilsLoading = false,
 }) => {
+
+    const router = useRouter();
 
     const [formData,     setFormData]     = useState(EMPTY_FORM);
     const [detail,       setDetail]       = useState(null);   // full getById response
@@ -267,7 +270,7 @@ const ProjectTypeModal = ({
                                                 </thead>
                                                 <tbody>
                                                     {projects.map((p, i) => (
-                                                        <tr key={p.project_code ?? i}>
+                                                        <tr key={p.project_code ?? i} onClick={item => router.push(`project-works/${p.project_code}`)} style={{ cursor: 'pointer' }}>
                                                             <td className="text-muted ps-3">{i + 1}</td>
                                                             <td>
                                                                 <Badge

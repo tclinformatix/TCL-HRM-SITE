@@ -244,7 +244,7 @@ const ProjectTypesPage = () => {
     const actions = useMemo(() => [
         {
             key:     'view',
-            label:   'View',
+            label:   'Project Type Details',
             icon:    'solar:eye-broken',
             variant: 'soft-primary',
             visible: true,
@@ -446,6 +446,7 @@ const ProjectTypesPage = () => {
                                             loading={loading}
                                             emptyText={emptyText}
                                             srStartsFrom={(paginationInfo.currentPage - 1) * 10}
+                                            onRowClick={(row) => openProjectTypeModal('view', row)}
                                         />
 
                                         {/* ── PaginationBar — always shown once a company is selected ── */}

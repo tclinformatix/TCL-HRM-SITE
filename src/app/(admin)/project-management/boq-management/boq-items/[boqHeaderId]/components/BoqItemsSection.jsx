@@ -277,6 +277,14 @@ const BoqItemsSection = ({
                 </div>
             ),
         },
+        {
+            key: 'reference_to_client_BOQ', label: 'Reference',
+            render: val => (
+                <div style={{ minWidth: 100, maxWidth: 200, whiteSpace: 'normal', wordBreak: 'break-word' }}>
+                    {val ?? '—'}
+                </div>
+            ),
+        },
         { key: 'unit',                label: 'Unit'           },
         { key: 'quantity',            label: 'Quantity'       },
         { key: 'rate',                label: 'Rate'           },
