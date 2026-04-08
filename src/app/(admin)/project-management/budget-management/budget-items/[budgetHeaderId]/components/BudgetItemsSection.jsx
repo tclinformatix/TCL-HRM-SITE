@@ -519,8 +519,8 @@ const BudgetItemsSection = ({
                                 style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>
                                 Grand Total
                             </small>
-                            <span className="text-muted">Quantity: <strong className="text-dark">{grandTotal.total_quantity}</strong></span>
-                            <span className="text-muted">Cost: <strong className="text-primary">{Number(grandTotal.total_cost).toFixed(2)}</strong></span>
+                            <span className="text-muted">Quantity: <strong className="text-dark">{Number(grandTotal.total_quantity).toFixed(3)}</strong></span>
+                            <span className="text-muted">Cost: <strong className="text-primary">{Number(grandTotal.total_cost).toFixed(3)}</strong></span>
                         </div>
                     )}
 

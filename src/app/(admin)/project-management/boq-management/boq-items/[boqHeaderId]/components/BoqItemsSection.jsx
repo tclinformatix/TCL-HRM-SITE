@@ -298,10 +298,10 @@ const BoqItemsSection = ({
     const actions = useMemo(() => [
         { key: 'edit',      label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,    onClick: openEditModal    },
         {
-            key: 'budgeting', label: 'Budgeting', icon: 'solar:dollar-minimalistic-broken', variant: 'soft-info',
+            key: 'budgeting', label: 'Budget Management', icon: 'solar:dollar-minimalistic-broken', variant: 'soft-info',
             visible: true,
             visibleWhen: row => !!row.boq_budgeting_header_pk,
-            onClick: row => router.push(`/project-management/budgeting/budget-items/${row.boq_budgeting_header_pk}?company_id=${companyId}`),
+            onClick: row => router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${companyId}`),
         },
         {
             key: 'create-budgeting', label: 'Create Budget', icon: 'solar:add-circle-broken', variant: 'soft-success',

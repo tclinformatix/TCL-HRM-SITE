@@ -44,7 +44,7 @@ const BudgetingPage = () => {
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, hasPermission, isSuperUser } =
-        usePagePermissions('budgeting', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
+        usePagePermissions('budget-management', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
 
     const can = useMemo(() => ({
         create:         hasPermission('create'),
@@ -314,14 +314,14 @@ const BudgetingPage = () => {
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permissionsLoading || initLoading) {
-        return <LoadingComponent subName="Project Management" title="Budgeting" message={permissionsLoading ? 'Checking Permissions…' : 'Loading…'} />;
+        return <LoadingComponent subName="Project Management" title="Budget Management" message={permissionsLoading ? 'Checking Permissions…' : 'Loading…'} />;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
-        <PageAccessGuard featureName="budgeting" requiredAction="view">
+        <PageAccessGuard featureName="budget-management" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Budgeting" />
+                <PageTitle subName="Project Management" title="Budget Management" />
 
                 {alert.show && (
                     <Row><Col xl={12}>
@@ -443,7 +443,7 @@ const BudgetingPage = () => {
                                 <TableView
                                     data={displayHeaders} columns={columns} actions={actions}
                                     loading={tableLoading}
-                                    onRowClick={row => router.push(`/project-management/budgeting/budget-items/${row.id}?company_id=${company}`)}
+                                    onRowClick={row => router.push(`/project-management/budget-management/budget-items/${row.id}?company_id=${company}`)}
                                     emptyText={
                                         !company          ? 'Select a company to load budgeting headers.'      :
                                         activeFilterCount ? 'No budgeting headers match the selected filters.' :

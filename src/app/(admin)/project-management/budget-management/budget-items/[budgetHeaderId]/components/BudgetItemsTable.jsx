@@ -193,13 +193,13 @@ const BudgetItemsTable = ({
                                             </td>
                                             <td className="text-wrap">{bi.name ?? '—'}</td>
                                             <td className="text-wrap">{bi.sub_category_name ?? '—'}</td>
-                                            <td className="text-end">{item.planned_quantity ?? '—'}</td>
+                                            <td className="text-end">{Number(item.planned_quantity).toFixed(3) ?? '—'}</td>
                                             <td>{formatUom(bi.base_uom_name,     bi.base_uom_symbol)}</td>
                                             <td>{formatUom(bi.purchase_uom_name, bi.purchase_uom_symbol)}</td>
                                             <td>{formatUom(bi.sale_uom_name,     bi.sale_uom_symbol)}</td>
-                                            <td className="text-end">{item.planned_rate ?? '—'}</td>
-                                            <td className="text-end">{item.planned_cost ?? '—'}</td>
-                                            <td className="text-end">{item.consumption ?? '—'}</td>
+                                            <td className="text-end">{Number(item.planned_rate ?? '—').toFixed(3)}</td>
+                                            <td className="text-end">{Number(item.planned_cost ?? '—').toFixed(3)}</td>
+                                            <td className="text-end">{Number(item.consumption ?? '—').toFixed(3)}</td>
                                             {hasActions && (
                                                 <td
                                                     className="text-center"
@@ -232,20 +232,23 @@ const BudgetItemsTable = ({
                             className="text-end pe-3 text-muted"
                             style={{ fontSize: '0.82rem', letterSpacing: '0.04em' }}
                         >
-                            Total
+                            Total Quantity
                         </td>
                         {/* Quantity total */}
-                        <td className="text-end text-dark">{typeTotalQuantity ?? '—'}</td>
-                        {/* Base, Purchase, Sale — empty */}
-                        <td colSpan={3} />
-                        {/* Unit Price — empty */}
-                        <td />
+                        <td className="text-end text-dark">{Number(typeTotalQuantity).toFixed(3) ?? '—'}</td>
+                        {/* Base, Purchase, Sale — empty,  Unit Price — empty*/}
+                        <td 
+                            colSpan={4}
+                            className="text-end pe-3 text-muted"
+                            style={{ fontSize: '0.82rem', letterSpacing: '0.04em' }}
+                        >
+                            Total Cost
+                        </td>
                         {/* Total cost */}
-                        <td className="text-end text-primary">{Number(typeTotalCost).toFixed(2) ?? '—'}</td>
-                        {/* Consumption — empty */}
-                        <td />
-                        {/* Actions — empty */}
-                        {hasActions && <td />}
+                        <td className="text-end text-primary">{Number(typeTotalCost).toFixed(3) ?? '—'}</td>
+                        {/* Consumption — empty, Actions — empty */}
+                        <td colSpan={hasActions ? 2 : 1}/>
+                        
                     </tr>
                 </tbody>
             </table>
