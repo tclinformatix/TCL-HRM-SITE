@@ -91,16 +91,47 @@ const BudgetItemModal = ({
                 planned_rate:     item.planned_rate          ?? '',
             });
 
-            // Pre-select category by matching category_code from the item
-            const categoryCode    = item.boq_item?.category_code;
-            const matchedCategory = itemCategories?.find(c => c.code === categoryCode);
-            const categoryId      = matchedCategory?.id ?? '';
+            // Extract IDs from the API response
+            const categoryId    = item.boq_item?.category?.id;
+            const subCategoryId = item.boq_item?.sub_category_detail?.id;
 
-            setSelectedCategory(categoryId);
-            // Set sub-category directly; the items-fetch effect will fire too
-            setSelectedSubCategory(item.boq_item?.sub_category ?? '');
+            // Set category and sub-category IDs
+            if (categoryId) {
+                setSelectedCategory(categoryId);
+            }
+            if (subCategoryId && categoryId) {
+                setSelectedSubCategory(subCategoryId);
+
+                // Fetch sub-categories and items with both category and sub-category IDs
+                (async () => {
+                    try {
+                        const data = await boqBudgetingLineApi.getUtils({
+                            companyId,
+                            itemCategoryPk: categoryId,
+                            itemSubcategoryPk: subCategoryId,
+                        });
+                        setSubCategories(data.item_sub_category || []);
+                        setModalItems(data.items || []);
+                    } catch (err) {
+                        console.error('Failed to fetch cascading data in edit mode:', err);
+                    }
+                })();
+            } else if (categoryId) {
+                // If only category is present, fetch sub-categories
+                (async () => {
+                    try {
+                        const data = await boqBudgetingLineApi.getUtils({
+                            companyId,
+                            itemCategoryPk: categoryId,
+                        });
+                        setSubCategories(data.item_sub_category || []);
+                    } catch (err) {
+                        console.error('Failed to fetch sub-categories in edit mode:', err);
+                    }
+                })();
+            }
         }
-    }, [show, mode, item]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [show, mode, item, companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
         if (error) window.scrollTo({ top: 0, behavior: 'smooth' });

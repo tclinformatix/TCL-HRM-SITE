@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Badge, Button, Card, CardBody, CardHeader, Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap';
+import { Badge, Button, Card, CardBody, CardHeader, Form, InputGroup, Spinner } from 'react-bootstrap';
 import IconifyIcon                  from '@/components/wrappers/IconifyIcon';
 import PaginationBar                from '@/components/PaginationBar';
-import TableView                    from '@/components/TableView';
+import BudgetItemsTable             from './BudgetItemsTable';
 import UniversalSearchableDropdown  from '@/components/UniversalSearchableDropdown';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
@@ -14,9 +14,6 @@ import BudgetItemModal     from './BudgetItemModal';
 import { useModal }       from '@/hooks/useModalView';
 import { boqBudgetingApi, boqBudgetingLineApi } from '@/utils/projectManagementApi';
 import formatDateText     from '@/utils/formatDateText';
-
-// Keys in the results object that are NOT item type sections
-const NON_SECTION_KEYS = new Set(['cost_break_down', 'total_cost']);
 
 const formatUom = (name, symbol) => {
     if (!name && !symbol) return '—';
@@ -60,10 +57,9 @@ const BudgetItemsSection = ({
     const [labelMap,       setLabelMap]       = useState({});  // { raw_material: "Raw Material", ... }
 
     // ── Table data ────────────────────────────────────────────────────────────
-    const [sections,      setSections]      = useState({});  // { raw_material: [...], ... }
-    const [costBreakdown, setCostBreakdown] = useState({});
-    const [totalCost,     setTotalCost]     = useState(null);
-    const [pagination,    setPagination]    = useState(EMPTY_PAGINATION);
+    const [sections,   setSections]   = useState({});  // { raw_material: { categories: [...], total_cost, total_quantity } }
+    const [grandTotal, setGrandTotal] = useState(null); // { total_cost, total_quantity }
+    const [pagination, setPagination] = useState(EMPTY_PAGINATION);
     const [tableLoading,  setTableLoading]  = useState(false);
 
     // ── Version selector ──────────────────────────────────────────────────────
@@ -152,14 +148,19 @@ const BudgetItemsSection = ({
 
             const results = data.results || {};
             const sectionData = {};
-            Object.entries(results).forEach(([key, val]) => {
-                if (!NON_SECTION_KEYS.has(key)) sectionData[key] = val;
-            });
+            for (const itemTypeObj of (results.item_types || [])) {
+                const typeKey = Object.keys(itemTypeObj).find(k => k !== 'total_cost' && k !== 'total_quantity');
+                if (!typeKey) continue;
+                const categories = itemTypeObj[typeKey].map(catObj => {
+                    const [catName, catData] = Object.entries(catObj)[0];
+                    return { name: catName, data: catData.data || [], total_cost: catData.total_cost, total_quantity: catData.total_quantity };
+                });
+                sectionData[typeKey] = { categories, total_cost: itemTypeObj.total_cost, total_quantity: itemTypeObj.total_quantity };
+            }
 
             setSections(sectionData);
-            setCostBreakdown(results.cost_break_down || {});
-            setTotalCost(results.total_cost ?? null);
-            allItemsRef.current = Object.values(sectionData).flat();
+            setGrandTotal(results.grand_total || null);
+            allItemsRef.current = Object.values(sectionData).flatMap(t => t.categories.flatMap(c => c.data));
 
             setPagination({
                 currentPage:  data.current_page ?? 1,
@@ -178,7 +179,8 @@ const BudgetItemsSection = ({
     useEffect(() => { fetchItems(); }, [fetchItems]);
 
     // ── Debounced backend search ──────────────────────────────────────────────
-    const SEARCH_KEYS = ['boq_item_type', 'planned_quantity', 'planned_rate', 'planned_cost', 'consumption'];
+    // const SEARCH_KEYS = ['boq_item_type', 'planned_quantity', 'planned_rate', 'planned_cost', 'consumption'];
+    const SEARCH_KEYS = ['boq_item_type'];
 
     useEffect(() => {
         clearTimeout(searchTimerRef.current);
@@ -194,7 +196,11 @@ const BudgetItemsSection = ({
         const q = searchText.toLowerCase();
         const clientHasMatch = allItemsRef.current.some(row => {
             const itemName = row.boq_item?.name ?? '';
+            const itemCategory = row.boq_item?.category_name ?? '';
+            const itemSubCategory = row.boq_item?.sub_category_name ?? '';
             if (itemName.toLowerCase().includes(q)) return true;
+            if (itemCategory.toLowerCase().includes(q)) return true;
+            if (itemSubCategory.toLowerCase().includes(q)) return true;
             return SEARCH_KEYS.some(k => String(row[k] ?? '').toLowerCase().includes(q));
         });
 
@@ -213,13 +219,16 @@ const BudgetItemsSection = ({
         if (!searchText) return sections;
         const q = searchText.toLowerCase();
         const result = {};
-        Object.entries(sections).forEach(([key, rows]) => {
-            const filtered = rows.filter(row => {
-                const itemName = row.boq_item?.name ?? '';
-                if (itemName.toLowerCase().includes(q)) return true;
-                return SEARCH_KEYS.some(k => String(row[k] ?? '').toLowerCase().includes(q));
-            });
-            if (filtered.length > 0) result[key] = filtered;
+        Object.entries(sections).forEach(([typeKey, typeData]) => {
+            const filteredCats = typeData.categories.map(cat => ({
+                ...cat,
+                data: cat.data.filter(row => {
+                    const name = row.boq_item?.name ?? '';
+                    if (name.toLowerCase().includes(q)) return true;
+                    return SEARCH_KEYS.some(k => String(row[k] ?? '').toLowerCase().includes(q));
+                })
+            })).filter(cat => cat.data.length > 0);
+            if (filteredCats.length > 0) result[typeKey] = { ...typeData, categories: filteredCats };
         });
         // If nothing matched client-side, show original (backend search will handle it)
         return Object.keys(result).length > 0 ? result : sections;
@@ -339,42 +348,8 @@ const BudgetItemsSection = ({
         (!canResubmit && uiPermissions.canSubmit)
     );
 
-    const totalItemCount = Object.values(sections).reduce((acc, arr) => acc + arr.length, 0);
-
-    // ── Table columns ─────────────────────────────────────────────────────────
-    const columns = useMemo(() => [
-        { key: null, id: 'sku',               label: 'SKU',            render: (_, r) => r.boq_item?.sku
-            ? <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">{r.boq_item.sku}</Badge>
-            : '—' },
-        { key: null, id: 'name',              label: 'Name',           render: (_, r) => r.boq_item?.name ?? '—' },
-        // { key: null, id: 'category_code',     label: 'Category Code',  render: (_, r) => r.boq_item?.category_code
-        //     ? <Badge bg="info" className="bg-opacity-10 text-info fw-normal font-monospace">{r.boq_item.category_code}</Badge>
-        //     : '—' },
-        { key: null, id: 'category',          label: 'Category',       render: (_, r) => r.boq_item?.category_name !== null
-            ? <div className="d-flex flex-column gap-1 justify-content-start">
-                <div className="d-flex flex-row gap-1" style={{minWidth: 140}}>
-                    <span>{r.boq_item?.category_name ?? '—'}</span>
-                    <Badge bg="info" className="bg-opacity-10 text-primary fw-normal font-monospace align-content-center">{r.boq_item.category_code}</Badge>
-                </div>
-                <small className="text-muted">{r.boq_item?.sub_category_name ?? ''}</small>
-              </div>
-            : '—'
-        },
-        // { key: null, id: 'category_name',     label: 'Category',       render: (_, r) => r.boq_item?.category_name ?? '—' },
-        // { key: null, id: 'sub_category_name', label: 'Sub-Category',   render: (_, r) => r.boq_item?.sub_category_name ?? '—' },
-        { key: null, id: 'base_uom',          label: 'Base UOM',       render: (_, r) => formatUom(r.boq_item?.base_uom_name, r.boq_item?.base_uom_symbol) },
-        { key: null, id: 'purchase_uom',      label: 'Purchase UOM',   render: (_, r) => formatUom(r.boq_item?.purchase_uom_name, r.boq_item?.purchase_uom_symbol) },
-        { key: null, id: 'sale_uom',          label: 'Sale UOM',       render: (_, r) => formatUom(r.boq_item?.sale_uom_name, r.boq_item?.sale_uom_symbol) },
-        { key: null, id: 'is_stock_item',     label: 'Stock Item',     render: (_, r) => <BoolBadge val={r.boq_item?.is_stock_item} /> },
-        { key: null, id: 'is_service',        label: 'Service',        render: (_, r) => <BoolBadge val={r.boq_item?.is_service} /> },
-        { key: null, id: 'is_producible',     label: 'Producible',     render: (_, r) => <BoolBadge val={r.boq_item?.is_producible} /> },
-        { key: null, id: 'is_tool',           label: 'Tool',           render: (_, r) => <BoolBadge val={r.boq_item?.is_tool} /> },
-        { key: null, id: 'min_stock_level',   label: 'Min Stock Level',render: (_, r) => r.boq_item?.min_stock_level ?? '—' },
-        { key: null, id: 'reorder_qty',       label: 'Reorder Qty',    render: (_, r) => r.boq_item?.reorder_qty ?? '—' },
-        { key: null, id: 'is_batch_tracked',  label: 'Batch Tracked',  render: (_, r) => <BoolBadge val={r.boq_item?.is_batch_tracked} /> },
-        { key: null, id: 'is_serial_tracked', label: 'Serial Tracked', render: (_, r) => <BoolBadge val={r.boq_item?.is_serial_tracked} /> },
-        { key: null, id: 'is_active',         label: 'Active',         render: (_, r) => <BoolBadge val={r.boq_item?.is_active} /> },
-    ], []);
+    const totalItemCount = Object.values(sections).reduce((acc, t) =>
+        acc + t.categories.reduce((a, c) => a + c.data.length, 0), 0);
 
     // ── Table actions ─────────────────────────────────────────────────────────
     const tableActions = useMemo(() => [
@@ -485,53 +460,41 @@ const BudgetItemsSection = ({
 
                     
 
-                    {!tableLoading && Object.entries(filteredSections).map(([typeKey, rows]) => (
-                        <div key={typeKey} className="border-top p-2">
-                            {/* Section header */}
-                            <div className="px-3 py-2 bg-light d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:layers-minimalistic-broken" className="text-muted" />
-                                <span className="fw-semibold text-dark" style={{ fontSize: 13 }}>
-                                    {labelMap[typeKey] || typeKey}
-                                </span>
-                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal" style={{ fontSize: 11 }}>
-                                    {rows.length} item{rows.length !== 1 ? 's' : ''}
-                                </Badge>
+                    {!tableLoading && Object.entries(filteredSections).map(([typeKey, typeData]) => {
+                        const itemCount = typeData.categories.reduce((a, c) => a + c.data.length, 0);
+                        return (
+                            <div key={typeKey} className="border-top">
+                                {/* Section header */}
+                                <div className="px-3 py-2 bg-light d-flex align-items-center gap-2">
+                                    <IconifyIcon icon="solar:layers-minimalistic-broken" className="text-muted" />
+                                    <span className="fw-semibold text-dark" style={{ fontSize: 13 }}>
+                                        {labelMap[typeKey] || typeKey}
+                                    </span>
+                                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal" style={{ fontSize: 11 }}>
+                                        {itemCount} item{itemCount !== 1 ? 's' : ''}
+                                    </Badge>
+                                </div>
+
+                                {/* Section table */}
+                                <BudgetItemsTable
+                                    categories={typeData.categories}
+                                    typeTotalCost={typeData.total_cost}
+                                    typeTotalQuantity={typeData.total_quantity}
+                                    actions={tableActions}
+                                />
                             </div>
+                        );
+                    })}
 
-                            {/* Section table */}
-                            <TableView
-                                data={rows}
-                                columns={columns}
-                                actions={tableActions}
-                            />
-                        </div>
-                    ))}
-
-                    {/* ── Cost breakdown ───────────────────────────── */}
-                    {!tableLoading && (Object.keys(costBreakdown).length > 0 || totalCost !== null) && (
-                        <div className="border-top px-3 py-3 bg-light">
-                            <Row className="align-items-center g-2">
-                                <Col xs="auto">
-                                    <small className="text-uppercase text-muted fw-semibold"
-                                        style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>
-                                        Cost Breakdown
-                                    </small>
-                                </Col>
-                                {Object.entries(costBreakdown).map(([key, val]) => (
-                                    <Col xs="auto" key={key}>
-                                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                            {labelMap[key] || key}: <strong>{val}</strong>
-                                        </Badge>
-                                    </Col>
-                                ))}
-                                {totalCost !== null && (
-                                    <Col xs="auto" className="ms-auto">
-                                        <span className="fw-semibold text-dark">
-                                            Total Cost: <span className="text-primary">{totalCost}</span>
-                                        </span>
-                                    </Col>
-                                )}
-                            </Row>
+                    {/* ── Grand Total ──────────────────────────────────── */}
+                    {!tableLoading && grandTotal && (
+                        <div className="border-top px-3 py-3 d-flex justify-content-end align-items-center gap-4 bg-light">
+                            <small className="text-uppercase text-muted fw-semibold"
+                                style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>
+                                Grand Total
+                            </small>
+                            <span className="text-muted">Quantity: <strong className="text-dark">{grandTotal.total_quantity}</strong></span>
+                            <span className="text-muted">Cost: <strong className="text-primary">{Number(grandTotal.total_cost).toFixed(2)}</strong></span>
                         </div>
                     )}
 

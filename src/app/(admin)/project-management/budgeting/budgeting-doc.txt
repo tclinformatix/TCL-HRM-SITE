@@ -1003,6 +1003,14 @@ sample response (new):
                                         "is_serial_tracked": false,
                                         "is_active": true
                                     },
+                                    "boq_item_sub_category": {
+                                        "item_sub_category_id": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+                                        "item_sub_category_name": "Cocoa"
+                                    },
+                                    "boq_item_category": {
+                                        "item_category_id": "f3956bef-87b1-4580-b49c-a5267f35335c",
+                                        "item_category_name": "Chocolate"
+                                    },
                                     "boq_item_type": "raw_material",
                                     "planned_quantity": "10.0000",
                                     "planned_rate": "8.00",
@@ -1032,8 +1040,68 @@ Get budgeting item by id:
 endpoint: {{baseURL}}/api/project-management/budgeting-and-estimation/boq-budgeting-line/c9de7693-34fd-4c8b-81e0-51eb534c81f5/get-boq-budgeting-line/
 method: GET
 sample response:
-
-
+{
+    "id": "97f68b07-6b61-4e53-8165-e7bb70932993",
+    "boq_budgeting_header_title": "P1 test for one",
+    "boq_budgeting_header_version": "1",
+    "boq_item": {
+        "id": "cb2756e1-9529-4b38-9f79-ad80e0dbdfd5",
+        "company_name": "Tanvir Constructions Limited",
+        "category": {
+            "id": "f3956bef-87b1-4580-b49c-a5267f35335c",
+            "code": "SAMI",
+            "name": "Chocolate"
+        },
+        "sub_category_detail": {
+            "id": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+            "name": "Cocoa"
+        },
+        "base_uom_detail": {
+            "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "name": "Inch",
+            "symbol": "I"
+        },
+        "purchase_uom_detail": {
+            "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "name": "Inch",
+            "symbol": "I"
+        },
+        "sale_uom_detail": {
+            "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "name": "Inch",
+            "symbol": "I"
+        },
+        "sku": "123",
+        "name": "sami item",
+        "is_stock_item": false,
+        "is_service": false,
+        "is_producible": false,
+        "is_tool": false,
+        "min_stock_level": "0.000",
+        "reorder_qty": "0.000",
+        "is_batch_tracked": false,
+        "is_serial_tracked": false,
+        "is_active": true,
+        "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+        "sub_category": "8dab48c6-0b19-4a63-b0ff-38e4bafa0a1f",
+        "base_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+        "purchase_uom": "63eaf59d-53e1-466a-9851-44991f391ff0",
+        "sale_uom": "63eaf59d-53e1-466a-9851-44991f391ff0"
+    },
+    "planned_quantity": "14.0000",
+    "unit": {
+        "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+        "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+        "company_name": "Tanvir Constructions Limited",
+        "name": "Inch",
+        "symbol": "I"
+    },
+    "planned_rate": "25.00",
+    "planned_cost": "350.00",
+    "consumption": "0.0000",
+    "boq_item_type": "service"
+}
+ 
 
 Create budgeting item:
 
