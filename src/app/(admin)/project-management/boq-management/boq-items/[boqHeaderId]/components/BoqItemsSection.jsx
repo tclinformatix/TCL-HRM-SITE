@@ -289,8 +289,6 @@ const BoqItemsSection = ({
     // ── Actions ───────────────────────────────────────────────────────────────
     const actions = useMemo(() => [
         { key: 'edit',      label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,    onClick: openEditModal    },
-        { key: 'delete',    label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,    onClick: openDeleteModal  },
-        { key: 'history',   label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: openRecordHistory },
         {
             key: 'budgeting', label: 'Budgeting', icon: 'solar:dollar-minimalistic-broken', variant: 'soft-info',
             visible: true,
@@ -303,6 +301,8 @@ const BoqItemsSection = ({
             visibleWhen: row => !row.boq_budgeting_header_pk,
             onClick: row => openBudgetCreateModal(row),
         },
+        { key: 'delete',    label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,    onClick: openDeleteModal  },
+        { key: 'history',   label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: openRecordHistory }
     ], [uiPermissions, companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ─────────────────────────────────────────────────────────────────────────

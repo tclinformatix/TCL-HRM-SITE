@@ -413,6 +413,7 @@ const ProjectPage = () => {
                                                            'No projects found. Create the first one.'
                                     }
                                     srStartsFrom={(pagination.currentPage - 1) * 10}
+                                    onRowClick={row => router.push(`project-works/${row.project_code}`)}
                                 />
 
                                 {company && !tableLoading && (
