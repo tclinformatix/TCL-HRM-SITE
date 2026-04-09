@@ -49,8 +49,8 @@ const BoqItemAllModal = ({
             if (!initialProjectCode) setBoqHeaders([]);
         } else if (mode === 'edit' && item) {
             setFormData({
-                project_code:            initialProjectCode                              || '',
-                boq_header:              item.boq_header?.pk ?? item.boq_header         ?? '',
+                project_code:            (item.project_code ?? initialProjectCode)      || '',
+                boq_header:              item.boq_header_pk ?? item.boq_header         ?? '',
                 work_breakdown:          item.work_breakdown?.pk ?? item.work_breakdown  ?? '',
                 description:             item.description                                ?? '',
                 unit:                    item.unit                                       ?? '',

@@ -183,7 +183,7 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions
 
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 
-const BudgetingSignatoryCard = ({ signatoryDetails = {}, headerId, uiPermissions = {}, onActionSuccess }) => {
+const BudgetingSignatoryCard = ({ signatoryDetails = {}, latestVersionId, uiPermissions = {}, onActionSuccess }) => {
 
     const actionablePkMap = useMemo(() => {
         const map = new Map();
@@ -226,8 +226,8 @@ const BudgetingSignatoryCard = ({ signatoryDetails = {}, headerId, uiPermissions
         const apiMap = {
             approve:         () => signatoryApprovalApi.approve(selectedPk, c),
             reject:          () => signatoryApprovalApi.reject(selectedPk, c),
-            overrideApprove: () => signatoryApprovalApi.overrideApprove(TASK_ID, headerId, c),
-            overrideReject:  () => signatoryApprovalApi.overrideReject(TASK_ID, headerId, c),
+            overrideApprove: () => signatoryApprovalApi.overrideApprove(TASK_ID, latestVersionId, c),
+            overrideReject:  () => signatoryApprovalApi.overrideReject(TASK_ID, latestVersionId, c),
         };
 
         const { label } = SIGNATORY_ACTIONS.find(a => a.key === activeModal);
@@ -241,7 +241,7 @@ const BudgetingSignatoryCard = ({ signatoryDetails = {}, headerId, uiPermissions
         } finally {
             setActionLoading(false);
         }
-    }, [comment, activeModal, selectedPk, headerId, onActionSuccess]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [comment, activeModal, selectedPk, latestVersionId, onActionSuccess]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const layers         = Object.entries(signatoryDetails);
     const totalLayers    = layers.length;

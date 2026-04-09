@@ -125,7 +125,7 @@ const BudgetItemsPage = () => {
                             <BudgetItemsSection
                                 budgetHeaderId={budgetHeaderId}
                                 budgetVersions={data.boq_budget_versions || []}
-                                latestVersionId={data.boq_budget_latest_version_pk ?? null}
+                                latestVersionId={data.boq_budget_latest_version_pk}
                                 headerStatus={data.status_display}
                                 companyId={companyId}
                                 uiPermissions={uiPermissions}
@@ -138,7 +138,7 @@ const BudgetItemsPage = () => {
                                     <Col xl={12}>
                                         <BudgetingSignatoryCard
                                             signatoryDetails={data.signatory_details}
-                                            headerId={budgetHeaderId}
+                                            latestVersionId={data.boq_budget_latest_version_pk}
                                             uiPermissions={uiPermissions}
                                             onActionSuccess={fetchData}
                                         />

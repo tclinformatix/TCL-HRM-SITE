@@ -15,6 +15,7 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
 import { boqLineItemApi, boqBudgetingApi } from '@/utils/projectManagementApi';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import BoqItemAllModal from './components/BoqItemAllModal';
 
 const EMPTY_PAGINATION = {
@@ -431,6 +432,21 @@ const BoqItemsAllPage = () => {
         { key: 'history', label: 'View History',  icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: openRecordHistory },
     ], [uiPermissions, selectedCompanyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // ── Options ───────────────────────────────────────────────────────────────
+    const companyOptions       = useMemo(() => companies.map(c => ({ value: c.id,       label: c.company_name })), [companies]);
+    const projectOptions       = useMemo(() => projects.map(p => ({ value: p.code,      label: `${p.name} (${p.code})` })), [projects]);
+    const boqHeaderOptions     = useMemo(() => filterBoqHeaders.map(bh => ({ value: bh.code, label: bh.code + (bh.title ? ` — ${bh.title}` : '') })), [filterBoqHeaders]);
+    const workBreakdownOptions = useMemo(() => workBreakdowns.map(wb => ({ value: String(wb.pk), label: `${wb.name} (${wb.code})` })), [workBreakdowns]);
+
+    const activeFilterCount = [selectedProjectCode, selectedBoqHeaderCode, selectedWorkBreakdownId].filter(Boolean).length + (searchText ? 1 : 0);
+    const clearFilters = () => {
+        setSelectedProjectCode('');
+        setSelectedBoqHeaderCode('');
+        setSelectedWorkBreakdownId('');
+        setSearchText('');
+        setFilterBoqHeaders([]);
+    };
+
     // ─────────────────────────────────────────────────────────────────────────
     if (permLoading) {
         return <LoadingComponent subName="BOQ Management" title="BOQ Items" message="Checking Permissions…" />;
@@ -449,109 +465,22 @@ const BoqItemsAllPage = () => {
                     </Col></Row>
                 )}
 
-                {/* ── Filters ───────────────────────────────────────────────── */}
-                <Row className="mb-3">
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="py-2">
-                                <Row className="g-2 align-items-end">
-
-                                    {/* Company */}
-                                    <Col md={3}>
-                                        <Form.Label className="mb-1 small fw-semibold">Company</Form.Label>
-                                        <Form.Select
-                                            size="sm"
-                                            value={selectedCompanyId}
-                                            onChange={e => handleCompanyChange(e.target.value)}
-                                            disabled={utilsLoading || companies.length === 0}
-                                        >
-                                            {companies.length === 0
-                                                ? <option value="">Loading…</option>
-                                                : companies.map(c => (
-                                                    <option key={c.id} value={c.id}>{c.company_name}</option>
-                                                ))
-                                            }
-                                        </Form.Select>
-                                    </Col>
-
-                                    {/* Project */}
-                                    <Col md={3}>
-                                        <Form.Label className="mb-1 small fw-semibold">Project</Form.Label>
-                                        <Form.Select
-                                            size="sm"
-                                            value={selectedProjectCode}
-                                            onChange={e => handleProjectChange(e.target.value)}
-                                            disabled={utilsLoading || !selectedCompanyId}
-                                        >
-                                            <option value="">All Projects</option>
-                                            {projects.map(p => (
-                                                <option key={p.pk} value={p.code}>
-                                                    {p.name} ({p.code})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-
-                                    {/* BOQ Header */}
-                                    <Col md={3}>
-                                        <Form.Label className="mb-1 small fw-semibold">BOQ Header</Form.Label>
-                                        <Form.Select
-                                            size="sm"
-                                            value={selectedBoqHeaderCode}
-                                            onChange={e => setSelectedBoqHeaderCode(e.target.value)}
-                                            disabled={!selectedProjectCode}
-                                        >
-                                            <option value="">All BOQ Headers</option>
-                                            {filterBoqHeaders.map(bh => (
-                                                <option key={bh.pk} value={bh.code}>
-                                                    {bh.code}{bh.title ? ` — ${bh.title}` : ''}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-
-                                    {/* Work Breakdown */}
-                                    <Col md={3}>
-                                        <Form.Label className="mb-1 small fw-semibold">Work Breakdown</Form.Label>
-                                        <Form.Select
-                                            size="sm"
-                                            value={selectedWorkBreakdownId}
-                                            onChange={e => setSelectedWorkBreakdownId(e.target.value)}
-                                            disabled={!selectedCompanyId}
-                                        >
-                                            <option value="">All Work Breakdowns</option>
-                                            {workBreakdowns.map(wb => (
-                                                <option key={wb.pk} value={wb.pk}>
-                                                    {wb.name} ({wb.code})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-
-                                </Row>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-
-                {/* ── Items Table ───────────────────────────────────────────── */}
                 <Row>
                     <Col xl={12}>
-                        <Card>
 
-                            {/* Header */}
-                            <CardHeader className="py-2 border-bottom">
-                                <div className="d-flex align-items-center justify-content-between">
-
-                                    <span className="fw-semibold d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18" />
-                                        BOQ Items
-                                        <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                                            {pagination.totalRecords}
-                                        </Badge>
-                                    </span>
-
-                                    <div className="d-flex gap-2">
+                        {/* ── Company selector ────────────────────────── */}
+                        <Card className="mb-3">
+                            <CardBody className="py-2">
+                                <Row className="align-items-end g-2">
+                                    <Col xs={12} sm={6} md={4} lg={3}>
+                                        <UniversalSearchableDropdown
+                                            label="Company" required
+                                            options={companyOptions} value={selectedCompanyId}
+                                            onChange={e => handleCompanyChange(e.target.value)}
+                                            placeholder="Select company…" showIcon={false}
+                                        />
+                                    </Col>
+                                    <Col className="d-flex justify-content-end gap-2 pb-1">
                                         {uiPermissions.canCreate && (
                                             <Button variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading || !selectedCompanyId}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add BOQ Item
@@ -562,39 +491,104 @@ const BoqItemsAllPage = () => {
                                                 <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
                                             </Button>
                                         )}
-                                    </div>
+                                    </Col>
+                                </Row>
+                            </CardBody>
+                        </Card>
+
+                        {/* ── Filters ─────────────────────────────────── */}
+                        <Card className="mb-3 border">
+                            <CardHeader className="py-2 border-bottom">
+                                <div className="d-flex justify-content-between align-items-center">
+                                    <span className="fw-medium d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:filter-broken" className="fs-16" /> Filters
+                                        {activeFilterCount > 0 && <Badge bg="primary" pill>{activeFilterCount}</Badge>}
+                                    </span>
+                                    {activeFilterCount > 0 && (
+                                        <Button variant="outline-secondary" size="sm" onClick={clearFilters}>
+                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
+                                        </Button>
+                                    )}
+                                </div>
+                            </CardHeader>
+                            <CardBody className="py-2">
+                                <Row className="g-2 align-items-end">
+                                    <Col xs={12} sm={6} md={4} lg={3}>
+                                        <UniversalSearchableDropdown
+                                            label="Project" options={projectOptions} value={selectedProjectCode}
+                                            onChange={e => handleProjectChange(e.target.value)}
+                                            placeholder={utilsLoading ? 'Loading…' : 'All projects'}
+                                            showIcon={false} disabled={!selectedCompanyId || utilsLoading}
+                                        />
+                                    </Col>
+
+                                    <Col xs={12} sm={6} md={4} lg={3}>
+                                        <UniversalSearchableDropdown
+                                            label="BOQ Header" options={boqHeaderOptions} value={selectedBoqHeaderCode}
+                                            onChange={e => setSelectedBoqHeaderCode(e.target.value)}
+                                            placeholder="All BOQ headers"
+                                            showIcon={false} disabled={!selectedProjectCode}
+                                        />
+                                    </Col>
+
+                                    <Col xs={12} sm={6} md={4} lg={3}>
+                                        <UniversalSearchableDropdown
+                                            label="Work Breakdown" options={workBreakdownOptions} value={selectedWorkBreakdownId}
+                                            onChange={e => setSelectedWorkBreakdownId(e.target.value)}
+                                            placeholder="All work breakdowns"
+                                            showIcon={false} disabled={!selectedCompanyId}
+                                        />
+                                    </Col>
+
+                                    <Col xs={12} sm={6} md={4} lg={3} className="ms-auto">
+                                        <Form.Label>Search</Form.Label>
+                                        <InputGroup>
+                                            <InputGroup.Text className="bg-light border-end-0">
+                                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                className="border-start-0 bg-light"
+                                                placeholder="Search items…"
+                                                value={searchText}
+                                                onChange={e => setSearchText(e.target.value)}
+                                                disabled={!selectedCompanyId}
+                                            />
+                                            {searchText && (
+                                                <Button variant="outline-secondary" onClick={() => setSearchText('')}>
+                                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                                </Button>
+                                            )}
+                                        </InputGroup>
+                                    </Col>
+                                </Row>
+                            </CardBody>
+                        </Card>
+
+                        {/* ── Items Table ──────────────────────────────── */}
+                        <Card>
+                            <CardHeader className="py-2 border-bottom">
+                                <div className="d-flex align-items-center justify-content-between">
+                                    <span className="fw-semibold d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18" />
+                                        BOQ Items
+                                        <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
+                                            {pagination.totalRecords}
+                                        </Badge>
+                                    </span>
                                 </div>
                             </CardHeader>
 
-                            {/* Pagination info + search */}
-                            <CardBody className="p-0">
-                                <div className="d-flex align-items-center justify-content-between px-3 py-2">
-                                    {!tableLoading ? (
+                            <CardBody className="p-3">
+                                {selectedCompanyId && !tableLoading && (
+                                    <div className="d-flex align-items-center justify-content-between mb-2">
                                         <small className="text-muted">
                                             Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
                                             {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
                                             {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
                                             {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
                                         </small>
-                                    ) : <div />}
-
-                                    <InputGroup style={{ width: 280 }}>
-                                        <InputGroup.Text className="bg-light border-end-0">
-                                            <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                                        </InputGroup.Text>
-                                        <Form.Control
-                                            className="border-start-0 bg-light"
-                                            placeholder="Search items…"
-                                            value={searchText}
-                                            onChange={e => setSearchText(e.target.value)}
-                                        />
-                                        {searchText && (
-                                            <Button variant="outline-secondary" onClick={() => setSearchText('')}>
-                                                <IconifyIcon icon="solar:close-circle-broken" />
-                                            </Button>
-                                        )}
-                                    </InputGroup>
-                                </div>
+                                    </div>
+                                )}
 
                                 <TableView
                                     data={displayItems}
@@ -605,8 +599,8 @@ const BoqItemsAllPage = () => {
                                     srStartsFrom={(pagination.currentPage - 1) * 10}
                                 />
 
-                                {!tableLoading && (
-                                    <div className="px-3 pb-3 pt-2">
+                                {selectedCompanyId && !tableLoading && (
+                                    <div className="mt-3">
                                         <PaginationBar
                                             info={pagination}
                                             onPage={page => fetchItems(page, activeBackendSearch.current)}
@@ -615,6 +609,7 @@ const BoqItemsAllPage = () => {
                                 )}
                             </CardBody>
                         </Card>
+
                     </Col>
                 </Row>
 
