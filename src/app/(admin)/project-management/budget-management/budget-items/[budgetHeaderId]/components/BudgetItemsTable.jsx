@@ -67,7 +67,7 @@ const SharedColgroup = ({ hasActions }) => (
 // ─────────────────────────────────────────────────────────────────────────────
 // Column header rows — rendered identically in every sub-table's <thead>
 // ─────────────────────────────────────────────────────────────────────────────
-const TableHead = ({ hasActions }) => (
+const TableHead = ({ hasActions, categoryName }) => (
     <thead>
         <tr>
             <th rowSpan={2} style={{ ...thStyle, textAlign: 'center' }}>#</th>

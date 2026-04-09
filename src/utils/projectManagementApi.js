@@ -444,16 +444,47 @@ export const boqHeaderApi = {
 export const boqLineItemApi = {
 
     /**
-     * Fetch BOQ line item utils (work breakdowns and units).
-     * @param {Object} params
-     * @param {string} params.companyId - (Required) Company UUID
+     * Fetch BOQ line item utils.
+     * - No params                              → { companies }
+     * - With companyId                         → adds { projects, work_breakdowns, units }
+     * - With companyId + projectCode           → adds { boq_headers }
+     * @param {Object}  [params]
+     * @param {string}  [params.companyId]
+     * @param {string}  [params.projectCode]
      */
-    getUtils: async ({ companyId }) => {
+    getUtils: async ({ companyId, projectCode } = {}) => {
         const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
+        if (companyId)   queryParams.append('company_id',   companyId);
+        if (projectCode) queryParams.append('project_code', projectCode);
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/project-management-utils/boq-header-line-items/utils${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch all BOQ line items across projects / BOQ headers (company-scoped).
+     * @param {Object}  [params]
+     * @param {string}  [params.companyId]
+     * @param {string}  [params.projectCode]
+     * @param {string}  [params.boqHeaderCode]
+     * @param {number}  [params.workBreakdownId]
+     * @param {number}  [params.page]
+     * @param {string}  [params.search]
+     */
+    getAllCompany: async ({ companyId, projectCode, boqHeaderCode, workBreakdownId, page, search } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (companyId)       queryParams.append('company_id',        companyId);
+        if (projectCode)     queryParams.append('project_code',      projectCode);
+        if (boqHeaderCode)   queryParams.append('boq_header_code',   boqHeaderCode);
+        if (workBreakdownId) queryParams.append('work_breakdown_id', workBreakdownId);
+        if (page)            queryParams.append('page',              page);
+        if (search)          queryParams.append('search',            search);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/fetch-company-boq-header-line-items/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);

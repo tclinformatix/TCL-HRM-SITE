@@ -8,7 +8,7 @@ import RecordHistoryModal from "@/components/modals/RecordHistoryModal";
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-const TASK_ID = signatoryApprovalApi.taskTypes.boqbudgetingheader;
+const TASK_ID = signatoryApprovalApi.taskTypes.boqbudgetingversion;
 
 const SIGNATORY_ACTIONS = [
     { key: "approve",         actionName: "Approve",          variant: "success", label: "approved"          },
