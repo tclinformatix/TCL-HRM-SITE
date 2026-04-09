@@ -54,9 +54,9 @@ const SharedColgroup = ({ hasActions }) => (
         <col style={{ width: 150 }} />   {/* Name */}
         <col style={{ width: 120}} />    {/* Sub-category */}
         <col style={{ width: 100 }} />   {/* Quantity */}
-        <col style={{ width: 130 }} />   {/* Base UOM */}
-        <col style={{ width: 130 }} />   {/* Purchase UOM */}
-        <col style={{ width: 130 }} />   {/* Sale UOM */}
+        <col style={{ width: 100 }} />   {/* Base UOM */}
+        <col style={{ width: 100 }} />   {/* Purchase UOM */}
+        <col style={{ width: 100 }} />   {/* Sale UOM */}
         <col style={{ width: 100 }} />   {/* Unit Price */}
         <col style={{ width: 100 }} />   {/* Total */}
         <col style={{ width: 110 }} />   {/* Consumption */}

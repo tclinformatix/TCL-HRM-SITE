@@ -127,11 +127,17 @@ const BudgetItemsSection = ({
         })();
     }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── Check can-resubmit on mount (only if Draft + submit permission exists) ─
+    // ── Set latest version as default selected on versions load ─────────────────────────────
     useEffect(() => {
-        const isDraft = headerStatus === 'Draft';
-        const hasSubmitPerms = uiPermissions.canSubmit || uiPermissions.canResubmit;
-        if (!isDraft || !hasSubmitPerms || !budgetHeaderId) return;
+        if (latestVersionId != null) setSelectedVersionId(String(latestVersionId));
+    }, [latestVersionId]);
+
+    // ── Check can-resubmit on mount ─
+    useEffect(() => {
+        // const isDraft = headerStatus === 'Draft';
+        // const hasSubmitPerms = uiPermissions.canSubmit || uiPermissions.canResubmit;
+        // if (!isDraft || !hasSubmitPerms || !budgetHeaderId) return;
+        if (!budgetHeaderId) return;
 
         setResubmitChecking(true);
         boqBudgetingApi.canResubmit(budgetHeaderId)
@@ -144,7 +150,7 @@ const BudgetItemsSection = ({
                 setCanResubmit(false);
             })
             .finally(() => setResubmitChecking(false));
-    }, [budgetHeaderId, headerStatus]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [budgetHeaderId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Fetch items ───────────────────────────────────────────────────────────
     const fetchItems = useCallback(async (page = 1, search = '') => {
@@ -355,10 +361,8 @@ const BudgetItemsSection = ({
 
     // ── Computed ──────────────────────────────────────────────────────────────
     const isDraft = headerStatus === 'Draft';
-    const showSubmitBtn = isDraft && (
-        (canResubmit && uiPermissions.canResubmit) ||
-        (!canResubmit && uiPermissions.canSubmit)
-    );
+    const showSubmitBtn = (canResubmit && uiPermissions.canResubmit) ||
+        (!canResubmit && uiPermissions.canSubmit && isDraft);
 
     const totalItemCount = Object.values(sections).reduce((acc, t) =>
         acc + t.categories.reduce((a, c) => a + c.data.length, 0), 0);
