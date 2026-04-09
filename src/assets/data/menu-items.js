@@ -576,6 +576,12 @@ export const MENU_ITEMS = [
         label: "Budget Management",
         url: "/project-management/budget-management",
         parentKey: "project-management"
+      },
+      {
+        key: 'budget-items',
+        label: 'Budget Items',
+        url: "/project-management/budget-management/budget-items",
+        parentKey: "project-management"
       }
     ]
   },

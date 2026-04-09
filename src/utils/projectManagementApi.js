@@ -761,17 +761,30 @@ export const boqBudgetingApi = {
 export const boqBudgetingLineApi = {
 
     /**
-     * Fetch budgeting line item utils (item types, item categories, sub-categories, items, units).
+     * Fetch budgeting line item utils (item types, item categories, sub-categories, items, units,
+     * and — when cascading filter params are provided — projects, boq_headers,
+     * boq_header_line_items, boq_budgeting_headers, boq_budgeting_versions).
      * @param {Object} params
-     * @param {string}  params.companyId          - (Required) Company UUID
-     * @param {string} [params.itemCategoryPk]    - Filter item_sub_category by category
-     * @param {string} [params.itemSubcategoryPk] - Filter items by sub-category
+     * @param {string} [params.companyId]             - Company UUID
+     * @param {string} [params.itemCategoryPk]        - Filter item_sub_category by category
+     * @param {string} [params.itemSubcategoryPk]     - Filter items by sub-category
+     * @param {string} [params.projectCode]           - Filter boq_headers by project
+     * @param {string} [params.boqHeaderPk]           - Filter boq_header_line_items by BOQ header
+     * @param {string} [params.boqHeaderLineItemPk]   - Filter boq_budgeting_headers by BOQ line item
+     * @param {string} [params.boqBudgetingHeaderPk]  - Filter boq_budgeting_versions by budget header
      */
-    getUtils: async ({ companyId, itemCategoryPk, itemSubcategoryPk } = {}) => {
+    getUtils: async ({
+        companyId, itemCategoryPk, itemSubcategoryPk,
+        projectCode, boqHeaderPk, boqHeaderLineItemPk, boqBudgetingHeaderPk,
+    } = {}) => {
         const queryParams = new URLSearchParams();
-        if (companyId)         queryParams.append('company_id',          companyId);
-        if (itemCategoryPk)    queryParams.append('item_category_pk',    itemCategoryPk);
-        if (itemSubcategoryPk) queryParams.append('item_subcategory_pk', itemSubcategoryPk);
+        if (companyId)            queryParams.append('company_id',             companyId);
+        if (itemCategoryPk)       queryParams.append('item_category_pk',       itemCategoryPk);
+        if (itemSubcategoryPk)    queryParams.append('item_subcategory_pk',    itemSubcategoryPk);
+        if (projectCode)          queryParams.append('project_code',           projectCode);
+        if (boqHeaderPk)          queryParams.append('boq_header_pk',          boqHeaderPk);
+        if (boqHeaderLineItemPk)  queryParams.append('boq_header_line_item_pk', boqHeaderLineItemPk);
+        if (boqBudgetingHeaderPk) queryParams.append('boq_budgeting_header_pk', boqBudgetingHeaderPk);
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/project-management-utils/boq-budgeting-line/utils?${queryParams.toString()}`,
@@ -797,6 +810,39 @@ export const boqBudgetingLineApi = {
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-boq-budgeting-line/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch budgeting line items across all budget headers for a company (general/list view).
+     * @param {Object} params
+     * @param {string}  params.companyId             - (Required) Company UUID
+     * @param {string} [params.projectCode]          - Filter by project
+     * @param {string} [params.boqHeaderPk]          - Filter by BOQ header
+     * @param {string} [params.boqHeaderLineItemPk]  - Filter by BOQ line item
+     * @param {string} [params.boqBudgetingHeaderId] - Filter by budget header
+     * @param {string} [params.versionId]            - Filter by version
+     * @param {number} [params.page]
+     * @param {string} [params.search]
+     */
+    getAllCompany: async ({
+        companyId, projectCode, boqHeaderPk, boqHeaderLineItemPk,
+        boqBudgetingHeaderId, versionId, page, search,
+    } = {}) => {
+        const queryParams = new URLSearchParams();
+        queryParams.append('company_id', companyId);
+        if (projectCode)          queryParams.append('project_code',             projectCode);
+        if (boqHeaderPk)          queryParams.append('boq_header_pk',            boqHeaderPk);
+        if (boqHeaderLineItemPk)  queryParams.append('boq_header_line_item_pk',  boqHeaderLineItemPk);
+        if (boqBudgetingHeaderId) queryParams.append('boq_budgeting_header_id',  boqBudgetingHeaderId);
+        if (versionId)            queryParams.append('version_id',               versionId);
+        if (page)                 queryParams.append('page',                     page);
+        if (search)               queryParams.append('search',                   search);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-company-boq-budgeting-line/?${queryParams.toString()}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);

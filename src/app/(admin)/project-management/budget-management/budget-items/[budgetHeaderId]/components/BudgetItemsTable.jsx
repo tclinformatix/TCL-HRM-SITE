@@ -67,13 +67,23 @@ const SharedColgroup = ({ hasActions }) => (
 // ─────────────────────────────────────────────────────────────────────────────
 // Column header rows — rendered identically in every sub-table's <thead>
 // ─────────────────────────────────────────────────────────────────────────────
-const TableHead = ({ hasActions, categoryName }) => (
+const TableHead = ({ hasActions, categoryName, categoryCount }) => (
     <thead>
+        <tr className="bg-primary bg-opacity-10" style={{padding: 1}}>
+            <th colSpan={12}>
+                <span className="fw-semibold text-dark me-2" style={{ fontSize: 12 }}>
+                    {categoryName}
+                </span>
+                <Badge bg="info" className="bg-opacity-10 text-primary fw-normal" style={{ fontSize: 10 }}>
+                    {categoryCount} item{categoryCount !== 1 ? 's' : ''}
+                </Badge>
+            </th>
+        </tr>
         <tr>
             <th rowSpan={2} style={{ ...thStyle, textAlign: 'center' }}>#</th>
             <th rowSpan={2} style={thStyle}>SKU</th>
-            <th rowSpan={2} style={thStyle}>Name</th>
-            <th rowSpan={2} style={thStyle}>Sub-category</th>
+            <th rowSpan={2} style={{ ...thStyle, ...NAME_CELL }}>Name</th>
+            <th rowSpan={2} style={{ ...thStyle, ...SUBCAT_CELL }}>Sub-category</th>
             <th rowSpan={2} style={{ ...thStyle, textAlign: 'end' }}>Quantity</th>
             <th colSpan={3} style={{ ...thStyle, textAlign: 'center' }}>Unit</th>
             <th rowSpan={2} style={{ ...thStyle, textAlign: 'end' }}>Unit Price</th>
@@ -90,8 +100,12 @@ const TableHead = ({ hasActions, categoryName }) => (
 );
 
 // Shared table class + style applied to every sub-table and the total table
-const TABLE_CLASS = 'table table-bordered align-middle text-nowrap mb-0';
-const TABLE_STYLE = { tableLayout: 'fixed', minWidth: 900 };
+const TABLE_CLASS = 'table table-bordered align-middle mb-0';
+const TABLE_STYLE = { minWidth: 900 };
+
+const NOWRAP_CELL = { whiteSpace: 'nowrap' };
+const NAME_CELL   = { minWidth: 120, maxWidth: 160, whiteSpace: 'normal', wordBreak: 'break-word' };
+const SUBCAT_CELL = { minWidth: 120, maxWidth: 130, whiteSpace: 'normal', wordBreak: 'break-word' };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BudgetItemsTable
@@ -147,38 +161,19 @@ const BudgetItemsTable = ({
     let rowIndex = 0;
 
     return (
-        // One scroll container so all tables scroll together horizontally
         <div className="table-responsive p-2">
-
-            {categories.map(category => {
-                const catItems = category.data ?? [];
-
-                return (
-                    <div key={category.name}>
-                        {/* ── Category header — above the column headers ── */}
-                        <div
-                            className="px-3 py-1 bg-primary bg-opacity-10 d-flex align-items-center gap-2"
-                            style={{
-                                // backgroundColor: '#e9ecef',
-                                borderTop:       '1px solid var(--bs-border-color)',
-                                borderLeft:      '1px solid var(--bs-border-color)',
-                                borderRight:     '1px solid var(--bs-border-color)',
-                                borderBottom:    'none',
-                                width:           '100%',
-                            }}
-                        >
-                            <span className="fw-semibold text-dark" style={{ fontSize: 12 }}>
-                                {category.name}
-                            </span>
-                            <Badge bg="info" className="bg-opacity-10 text-primary fw-normal" style={{ fontSize: 10 }}>
-                                {catItems.length} item{catItems.length !== 1 ? 's' : ''}
-                            </Badge>
-                        </div>
-
-                        {/* ── Table with column headers + items ── */}
-                        <table className={TABLE_CLASS} style={TABLE_STYLE}>
-                            <SharedColgroup hasActions={hasActions} />
-                            <TableHead hasActions={hasActions} />
+            <table className={TABLE_CLASS} style={TABLE_STYLE}>
+                {/* <SharedColgroup hasActions={hasActions} /> */}
+                {categories.map(category => {
+                    const catItems = category.data ?? [];
+                    return (
+                        <>
+                            <TableHead
+                                key={category.name}
+                                hasActions={hasActions}
+                                categoryName={category.name}
+                                categoryCount={catItems.length}
+                            />
                             <tbody>
                                 {catItems.map(item => {
                                     rowIndex += 1;
@@ -191,15 +186,15 @@ const BudgetItemsTable = ({
                                                     ? <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">{bi.sku}</Badge>
                                                     : '—'}
                                             </td>
-                                            <td className="text-wrap">{bi.name ?? '—'}</td>
-                                            <td className="text-wrap">{bi.sub_category_name ?? '—'}</td>
-                                            <td className="text-end">{Number(item.planned_quantity).toFixed(3) ?? '—'}</td>
-                                            <td>{formatUom(bi.base_uom_name,     bi.base_uom_symbol)}</td>
-                                            <td>{formatUom(bi.purchase_uom_name, bi.purchase_uom_symbol)}</td>
-                                            <td>{formatUom(bi.sale_uom_name,     bi.sale_uom_symbol)}</td>
-                                            <td className="text-end">{Number(item.planned_rate ?? '—').toFixed(3)}</td>
-                                            <td className="text-end">{Number(item.planned_cost ?? '—').toFixed(3)}</td>
-                                            <td className="text-end">{Number(item.consumption ?? '—').toFixed(3)}</td>
+                                            <td style={NAME_CELL}>{bi.name ?? '—'}</td>
+                                            <td style={SUBCAT_CELL}>{bi.sub_category_name ?? '—'}</td>
+                                            <td className="text-end" style={NOWRAP_CELL}>{Number(item.planned_quantity).toFixed(3) ?? '—'}</td>
+                                            <td style={NOWRAP_CELL}>{formatUom(bi.base_uom_name,     bi.base_uom_symbol)}</td>
+                                            <td style={NOWRAP_CELL}>{formatUom(bi.purchase_uom_name, bi.purchase_uom_symbol)}</td>
+                                            <td style={NOWRAP_CELL}>{formatUom(bi.sale_uom_name,     bi.sale_uom_symbol)}</td>
+                                            <td className="text-end" style={NOWRAP_CELL}>{Number(item.planned_rate ?? '—').toFixed(3)}</td>
+                                            <td className="text-end" style={NOWRAP_CELL}>{Number(item.planned_cost ?? '—').toFixed(3)}</td>
+                                            <td className="text-end" style={NOWRAP_CELL}>{Number(item.consumption ?? '—').toFixed(3)}</td>
                                             {hasActions && (
                                                 <td
                                                     className="text-center"
@@ -215,15 +210,12 @@ const BudgetItemsTable = ({
                                         </tr>
                                     );
                                 })}
+                                
                             </tbody>
-                        </table>
-                    </div>
-                );
-            })}
-
-            {/* ── Total row — separate table, same colgroup for alignment ── */}
-            <table className={TABLE_CLASS} style={{ ...TABLE_STYLE, borderTop: '2px solid var(--bs-border-color)' }}>
-                <SharedColgroup hasActions={hasActions} />
+                        </>
+                        
+                    );
+                })}
                 <tbody>
                     <tr className="fw-semibold" style={{ backgroundColor: 'var(--bs-light-bg-subtle)' }}>
                         {/* #, SKU, Name, Sub-category → "Total" label */}
@@ -252,7 +244,6 @@ const BudgetItemsTable = ({
                     </tr>
                 </tbody>
             </table>
-
         </div>
     );
 };

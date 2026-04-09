@@ -59,6 +59,7 @@ const BudgetItemsSection = ({
     // ── Table data ────────────────────────────────────────────────────────────
     const [sections,   setSections]   = useState({});  // { raw_material: { categories: [...], total_cost, total_quantity } }
     const [grandTotal, setGrandTotal] = useState(null); // { total_cost, total_quantity }
+    const [pageTotal,  setPageTotal]  = useState(null);
     const [pagination, setPagination] = useState(EMPTY_PAGINATION);
     const [tableLoading,  setTableLoading]  = useState(false);
 
@@ -178,6 +179,7 @@ const BudgetItemsSection = ({
 
             setSections(sectionData);
             setGrandTotal(results.grand_total || null);
+            setPageTotal(results.page_total || null);
             allItemsRef.current = Object.values(sectionData).flatMap(t => t.categories.flatMap(c => c.data));
 
             setPagination({
@@ -383,12 +385,25 @@ const BudgetItemsSection = ({
                 <CardHeader className="py-2 border-bottom">
                     <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
 
-                        <span className="fw-semibold d-flex align-items-center gap-2">
+                        <span className="fw-semibold fs-16 d-flex align-items-center gap-2">
                             <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18" />
                             Budget Items
                             <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
                                 {pagination.totalRecords}
                             </Badge>
+
+                            {!tableLoading && grandTotal && (
+                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fs-14 fw-normal p-2 ms-2">
+                                    <div className="d-flex gap-2"  style={{ letterSpacing: '0.06em' }}>
+                                        <span className="text-uppercase text-muted fw-semibold" >
+                                            Grand Total
+                                        </span>
+                                        
+                                        <span className="text-muted">Quantity: <strong className="text-dark">{Number(grandTotal.total_quantity).toFixed(3)}</strong></span>
+                                        <span className="text-muted">Cost: <strong className="text-primary">{Number(grandTotal.total_cost).toFixed(3)}</strong></span>
+                                    </div>
+                                </Badge>
+                            )}
                         </span>
 
                         <div className="d-flex gap-2 align-items-center flex-wrap">
@@ -516,15 +531,14 @@ const BudgetItemsSection = ({
                         );
                     })}
 
-                    {/* ── Grand Total ──────────────────────────────────── */}
-                    {!tableLoading && grandTotal && (
-                        <div className="border-top px-3 py-3 d-flex justify-content-end align-items-center gap-4 bg-light">
-                            <small className="text-uppercase text-muted fw-semibold"
-                                style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>
-                                Grand Total
+                    {/* ── Page Total ──────────────────────────────────── */}
+                    {!tableLoading && pageTotal && (
+                        <div className="border-top px-3 py-3 d-flex justify-content-end align-items-center gap-4 bg-light" style={{ fontSize: '0.8rem', letterSpacing: '0.06em' }}>
+                            <small className="text-uppercase text-muted fw-semibold">
+                                Page {pagination.currentPage} Total
                             </small>
-                            <span className="text-muted">Quantity: <strong className="text-dark">{Number(grandTotal.total_quantity).toFixed(3)}</strong></span>
-                            <span className="text-muted">Cost: <strong className="text-primary">{Number(grandTotal.total_cost).toFixed(3)}</strong></span>
+                            <span className="text-muted">Quantity: <strong className="text-dark">{Number(pageTotal.total_quantity).toFixed(3)}</strong></span>
+                            <span className="text-muted">Cost: <strong className="text-primary">{Number(pageTotal.total_cost).toFixed(3)}</strong></span>
                         </div>
                     )}
 

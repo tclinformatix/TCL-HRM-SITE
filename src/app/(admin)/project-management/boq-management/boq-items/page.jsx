@@ -111,6 +111,16 @@ const BoqItemsAllPage = () => {
     const [budgetCreating,    setBudgetCreating]    = useState(false);
     const budgetCreateModal = useModal();
 
+    // ── Tab title ─────────────────────────────────────────────────────────────
+        const companyName = useMemo(
+            () => companies.find(c => c.id === selectedCompanyId)?.company_name ?? '',
+            [companies, selectedCompanyId]
+        );
+        useEffect(() => {
+            document.title = companyName ? `BOQ Items - ${companyName} - NEXORA` : 'BOQ Items - NEXORA';
+            return () => { document.title = 'NEXORA'; };
+        }, [companyName]);
+
     const openBudgetCreateModal = (row) => {
         setBudgetTarget(row);
         setBudgetCreateTitle('');
