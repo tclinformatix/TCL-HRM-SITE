@@ -564,53 +564,59 @@ export const authManager = {
    * Returns true if session is valid, false otherwise
    */
   ensureValidSession: async () => {
-    const hasLocalAuthState = isBrowser && localStorage.getItem(AUTH_STATE_KEY) === 'true'
+    try {
+      const hasLocalAuthState = isBrowser && localStorage.getItem(AUTH_STATE_KEY) === 'true'
 
-    if (!hasLocalAuthState && !authManager.getAccessToken() && !authManager.getRefreshToken()) {
+      if (!hasLocalAuthState && !authManager.getAccessToken() && !authManager.getRefreshToken()) {
+        return false
+      }
+
+      const probeResponse = await fetch(apiEndpoints.auth.me, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authManager.getAccessToken() ? { Authorization: `Bearer ${authManager.getAccessToken()}` } : {}),
+        },
+      })
+
+      if (probeResponse.ok) {
+        if (isBrowser) localStorage.setItem(AUTH_STATE_KEY, 'true')
+        return true
+      }
+
+      const shouldTryRefresh = probeResponse.status === 401 || probeResponse.status === 403
+      if (!shouldTryRefresh) {
+        return false
+      }
+
+      const refreshed = await refreshAccessToken()
+      if (!refreshed) {
+        if (isBrowser) localStorage.removeItem(AUTH_STATE_KEY)
+        return false
+      }
+
+      const secondProbe = await fetch(apiEndpoints.auth.me, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authManager.getAccessToken() ? { Authorization: `Bearer ${authManager.getAccessToken()}` } : {}),
+        },
+      })
+
+      if (secondProbe.ok) {
+        if (isBrowser) localStorage.setItem(AUTH_STATE_KEY, 'true')
+        return true
+      }
+
+      if (isBrowser) localStorage.removeItem(AUTH_STATE_KEY)
       return false
-    }
-
-    const probeResponse = await fetch(apiEndpoints.auth.me, {
-      method: 'GET',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authManager.getAccessToken() ? { Authorization: `Bearer ${authManager.getAccessToken()}` } : {}),
-      },
-    })
-
-    if (probeResponse.ok) {
-      if (isBrowser) localStorage.setItem(AUTH_STATE_KEY, 'true')
-      return true
-    }
-
-    const shouldTryRefresh = probeResponse.status === 401 || probeResponse.status === 403
-    if (!shouldTryRefresh) {
-      return false
-    }
-
-    const refreshed = await refreshAccessToken()
-    if (!refreshed) {
+    } catch (error) {
+      console.error('Session validation error:', error)
       if (isBrowser) localStorage.removeItem(AUTH_STATE_KEY)
       return false
     }
-
-    const secondProbe = await fetch(apiEndpoints.auth.me, {
-      method: 'GET',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authManager.getAccessToken() ? { Authorization: `Bearer ${authManager.getAccessToken()}` } : {}),
-      },
-    })
-
-    if (secondProbe.ok) {
-      if (isBrowser) localStorage.setItem(AUTH_STATE_KEY, 'true')
-      return true
-    }
-
-    if (isBrowser) localStorage.removeItem(AUTH_STATE_KEY)
-    return false
   },
 }
 
@@ -622,14 +628,17 @@ const refreshAccessToken = async () => {
   try {
     const refreshToken = authManager.getRefreshToken()
 
-    // Send explicit refresh when available; otherwise allow cookie-based refresh backends.
+    // Send explicit refresh when available; otherwise rely on cookie-based refresh.
     const requestInit = {
       method: 'POST',
       credentials: 'include',
-      headers: {
+    }
+
+    if (refreshToken) {
+      requestInit.headers = {
         'Content-Type': 'application/json',
-      },
-      body: refreshToken ? JSON.stringify({ refresh: refreshToken }) : JSON.stringify({}),
+      }
+      requestInit.body = JSON.stringify({ refresh: refreshToken })
     }
 
     const response = await fetch(apiEndpoints.auth.tokenRefresh, {
@@ -732,7 +741,7 @@ export const authenticatedFetch = async (url, options = {}) => {
   }
 
   if (!headers.has('Authorization') && !headers.has('authorization')) {
-    const token = authManager.getAccessToken() || localStorage.getItem('access_token')
+    const token = authManager.getAccessToken()
     if (token) {
       headers.set('Authorization', `Bearer ${token}`)
     }
@@ -749,7 +758,7 @@ export const authenticatedFetch = async (url, options = {}) => {
       const refreshed = await refreshAccessToken()
 
       if (refreshed) {
-        const refreshedToken = authManager.getAccessToken() || localStorage.getItem('access_token')
+        const refreshedToken = authManager.getAccessToken()
         if (refreshedToken) {
           headers.set('Authorization', `Bearer ${refreshedToken}`)
         }

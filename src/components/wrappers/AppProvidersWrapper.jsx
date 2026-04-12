@@ -79,7 +79,7 @@ const AppProvidersWrapper = ({ children }) => {
 
       const headers = new Headers(mergedInit.headers || (input instanceof Request ? input.headers : undefined))
       if (!headers.has('Authorization') && !headers.has('authorization')) {
-        const accessToken = authManager.getAccessToken() || localStorage.getItem('access_token')
+        const accessToken = authManager.getAccessToken()
         if (accessToken) {
           headers.set('Authorization', `Bearer ${accessToken}`)
         }
