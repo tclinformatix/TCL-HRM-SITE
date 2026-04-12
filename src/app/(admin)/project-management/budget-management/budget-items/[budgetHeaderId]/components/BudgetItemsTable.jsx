@@ -74,7 +74,7 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
                 <span className="fw-semibold text-dark me-2" style={{ fontSize: 12 }}>
                     {categoryName}
                 </span>
-                <Badge bg="info" className="bg-opacity-10 text-primary fw-normal" style={{ fontSize: 10 }}>
+                <Badge bg="info" className="bg-opacity-10 text-primary fw-normal fs-11" style={{ fontSize: 10 }}>
                     {categoryCount} item{categoryCount !== 1 ? 's' : ''}
                 </Badge>
             </th>
@@ -183,7 +183,7 @@ const BudgetItemsTable = ({
                                             <td className="text-muted text-center">{rowIndex}</td>
                                             <td>
                                                 {bi.sku
-                                                    ? <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">{bi.sku}</Badge>
+                                                    ? <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">{bi.sku}</Badge>
                                                     : '—'}
                                             </td>
                                             <td style={NAME_CELL}>{bi.name ?? '—'}</td>

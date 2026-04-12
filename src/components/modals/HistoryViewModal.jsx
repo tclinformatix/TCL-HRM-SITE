@@ -186,7 +186,7 @@ const HistoryViewModal = ({
                                                                             <IconifyIcon icon="solar:calendar-date-bold" className="me-2" style={{ fontSize: '0.85rem' }} />
                                                                             <span>{month} {day}, {year}</span>
                                                                         </div>
-                                                                        <Badge bg="dark" pill>{records.length} records</Badge>
+                                                                        <Badge bg="warning" pill>{records.length} records</Badge>
                                                                     </Card.Header>
 
                                                                     <Collapse in={isDayExpanded}>

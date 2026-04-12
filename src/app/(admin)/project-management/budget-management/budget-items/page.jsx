@@ -552,7 +552,7 @@ const BudgetItemsAllPage = () => {
                         <Card className="mb-3">
                             <CardBody className="py-2">
                                 <Row className="align-items-end g-2">
-                                    <Col xs={12} sm={6} md={4} lg={3}>
+                                    <Col xs={12} sm={6} md={4}>
                                         <UniversalSearchableDropdown
                                             label="Company" required
                                             options={companyOptions} value={selectedCompanyId}
@@ -741,7 +741,7 @@ const BudgetItemsAllPage = () => {
                                                 <span className="fw-semibold text-dark" style={{ fontSize: 13 }}>
                                                     {labelMap[typeKey] || typeKey}
                                                 </span>
-                                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal" style={{ fontSize: 11 }}>
+                                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal" style={{ fontSize: 12 }}>
                                                     {itemCount} item{itemCount !== 1 ? 's' : ''}
                                                 </Badge>
                                             </div>

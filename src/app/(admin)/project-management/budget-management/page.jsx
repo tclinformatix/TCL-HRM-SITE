@@ -286,13 +286,13 @@ const BudgetingPage = () => {
         {
             key: 'boq_header_project_code', label: 'Project Code',
             render: val => (
-                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">{val ?? '—'}</Badge>
+                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">{val ?? '—'}</Badge>
             ),
         },
         {
             key: 'boq_header_code', label: 'BOQ Header Code',
             render: val => (
-                <Badge bg="info" className="bg-opacity-10 text-info fw-normal font-monospace">{val ?? '—'}</Badge>
+                <Badge bg="info" className="bg-opacity-10 text-info fw-normal fs-14 font-monospace">{val ?? '—'}</Badge>
             ),
         },
         {
@@ -300,7 +300,7 @@ const BudgetingPage = () => {
             render: (val) => {
                 const key = val?.toLowerCase() ?? '';
                 const cfg = STATUS_BADGE[key] ?? { bg: 'secondary', label: val };
-                return <Badge bg={cfg.bg}>{cfg.label}</Badge>;
+                return <Badge className="fs-12" bg={cfg.bg}>{cfg.label}</Badge>;
             },
         },
     ], []);
@@ -338,7 +338,7 @@ const BudgetingPage = () => {
                         <Card className="mb-3">
                             <CardBody className="py-2">
                                 <Row className="align-items-end g-2">
-                                    <Col xs={12} sm={6} md={4} lg={3}>
+                                    <Col xs={12} sm={6} md={4}>
                                         <UniversalSearchableDropdown
                                             label="Company" required
                                             options={companyOptions} value={company}

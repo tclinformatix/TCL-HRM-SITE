@@ -308,7 +308,7 @@ const BoqManagementPage = () => {
         {
             key: 'code', label: 'Code',
             render: val => (
-                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">{val ?? '—'}</Badge>
+                <Badge bg="secondary" className="bg-opacity-10 text-secondary fs-14 fw-normal font-monospace">{val ?? '—'}</Badge>
             ),
         },
         { key: 'title',             label: 'Title'        },
@@ -317,7 +317,7 @@ const BoqManagementPage = () => {
             key: 'status_display', label: 'Status',
             render: (val, row) => {
                 const cfg = STATUS_BADGE[row?.status] ?? { bg: 'secondary', label: val };
-                return <Badge bg={cfg.bg}>{cfg.label}</Badge>;
+                return <Badge className=" fs-12" bg={cfg.bg}>{cfg.label}</Badge>;
             },
         },
         { key: 'project_name',      label: 'Project'      },
@@ -357,7 +357,7 @@ const BoqManagementPage = () => {
                         <Card className="mb-3">
                             <CardBody className="py-2">
                                 <Row className="align-items-end g-2">
-                                    <Col xs={12} sm={6} md={4} lg={3}>
+                                    <Col xs={12} sm={6} md={4}>
                                         <UniversalSearchableDropdown
                                             label="Company" required
                                             options={companyOptions} value={company}

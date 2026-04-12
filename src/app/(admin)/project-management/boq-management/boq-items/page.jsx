@@ -389,7 +389,7 @@ const BoqItemsAllPage = () => {
             render: (val, row) => (
                 <span className="d-flex align-items-center gap-2">
                     {row.work_breakdown_code && (
-                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">
+                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
                             {row.work_breakdown_code}
                         </Badge>
                     )}
@@ -482,7 +482,7 @@ const BoqItemsAllPage = () => {
                         <Card className="mb-3">
                             <CardBody className="py-2">
                                 <Row className="align-items-end g-2">
-                                    <Col xs={12} sm={6} md={4} lg={3}>
+                                    <Col xs={12} sm={6} md={4}>
                                         <UniversalSearchableDropdown
                                             label="Company" required
                                             options={companyOptions} value={selectedCompanyId}
