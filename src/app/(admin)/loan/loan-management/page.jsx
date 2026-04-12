@@ -326,7 +326,6 @@ const LoanManagementPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/employee/utils/`, {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
                     'Content-Type': 'application/json',
                 },
             });

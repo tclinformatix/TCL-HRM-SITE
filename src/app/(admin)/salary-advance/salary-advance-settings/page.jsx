@@ -222,7 +222,6 @@ const SalaryAdvanceSettings = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/settings/${selectedSetting.id}/update/`, {
                 method: 'PATCH', // Changed from PUT to PATCH
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -261,7 +260,6 @@ const SalaryAdvanceSettings = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/settings/${selectedSetting.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -287,7 +285,6 @@ const SalaryAdvanceSettings = () => {
             try {
                 const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/settings/utils/`, {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 });
@@ -299,7 +296,7 @@ const SalaryAdvanceSettings = () => {
             } catch (error) {
                 showAlert('Failed to load companies', 'warning');
             }
-        }, [API_BASE_URL, API_TOKEN]);
+        }, [API_BASE_URL]);
 
     // Get companies that don't have settings yet
     const availableCompanies = useMemo(() => {

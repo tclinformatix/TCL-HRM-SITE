@@ -99,7 +99,6 @@ const LeavePoliciesPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -116,7 +115,6 @@ const LeavePoliciesPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all-active-inactive/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -161,7 +159,6 @@ const LeavePoliciesPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/create/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(formData)
@@ -198,7 +195,6 @@ const LeavePoliciesPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/${selectedPolicy.id}/update/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(formData)
@@ -230,7 +226,6 @@ const LeavePoliciesPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/${selectedPolicy.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

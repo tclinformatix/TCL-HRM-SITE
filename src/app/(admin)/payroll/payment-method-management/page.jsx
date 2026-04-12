@@ -310,7 +310,6 @@ const PaymentMethodManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -321,7 +320,7 @@ const PaymentMethodManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching payment methods:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchEmployees = useCallback(async () => {
         try {
@@ -329,7 +328,6 @@ const PaymentMethodManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -340,7 +338,7 @@ const PaymentMethodManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching employees:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchCompanies = useCallback(async () => {
         try {
@@ -348,7 +346,6 @@ const PaymentMethodManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -359,7 +356,7 @@ const PaymentMethodManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchInitialData = useCallback(async () => {
         try {
@@ -446,7 +443,6 @@ const PaymentMethodManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(payload)
             });
@@ -512,7 +508,6 @@ const PaymentMethodManagementPage = () => {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(payload)
             });
@@ -555,7 +550,6 @@ const PaymentMethodManagementPage = () => {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -583,7 +577,6 @@ const PaymentMethodManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 

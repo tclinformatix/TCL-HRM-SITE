@@ -135,7 +135,6 @@ const EmployeeIDSettingsManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -159,7 +158,6 @@ const EmployeeIDSettingsManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -170,7 +168,7 @@ const EmployeeIDSettingsManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchLocations = useCallback(async () => {
         try {
@@ -178,7 +176,6 @@ const EmployeeIDSettingsManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -189,7 +186,7 @@ const EmployeeIDSettingsManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching locations:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchDepartments = useCallback(async () => {
         try {
@@ -197,7 +194,6 @@ const EmployeeIDSettingsManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -208,7 +204,7 @@ const EmployeeIDSettingsManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching departments:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -228,7 +224,6 @@ const EmployeeIDSettingsManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(settingsData),
         });
@@ -246,7 +241,6 @@ const EmployeeIDSettingsManagementPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(settingsData),
         });
@@ -263,7 +257,6 @@ const EmployeeIDSettingsManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company-employeeID-settings/${id}/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -278,7 +271,6 @@ const EmployeeIDSettingsManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
                 location_id: locationId,
@@ -299,7 +291,6 @@ const EmployeeIDSettingsManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
                 location_id: locationId,
@@ -319,7 +310,6 @@ const EmployeeIDSettingsManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company-employeeID-settings/${settingsId}/analyze-existing-ids/`, {
             method: 'GET',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 

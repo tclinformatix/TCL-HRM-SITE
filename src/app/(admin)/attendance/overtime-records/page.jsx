@@ -130,7 +130,6 @@ const OvertimeRecordPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -146,7 +145,7 @@ const OvertimeRecordPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchSingleOvertimeRecord = useCallback(async (id) => {
         try {
@@ -155,7 +154,6 @@ const OvertimeRecordPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -173,7 +171,7 @@ const OvertimeRecordPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchRelatedData = useCallback(async () => {
         try {
@@ -183,7 +181,7 @@ const OvertimeRecordPage = () => {
             // Fetch employees
             promises.push(
                 fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                    headers: { }
                 }).then(async (response) => {
                     if (response.ok) {
                         const data = await response.json();
@@ -202,7 +200,7 @@ const OvertimeRecordPage = () => {
             // Fetch companies
             promises.push(
                 fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                    headers: { }
                 }).then(async (response) => {
                     if (response.ok) {
                         const data = await response.json();
@@ -221,7 +219,7 @@ const OvertimeRecordPage = () => {
             // Fetch overtime types
             promises.push(
                 fetch(`${API_BASE_URL}/api/service_payroll/overtime-types/fetch-all/`, {
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                    headers: { }
                 }).then(async (response) => {
                     if (response.ok) {
                         const data = await response.json();
@@ -240,7 +238,7 @@ const OvertimeRecordPage = () => {
             // Fetch pay periods
             promises.push(
                 fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-all/`, {
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                    headers: { }
                 }).then(async (response) => {
                     if (response.ok) {
                         const data = await response.json();
@@ -262,7 +260,7 @@ const OvertimeRecordPage = () => {
         } catch (error) {
             console.error('Error in fetchRelatedData:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -290,7 +288,6 @@ const OvertimeRecordPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(recordData),
         });
@@ -317,7 +314,6 @@ const OvertimeRecordPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(recordData),
         });
@@ -341,7 +337,6 @@ const OvertimeRecordPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/overtime-records/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -356,7 +351,6 @@ const OvertimeRecordPage = () => {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(approvalData),
         });

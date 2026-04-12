@@ -101,7 +101,6 @@ const AllowanceTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -125,7 +124,6 @@ const AllowanceTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -136,7 +134,7 @@ const AllowanceTypeManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -154,7 +152,6 @@ const AllowanceTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -175,7 +172,6 @@ const AllowanceTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -195,7 +191,6 @@ const AllowanceTypeManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(allowanceData),
         });
@@ -218,7 +213,6 @@ const AllowanceTypeManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(dataWithCompany),
         });
@@ -236,7 +230,6 @@ const AllowanceTypeManagementPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(allowanceData),
         });
@@ -254,7 +247,6 @@ const AllowanceTypeManagementPage = () => {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(allowanceData),
         });
@@ -271,7 +263,6 @@ const AllowanceTypeManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -285,7 +276,6 @@ const AllowanceTypeManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/${id}/toggle-status/`, {
             method: 'PATCH',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -302,7 +292,6 @@ const AllowanceTypeManagementPage = () => {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
                 allowance_type_ids: allowanceIds,

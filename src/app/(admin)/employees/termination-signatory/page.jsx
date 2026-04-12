@@ -113,7 +113,6 @@ const TerminationSignatoryPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -136,7 +135,6 @@ const TerminationSignatoryPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -159,7 +157,6 @@ const TerminationSignatoryPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/termination-signatory/all-termination-signatory/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -269,7 +266,6 @@ const TerminationSignatoryPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(formData),
             });
@@ -299,7 +295,6 @@ const TerminationSignatoryPage = () => {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(formData),
             });
@@ -328,7 +323,6 @@ const TerminationSignatoryPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/termination-signatory/${selectedLayer.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 

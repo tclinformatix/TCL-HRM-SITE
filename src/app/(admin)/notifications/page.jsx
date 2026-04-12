@@ -39,7 +39,6 @@ const notificationAPI = {
             const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-notifications/`, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${getToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -60,7 +59,6 @@ const notificationAPI = {
             const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/`, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${getToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -92,7 +90,6 @@ const notificationAPI = {
             const response = await fetch(`${BaseURL}/api/service_notification/notification/mark-as-read/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${getToken()}`,
                 },
                 body: formData,
             });

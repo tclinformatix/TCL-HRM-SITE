@@ -167,8 +167,7 @@ const EmployeeDetailsPage = () => {
 
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             // Fetch comprehensive employee data and lookup data concurrently
             const [
@@ -325,8 +324,7 @@ const EmployeeDetailsPage = () => {
                 `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll-doc/?${queryParams.toString()}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`
-                    }
+                                            }
                 }
             );
 
@@ -568,7 +566,6 @@ const EmployeeDetailsPage = () => {
                 `${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-report/?${params}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     }
                 }
@@ -591,7 +588,7 @@ const EmployeeDetailsPage = () => {
         } finally {
             setAttendanceReportLoading(false);
         }
-    }, [uiPermissions.canView, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canView, employeeData, API_BASE_URL ]);
 
     const fetchEmployeeDailyReport = useCallback(async (employeeId, date) => {
         if (!uiPermissions.canView) {
@@ -619,7 +616,6 @@ const EmployeeDetailsPage = () => {
                 `${API_BASE_URL}/api/service_attendance/attendance-records/employee-daily-report/?${params}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     }
                 }
@@ -642,7 +638,7 @@ const EmployeeDetailsPage = () => {
         } finally {
             setAttendanceReportLoading(false);
         }
-    }, [uiPermissions.canView, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canView, employeeData, API_BASE_URL ]);
 
     const fetchEmployeeWeeklyReport = useCallback(async (employeeId, date) => {
         if (!uiPermissions.canView) {
@@ -670,7 +666,6 @@ const EmployeeDetailsPage = () => {
                 `${API_BASE_URL}/api/service_attendance/attendance-records/employee-weekly-report/?${params}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     }
                 }
@@ -693,7 +688,7 @@ const EmployeeDetailsPage = () => {
         } finally {
             setAttendanceReportLoading(false);
         }
-    }, [uiPermissions.canView, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canView, employeeData, API_BASE_URL ]);
 
     // ADD EXPORT FUNCTIONS
     const exportEmployeePDF = useCallback(async (reportType, employeeId, date) => {
@@ -714,7 +709,6 @@ const EmployeeDetailsPage = () => {
             const endpoint = `employee-${reportType}-pdf`;
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -749,7 +743,7 @@ const EmployeeDetailsPage = () => {
         } finally {
             setAttendanceExportLoading(false);
         }
-    }, [uiPermissions.canExport, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canExport, employeeData, API_BASE_URL ]);
 
     const exportEmployeeExcel = useCallback(async (reportType, employeeId, date) => {
         if (!uiPermissions.canExportExcel) {
@@ -769,7 +763,6 @@ const EmployeeDetailsPage = () => {
             const endpoint = `employee-${reportType}-excel`;
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -804,7 +797,7 @@ const EmployeeDetailsPage = () => {
         } finally {
             setAttendanceExportLoading(false);
         }
-    }, [uiPermissions.canExportExcel, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canExportExcel, employeeData, API_BASE_URL ]);
 
     const exportCustomRangeAttendance = useCallback(async (employeeId, format, startDate, endDate) => {
         const canExport = format === 'pdf' ? uiPermissions.canExport : uiPermissions.canExportExcel;
@@ -827,7 +820,7 @@ const EmployeeDetailsPage = () => {
 
             const endpoint = `employee-custom-range-${format}`;
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                headers: { }
             });
 
             if (response.ok) {
@@ -864,7 +857,7 @@ const EmployeeDetailsPage = () => {
         } finally {
             setAttendanceExportLoading(false);
         }
-    }, [uiPermissions.canExport, uiPermissions.canExportExcel, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canExport, uiPermissions.canExportExcel, employeeData, API_BASE_URL ]);
 
     // ADD HANDLER FUNCTIONS
     const handleAttendanceReportClick = useCallback(() => {
@@ -924,8 +917,7 @@ const EmployeeDetailsPage = () => {
 
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/${employeeId}/delete/`, {
                 method: 'DELETE',

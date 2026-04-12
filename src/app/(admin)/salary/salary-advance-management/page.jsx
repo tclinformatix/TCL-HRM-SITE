@@ -304,7 +304,6 @@ const SalaryAdvanceManagementPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/utils/?company_id=${companyId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -315,7 +314,7 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             console.error('Error fetching pay periods:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
 
     const fetchLocations = useCallback(async () => {
@@ -324,7 +323,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -335,7 +333,7 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching locations:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchSalaryAdvances = useCallback(async () => {
         try {
@@ -350,7 +348,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -373,7 +370,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -384,7 +380,7 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching employees:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchCompanies = useCallback(async () => {
         try {
@@ -392,7 +388,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -403,7 +398,7 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchPayPeriods = useCallback(async () => {
         try {
@@ -411,7 +406,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -422,7 +416,7 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching pay periods:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchAdvanceTable = async (employeeId = null) => {
         try {
@@ -446,7 +440,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -472,7 +465,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -483,7 +475,7 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching statistics:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchAdvanceDetail = async (advanceId) => {
         try {
@@ -491,7 +483,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -538,7 +529,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(formData)
             });
@@ -584,7 +574,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(formData)
             });
@@ -636,7 +625,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(approvalPayload)
             });
@@ -671,7 +659,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify({ remarks: rejectionData.remarks })
             });
@@ -706,7 +693,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -739,7 +725,6 @@ const SalaryAdvanceManagementPage = () => {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -856,7 +841,6 @@ const SalaryAdvanceManagementPage = () => {
             const response = await fetch(url, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -1106,7 +1090,6 @@ const SalaryAdvanceManagementPage = () => {
                 {
                     method: 'GET',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -1168,7 +1151,6 @@ const SalaryAdvanceManagementPage = () => {
                 {
                     method: 'GET',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );

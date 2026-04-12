@@ -97,7 +97,6 @@ const PayrollSettingsManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -121,7 +120,6 @@ const PayrollSettingsManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -132,7 +130,7 @@ const PayrollSettingsManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchCompaniesWithoutSettings = async () => {
         try {
@@ -140,7 +138,6 @@ const PayrollSettingsManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -160,14 +157,12 @@ const PayrollSettingsManagementPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }),
                 fetch(`${API_BASE_URL}/api/service_payroll/payroll-settings/currency-choices/`, {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 })
             ]);
@@ -184,7 +179,7 @@ const PayrollSettingsManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching choices:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -201,7 +196,6 @@ const PayrollSettingsManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(settingsData),
         });
@@ -219,7 +213,6 @@ const PayrollSettingsManagementPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(settingsData),
         });
@@ -236,7 +229,6 @@ const PayrollSettingsManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-settings/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -251,7 +243,6 @@ const PayrollSettingsManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
                 target_company_id: targetCompanyId

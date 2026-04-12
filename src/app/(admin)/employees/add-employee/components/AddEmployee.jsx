@@ -242,7 +242,6 @@ const AddEmployee = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${API_TOKEN}`,
         },
         body: JSON.stringify({
           location_id: locationId,
@@ -260,7 +259,7 @@ const AddEmployee = ({
     } catch (error) {
         throw error;
     }
-  }, [API_BASE_URL, API_TOKEN]);
+  }, [API_BASE_URL]);
 
   // Auto-generate employee ID when company and location are selected
   const handleAutoGenerateEmployeeId = useCallback(async (companyId, locationId, departmentId = '') => {
@@ -922,7 +921,6 @@ const AddEmployee = ({
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`,
           },
           body: JSON.stringify(salaryStructureData),
         });
@@ -953,7 +951,6 @@ const AddEmployee = ({
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(workScheduleData),
           });

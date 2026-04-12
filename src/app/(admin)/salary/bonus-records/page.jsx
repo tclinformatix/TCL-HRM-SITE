@@ -153,7 +153,6 @@ const BonusRecordPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
             if (response.ok) {
@@ -163,7 +162,7 @@ const BonusRecordPage = () => {
         } catch (error) {
             console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchBonusRecords = useCallback(async () => {
         try {
@@ -172,7 +171,6 @@ const BonusRecordPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -197,7 +195,6 @@ const BonusRecordPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
             if (employeesResponse.ok) {
@@ -210,7 +207,6 @@ const BonusRecordPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
             if (bonusTypesResponse.ok) {
@@ -223,7 +219,6 @@ const BonusRecordPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
             if (payPeriodsResponse.ok) {
@@ -233,7 +228,7 @@ const BonusRecordPage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchBonusAmount = async (employeeId, bonusTypeId) => {
         if (!employeeId || !bonusTypeId) return;
@@ -246,7 +241,6 @@ const BonusRecordPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -309,7 +303,6 @@ const BonusRecordPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(recordData),
         });
@@ -327,7 +320,6 @@ const BonusRecordPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(recordData),
         });
@@ -344,7 +336,6 @@ const BonusRecordPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -360,7 +351,6 @@ const BonusRecordPage = () => {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({ remarks }),
         });
@@ -377,7 +367,6 @@ const BonusRecordPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/${id}/mark-as-paid/`, {
             method: 'PATCH',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -541,7 +530,6 @@ const BonusRecordPage = () => {
                 {
                     method: 'GET',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -656,7 +644,6 @@ const BonusRecordPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/bulk-add-bonus-records/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: formData,
             });

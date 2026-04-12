@@ -192,7 +192,6 @@ const EmployeeEncashmentPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/my-earned-leave-balance/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json'
                 }
             });
@@ -209,7 +208,7 @@ const EmployeeEncashmentPage = () => {
         } finally {
             setBalanceLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // ✅ FETCH: My Encashment Requests
     const fetchMyEncashments = useCallback(async () => {
@@ -217,7 +216,6 @@ const EmployeeEncashmentPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/my-encashments/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json'
                 }
             });
@@ -248,7 +246,6 @@ const EmployeeEncashmentPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json'
                 }
             });
@@ -262,7 +259,7 @@ const EmployeeEncashmentPage = () => {
         } catch (error) {
             console.error('Error fetching encashment policy:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // ✅ Initial Data Fetch
     useEffect(() => {
@@ -355,7 +352,6 @@ const EmployeeEncashmentPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(payload)
@@ -397,7 +393,6 @@ const EmployeeEncashmentPage = () => {
                 {
                     method: 'PUT',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(payload)
@@ -435,7 +430,6 @@ const EmployeeEncashmentPage = () => {
                 {
                     method: 'PUT',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     }
                 }

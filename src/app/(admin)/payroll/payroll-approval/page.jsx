@@ -94,7 +94,6 @@ const PayrollApprovalPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-approval/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -117,7 +116,6 @@ const PayrollApprovalPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/fetch-payroll-run/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -149,7 +147,6 @@ const PayrollApprovalPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-approval/${approvalId}/approve/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ comment: approvalComments || 'Approved' })
@@ -191,7 +188,6 @@ const PayrollApprovalPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-approval/${approvalId}/reject/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ comment: approvalComments })
@@ -223,7 +219,6 @@ const PayrollApprovalPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-approval/fetch-all-approval-status/?payroll_run_id=${payrollRunId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -279,7 +274,6 @@ const PayrollApprovalPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-approval/${approval.id}/fetch-approval/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -438,7 +432,6 @@ const PayrollApprovalPage = () => {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-approval/${approvalId}/fetch-approval/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

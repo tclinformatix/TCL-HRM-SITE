@@ -233,7 +233,6 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                             method: 'GET',
                             headers: {
                                 'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${API_TOKEN}`,
                             },
                         }
                     );
@@ -254,7 +253,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
         );
 
         setCanApproveOrRejectMap(results);
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // Fetch all approvals
     const fetchApprovals = useCallback(async () => {
@@ -266,7 +265,6 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -299,7 +297,6 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -313,7 +310,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
         } catch (error) {
             console.error('Error fetching override status:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
 
 
@@ -327,7 +324,6 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -384,7 +380,6 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -475,7 +470,6 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(payload),
             });
@@ -539,7 +533,6 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(payload),
             });

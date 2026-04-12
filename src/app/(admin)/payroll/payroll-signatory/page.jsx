@@ -90,7 +90,6 @@ const PayrollSignatoryPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-signatory-layers/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -110,7 +109,6 @@ const PayrollSignatoryPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -130,7 +128,6 @@ const PayrollSignatoryPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -201,7 +198,6 @@ const PayrollSignatoryPage = () => {
             // Fetch all employees for the company
             const allEmployeesResponse = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -212,7 +208,6 @@ const PayrollSignatoryPage = () => {
                 // Fetch already assigned employees in signatory layers for this company
                 const assignedResponse = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-signatory-layers/fetch-all/`, {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 });
@@ -271,7 +266,6 @@ const PayrollSignatoryPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-signatory-layers/create/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -316,7 +310,6 @@ const PayrollSignatoryPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-signatory-layers/${selectedLayer.id}/update/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -352,7 +345,6 @@ const PayrollSignatoryPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-signatory-layers/${selectedLayer.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

@@ -136,7 +136,6 @@ const HREncashmentPage = () => {
             const response = await fetch(url, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 }
             });
@@ -147,7 +146,7 @@ const HREncashmentPage = () => {
         } catch (error) {
             console.error('Error fetching employees:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchEncashmentRequests = useCallback(async () => {
         try {
@@ -155,7 +154,6 @@ const HREncashmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/hr/fetch/?encashment_year=${selectedYear}`, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 }
             });
@@ -421,7 +419,6 @@ const HREncashmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/hr/create/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -480,7 +477,6 @@ const HREncashmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/hr/${selectedRequest.id}/update/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -532,7 +528,6 @@ const HREncashmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment/hr/${requestId}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 }
             });

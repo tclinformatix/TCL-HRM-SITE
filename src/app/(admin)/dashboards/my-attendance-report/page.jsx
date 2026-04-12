@@ -214,8 +214,7 @@ const EmployeeAttendanceReportPage = () => {
 
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             if (!profileData?.employee_id) {
                 return;
@@ -259,8 +258,7 @@ const EmployeeAttendanceReportPage = () => {
 
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             if (!profileData?.employee_id) {
                 console.warn('No employee ID available for attendance fetch');
@@ -309,8 +307,7 @@ const EmployeeAttendanceReportPage = () => {
             setDownloadLoading(true);
 
             const headers = {
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             if (!profileData?.employee_id) {
                 throw new Error('No employee ID available');

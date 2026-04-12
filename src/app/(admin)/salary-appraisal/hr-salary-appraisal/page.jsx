@@ -200,7 +200,6 @@ const HRSalaryAppraisalPage = () => {
 
             const response = await fetch(url, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -223,7 +222,6 @@ const HRSalaryAppraisalPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -234,13 +232,12 @@ const HRSalaryAppraisalPage = () => {
         } catch (error) {
             console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -251,13 +248,12 @@ const HRSalaryAppraisalPage = () => {
         } catch (error) {
             console.error('Error fetching employees:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchDesignations = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -268,13 +264,12 @@ const HRSalaryAppraisalPage = () => {
         } catch (error) {
             console.error('Error fetching designations:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchDepartments = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -285,13 +280,12 @@ const HRSalaryAppraisalPage = () => {
         } catch (error) {
             console.error('Error fetching departments:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchLocations = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -302,13 +296,12 @@ const HRSalaryAppraisalPage = () => {
         } catch (error) {
             console.error('Error fetching locations:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchSalaryStructures = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -319,7 +312,7 @@ const HRSalaryAppraisalPage = () => {
         } catch (error) {
             console.error('Error fetching salary structures:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchEmployeeDetails = useCallback(async (employeeId) => {
         if (!employeeId) {
@@ -333,7 +326,6 @@ const HRSalaryAppraisalPage = () => {
                 `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/${employeeId}/fetch-employees/`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -347,7 +339,6 @@ const HRSalaryAppraisalPage = () => {
                     `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/fetch-current-salary-structure/?employee_id=${employeeId}`,
                     {
                         headers: {
-                            'Authorization': `Bearer ${API_TOKEN}`,
                             'Content-Type': 'application/json',
                         },
                     }
@@ -381,7 +372,6 @@ const HRSalaryAppraisalPage = () => {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/get-salary-increment-request/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -405,7 +395,6 @@ const HRSalaryAppraisalPage = () => {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/get-appraisals/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -431,7 +420,6 @@ const HRSalaryAppraisalPage = () => {
                 `${API_BASE_URL}/api/salary_appraisal/hr-salary-appraisal/get-salary-increment-request/?salary_request_id=${id}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -450,7 +438,7 @@ const HRSalaryAppraisalPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // Fetch data on mount and tab change
     useEffect(() => {
@@ -618,7 +606,6 @@ const HRSalaryAppraisalPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
@@ -661,7 +648,6 @@ const HRSalaryAppraisalPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
@@ -714,7 +700,6 @@ const HRSalaryAppraisalPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(appraisalForm),
@@ -736,7 +721,6 @@ const HRSalaryAppraisalPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
@@ -775,7 +759,6 @@ const HRSalaryAppraisalPage = () => {
                 {
                     method: 'DELETE',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -820,7 +803,6 @@ const HRSalaryAppraisalPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(appraisalForm),
@@ -855,7 +837,6 @@ const HRSalaryAppraisalPage = () => {
                 {
                     method: 'PUT',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(appraisalForm),
@@ -909,7 +890,6 @@ const HRSalaryAppraisalPage = () => {
                 `${API_BASE_URL}/api/salary_appraisal/generate-report/${endpoint}/?${params.toString()}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );

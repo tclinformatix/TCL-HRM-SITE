@@ -94,7 +94,6 @@ const SalaryGradeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -118,7 +117,6 @@ const SalaryGradeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -129,7 +127,7 @@ const SalaryGradeManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -146,7 +144,6 @@ const SalaryGradeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -164,7 +161,6 @@ const SalaryGradeManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(gradeData),
         });
@@ -182,7 +178,6 @@ const SalaryGradeManagementPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(gradeData),
         });
@@ -199,7 +194,6 @@ const SalaryGradeManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-grades/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -213,7 +207,6 @@ const SalaryGradeManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-grades/${id}/toggle-status/`, {
             method: 'POST',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -230,7 +223,6 @@ const SalaryGradeManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(cloneData),
         });
@@ -248,7 +240,6 @@ const SalaryGradeManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
                 grade_ids: gradeIds,

@@ -89,7 +89,6 @@ const InvestmentSignatoryPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/investments/fetch-signatory-layers/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -109,7 +108,6 @@ const InvestmentSignatoryPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -129,7 +127,6 @@ const InvestmentSignatoryPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -197,7 +194,6 @@ const InvestmentSignatoryPage = () => {
             // Fetch all employees for the company
             const allEmployeesResponse = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -208,7 +204,6 @@ const InvestmentSignatoryPage = () => {
                 // Fetch already assigned employees in signatory layers for this company
                 const assignedResponse = await fetch(`${API_BASE_URL}/api/employee/investments/fetch-signatory-layers/`, {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 });
@@ -267,7 +262,6 @@ const InvestmentSignatoryPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/investments/create-layer/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -312,7 +306,6 @@ const InvestmentSignatoryPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/investments/${selectedLayer.id}/update-layer/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -348,7 +341,6 @@ const InvestmentSignatoryPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/investments/${selectedLayer.id}/delete-layer/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

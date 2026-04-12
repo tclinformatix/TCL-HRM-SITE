@@ -178,7 +178,6 @@ const EmployeeLeavePage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/${policyId}/fetch-policy/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -197,7 +196,6 @@ const EmployeeLeavePage = () => {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${requestId}/request/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -219,13 +217,12 @@ const EmployeeLeavePage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchEarnedLeaveEligibility = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/fetch-earned-leave-eligiblity/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -239,7 +236,7 @@ const EmployeeLeavePage = () => {
             console.error('Error fetching earned leave eligibility:', error);
             setIsEarnedLeaveEligible(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
 
     const fetchMyLeaveRequests = useCallback(async () => {
@@ -250,7 +247,6 @@ const EmployeeLeavePage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/my-requests/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -271,7 +267,6 @@ const EmployeeLeavePage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/my-balance/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -293,7 +288,6 @@ const EmployeeLeavePage = () => {
             setLoadingHolidays(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/holidays/company/${companyId}/holidays/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -308,7 +302,7 @@ const EmployeeLeavePage = () => {
             setLoadingHolidays(false);
         }
         return [];
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
 
     // Add this function to check if a date is a holiday
@@ -363,7 +357,6 @@ const EmployeeLeavePage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/available-types/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -713,7 +706,6 @@ const EmployeeLeavePage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/create-request/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: formDataToSend
             });
@@ -787,7 +779,6 @@ const EmployeeLeavePage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${selectedRequest.id}/update-request/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: formDataToSend
             });
@@ -841,7 +832,6 @@ const EmployeeLeavePage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${cancelRequestId}/cancel-request/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -879,7 +869,6 @@ const EmployeeLeavePage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-request-pdf/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -946,7 +935,6 @@ const EmployeeLeavePage = () => {
                     // Fetch full request details
                     const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${request.id}/request/`, {
                         headers: {
-                            'Authorization': `Bearer ${API_TOKEN}`,
                             'Content-Type': 'application/json',
                         },
                     });
@@ -990,7 +978,6 @@ const EmployeeLeavePage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${request.id}/request/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

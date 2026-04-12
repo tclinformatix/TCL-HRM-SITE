@@ -352,7 +352,6 @@ const UserRoleAssignmentPage = () => {
                 const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/remove-roles/`, {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(payload)
@@ -374,7 +373,6 @@ const UserRoleAssignmentPage = () => {
                 const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/add-roles/`, {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(payload)
@@ -424,7 +422,6 @@ const UserRoleAssignmentPage = () => {
             updateLoadingState('companies', true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -455,7 +452,6 @@ const UserRoleAssignmentPage = () => {
             updateLoadingState('departments', true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -486,7 +482,6 @@ const UserRoleAssignmentPage = () => {
             updateLoadingState('locations', true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -513,7 +508,6 @@ const UserRoleAssignmentPage = () => {
             updateLoadingState('employees', true);
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -558,7 +552,6 @@ const UserRoleAssignmentPage = () => {
             updateLoadingState('roles', true);
             const response = await fetch(`${API_BASE_URL}/api/service_permission/role/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -584,7 +577,6 @@ const UserRoleAssignmentPage = () => {
             updateLoadingState('userRoles', true);
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -608,7 +600,6 @@ const UserRoleAssignmentPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/by-user/${userId}/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -621,7 +612,7 @@ const UserRoleAssignmentPage = () => {
             // console.error('Error fetching user role history:', error);
             setUserRoleHistory([]);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // Updated buildEmployeeRoleMap function to handle multiple roles per employee with debugging
     const buildEmployeeRoleMap = useCallback(() => {
@@ -773,7 +764,6 @@ const UserRoleAssignmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/add-roles/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(payload)
@@ -833,7 +823,6 @@ const UserRoleAssignmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/remove-roles/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(payload)
@@ -881,7 +870,6 @@ const UserRoleAssignmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/${selectedUserRole.id}/activate/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 }
             });
@@ -919,7 +907,6 @@ const UserRoleAssignmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/${selectedUserRole.id}/deactivate/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 }
             });
@@ -983,7 +970,6 @@ const UserRoleAssignmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/remove-roles/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(payload)

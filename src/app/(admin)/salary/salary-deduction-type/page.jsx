@@ -119,7 +119,6 @@ const DeductionTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -143,7 +142,6 @@ const DeductionTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -154,7 +152,7 @@ const DeductionTypeManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -171,7 +169,6 @@ const DeductionTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -192,7 +189,6 @@ const DeductionTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -213,7 +209,6 @@ const DeductionTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -234,7 +229,6 @@ const DeductionTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -255,7 +249,6 @@ const DeductionTypeManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(deductionData),
         });
@@ -278,7 +271,6 @@ const DeductionTypeManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(dataWithCompany),
         });
@@ -296,7 +288,6 @@ const DeductionTypeManagementPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(deductionData),
         });
@@ -314,7 +305,6 @@ const DeductionTypeManagementPage = () => {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(deductionData),
         });
@@ -331,7 +321,6 @@ const DeductionTypeManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/deduction-types/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -345,7 +334,6 @@ const DeductionTypeManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/deduction-types/${id}/toggle-status/`, {
             method: 'PATCH',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -361,7 +349,6 @@ const DeductionTypeManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/deduction-types/${id}/toggle-mandatory-status/`, {
             method: 'PATCH',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -378,7 +365,6 @@ const DeductionTypeManagementPage = () => {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
                 deduction_type_ids: deductionIds,
@@ -399,7 +385,6 @@ const DeductionTypeManagementPage = () => {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
                 deduction_type_ids: deductionIds,

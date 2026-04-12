@@ -12,8 +12,7 @@ export const createLoanSettingAPI = async (data) => {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`
-        },
+                    },
         body: JSON.stringify(data)
     });
     
@@ -32,8 +31,7 @@ export const fetchLoanSettingsAPI = async () => {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`
-        }
+                    }
     });
     
     if (!response.ok) {
@@ -51,8 +49,7 @@ export const updateLoanSettingAPI = async (settingId, data) => {
         method: 'PATCH',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`
-        },
+                    },
         body: JSON.stringify(data)
     });
     
@@ -70,8 +67,7 @@ export const deleteLoanSettingAPI = async (settingId) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/settings/${settingId}/delete/`, {
         method: 'DELETE',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`
-        }
+                    }
     });
     
     if (!response.ok) {
@@ -87,7 +83,6 @@ export const deleteLoanSettingAPI = async (settingId) => {
 export const fetchLoanUtilsAPI = async () => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/settings/fetch/utils/`, {
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         }
     });

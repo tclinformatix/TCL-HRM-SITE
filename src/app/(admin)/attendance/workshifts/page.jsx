@@ -166,7 +166,6 @@ const WorkShiftsManagementPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -206,7 +205,6 @@ const WorkShiftsManagementPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -246,7 +244,6 @@ const WorkShiftsManagementPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -285,7 +282,6 @@ const WorkShiftsManagementPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/workshifts/fetch-employees-workschedule/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -316,7 +312,6 @@ const WorkShiftsManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -554,7 +549,6 @@ const WorkShiftsManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(workshiftData),
         });
@@ -572,7 +566,6 @@ const WorkShiftsManagementPage = () => {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(workshiftData),
         });
@@ -590,7 +583,6 @@ const WorkShiftsManagementPage = () => {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(timeData),
         });
@@ -607,7 +599,6 @@ const WorkShiftsManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_attendance/workshifts/${id}/delete-workshift/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -633,7 +624,6 @@ const WorkShiftsManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_attendance/workshifts/bulk-employee-workshift/`, {
             method: 'PUT',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: formData,
         });

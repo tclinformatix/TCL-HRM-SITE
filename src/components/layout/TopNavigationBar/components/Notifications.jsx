@@ -1,15 +1,12 @@
-'use client';
+'use client'
 
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import SimplebarReactClient from '@/components/wrappers/SimplebarReactClient';
-import Image from 'next/image';
-import Link from 'next/link';
-import React, { useState, useEffect, useCallback } from 'react';
-import { Col, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Row, Spinner } from 'react-bootstrap';
-import BaseURL from '@/components/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-
-const token = secureTokenManager.getToken('access_token');
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import SimplebarReactClient from '@/components/wrappers/SimplebarReactClient'
+import Image from 'next/image'
+import Link from 'next/link'
+import React, { useState, useEffect, useCallback } from 'react'
+import { Col, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Row, Spinner } from 'react-bootstrap'
+import BaseURL from '@/components/BaseURL'
 
 // API service functions
 const notificationAPI = {
@@ -18,16 +15,16 @@ const notificationAPI = {
     try {
       const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-notifications/`, {
         method: 'GET',
+        credentials: 'include',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-      });
-      if (!response.ok) throw new Error('Failed to fetch notifications');
-      return await response.json();
+      })
+      if (!response.ok) throw new Error('Failed to fetch notifications')
+      return await response.json()
     } catch (error) {
-      console.error('Error fetching notifications:', error);
-      return [];
+      console.error('Error fetching notifications:', error)
+      return []
     }
   },
 
@@ -36,49 +33,47 @@ const notificationAPI = {
     try {
       const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/`, {
         method: 'GET',
+        credentials: 'include',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-      });
-      if (!response.ok) throw new Error('Failed to fetch unread notifications');
-      return await response.json();
+      })
+      if (!response.ok) throw new Error('Failed to fetch unread notifications')
+      return await response.json()
     } catch (error) {
-      console.error('Error fetching unread notifications:', error);
-      return [];
+      console.error('Error fetching unread notifications:', error)
+      return []
     }
   },
 
   // Mark notifications as read
   markAsRead: async (notificationIds, markAll = false) => {
     try {
-      const formData = new FormData();
+      const formData = new FormData()
 
       if (markAll) {
-        formData.append('mark_all', 'true');
-        formData.append('notification_ids', []); // Empty array but required by backend
+        formData.append('mark_all', 'true')
+        formData.append('notification_ids', []) // Empty array but required by backend
       } else {
-        notificationIds.forEach(id => {
-          formData.append('notification_ids', id);
-        });
+        notificationIds.forEach((id) => {
+          formData.append('notification_ids', id)
+        })
       }
 
       const response = await fetch(`${BaseURL}/api/service_notification/notification/mark-as-read/`, {
         method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
+        credentials: 'include',
         body: formData,
-      });
+      })
 
-      if (!response.ok) throw new Error('Failed to mark notifications as read');
-      return await response.json();
+      if (!response.ok) throw new Error('Failed to mark notifications as read')
+      return await response.json()
     } catch (error) {
-      console.error('Error marking notifications as read:', error);
-      throw error;
+      console.error('Error marking notifications as read:', error)
+      throw error
     }
-  }
-};
+  },
+}
 
 // Notification type icons and colors
 const getNotificationStyle = (type) => {
@@ -91,39 +86,38 @@ const getNotificationStyle = (type) => {
     reminder: { icon: 'ri:time-line', color: 'secondary' },
     alert: { icon: 'ri:alarm-warning-line', color: 'danger' },
     system: { icon: 'ri:settings-3-line', color: 'dark' },
-  };
-  return styles[type] || styles.info;
-};
+  }
+  return styles[type] || styles.info
+}
 
 // Individual notification item component
 const NotificationItem = ({ userNotification, onMarkAsRead }) => {
-  const { notification, read, time_ago, id } = userNotification;
-  const style = getNotificationStyle(notification.notification_type);
+  const { notification, read, time_ago, id } = userNotification
+  const style = getNotificationStyle(notification.notification_type)
 
   const handleClick = async (e) => {
-    e.preventDefault();
+    e.preventDefault()
 
     // Mark as read if unread
     if (!read) {
       try {
-        await onMarkAsRead([id]);
+        await onMarkAsRead([id])
       } catch (error) {
-        console.error('Failed to mark notification as read:', error);
+        console.error('Failed to mark notification as read:', error)
       }
     }
 
     // Navigate to link if provided
     if (notification.link) {
-      window.location.href = notification.link; // Changed from window.open(..., '_blank')
+      window.location.href = notification.link // Changed from window.open(..., '_blank')
     }
-  };
+  }
 
   return (
     <DropdownItem
       className={`py-3 border-bottom text-wrap notification-item ${!read ? 'unread' : 'read'}`}
       onClick={handleClick}
-      style={{ cursor: 'pointer' }}
-    >
+      style={{ cursor: 'pointer' }}>
       <div className="d-flex">
         <div className="flex-shrink-0">
           <div className="avatar-sm me-2">
@@ -156,14 +150,11 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
               {/* Title with enhanced styling */}
               <p className={`mb-1 notification-title ${!read ? 'fw-bold text-dark' : 'fw-normal text-muted'}`}>
                 {notification.title}
-                {notification.link && (
-                  <IconifyIcon icon="ri:external-link-line" className="ms-1" style={{ fontSize: '12px' }} />
-                )}
+                {notification.link && <IconifyIcon icon="ri:external-link-line" className="ms-1" style={{ fontSize: '12px' }} />}
               </p>
 
               {/* Description */}
-              <p className={`mb-1 small text-truncate notification-description ${!read ? 'text-body' : 'text-muted'}`}
-                style={{ maxWidth: '250px' }}>
+              <p className={`mb-1 small text-truncate notification-description ${!read ? 'text-body' : 'text-muted'}`} style={{ maxWidth: '250px' }}>
                 {notification.description}
               </p>
 
@@ -186,8 +177,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
             <div className="flex-shrink-0 ms-2 d-flex flex-column align-items-center">
               {!read ? (
                 <div className="unread-indicator">
-                  <span className="badge bg-primary rounded-pill p-0"
-                    style={{ width: '10px', height: '10px' }}></span>
+                  <span className="badge bg-primary rounded-pill p-0" style={{ width: '10px', height: '10px' }}></span>
                 </div>
               ) : (
                 <IconifyIcon icon="ri:check-line" className="text-success" style={{ fontSize: '14px' }} />
@@ -197,87 +187,91 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
         </div>
       </div>
     </DropdownItem>
-  );
-};
+  )
+}
 
 // Main notifications component
 const Notifications = () => {
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [markingAsRead, setMarkingAsRead] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
+  const [notifications, setNotifications] = useState([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [markingAsRead, setMarkingAsRead] = useState(false)
+  const [isOpen, setIsOpen] = useState(false)
 
   // Fetch notifications
   const fetchNotifications = useCallback(async () => {
-    setLoading(true);
+    setLoading(true)
     try {
       const [allNotifications, unreadNotifications] = await Promise.all([
         notificationAPI.getUserNotifications(),
-        notificationAPI.getUnreadNotifications()
-      ]);
+        notificationAPI.getUnreadNotifications(),
+      ])
 
-      setNotifications(allNotifications);
-      setUnreadCount(unreadNotifications.length);
+      setNotifications(allNotifications)
+      setUnreadCount(unreadNotifications.length)
     } catch (error) {
-      console.error('Error fetching notifications:', error);
+      console.error('Error fetching notifications:', error)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
   // Mark notifications as read
   const handleMarkAsRead = useCallback(async (notificationIds, markAll = false) => {
-    setMarkingAsRead(true);
+    setMarkingAsRead(true)
     try {
-      await notificationAPI.markAsRead(notificationIds, markAll);
+      await notificationAPI.markAsRead(notificationIds, markAll)
 
       // Update local state
-      setNotifications(prev =>
-        prev.map(notification =>
-          (markAll || notificationIds.includes(notification.id))
-            ? { ...notification, read: true, read_at: new Date().toISOString() }
-            : notification
-        )
-      );
+      setNotifications((prev) =>
+        prev.map((notification) =>
+          markAll || notificationIds.includes(notification.id) ? { ...notification, read: true, read_at: new Date().toISOString() } : notification,
+        ),
+      )
 
       if (markAll) {
-        setUnreadCount(0);
+        setUnreadCount(0)
       } else {
-        setUnreadCount(prev => Math.max(0, prev - notificationIds.length));
+        setUnreadCount((prev) => Math.max(0, prev - notificationIds.length))
       }
     } catch (error) {
-      console.error('Error marking notifications as read:', error);
+      console.error('Error marking notifications as read:', error)
     } finally {
-      setMarkingAsRead(false);
+      setMarkingAsRead(false)
     }
-  }, []);
+  }, [])
 
   // Mark all as read
-  const handleMarkAllAsRead = useCallback(async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    await handleMarkAsRead([], true);
-  }, [handleMarkAsRead]);
+  const handleMarkAllAsRead = useCallback(
+    async (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      await handleMarkAsRead([], true)
+    },
+    [handleMarkAsRead],
+  )
 
   // Load notifications on component mount
   useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
+    fetchNotifications()
+  }, [fetchNotifications])
 
   // Auto-refresh notifications every 30 seconds
   useEffect(() => {
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
-  }, [fetchNotifications]);
+    const interval = setInterval(fetchNotifications, 30000)
+    return () => clearInterval(interval)
+  }, [fetchNotifications])
 
   // Refresh when dropdown opens
-  const handleToggle = useCallback((isOpen) => {
-    setIsOpen(isOpen);
-    if (isOpen) {
-      fetchNotifications();
-    }
-  }, [fetchNotifications]);
+  const handleToggle = useCallback(
+    (isOpen) => {
+      setIsOpen(isOpen)
+      if (isOpen) {
+        fetchNotifications()
+      }
+    },
+    [fetchNotifications],
+  )
 
   return (
     <Dropdown className="topbar-item" onToggle={handleToggle}>
@@ -287,8 +281,7 @@ const Notifications = () => {
         className="topbar-button position-relative content-none"
         id="page-header-notifications-dropdown"
         aria-haspopup="true"
-        aria-expanded={isOpen}
-      >
+        aria-expanded={isOpen}>
         <IconifyIcon icon="ri:notification-3-line" className="fs-24 align-middle" />
         {unreadCount > 0 && (
           <span className="position-absolute topbar-badge fs-10 translate-middle badge bg-danger rounded-pill">
@@ -298,14 +291,11 @@ const Notifications = () => {
         )}
       </DropdownToggle>
 
-      <DropdownMenu
-        className="py-0 dropdown-lg dropdown-menu-end"
-        aria-labelledby="page-header-notifications-dropdown"
-      >
+      <DropdownMenu className="py-0 dropdown-lg dropdown-menu-end" aria-labelledby="page-header-notifications-dropdown">
         {/* Header */}
         <div className="p-3 border-top-0 border-start-0 border-end-0 border-dashed border bg-light">
           <Row className="align-items-center">
-            <Col className='mb-2'>
+            <Col className="mb-2">
               <div className="d-flex align-items-center gap-2">
                 <h6 className="m-0 fs-16 fw-semibold">
                   Notifications
@@ -331,8 +321,7 @@ const Notifications = () => {
                   href="#"
                   className="btn btn-outline-primary btn-sm"
                   onClick={handleMarkAllAsRead}
-                  style={{ pointerEvents: markingAsRead ? 'none' : 'auto' }}
-                >
+                  style={{ pointerEvents: markingAsRead ? 'none' : 'auto' }}>
                   {markingAsRead ? (
                     <>
                       <Spinner size="sm" className="me-1" />
@@ -364,11 +353,7 @@ const Notifications = () => {
             </div>
           ) : (
             notifications.map((notification) => (
-              <NotificationItem
-                key={notification.id}
-                userNotification={notification}
-                onMarkAsRead={handleMarkAsRead}
-              />
+              <NotificationItem key={notification.id} userNotification={notification} onMarkAsRead={handleMarkAsRead} />
             ))
           )}
         </SimplebarReactClient>
@@ -401,13 +386,13 @@ const Notifications = () => {
           height: 2px;
           background: linear-gradient(90deg, var(--bs-primary), transparent);
         }
-        
+
         /* Read notification styling */
         .notification-item.read {
           background-color: rgba(var(--bs-secondary-rgb), 0.02);
           border-left: 4px solid transparent;
         }
-        
+
         /* Hover effects */
         .notification-item:hover {
           background-color: rgba(var(--bs-primary-rgb), 0.12) !important;
@@ -418,7 +403,7 @@ const Notifications = () => {
         .notification-item.read:hover {
           background-color: rgba(var(--bs-secondary-rgb), 0.08) !important;
         }
-        
+
         /* Icon styling for unread */
         .unread-icon {
           box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), 0.2);
@@ -484,7 +469,7 @@ const Notifications = () => {
             opacity: 1;
           }
         }
-        
+
         /* Badge positioning */
         .topbar-badge {
           top: -2px;
@@ -514,7 +499,7 @@ const Notifications = () => {
           .notification-item .notification-title {
             font-size: 14px;
           }
-          
+
           .notification-item .notification-description {
             font-size: 12px;
             max-width: 200px !important;
@@ -522,7 +507,7 @@ const Notifications = () => {
         }
       `}</style>
     </Dropdown>
-  );
-};
+  )
+}
 
-export default Notifications;
+export default Notifications

@@ -11,7 +11,6 @@ const API_TOKEN = secureTokenManager.getToken('access_token');
 export const fetchSignatoryUtilsAPI = async () => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/signatory-layer/fetch-utils/`, {
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         }
     });
@@ -28,7 +27,6 @@ export const fetchSignatoryUtilsAPI = async () => {
 export const fetchAllSignatoryLayersAPI = async () => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/signatory-layer/fetch-all/`, {
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         }
     });
@@ -46,7 +44,6 @@ export const fetchAllSignatoryLayersAPI = async () => {
 export const fetchSignatoryLayerAPI = async (pk) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/signatory-layer/${pk}/fetch/`, {
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         }
     });
@@ -67,7 +64,6 @@ export const createSignatoryLayerAPI = async (company, signatory_layer, signator
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/signatory-layer/create/`, {
         method: 'POST',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -92,7 +88,6 @@ export const updateSignatoryLayerAPI = async (pk, data) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/signatory-layer/${pk}/update/`, {
         method: 'PATCH',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(data)
@@ -112,7 +107,6 @@ export const deleteSignatoryLayerAPI = async (pk) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/signatory-layer/${pk}/delete/`, {
         method: 'DELETE',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
         }
     });
     if (!response.ok) {

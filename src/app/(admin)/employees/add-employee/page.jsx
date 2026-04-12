@@ -53,8 +53,7 @@ const EmployeeAddPage = () => {
 
       const headers = {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${API_TOKEN}`
-      };
+              };
 
       // Fetch all dropdown data concurrently
       const [companiesRes, departmentsRes, designationsRes, locationsRes, salaryStructuresRes, workShiftsRes] = await Promise.all([
@@ -137,7 +136,7 @@ const EmployeeAddPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [API_BASE_URL, API_TOKEN]);
+  }, [API_BASE_URL]);
 
   // ✅ PERMISSIONS: Modified initial data loading with permission check
   useEffect(() => {

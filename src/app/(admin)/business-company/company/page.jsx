@@ -161,7 +161,6 @@ const CompanyManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -185,7 +184,6 @@ const CompanyManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -196,7 +194,7 @@ const CompanyManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching industries:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchCompanyGroups = useCallback(async () => {
         try {
@@ -204,7 +202,6 @@ const CompanyManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -215,7 +212,7 @@ const CompanyManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching company groups:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -248,7 +245,6 @@ const CompanyManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company/create/`, {
             method: 'POST',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: formData,
         });
@@ -282,7 +278,6 @@ const CompanyManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company/${id}/update/`, {
             method: 'PUT',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: formData,
         });
@@ -299,7 +294,6 @@ const CompanyManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 

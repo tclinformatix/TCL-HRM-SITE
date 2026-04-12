@@ -160,7 +160,6 @@ const EmployeeInvestmentPage = () => {
             const endpoint = isSuperUser ? 'fetch-all' : 'my-investments';
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-investments/${endpoint}/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -182,7 +181,6 @@ const EmployeeInvestmentPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -234,7 +232,6 @@ const EmployeeInvestmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-investments/create-request/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: formDataToSend
             });
@@ -288,7 +285,6 @@ const EmployeeInvestmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-investments/${selectedInvestment.id}/update-request/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: formDataToSend
             });
@@ -327,7 +323,6 @@ const EmployeeInvestmentPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-investments/${selectedInvestment.id}/delete-request/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

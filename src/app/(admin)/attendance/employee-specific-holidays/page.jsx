@@ -253,7 +253,6 @@ const EmployeeSpecificHolidayPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -276,7 +275,6 @@ const EmployeeSpecificHolidayPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             })
             if (response.ok) {
@@ -294,7 +292,7 @@ const EmployeeSpecificHolidayPage = () => {
         } catch (error) {
             console.error('Error fetching utils:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         fetchHolidays();
@@ -363,7 +361,6 @@ const EmployeeSpecificHolidayPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(requestData),
             });
@@ -412,7 +409,6 @@ const EmployeeSpecificHolidayPage = () => {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(requestData),
             });
@@ -453,7 +449,6 @@ const EmployeeSpecificHolidayPage = () => {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -495,7 +490,6 @@ const EmployeeSpecificHolidayPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify({ employees: employeesData }),
             });

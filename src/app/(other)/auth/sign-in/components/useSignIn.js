@@ -1,199 +1,212 @@
-'use client';
+'use client'
 
-import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-import * as yup from 'yup';
-import { yupResolver } from '@hookform/resolvers/yup';
-import { useNotificationContext } from '@/context/useNotificationContext';
-import { apiEndpoints, authUtils } from '@/utils/api';
-import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
+import { useRouter } from 'next/navigation'
+import { useState, useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import * as yup from 'yup'
+import { yupResolver } from '@hookform/resolvers/yup'
+import { useNotificationContext } from '@/context/useNotificationContext'
+import { apiEndpoints, authUtils } from '@/utils/api'
+import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
+import unifiedUserAPI from '@/utils/unifiedUserApi'
 
 const useSignIn = () => {
-  const [loading, setLoading] = useState(false);
-  const { push } = useRouter();
-  const { showNotification } = useNotificationContext();
-  const [redirectTo, setRedirectTo] = useState('/dashboards/analytics');
+  const [loading, setLoading] = useState(false)
+  const { push } = useRouter()
+  const { showNotification } = useNotificationContext()
+  const [redirectTo, setRedirectTo] = useState('/dashboards/analytics')
 
   // Get redirectTo parameter from URL
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      const redirectParam = urlParams.get('redirectTo');
+      const urlParams = new URLSearchParams(window.location.search)
+      const redirectParam = urlParams.get('redirectTo')
       if (redirectParam) {
-        setRedirectTo(decodeURIComponent(redirectParam));
+        setRedirectTo(decodeURIComponent(redirectParam))
       }
     }
-  }, []);
+  }, [])
 
   const loginFormSchema = yup.object({
-    identifier: yup
-      .string()
-      .required('Please enter your Employee ID or Email')
-      .min(1, 'Employee ID or Email is required'),
-    password: yup
-      .string()
-      .required('Please enter your password')
-      .min(1, 'Password is required')
-  });
+    identifier: yup.string().required('Please enter your Employee ID or Email').min(1, 'Employee ID or Email is required'),
+    password: yup.string().required('Please enter your password').min(1, 'Password is required'),
+  })
 
   const {
     control,
     handleSubmit,
     setError,
-    formState: { errors }
+    formState: { errors },
   } = useForm({
     resolver: yupResolver(loginFormSchema),
     defaultValues: {
       identifier: '',
-      password: ''
-    }
-  });
+      password: '',
+    },
+  })
 
   const login = handleSubmit(async (values) => {
-    setLoading(true);
+    setLoading(true)
 
     try {
       const response = await fetch(apiEndpoints.auth.login, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           identifier: values.identifier,
-          password: values.password
+          password: values.password,
         }),
-      });
+      })
 
-      const result = await response.json();
+      const result = await response.json()
 
       if (response.ok) {
-
-        authManager.setAuthTokens(result.access, result.refresh);
-
-        if (result.super_user) {
-          localStorage.setItem('super_user', result.super_user);
+        const tokenStored = authManager.setAuthTokens(result?.access, result?.refresh)
+        if (!tokenStored) {
+          showNotification({
+            message: 'Could not persist session on this browser. Please try again.',
+            variant: 'danger',
+          })
+          setLoading(false)
+          return
         }
+
+        // Always set super_user explicitly to avoid stale admin state from previous login.
+        localStorage.setItem('super_user', result.super_user === true ? 'true' : 'false')
 
         // Store user information
         if (result.user) {
           // Store employee_id if available
           if (result.user.employee_id) {
-            localStorage.setItem('employee_id', result.user.employee_id);
+            localStorage.setItem('employee_id', result.user.employee_id)
+          } else {
+            localStorage.removeItem('employee_id')
           }
 
           // Store company_id if available (check multiple possible locations)
-          const companyId = result.user.company_id || result.company_id || result.user.company?.id;
+          const companyId = result.user.company_id || result.company_id || result.user.company?.id
           if (companyId) {
-            localStorage.setItem('company_id', companyId);
+            localStorage.setItem('company_id', companyId)
+          } else {
+            localStorage.removeItem('company_id')
           }
 
           // Store user_id for reference
           if (result.user.id) {
-            localStorage.setItem('user_id', result.user.id);
+            localStorage.setItem('user_id', result.user.id)
+          } else {
+            localStorage.removeItem('user_id')
           }
 
           // Store username for reference
           if (result.user.username) {
-            localStorage.setItem('username', result.user.username);
+            localStorage.setItem('username', result.user.username)
+          } else {
+            localStorage.removeItem('username')
           }
 
           // Store entire user object as JSON for easy access
-          localStorage.setItem('user_data', JSON.stringify(result.user));
+          localStorage.setItem('user_data', JSON.stringify(result.user))
+        } else {
+          localStorage.removeItem('employee_id')
+          localStorage.removeItem('company_id')
+          localStorage.removeItem('user_id')
+          localStorage.removeItem('username')
+          localStorage.removeItem('user_data')
         }
 
         // Clear any pending verification
-        localStorage.removeItem('pending_user_id');
+        localStorage.removeItem('pending_user_id')
+
+        // Force profile/company cache refresh for new identity (prevents stale admin view in SPA login).
+        unifiedUserAPI.clearCache()
+        localStorage.setItem('auth_login_signal', Date.now().toString())
+        setTimeout(() => localStorage.removeItem('auth_login_signal'), 1000)
 
         // Show success notification
         showNotification({
           message: 'Successfully logged in. Redirecting....',
-          variant: 'success'
-        });
+          variant: 'success',
+        })
 
-        // Redirect to dashboard or intended page
+        // Redirect to dashboard or intended page without full page reload.
         setTimeout(() => {
-          window.location.href = redirectTo;
-        }, 1000);
-
+          push(redirectTo)
+        }, 300)
       } else if (response.status === 401) {
         // Handle different 401 scenarios
         if (result.error === 'Email not verified') {
           // User needs email verification
-          localStorage.setItem('pending_user_id', result.user_id);
+          localStorage.setItem('pending_user_id', result.user_id)
 
           showNotification({
             message: result.message || 'Please verify your email. A new verification code has been sent.',
-            variant: 'warning'
-          });
+            variant: 'warning',
+          })
 
           // Redirect to email verification page
           setTimeout(() => {
-            push('/auth/verify-email');
-          }, 2000);
-
+            push('/auth/verify-email')
+          }, 2000)
         } else if (result.error === 'Invalid credentials') {
           // Invalid password
           setError('password', {
             type: 'server',
-            message: 'Invalid password'
-          });
+            message: 'Invalid password',
+          })
 
           showNotification({
             message: 'Invalid credentials. Please check your password.',
-            variant: 'danger'
-          });
-
+            variant: 'danger',
+          })
         } else {
           // Other 401 errors
           showNotification({
             message: result.error || 'Authentication failed',
-            variant: 'danger'
-          });
+            variant: 'danger',
+          })
         }
-
       } else if (response.status === 404) {
         // User not found
-        const isEmailIdentifier = values.identifier.includes('@');
-        const errorMessage = isEmailIdentifier
-          ? 'No account found with this email address'
-          : 'No account found with this Employee ID';
+        const isEmailIdentifier = values.identifier.includes('@')
+        const errorMessage = isEmailIdentifier ? 'No account found with this email address' : 'No account found with this Employee ID'
 
         setError('identifier', {
           type: 'server',
-          message: errorMessage
-        });
+          message: errorMessage,
+        })
 
         showNotification({
           message: result.error || errorMessage,
-          variant: 'danger'
-        });
-
+          variant: 'danger',
+        })
       } else {
         // Other error responses
         showNotification({
           message: result.error || 'An unexpected error occurred',
-          variant: 'danger'
-        });
+          variant: 'danger',
+        })
       }
-
     } catch (error) {
       // console.error('Login error:', error);
       showNotification({
         message: 'Network error. Please check your connection and try again.',
-        variant: 'danger'
-      });
+        variant: 'danger',
+      })
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  });
+  })
 
   return {
     loading,
     login,
     control,
-    errors
-  };
-};
+    errors,
+  }
+}
 
-export default useSignIn;
+export default useSignIn

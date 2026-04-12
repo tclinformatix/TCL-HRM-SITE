@@ -71,7 +71,6 @@ const CompanyDepartmentTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -95,7 +94,6 @@ const CompanyDepartmentTypeManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -122,7 +120,6 @@ const CompanyDepartmentTypeManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(departmentTypeData),
         });
@@ -140,7 +137,6 @@ const CompanyDepartmentTypeManagementPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(departmentTypeData),
         });
@@ -157,7 +153,6 @@ const CompanyDepartmentTypeManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company-department-type/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 

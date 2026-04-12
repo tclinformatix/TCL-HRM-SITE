@@ -260,7 +260,6 @@ const LeaveBalancesPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -281,7 +280,6 @@ const LeaveBalancesPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -302,7 +300,6 @@ const LeaveBalancesPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -329,7 +326,6 @@ const LeaveBalancesPage = () => {
 
             const response = await fetch(url, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -357,7 +353,6 @@ const LeaveBalancesPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/create/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(formData)
@@ -390,7 +385,6 @@ const LeaveBalancesPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/${selectedBalance.id}/update/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(formData)
@@ -440,7 +434,6 @@ const LeaveBalancesPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -478,7 +471,6 @@ const LeaveBalancesPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/bulk-carry-forward/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -585,7 +577,6 @@ const LeaveBalancesPage = () => {
             setDownloadingTemplate(true);
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/download-template/?company_id=${selectedCompany}&year=${selectedYear}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -714,7 +705,6 @@ const LeaveBalancesPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/bulk-create/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: formData
             });

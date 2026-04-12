@@ -1548,7 +1548,6 @@ const EditEmployee = ({
                                 method: 'PUT',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'Authorization': `Bearer ${API_TOKEN}`,
                                 },
                                 body: JSON.stringify(workScheduleData),
                             });
@@ -1562,7 +1561,6 @@ const EditEmployee = ({
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'Authorization': `Bearer ${API_TOKEN}`,
                                 },
                                 body: JSON.stringify(workScheduleData),
                             });

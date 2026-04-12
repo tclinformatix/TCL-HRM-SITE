@@ -101,7 +101,6 @@ const AttendanceSettingsPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -116,7 +115,7 @@ const AttendanceSettingsPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchCompanies = useCallback(async () => {
         try {
@@ -124,7 +123,6 @@ const AttendanceSettingsPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -140,7 +138,7 @@ const AttendanceSettingsPage = () => {
                 { id: 3, name: 'DataFlow Solutions' }
             ]);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const getCompanyName = useCallback((companyId) => {
         const company = companies.find(comp => comp.id === companyId);
@@ -163,7 +161,6 @@ const AttendanceSettingsPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(settingsData),
         });
@@ -181,7 +178,6 @@ const AttendanceSettingsPage = () => {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(settingsData),
         });
@@ -198,7 +194,6 @@ const AttendanceSettingsPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-settings/delete-by-company/${companyId}/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 

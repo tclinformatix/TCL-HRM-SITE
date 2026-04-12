@@ -90,7 +90,6 @@ const MyAdvanceRequestPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -114,7 +113,6 @@ const MyAdvanceRequestPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -127,14 +125,13 @@ const MyAdvanceRequestPage = () => {
         } catch (error) {
             console.error('Error fetching employee utils:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const createAdvanceRequest = async (advanceData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/employee/create/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(advanceData),
         });
@@ -152,7 +149,6 @@ const MyAdvanceRequestPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(advanceData),
         });
@@ -169,7 +165,6 @@ const MyAdvanceRequestPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/employee/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -331,7 +326,6 @@ const MyAdvanceRequestPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -497,7 +491,6 @@ const MyAdvanceRequestPage = () => {
                                 method: 'GET',
                                 headers: {
                                     'Content-Type': 'application/json',
-                                    'Authorization': `Bearer ${API_TOKEN}`,
                                 },
                             }
                         );
@@ -522,7 +515,7 @@ const MyAdvanceRequestPage = () => {
             setSingleAdvanceData(null);
             setAdvanceNotFound(false);
         }
-    }, [searchParams, myAdvances, API_BASE_URL, API_TOKEN]);
+    }, [searchParams, myAdvances, API_BASE_URL ]);
 
     const clearFilters = () => {
         setSearchTerm('');

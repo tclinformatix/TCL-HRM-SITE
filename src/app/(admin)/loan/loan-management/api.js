@@ -24,7 +24,6 @@ export const fetchAllLoansAPI = async (filters = {}) => {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
     });
     
@@ -44,7 +43,6 @@ export const fetchSingleLoanAPI = async (pk) => {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
     });
     
@@ -64,7 +62,6 @@ export const createLoanAPI = async (data) => {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
         body: JSON.stringify(data)
     });
@@ -86,7 +83,6 @@ export const updateLoanAPI = async (pk, data) => {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
         body: JSON.stringify(data)
     });
@@ -107,7 +103,6 @@ export const deleteLoanAPI = async (pk) => {
         method: 'DELETE',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
     });
     
@@ -125,7 +120,6 @@ export const downloadBulkTemplateAPI = async () => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/download-template/`, {
         method: 'GET',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
     });
     
@@ -147,7 +141,6 @@ export const uploadBulkLoansAPI = async (file) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/upload-bulk-loans/`, {
         method: 'POST',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
         body: formData
     });
@@ -177,7 +170,6 @@ export const exportLoansPDFAPI = async (filters) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/export-pdf/?${params.toString()}`, {
         method: 'GET',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
     });
     
@@ -205,7 +197,6 @@ export const exportLoansExcelAPI = async (filters) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/export-excel/?${params.toString()}`, {
         method: 'GET',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
     });
     
@@ -232,7 +223,6 @@ export const exportLoanPeriodsAPI = async (filters) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/export-employee-loan-periods/?${params.toString()}`, {
         method: 'GET',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
     });
     
@@ -251,7 +241,6 @@ export const fetchLoanUtilsAPI = async () => {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
     });
     
@@ -271,7 +260,6 @@ export const fetchUtilsAPI = async () => {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
     });
     
@@ -286,7 +274,6 @@ export const fetchSingleLoanExportApi = async (loanId) => {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`,
         },
     });
     
@@ -312,7 +299,6 @@ export const fetchLoanPeriodicBreakdownAPI = async (loanId, payPeriodId = null) 
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         }
     );

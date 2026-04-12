@@ -610,7 +610,6 @@ const HRLeaveRequestsPage = () => {
             setLoadingHolidays(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/holidays/company/${companyId}/holidays/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -625,7 +624,7 @@ const HRLeaveRequestsPage = () => {
             setLoadingHolidays(false);
         }
         return [];
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const validateDates = () => {
         const errors = {};
@@ -715,7 +714,6 @@ const HRLeaveRequestsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -733,7 +731,6 @@ const HRLeaveRequestsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -751,7 +748,6 @@ const HRLeaveRequestsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -771,7 +767,6 @@ const HRLeaveRequestsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/${policyId}/fetch-policy/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -792,7 +787,6 @@ const HRLeaveRequestsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/fetch-employee-earned-leave-eligibility/?employee_id=${employeeId}`, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -806,7 +800,7 @@ const HRLeaveRequestsPage = () => {
             console.error('Error fetching earned leave eligibility:', error);
             setIsEarnedLeaveEligible(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
 
     const fetchLeaveRequests = useCallback(async () => {
@@ -823,7 +817,6 @@ const HRLeaveRequestsPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/fetch-all/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -885,7 +878,6 @@ const HRLeaveRequestsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/create/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     // Don't set Content-Type - let browser set it with boundary for FormData
                 },
                 body: formDataToSend
@@ -990,7 +982,6 @@ const HRLeaveRequestsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${selectedRequest.id}/update/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     // Don't set Content-Type - let browser set it with boundary for FormData
                 },
                 body: formDataToSend
@@ -1024,7 +1015,6 @@ const HRLeaveRequestsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${requestId}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -1055,7 +1045,6 @@ const HRLeaveRequestsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${requestId}/approve/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -1086,7 +1075,6 @@ const HRLeaveRequestsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${requestId}/reject/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ reason: reason || 'Rejected by HR' })
@@ -1169,7 +1157,6 @@ const HRLeaveRequestsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-bulk-leave-pdf/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(requestBody)
@@ -1211,7 +1198,6 @@ const HRLeaveRequestsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-request-pdf/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -1284,7 +1270,6 @@ const HRLeaveRequestsPage = () => {
                     // Fetch full request details
                     const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${request.id}/fetch-request/`, {
                         headers: {
-                            'Authorization': `Bearer ${API_TOKEN}`,
                             'Content-Type': 'application/json',
                         },
                     });
@@ -1345,7 +1330,6 @@ const HRLeaveRequestsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${request.id}/fetch-request/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

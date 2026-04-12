@@ -458,7 +458,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -469,7 +468,7 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             console.error('Error fetching departments:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchPayrollSettings = useCallback(async () => {
         try {
@@ -477,7 +476,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -488,7 +486,7 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching payroll settings:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchApprovalStatusForPayrollRun = async (payrollRunId) => {
         if (!payrollRunId) return null;
@@ -497,7 +495,6 @@ const PayrollRunManagementPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-approval/fetch-all-approval-status/?payroll_run_id=${payrollRunId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -535,7 +532,6 @@ const PayrollRunManagementPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/bulk-update/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: formData
             });
@@ -759,7 +755,6 @@ const PayrollRunManagementPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/export-template/?${params}`, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -802,7 +797,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -823,7 +817,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -834,7 +827,7 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching payroll runs:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchCompanies = useCallback(async () => {
         try {
@@ -842,7 +835,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -853,7 +845,7 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchLocations = useCallback(async () => {
         try {
@@ -861,7 +853,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -872,7 +863,7 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching locations:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchPayPeriods = useCallback(async () => {
         try {
@@ -880,7 +871,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -891,7 +881,7 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching pay periods:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchEmployees = useCallback(async (companyId = null) => {
         try {
@@ -904,7 +894,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -915,7 +904,7 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching employees:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchEmployeesWithLoans = useCallback(async (companyId = null) => {
         try {
@@ -925,7 +914,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -939,7 +927,7 @@ const PayrollRunManagementPage = () => {
             // console.error('Error fetching employees:', error);
             setEmployeesWithLoan([]);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchInitialData = useCallback(async () => {
         try {
@@ -1044,8 +1032,7 @@ const PayrollRunManagementPage = () => {
             // const response = await fetch(url, {
             //     method: 'GET',
             //     headers: {
-            //         'Authorization': `Bearer ${API_TOKEN}`,
-            //     },
+            //                     //     },
             //     // Remove body and Content-Type header for GET request
             // });
 
@@ -1087,7 +1074,6 @@ const PayrollRunManagementPage = () => {
                 const response = await fetch(url, {
                     method: 'GET',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 });
 
@@ -1154,7 +1140,6 @@ const PayrollRunManagementPage = () => {
                 const response = await fetch(url, {
                     method: 'GET',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 });
 
@@ -1218,7 +1203,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -1229,7 +1213,7 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             console.error('Error fetching compare payroll runs:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const createPayrollRun = async () => {
         if (!uiPermissions.canCreate && !selectedPayrollRun) {
@@ -1257,7 +1241,6 @@ const PayrollRunManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(verifyPayload)
             });
@@ -1291,7 +1274,6 @@ const PayrollRunManagementPage = () => {
                 method: method,
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(formData)
             });
@@ -1358,7 +1340,6 @@ const PayrollRunManagementPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -1540,7 +1521,6 @@ const PayrollRunManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(dataToSend)
             });
@@ -1576,7 +1556,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -1600,7 +1579,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -1634,7 +1612,6 @@ const PayrollRunManagementPage = () => {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(updateData)
             });
@@ -1666,7 +1643,6 @@ const PayrollRunManagementPage = () => {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -1705,7 +1681,6 @@ const PayrollRunManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(approverData)
             });
@@ -1743,7 +1718,6 @@ const PayrollRunManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -1793,7 +1767,6 @@ const PayrollRunManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(requestBody)
             });
@@ -1952,7 +1925,6 @@ const PayrollRunManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -2359,7 +2331,6 @@ const PayrollRunManagementPage = () => {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify({
                     payroll_records: changedRecords, // Only changed rows

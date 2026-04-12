@@ -133,7 +133,6 @@ const LoanCalculatorPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -144,7 +143,7 @@ const LoanCalculatorPage = () => {
         } catch (error) {
             // console.error('Error fetching loans:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchEmployees = useCallback(async () => {
         try {
@@ -152,7 +151,6 @@ const LoanCalculatorPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -163,7 +161,7 @@ const LoanCalculatorPage = () => {
         } catch (error) {
             // console.error('Error fetching employees:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchLoanTypes = useCallback(async () => {
         try {
@@ -171,7 +169,6 @@ const LoanCalculatorPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -182,7 +179,7 @@ const LoanCalculatorPage = () => {
         } catch (error) {
             // console.error('Error fetching loan types:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // Add this function after the existing API functions
     const fetchEmployeeSpecificLoanAmounts = useCallback(async (employeeId) => {
@@ -198,7 +195,6 @@ const LoanCalculatorPage = () => {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${API_TOKEN}`,
                         },
                         body: JSON.stringify({
                             employee_id: employeeId,
@@ -272,7 +268,6 @@ const LoanCalculatorPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(installmentData),
             });
@@ -311,7 +306,6 @@ const LoanCalculatorPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(scheduleData),
             });
@@ -350,7 +344,6 @@ const LoanCalculatorPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(eligibilityData),
             });
@@ -389,7 +382,6 @@ const LoanCalculatorPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify({
                     settlement_date: settlementData.settlement_date,

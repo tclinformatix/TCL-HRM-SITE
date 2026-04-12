@@ -130,7 +130,6 @@ const EmployeeSalaryIncrementPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-appraisal/my-salary-increment-requests/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -163,7 +162,6 @@ const EmployeeSalaryIncrementPage = () => {
                 `${API_BASE_URL}/api/salary_appraisal/salary-appraisal/fetch-utils/?employee_id=${currentEmployeeId}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -208,7 +206,6 @@ const EmployeeSalaryIncrementPage = () => {
                 `${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/fetch-all-by-salary-request-id/?salary_increment_request_id=${requestId}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -241,7 +238,6 @@ const EmployeeSalaryIncrementPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-appraisal/create-salary-increment/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -279,7 +275,6 @@ const EmployeeSalaryIncrementPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-appraisal/${selectedRequest.id}/update-salary-increment/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -316,7 +311,6 @@ const EmployeeSalaryIncrementPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-appraisal/${selectedRequest.id}/delete-salary-increment/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -340,7 +334,6 @@ const EmployeeSalaryIncrementPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-appraisal/${requestId}/fetch-salary-increment-request/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

@@ -94,7 +94,6 @@ const BonusTypePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -118,7 +117,6 @@ const BonusTypePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -129,7 +127,7 @@ const BonusTypePage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -145,7 +143,6 @@ const BonusTypePage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(bonusTypeData),
         });
@@ -163,7 +160,6 @@ const BonusTypePage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(bonusTypeData),
         });
@@ -180,7 +176,6 @@ const BonusTypePage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-types/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -194,7 +189,6 @@ const BonusTypePage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-types/${id}/toggle-active/`, {
             method: 'PATCH',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
