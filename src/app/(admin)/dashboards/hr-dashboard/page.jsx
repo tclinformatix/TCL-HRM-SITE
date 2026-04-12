@@ -641,8 +641,7 @@ const HRDashboardPage = () => {
             setCompaniesLoading(true);
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -661,7 +660,7 @@ const HRDashboardPage = () => {
         } finally {
             setCompaniesLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // Fetch all locations
     const fetchAllLocations = useCallback(async () => {
@@ -669,8 +668,7 @@ const HRDashboardPage = () => {
             setLocationsLoading(true);
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 method: 'GET',
@@ -689,7 +687,7 @@ const HRDashboardPage = () => {
         } finally {
             setLocationsLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // Filter locations based on selected company
     const filterLocationsByCompany = useCallback((companyId) => {
@@ -712,7 +710,6 @@ const HRDashboardPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/pending-requests/`, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json'
                 }
             });
@@ -741,8 +738,7 @@ const HRDashboardPage = () => {
     //     try {
     //         const headers = {
     //             'Content-Type': 'application/json',
-    //             'Authorization': `Bearer ${API_TOKEN}`
-    //         };
+    //                 //         };
 
     //         const params = new URLSearchParams({
     //             date: filters.date,
@@ -774,8 +770,7 @@ const HRDashboardPage = () => {
     //     try {
     //         const headers = {
     //             'Content-Type': 'application/json',
-    //             'Authorization': `Bearer ${API_TOKEN}`
-    //         };
+    //                 //         };
 
     //         const selectedDate = new Date(filters.date);
     //         let startDate, endDate;
@@ -872,8 +867,7 @@ const HRDashboardPage = () => {
     //     try {
     //         const headers = {
     //             'Content-Type': 'application/json',
-    //             'Authorization': `Bearer ${API_TOKEN}`
-    //         };
+    //                 //         };
 
     //         const params = new URLSearchParams({
     //             date: filters.date,
@@ -904,8 +898,7 @@ const HRDashboardPage = () => {
         try {
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             const params = new URLSearchParams({
                 date: filtersToUse.date,
@@ -937,8 +930,7 @@ const HRDashboardPage = () => {
         try {
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             const selectedDate = new Date(filtersToUse.date);
             let startDate, endDate;
@@ -1001,8 +993,7 @@ const HRDashboardPage = () => {
         try {
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             const params = new URLSearchParams({
                 date: filtersToUse.date,
@@ -1129,7 +1120,6 @@ const HRDashboardPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 }
             });
@@ -1187,7 +1177,7 @@ const HRDashboardPage = () => {
 
             const endpoint = `employee-${reportType}-pdf`;
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                headers: { }
             });
 
             if (response.ok) {
@@ -1246,7 +1236,7 @@ const HRDashboardPage = () => {
 
             const endpoint = attendanceExportType === 'daily' ? 'company-daily-pdf' : 'company-monthly-pdf';
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                headers: { }
             });
 
             if (response.ok) {
@@ -1303,7 +1293,7 @@ const HRDashboardPage = () => {
 
             const endpoint = employeeId ? `employee-custom-range-${format}` : `company-custom-range-${format}`;
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                headers: { }
             });
 
             if (response.ok) {
@@ -1703,7 +1693,7 @@ const HRDashboardPage = () => {
             }
 
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                headers: { }
             });
 
             if (response.ok) {
@@ -1757,7 +1747,7 @@ const HRDashboardPage = () => {
 
             const endpoint = reportType === 'daily' ? 'company-daily-excel' : 'company-monthly-excel';
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                headers: { }
             });
 
             if (response.ok) {
@@ -1813,7 +1803,7 @@ const HRDashboardPage = () => {
 
             const endpoint = employeeId ? 'employee-custom-range-excel' : 'company-custom-range-excel';
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                headers: { }
             });
 
             if (response.ok) {

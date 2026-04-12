@@ -71,8 +71,7 @@ const EmployeeEditPage = () => {
 
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             // Fetch employee data and dropdown data concurrently
             const [employeeRes, companiesRes, departmentsRes, designationsRes, locationsRes, salaryStructuresRes, workShiftsRes] = await Promise.all([

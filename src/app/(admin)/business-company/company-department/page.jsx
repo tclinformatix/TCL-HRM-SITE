@@ -392,7 +392,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -416,7 +415,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -427,7 +425,7 @@ const CompanyDepartmentManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchLocations = useCallback(async () => {
         try {
@@ -435,7 +433,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -446,7 +443,7 @@ const CompanyDepartmentManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching locations:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchDepartmentTypes = useCallback(async () => {
         try {
@@ -454,7 +451,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -465,7 +461,7 @@ const CompanyDepartmentManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching department types:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -485,7 +481,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -509,7 +504,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -533,7 +527,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -554,7 +547,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -576,7 +568,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -604,7 +595,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -627,7 +617,6 @@ const CompanyDepartmentManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
                 ...managerData,
@@ -649,7 +638,6 @@ const CompanyDepartmentManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
                 employee_id: employeeId,
@@ -671,7 +659,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -691,7 +678,6 @@ const CompanyDepartmentManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(departmentData),
         });
@@ -709,7 +695,6 @@ const CompanyDepartmentManagementPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(departmentData),
         });
@@ -726,7 +711,6 @@ const CompanyDepartmentManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -754,7 +738,6 @@ const CompanyDepartmentManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(payload),
         });
@@ -772,7 +755,6 @@ const CompanyDepartmentManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
                 employee_id: employeeId,
@@ -898,7 +880,6 @@ const CompanyDepartmentManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
                 company: parseInt(companyId),           // Ensure it's a number
@@ -2258,7 +2239,6 @@ const CompanyDepartmentManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 

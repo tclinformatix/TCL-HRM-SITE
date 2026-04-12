@@ -239,7 +239,6 @@ const LeaveApprovalsPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/fetch-all/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -259,7 +258,6 @@ const LeaveApprovalsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/can-edit/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -285,7 +283,6 @@ const LeaveApprovalsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/edit-leave/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -329,7 +326,6 @@ const LeaveApprovalsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/approve/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ comments: approvalComments || 'Approved' })
@@ -377,7 +373,6 @@ const LeaveApprovalsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/reject/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ comments: approvalComments })
@@ -420,7 +415,6 @@ const LeaveApprovalsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/cancel-leave-request/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ reason: reason || 'Cancelled by approver' })
@@ -458,7 +452,6 @@ const LeaveApprovalsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${leaveRequestId}/fetch-request/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -550,7 +543,6 @@ const LeaveApprovalsPage = () => {
             const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -733,7 +725,6 @@ const LeaveApprovalsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approval.id}/fetch-approval/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -847,7 +838,6 @@ const LeaveApprovalsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-request-pdf/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -977,7 +967,6 @@ const LeaveApprovalsPage = () => {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/fetch-approval/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -995,7 +984,6 @@ const LeaveApprovalsPage = () => {
                             `${API_BASE_URL}/api/service_leave_management/hr/requests/${data.leave_request_details.id}/fetch-request/`,
                             {
                                 headers: {
-                                    'Authorization': `Bearer ${API_TOKEN}`,
                                     'Content-Type': 'application/json',
                                 },
                             }

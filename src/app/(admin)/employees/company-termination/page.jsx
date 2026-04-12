@@ -163,7 +163,6 @@ const CompanyTerminationPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -186,7 +185,6 @@ const CompanyTerminationPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/company-resignation/all-company-resignations/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -367,7 +365,6 @@ const CompanyTerminationPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(preparedData),
             });
@@ -402,7 +399,6 @@ const CompanyTerminationPage = () => {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(preparedData),
             });
@@ -434,7 +430,6 @@ const CompanyTerminationPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/company-resignation/${selectedTermination.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 

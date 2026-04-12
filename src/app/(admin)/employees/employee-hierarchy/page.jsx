@@ -306,7 +306,6 @@ const EmployeeHierarchyManagementPage = () => {
             updateLoadingState('hierarchies', true);
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -330,7 +329,6 @@ const EmployeeHierarchyManagementPage = () => {
             updateLoadingState('employees', true);
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -354,7 +352,6 @@ const EmployeeHierarchyManagementPage = () => {
             updateLoadingState('companies', true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -378,7 +375,6 @@ const EmployeeHierarchyManagementPage = () => {
             updateLoadingState('locations', true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -402,7 +398,6 @@ const EmployeeHierarchyManagementPage = () => {
             updateLoadingState('departments', true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -426,7 +421,6 @@ const EmployeeHierarchyManagementPage = () => {
             updateLoadingState('tree', true);
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/hierarchy-tree/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -470,7 +464,6 @@ const EmployeeHierarchyManagementPage = () => {
 
             const response = await fetch(url, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -506,7 +499,6 @@ const EmployeeHierarchyManagementPage = () => {
             updateLoadingState('analytics', true);
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/analytics/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -531,7 +523,6 @@ const EmployeeHierarchyManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(hierarchyData),
         });
@@ -549,7 +540,6 @@ const EmployeeHierarchyManagementPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(hierarchyData),
         });
@@ -566,7 +556,6 @@ const EmployeeHierarchyManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -581,7 +570,6 @@ const EmployeeHierarchyManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({ pk: hierarchyId }), // Changed from employee_id to pk
         });
@@ -599,7 +587,6 @@ const EmployeeHierarchyManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(bulkData),
         });
@@ -766,7 +753,6 @@ const EmployeeHierarchyManagementPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/bulk-update/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(bulkUpdateData)

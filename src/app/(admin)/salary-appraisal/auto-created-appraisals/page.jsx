@@ -15,7 +15,6 @@ import { secureTokenManager } from '@/utils/secureTokenManager';
 const CompanySalaryAppraisalPage = () => {
     const API_BASE_URL = BaseURL;
     const getAuthHeaders = () => ({
-        'Authorization': `Bearer ${secureTokenManager.getToken('access_token')}`,
         'Content-Type': 'application/json',
     });
 

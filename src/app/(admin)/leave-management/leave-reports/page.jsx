@@ -231,7 +231,6 @@ const LeaveReportsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -252,7 +251,6 @@ const LeaveReportsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -269,7 +267,6 @@ const LeaveReportsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -287,7 +284,6 @@ const LeaveReportsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -316,7 +312,6 @@ const LeaveReportsPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/employee-summary/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -358,7 +353,6 @@ const LeaveReportsPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/department-summary/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -393,7 +387,6 @@ const LeaveReportsPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/company-summary/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

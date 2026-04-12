@@ -10,8 +10,7 @@ export const createSettingAPI = async (company, allow_line_manager_first_signato
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`
-        },
+                    },
         body: JSON.stringify({
             company,
             allow_line_manager_first_signatory,
@@ -29,8 +28,7 @@ export const fetchSettingsAPI = async () => {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${API_TOKEN}`
-        }
+                    }
     });
     if (!response.ok) {
         throw new Error('Failed to fetch salary advance settings');

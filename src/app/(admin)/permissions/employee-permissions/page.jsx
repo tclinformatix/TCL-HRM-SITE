@@ -139,7 +139,6 @@ const EmployeePermissionPage = () => {
             updateLoadingState('companies', true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -170,7 +169,6 @@ const EmployeePermissionPage = () => {
             updateLoadingState('departments', true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -201,7 +199,6 @@ const EmployeePermissionPage = () => {
             updateLoadingState('locations', true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -227,7 +224,6 @@ const EmployeePermissionPage = () => {
             updateLoadingState('employees', true);
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -284,7 +280,6 @@ const EmployeePermissionPage = () => {
             updateLoadingState('features', true);
             const response = await fetch(`${API_BASE_URL}/api/service_permission/feature/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -315,7 +310,6 @@ const EmployeePermissionPage = () => {
             updateLoadingState('actions', true);
             const response = await fetch(`${API_BASE_URL}/api/service_permission/action/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -346,7 +340,6 @@ const EmployeePermissionPage = () => {
             updateLoadingState('permissions', true);
             const response = await fetch(`${API_BASE_URL}/api/service_permission/permission/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -374,7 +367,6 @@ const EmployeePermissionPage = () => {
             updateLoadingState('userPermissions', true);
             const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/user-permissions/${employeeId}/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -403,7 +395,6 @@ const EmployeePermissionPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-extended-permission/by-user/${employeeId}/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -472,7 +463,6 @@ const EmployeePermissionPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-extended-permission/assign/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(requestData)
@@ -533,7 +523,6 @@ const EmployeePermissionPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-extended-permission/remove/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(requestData)
@@ -1046,7 +1035,6 @@ const EmployeePermissionPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-permission/assign/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -1090,7 +1078,6 @@ const EmployeePermissionPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-permission/remove/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -1128,7 +1115,6 @@ const EmployeePermissionPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-permission/bulk-assign/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({

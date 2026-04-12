@@ -121,7 +121,6 @@ const SalaryIncrementApprovalsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -147,7 +146,6 @@ const SalaryIncrementApprovalsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/fetch-current-salary-structure/?employee_id=${employeeId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -164,13 +162,12 @@ const SalaryIncrementApprovalsPage = () => {
             console.error('Error fetching current assignment:', error);
             setCurrentEmployeeAssignment(null);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchUtilsData = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/salary-increment-signatory-approval-layer/fetch-utils/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -309,7 +306,6 @@ const SalaryIncrementApprovalsPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(payload),

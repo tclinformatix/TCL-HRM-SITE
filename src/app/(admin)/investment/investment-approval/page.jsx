@@ -91,7 +91,6 @@ const InvestmentApprovalPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/investments/${id}/fetch-approval/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -112,7 +111,6 @@ const InvestmentApprovalPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/investments/fetch-all-approval-layer/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -134,7 +132,6 @@ const InvestmentApprovalPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/investments/fetch-all-approval-layer-status/?employee_investment_id=${investmentId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -164,7 +161,6 @@ const InvestmentApprovalPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/investments/${approvalId}/approve/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ comments: approvalComments || 'Approved' })
@@ -203,7 +199,6 @@ const InvestmentApprovalPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/investments/${approvalId}/reject/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ comments: approvalComments })
@@ -250,7 +245,6 @@ const InvestmentApprovalPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/investments/${approval.id}/fetch-approval/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

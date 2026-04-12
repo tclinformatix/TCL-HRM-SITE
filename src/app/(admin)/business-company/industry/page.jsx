@@ -94,7 +94,7 @@ const IndustryManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`, // Adjust based on your auth
+                    // Adjust based on your auth
                 },
             });
 
@@ -132,7 +132,6 @@ const IndustryManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(industryData),
         });
@@ -150,7 +149,6 @@ const IndustryManagementPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(industryData),
         });
@@ -167,7 +165,6 @@ const IndustryManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/industry/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 

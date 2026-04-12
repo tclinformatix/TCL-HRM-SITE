@@ -164,7 +164,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -191,7 +190,6 @@ const SalaryStructureManagementPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -216,7 +214,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -228,7 +225,7 @@ const SalaryStructureManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchSalaryStructureEmployees = useCallback(async (salaryStructureId) => {
         try {
@@ -239,7 +236,6 @@ const SalaryStructureManagementPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -277,7 +273,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -296,7 +291,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -315,7 +309,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -339,7 +332,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -370,7 +362,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -397,7 +388,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify({
                     structure_ids: compareData.structure_ids,
@@ -447,7 +437,6 @@ const SalaryStructureManagementPage = () => {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                     body: JSON.stringify(requestData),
                 }
@@ -497,7 +486,6 @@ const SalaryStructureManagementPage = () => {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                     body: JSON.stringify(requestData),
                 }
@@ -563,7 +551,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -593,7 +580,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify({
                     base_salary: payslipData.base_salary || null,
@@ -623,7 +609,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify({
                     allowance_ids: allowanceIds
@@ -653,7 +638,6 @@ const SalaryStructureManagementPage = () => {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify({
                     deduction_ids: deductionIds
@@ -677,7 +661,6 @@ const SalaryStructureManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(structureData),
         });
@@ -695,7 +678,6 @@ const SalaryStructureManagementPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(structureData),
         });
@@ -712,7 +694,6 @@ const SalaryStructureManagementPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -727,7 +708,6 @@ const SalaryStructureManagementPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(copyData),
         });

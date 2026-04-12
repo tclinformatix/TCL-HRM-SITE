@@ -237,8 +237,7 @@ const DocumentTemplatesPage = () => {
                 `${API_BASE_URL}/api/core_hr/document-templates/`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`
-                    }
+                                            }
                 }
             );
 
@@ -262,8 +261,7 @@ const DocumentTemplatesPage = () => {
                 `${API_BASE_URL}/api/employee/employees/fetch-all/`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`
-                    }
+                                            }
                 }
             );
 
@@ -276,7 +274,7 @@ const DocumentTemplatesPage = () => {
         } finally {
             setEmployeesLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // Fetch salary structures
     const fetchSalaryStructures = useCallback(async () => {
@@ -286,8 +284,7 @@ const DocumentTemplatesPage = () => {
                 `${API_BASE_URL}/api/service_payroll/employee-salary-structures/related-data/`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`
-                    }
+                                            }
                 }
             );
 
@@ -300,14 +297,13 @@ const DocumentTemplatesPage = () => {
         } finally {
             setSalaryStructuresLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchDropdownData = useCallback(async () => {
         try {
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+                            };
 
             const [companiesRes, departmentsRes, locationsRes, designationsRes] = await Promise.all([
                 fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
@@ -339,7 +335,7 @@ const DocumentTemplatesPage = () => {
         } catch (error) {
             console.error('Error fetching dropdown data:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -531,7 +527,6 @@ const DocumentTemplatesPage = () => {
                 const createResponse = await fetch(endpoint, {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(payload)
@@ -555,7 +550,6 @@ const DocumentTemplatesPage = () => {
                 const downloadResponse = await fetch(downloadEndpoint, {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(downloadPayload)
@@ -628,7 +622,6 @@ const DocumentTemplatesPage = () => {
                 const createResponse = await fetch(createEndpoint, {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(createPayload)
@@ -655,7 +648,6 @@ const DocumentTemplatesPage = () => {
                     const downloadResponse = await fetch(downloadEndpoint, {
                         method: 'POST',
                         headers: {
-                            'Authorization': `Bearer ${API_TOKEN}`,
                             'Content-Type': 'application/json'
                         },
                         body: JSON.stringify(downloadPayload)
@@ -707,7 +699,6 @@ const DocumentTemplatesPage = () => {
                     const downloadResponse = await fetch(downloadEndpoint, {
                         method: 'POST',
                         headers: {
-                            'Authorization': `Bearer ${API_TOKEN}`,
                             'Content-Type': 'application/json'
                         },
                         body: JSON.stringify(downloadPayload)

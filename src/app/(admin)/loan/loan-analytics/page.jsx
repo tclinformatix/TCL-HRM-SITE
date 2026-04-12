@@ -256,7 +256,6 @@ const LoanAnalyticsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -268,7 +267,7 @@ const LoanAnalyticsPage = () => {
         } catch (error) {
             // console.error('Error fetching portfolio summary:', error);
         }
-    }, [filters.companyId, filters.employeeId, API_BASE_URL, API_TOKEN]);
+    }, [filters.companyId, filters.employeeId, API_BASE_URL ]);
 
     const fetchDisbursementTrend = useCallback(async () => {
         try {
@@ -283,7 +282,6 @@ const LoanAnalyticsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -295,7 +293,7 @@ const LoanAnalyticsPage = () => {
         } catch (error) {
             // console.error('Error fetching disbursement trend:', error);
         }
-    }, [filters.companyId, filters.employeeId, filters.months, API_BASE_URL, API_TOKEN]);
+    }, [filters.companyId, filters.employeeId, filters.months, API_BASE_URL ]);
 
     const fetchEmployeeLoanSummary = useCallback(async () => {
         try {
@@ -309,7 +307,6 @@ const LoanAnalyticsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -330,7 +327,7 @@ const LoanAnalyticsPage = () => {
         } catch (error) {
             // console.error('Error fetching employee loan summary:', error);
         }
-    }, [filters.companyId, filters.employeeId, API_BASE_URL, API_TOKEN]);
+    }, [filters.companyId, filters.employeeId, API_BASE_URL ]);
 
 
 
@@ -346,7 +343,6 @@ const LoanAnalyticsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -358,7 +354,7 @@ const LoanAnalyticsPage = () => {
         } catch (error) {
             // console.error('Error fetching repayment performance:', error);
         }
-    }, [filters.companyId, filters.employeeId, API_BASE_URL, API_TOKEN]);
+    }, [filters.companyId, filters.employeeId, API_BASE_URL ]);
 
     const fetchLoanTypeAnalysis = useCallback(async () => {
         try {
@@ -372,7 +368,6 @@ const LoanAnalyticsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -384,7 +379,7 @@ const LoanAnalyticsPage = () => {
         } catch (error) {
             // console.error('Error fetching loan type analysis:', error);
         }
-    }, [filters.companyId, filters.employeeId, API_BASE_URL, API_TOKEN]);
+    }, [filters.companyId, filters.employeeId, API_BASE_URL ]);
 
     const fetchOverduePayments = useCallback(async () => {
         try {
@@ -398,7 +393,6 @@ const LoanAnalyticsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -410,7 +404,7 @@ const LoanAnalyticsPage = () => {
         } catch (error) {
             // console.error('Error fetching overdue payments:', error);
         }
-    }, [filters.daysOverdue, filters.employeeId, API_BASE_URL, API_TOKEN]);
+    }, [filters.daysOverdue, filters.employeeId, API_BASE_URL ]);
 
     const fetchMonthlyCollections = useCallback(async () => {
         try {
@@ -425,7 +419,6 @@ const LoanAnalyticsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -437,7 +430,7 @@ const LoanAnalyticsPage = () => {
         } catch (error) {
             // console.error('Error fetching monthly collections:', error);
         }
-    }, [filters.companyId, filters.employeeId, filters.months, API_BASE_URL, API_TOKEN]);
+    }, [filters.companyId, filters.employeeId, filters.months, API_BASE_URL ]);
 
     const fetchEmployees = useCallback(async () => {
         try {
@@ -445,7 +438,6 @@ const LoanAnalyticsPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -456,7 +448,7 @@ const LoanAnalyticsPage = () => {
         } catch (error) {
             // console.error('Error fetching employees:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchCompanies = useCallback(async () => {
         try {
@@ -464,7 +456,6 @@ const LoanAnalyticsPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -475,7 +466,7 @@ const LoanAnalyticsPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchAllAnalytics = useCallback(async () => {
         try {
@@ -533,7 +524,6 @@ const LoanAnalyticsPage = () => {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );

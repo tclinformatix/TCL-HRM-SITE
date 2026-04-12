@@ -130,7 +130,6 @@ const TaxBracketPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -154,7 +153,6 @@ const TaxBracketPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -165,7 +163,7 @@ const TaxBracketPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -181,7 +179,6 @@ const TaxBracketPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(bracketData),
         });
@@ -199,7 +196,6 @@ const TaxBracketPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(bracketData),
         });
@@ -216,7 +212,6 @@ const TaxBracketPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/tax-brackets/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -230,7 +225,6 @@ const TaxBracketPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/tax-brackets/${id}/toggle-status/`, {
             method: 'PATCH',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -247,7 +241,6 @@ const TaxBracketPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(bracketsData),
         });

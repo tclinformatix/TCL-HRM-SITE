@@ -150,7 +150,6 @@ const TerminationApprovalAdminPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/termination-approval/get-pending-resignations/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -175,7 +174,6 @@ const TerminationApprovalAdminPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/termination-approval/get-company-terminations/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -205,7 +203,6 @@ const TerminationApprovalAdminPage = () => {
 
             const response = await fetch(`${API_BASE_URL}/api/employee/termination-approval/get-all-approvals/?${params}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -230,7 +227,6 @@ const TerminationApprovalAdminPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/termination-approval/approval-statistics/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -342,7 +338,6 @@ const TerminationApprovalAdminPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(requestData),
             });
@@ -389,7 +384,6 @@ const TerminationApprovalAdminPage = () => {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify({ comments: approvalFormData.comments }),
             });

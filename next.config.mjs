@@ -9,7 +9,26 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
 
   images: {
-    domains: ['127.0.0.1', 'hrm-api.tclinformatix.com'], // Allow images from this domain
+    domains: ['localhost', '127.0.0.1', 'hrm-api.tclinformatix.com'], // Allow images from backend hosts
+    remotePatterns: [
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+        port: '8000',
+        pathname: '/media_files/**',
+      },
+      {
+        protocol: 'http',
+        hostname: '127.0.0.1',
+        port: '8000',
+        pathname: '/media_files/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'hrm-api.tclinformatix.com',
+        pathname: '/media_files/**',
+      },
+    ],
   },
 
   // Optional: Add other useful configurations
@@ -19,6 +38,6 @@ const nextConfig = {
 
   // Ensure proper handling of client components
   swcMinify: true,
-};
+}
 
-export default nextConfig;
+export default nextConfig

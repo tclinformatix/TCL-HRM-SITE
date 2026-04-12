@@ -93,7 +93,6 @@ const RoleManagementPage = () => {
             updateLoadingState('roles', true);
             const response = await fetch(`${API_BASE_URL}/api/service_permission/role/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -131,7 +130,6 @@ const RoleManagementPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/role/create/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(roleForm)
@@ -170,7 +168,6 @@ const RoleManagementPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/role/${selectedRole.id}/update/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(roleForm)
@@ -205,7 +202,6 @@ const RoleManagementPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_permission/role/${selectedRole.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 }
             });

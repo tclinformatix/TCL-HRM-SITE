@@ -141,7 +141,6 @@ const AttendanceRegularizationPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -161,7 +160,6 @@ const AttendanceRegularizationPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -172,13 +170,12 @@ const AttendanceRegularizationPage = () => {
         } catch (error) {
             // console.error('Error fetching locations:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchDepartments = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -189,7 +186,7 @@ const AttendanceRegularizationPage = () => {
         } catch (error) {
             // console.error('Error fetching departments:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchPendingRequests = useCallback(async () => {
         if (isSingleRequestView && singleRequestId) {
@@ -198,7 +195,6 @@ const AttendanceRegularizationPage = () => {
                     `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/${singleRequestId}/pending-request/`,
                     {
                         headers: {
-                            'Authorization': `Bearer ${API_TOKEN}`,
                             'Content-Type': 'application/json',
                         },
                     }
@@ -243,7 +239,6 @@ const AttendanceRegularizationPage = () => {
                 `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/pending-requests/?${params}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -260,7 +255,7 @@ const AttendanceRegularizationPage = () => {
         } catch (error) {
             showAlert('Failed to fetch pending requests', 'danger');
         }
-    }, [isSingleRequestView, singleRequestId, selectedCompany, selectedDepartment, dateFrom, dateTo, API_BASE_URL, API_TOKEN]);
+    }, [isSingleRequestView, singleRequestId, selectedCompany, selectedDepartment, dateFrom, dateTo, API_BASE_URL ]);
 
     const fetchRequestHistory = useCallback(async () => {
         try {
@@ -274,7 +269,6 @@ const AttendanceRegularizationPage = () => {
                 `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/request-history/?${params}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -296,7 +290,7 @@ const AttendanceRegularizationPage = () => {
         } catch (error) {
             showAlert('Failed to fetch request history', 'danger');
         }
-    }, [selectedStatus, dateFrom, dateTo, API_BASE_URL, API_TOKEN]);
+    }, [selectedStatus, dateFrom, dateTo, API_BASE_URL ]);
 
     const fetchLeavePolicies = useCallback(async (employeeId) => {
         if (!employeeId || !selectedCompany) return;
@@ -312,7 +306,6 @@ const AttendanceRegularizationPage = () => {
                 `${API_BASE_URL}/api/service_leave_management/policies/fetch-all/?${params}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -332,7 +325,7 @@ const AttendanceRegularizationPage = () => {
         } finally {
             setLoadingLeavePolicies(false);
         }
-    }, [selectedCompany, API_BASE_URL, API_TOKEN]);
+    }, [selectedCompany, API_BASE_URL ]);
 
 
     const fetchLeaveBalance = useCallback(async (employeeId, leavePolicyId) => {
@@ -349,7 +342,6 @@ const AttendanceRegularizationPage = () => {
                 `${API_BASE_URL}/api/service_leave_management/balances/fetch-all/?${params}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -367,7 +359,7 @@ const AttendanceRegularizationPage = () => {
             console.error('Error fetching leave balance:', error);
             setLeaveBalanceInfo(null);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
 
     const fetchAttendanceRecordsForRegularization = useCallback(async () => {
@@ -383,7 +375,6 @@ const AttendanceRegularizationPage = () => {
                 `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/list-by-date/?${params}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -397,7 +388,7 @@ const AttendanceRegularizationPage = () => {
         } catch (error) {
             showAlert('Failed to fetch attendance records', 'danger');
         }
-    }, [selectedCompany, selectedDate, API_BASE_URL, API_TOKEN]);
+    }, [selectedCompany, selectedDate, API_BASE_URL ]);
 
     // API Functions
     const fetchInitialData = useCallback(async () => {
@@ -691,7 +682,6 @@ const AttendanceRegularizationPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(formattedData)
@@ -746,7 +736,6 @@ const AttendanceRegularizationPage = () => {
                 {
                     method: 'PUT',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(formattedData)
@@ -815,7 +804,6 @@ const AttendanceRegularizationPage = () => {
                 {
                     method: 'PUT',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(payload)

@@ -132,7 +132,6 @@ const SalaryAdvanceSignatoryLayer = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/signatory/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -152,7 +151,6 @@ const SalaryAdvanceSignatoryLayer = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/signatory/fetch-utils/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -176,7 +174,6 @@ const SalaryAdvanceSignatoryLayer = () => {
             // Fetch all employees for the company
             const allEmployeesResponse = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/signatory/fetch-utils/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -242,7 +239,6 @@ const SalaryAdvanceSignatoryLayer = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/signatory/create/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -287,7 +283,6 @@ const SalaryAdvanceSignatoryLayer = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/signatory/${selectedLayer.id}/update/`, {
                 method: 'PATCH',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -322,7 +317,6 @@ const SalaryAdvanceSignatoryLayer = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/signatory/${selectedLayer.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 

@@ -407,7 +407,6 @@ const EmployeeWorkingLocationTransferPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-request-layer/${id}/fetch-a-request/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -432,7 +431,6 @@ const EmployeeWorkingLocationTransferPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-request-layer/fetch-request/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -461,7 +459,6 @@ const EmployeeWorkingLocationTransferPage = () => {
 
             const response = await fetch(url, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -483,7 +480,6 @@ const EmployeeWorkingLocationTransferPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-request-layer/fetch-utils/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -497,7 +493,7 @@ const EmployeeWorkingLocationTransferPage = () => {
         } catch (error) {
             console.error('Error fetching utils:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const handleBackToList = () => {
         router.push('/employees/employee-working-location-transfer');
@@ -547,7 +543,6 @@ const EmployeeWorkingLocationTransferPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-request-layer/create/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ ...formData, initiated_by: userName }),
@@ -592,7 +587,6 @@ const EmployeeWorkingLocationTransferPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-request-layer/${selectedRequest.id}/update/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -634,7 +628,6 @@ const EmployeeWorkingLocationTransferPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-request-layer/${selectedRequest.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

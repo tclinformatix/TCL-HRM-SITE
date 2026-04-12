@@ -190,7 +190,6 @@ const EncashmentApprovalPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment-approve/fetch-signatory-requests/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json'
                 }
             });
@@ -223,7 +222,6 @@ const EncashmentApprovalPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment-approve/fetch-can-override/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json'
                 }
             });
@@ -235,7 +233,7 @@ const EncashmentApprovalPage = () => {
         } catch (error) {
             console.error('Error checking override permission:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // ✅ CHECK: Can Approve or Reject
     const checkCanApproveOrReject = async (requestId) => {
@@ -245,7 +243,6 @@ const EncashmentApprovalPage = () => {
                 `${API_BASE_URL}/api/service_leave_management/encashment-approve/${requestId}/can-approve-or-reject/`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     }
                 }
@@ -301,7 +298,6 @@ const EncashmentApprovalPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(payload)
@@ -354,7 +350,6 @@ const EncashmentApprovalPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(payload)
@@ -407,7 +402,6 @@ const EncashmentApprovalPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(payload)

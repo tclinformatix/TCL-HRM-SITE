@@ -285,7 +285,6 @@ const EmployeeSalaryStructurePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -309,7 +308,6 @@ const EmployeeSalaryStructurePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -321,7 +319,7 @@ const EmployeeSalaryStructurePage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchEmployeesWithoutStructure = useCallback(async () => {
         try {
@@ -329,7 +327,6 @@ const EmployeeSalaryStructurePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -340,7 +337,7 @@ const EmployeeSalaryStructurePage = () => {
         } catch (error) {
             // console.error('Error fetching employees without structure:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchFilterData = useCallback(async () => {
         try {
@@ -348,7 +345,6 @@ const EmployeeSalaryStructurePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -361,7 +357,7 @@ const EmployeeSalaryStructurePage = () => {
         } catch (error) {
             console.error('Error fetching filter data:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchAllEmployees = useCallback(async () => {
         try {
@@ -369,7 +365,6 @@ const EmployeeSalaryStructurePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -380,7 +375,7 @@ const EmployeeSalaryStructurePage = () => {
         } catch (error) {
             console.error('Error fetching all employees:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // Update the useEffect that fetches data
     useEffect(() => {
@@ -433,7 +428,6 @@ const EmployeeSalaryStructurePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             })
                 .then(response => response.json())
@@ -447,7 +441,7 @@ const EmployeeSalaryStructurePage = () => {
             setLocations([]);
             setLocationFilter('');
         }
-    }, [companyFilter, API_BASE_URL, API_TOKEN]);
+    }, [companyFilter, API_BASE_URL ]);
 
     useEffect(() => {
         if (companyFilter && locationFilter) {
@@ -456,7 +450,6 @@ const EmployeeSalaryStructurePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             })
                 .then(response => response.json())
@@ -470,7 +463,7 @@ const EmployeeSalaryStructurePage = () => {
             setDepartments([]);
             setDepartmentFilter('');
         }
-    }, [companyFilter, locationFilter, API_BASE_URL, API_TOKEN]);
+    }, [companyFilter, locationFilter, API_BASE_URL ]);
 
     const fetchAssignmentHistory = async (employeeId) => {
         try {
@@ -478,7 +471,6 @@ const EmployeeSalaryStructurePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -498,7 +490,6 @@ const EmployeeSalaryStructurePage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(assignmentData),
         });
@@ -516,7 +507,6 @@ const EmployeeSalaryStructurePage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(assignmentData),
         });
@@ -533,7 +523,6 @@ const EmployeeSalaryStructurePage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -548,7 +537,6 @@ const EmployeeSalaryStructurePage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({ effective_to: effectiveTo }),
         });
@@ -566,7 +554,6 @@ const EmployeeSalaryStructurePage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(assignmentData),
         });

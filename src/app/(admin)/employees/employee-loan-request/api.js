@@ -19,7 +19,6 @@ export const fetchEmployeeLoanUtilsAPI = async () => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/employee/utils/`, {
         method: 'GET',
         headers: {
-            'Authorization': `Bearer ${getAuthToken()}`,
             'Content-Type': 'application/json',
         }
     });
@@ -51,7 +50,6 @@ export const fetchAllEmployeeLoansAPI = async (filters = {}) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/employee/fetch/${queryString}`, {
         method: 'GET',
         headers: {
-            'Authorization': `Bearer ${getAuthToken()}`,
             'Content-Type': 'application/json',
         }
     });
@@ -72,7 +70,6 @@ export const fetchSingleEmployeeLoanAPI = async (pk) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/employee/${pk}/fetch/`, {
         method: 'GET',
         headers: {
-            'Authorization': `Bearer ${getAuthToken()}`,
             'Content-Type': 'application/json',
         }
     });
@@ -99,7 +96,6 @@ export const fetchOwnEmployeeLoansAPI = async (requestId = null) => {
     const response = await fetch(url, {
         method: 'GET',
         headers: {
-            'Authorization': `Bearer ${getAuthToken()}`,
             'Content-Type': 'application/json',
         }
     });
@@ -127,7 +123,6 @@ export const createEmployeeLoanRequestAPI = async (data) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/employee/create/`, {
         method: 'POST',
         headers: {
-            'Authorization': `Bearer ${getAuthToken()}`,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(data)
@@ -153,7 +148,6 @@ export const updateEmployeeLoanRequestAPI = async (pk, data) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/employee/${pk}/update/`, {
         method: 'PUT',
         headers: {
-            'Authorization': `Bearer ${getAuthToken()}`,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(data)
@@ -179,7 +173,6 @@ export const deleteEmployeeLoanRequestAPI = async (pk) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/employee/${pk}/delete/`, {
         method: 'DELETE',
         headers: {
-            'Authorization': `Bearer ${getAuthToken()}`,
             'Content-Type': 'application/json',
         }
     });
@@ -217,7 +210,6 @@ export const checkLoanEligibilityAPI = async (loanTypeId) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/employee/check-eligibility/?loan_type=${loanTypeId}`, {
         method: 'GET',
         headers: {
-            'Authorization': `Bearer ${getAuthToken()}`,
             'Content-Type': 'application/json',
         }
     });

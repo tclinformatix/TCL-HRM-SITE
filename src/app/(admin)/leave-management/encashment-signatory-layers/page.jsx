@@ -235,7 +235,6 @@ const EncashmentSignatoryLayerPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json'
                 }
             });
@@ -247,14 +246,13 @@ const EncashmentSignatoryLayerPage = () => {
         } catch (error) {
             console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // ✅ FETCH: Employees
     const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json'
                 }
             });
@@ -266,7 +264,7 @@ const EncashmentSignatoryLayerPage = () => {
         } catch (error) {
             console.error('Error fetching employees:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // ✅ FETCH: All Signatory Layers
     const fetchAllSignatoryLayers = useCallback(async () => {
@@ -274,7 +272,6 @@ const EncashmentSignatoryLayerPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/encashment-signatory/get-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json'
                 }
             });
@@ -291,7 +288,7 @@ const EncashmentSignatoryLayerPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // ✅ Initial Data Fetch
     useEffect(() => {
@@ -404,7 +401,6 @@ const EncashmentSignatoryLayerPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(payload)
@@ -448,7 +444,6 @@ const EncashmentSignatoryLayerPage = () => {
                 {
                     method: 'PATCH',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(payload)
@@ -484,7 +479,6 @@ const EncashmentSignatoryLayerPage = () => {
                 {
                     method: 'DELETE',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     }
                 }
@@ -515,7 +509,6 @@ const EncashmentSignatoryLayerPage = () => {
                 `${API_BASE_URL}/api/service_leave_management/encashment-signatory/${layerId}/get-individual-signatory/`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json'
                     }
                 }

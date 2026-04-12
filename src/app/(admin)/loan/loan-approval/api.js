@@ -11,7 +11,6 @@ const API_TOKEN = secureTokenManager.getToken('access_token');
 export const fetchAllLoanApprovalsAPI = async () => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/approval/fetch-signatory-requests/`, {
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         }
     });
@@ -29,7 +28,6 @@ export const fetchAllLoanApprovalsAPI = async () => {
 export const fetchIndividualLoanApprovalAPI = async (pk) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/approval/${pk}/fetch/`, {
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         }
     });
@@ -47,7 +45,6 @@ export const fetchIndividualLoanApprovalAPI = async (pk) => {
 export const checkCanApproveRejectAPI = async (pk) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/approval/${pk}/can-approve-reject/`, {
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         }
     });
@@ -65,7 +62,6 @@ export const checkCanApproveRejectAPI = async (pk) => {
 export const checkCanUpdateAPI = async (pk) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/approval/${pk}/can-update/`, {
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         }
     });
@@ -82,7 +78,6 @@ export const checkCanUpdateAPI = async (pk) => {
 export const checkCanOverrideAPI = async () => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/approval/can-override/`, {
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         }
     });
@@ -102,7 +97,6 @@ export const approveLoanAPI = async (pk, data) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/approval/${pk}/approve/`, {
         method: 'POST',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(data)
@@ -123,7 +117,6 @@ export const rejectLoanAPI = async (pk, data) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/approval/${pk}/reject/`, {
         method: 'POST',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(data)
@@ -144,7 +137,6 @@ export const updateLoanInSignatoryAPI = async (pk, data) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/approval/${pk}/update-in-signatory/`, {
         method: 'PUT',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(data)
@@ -165,7 +157,6 @@ export const overrideLoanAPI = async (pk, data) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/approval/${pk}/override/`, {
         method: 'POST',
         headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(data)

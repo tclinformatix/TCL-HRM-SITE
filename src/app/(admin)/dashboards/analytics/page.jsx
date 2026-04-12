@@ -167,7 +167,6 @@ const EmployeeDashboardPage = () => {
         `${API_BASE_URL}/api/service_attendance/attendance-records/my-daily-report/?${params}`,
         {
           headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
           }
         }
@@ -189,7 +188,7 @@ const EmployeeDashboardPage = () => {
     } finally {
       setReportLoading(false);
     }
-  }, [API_BASE_URL, API_TOKEN]);
+  }, [API_BASE_URL]);
 
   const fetchWorkScheduleData = useCallback(async () => {
     if (!profileData?.employee_id) {
@@ -228,7 +227,6 @@ const EmployeeDashboardPage = () => {
         `${API_BASE_URL}/api/service_attendance/attendance-records/my-weekly-report/?${params}`,
         {
           headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
           }
         }
@@ -250,7 +248,7 @@ const EmployeeDashboardPage = () => {
     } finally {
       setReportLoading(false);
     }
-  }, [API_BASE_URL, API_TOKEN]);
+  }, [API_BASE_URL]);
 
   const fetchEmployeeMonthlyReport = useCallback(async (employeeId, month) => {
     if (!employeeId || !month) {
@@ -270,7 +268,6 @@ const EmployeeDashboardPage = () => {
         `${API_BASE_URL}/api/service_attendance/attendance-records/my-monthly-report/?${params}`,
         {
           headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
           }
         }
@@ -292,7 +289,7 @@ const EmployeeDashboardPage = () => {
     } finally {
       setReportLoading(false);
     }
-  }, [API_BASE_URL, API_TOKEN]);
+  }, [API_BASE_URL]);
 
 
   // Add this function after handlePayrollExportModalClose
@@ -318,7 +315,6 @@ const EmployeeDashboardPage = () => {
         `${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/?${params.toString()}`,
         {
           headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
             'Content-Type': 'application/json',
           }
         }
@@ -460,8 +456,7 @@ const EmployeeDashboardPage = () => {
         `${API_BASE_URL}/api/service_payroll/payroll-runs/export-my-payroll-doc/?${queryParams.toString()}`,
         {
           headers: {
-            'Authorization': `Bearer ${API_TOKEN}`
-          }
+                      }
         }
       );
 
@@ -505,8 +500,7 @@ const EmployeeDashboardPage = () => {
       setStatsLoading(true);
       const headers = {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${API_TOKEN}`
-      };
+              };
 
       if (!profileData?.employee_id) {
         console.warn('No employee ID available for stats fetch');
@@ -543,8 +537,7 @@ const EmployeeDashboardPage = () => {
     try {
       const headers = {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${API_TOKEN}`
-      };
+              };
 
       if (!profileData?.employee_id) {
         console.warn('No employee ID available for hierarchy fetch');
@@ -579,8 +572,7 @@ const EmployeeDashboardPage = () => {
     try {
       const headers = {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${API_TOKEN}`
-      };
+              };
 
       if (!profileData?.employee_company) {
         console.warn('No company information available for holiday fetch');
@@ -750,8 +742,7 @@ const EmployeeDashboardPage = () => {
 
       const headers = {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${API_TOKEN}`
-      };
+              };
 
       if (!profileData?.employee_id) {
         console.warn('No employee ID available for calendar fetch');
@@ -791,8 +782,7 @@ const EmployeeDashboardPage = () => {
 
       const headers = {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${API_TOKEN}`
-      };
+              };
 
       if (!profileData?.employee_id) {
         console.warn('No employee ID available for calendar fetch');

@@ -267,7 +267,6 @@ const SignatoryLayersPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -286,7 +285,6 @@ const SignatoryLayersPage = () => {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/?company=${companyId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -307,7 +305,6 @@ const SignatoryLayersPage = () => {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/?company=${companyId}&location=${locationId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -328,7 +325,6 @@ const SignatoryLayersPage = () => {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/fetch-all/?policy_id=${policyId}&location_id=${locationId}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -348,7 +344,6 @@ const SignatoryLayersPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -366,7 +361,6 @@ const SignatoryLayersPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -512,7 +506,6 @@ const SignatoryLayersPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/create/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(payload)
@@ -549,7 +542,6 @@ const SignatoryLayersPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/${selectedLayer.id}/update/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(payload)
@@ -581,7 +573,6 @@ const SignatoryLayersPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/${selectedLayer.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

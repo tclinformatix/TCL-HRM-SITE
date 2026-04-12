@@ -197,7 +197,6 @@ const ManualAttendancePage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/?company_id=${selectedCompany}`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -208,13 +207,12 @@ const ManualAttendancePage = () => {
         } catch (error) {
             console.error('Error fetching leave types:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -228,13 +226,12 @@ const ManualAttendancePage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchAllDepartments = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -246,13 +243,12 @@ const ManualAttendancePage = () => {
             // console.error('Error fetching departments:', error);
             setDepartments([]);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchAllLocations = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -264,7 +260,7 @@ const ManualAttendancePage = () => {
             // console.error('Error fetching locations:', error);
             setLocations([]);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // API Functions
     const fetchInitialData = useCallback(async () => {
@@ -303,7 +299,6 @@ const ManualAttendancePage = () => {
                 `${API_BASE_URL}/api/service_attendance/attendance-records/list-employees/?${params}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                 }
@@ -550,7 +545,6 @@ const ManualAttendancePage = () => {
                         {
                             method: 'POST',
                             headers: {
-                                'Authorization': `Bearer ${API_TOKEN}`,
                                 'Content-Type': 'application/json',
                             },
                             body: JSON.stringify(createRequestData)
@@ -605,7 +599,6 @@ const ManualAttendancePage = () => {
                             {
                                 method: 'PATCH',
                                 headers: {
-                                    'Authorization': `Bearer ${API_TOKEN}`,
                                     'Content-Type': 'application/json',
                                 },
                                 body: JSON.stringify(updateRequestData)

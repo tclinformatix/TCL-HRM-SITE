@@ -167,7 +167,6 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-layer/fetch-all-signatory-layer/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -187,7 +186,6 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-layer/fetch-utils/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -226,7 +224,6 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-layer/create-signatory-layer/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -264,7 +261,6 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-layer/${selectedLayer.id}/update-signatory-layer/`, {
                 method: 'PATCH',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -299,7 +295,6 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-layer/${selectedLayer.id}/delete-signatory-layer/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });

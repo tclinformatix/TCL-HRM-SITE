@@ -125,7 +125,6 @@ const CompanySalaryAppraisalSettingsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/company-salary-appraisal-settings/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -145,7 +144,6 @@ const CompanySalaryAppraisalSettingsPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/company-salary-appraisal-settings/fetch-utils/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -172,7 +170,6 @@ const CompanySalaryAppraisalSettingsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/company-salary-appraisal-settings/create/`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -214,7 +211,6 @@ const CompanySalaryAppraisalSettingsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/company-salary-appraisal-settings/${selectedSetting.id}/update/`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -251,7 +247,6 @@ const CompanySalaryAppraisalSettingsPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/salary_appraisal/company-salary-appraisal-settings/${selectedSetting.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 

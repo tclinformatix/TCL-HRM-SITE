@@ -1,337 +1,364 @@
-'use client';
+'use client'
 
-import BaseURL from '@/components/BaseURL';
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
+import BaseURL from '@/components/BaseURL'
+import { useState, useCallback, useEffect, useRef } from 'react'
+import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
+import { usePathname } from 'next/navigation'
 
-const API_BASE_URL = BaseURL;
+const API_BASE_URL = BaseURL
 
 export const usePermissions = () => {
-    const [permissions, setPermissions] = useState({});
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
+  const [permissions, setPermissions] = useState({})
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
 
-    // Use refs to avoid re-renders and track ongoing requests
-    const permissionsRef = useRef({});
-    const ongoingRequestsRef = useRef(new Set());
-    const userDataRef = useRef(null);
+  // Use refs to avoid re-renders and track ongoing requests
+  const permissionsRef = useRef({})
+  const ongoingRequestsRef = useRef(new Set())
 
-    // Update ref when permissions state changes
-    useEffect(() => {
-        permissionsRef.current = permissions;
-    }, [permissions]);
+  // Update ref when permissions state changes
+  useEffect(() => {
+    permissionsRef.current = permissions
+  }, [permissions])
 
-    // ✅ UPDATED: Get user ID based on user type
-    const getUserData = useCallback(() => {
-        if (userDataRef.current) {
-            return userDataRef.current;
+  // ✅ UPDATED: Get user ID based on user type
+  const getUserData = useCallback(() => {
+    try {
+      // const super_user = localStorage.getItem('super_user') === 'true';
+      const super_user = authManager.isSuperUser()
+
+      // ✅ NEW LOGIC: Use username for superuser, employee_id for regular user
+      const userId = super_user ? localStorage.getItem('username') || 'admin' : localStorage.getItem('employee_id')
+
+      const companyId = localStorage.getItem('company_id')
+
+      return { userId, companyId, super_user }
+    } catch (error) {
+      return { userId: null, companyId: null, super_user: false }
+    }
+  }, [])
+
+  // ✅ OPTIMIZED: Prevent duplicate requests and use proper caching
+  const checkPermission = useCallback(
+    async (featureName, actionName, companyId = null) => {
+      const { userId, companyId: defaultCompanyId, super_user } = getUserData()
+
+      if (!userId) {
+        // console.warn('Missing user credentials for permission check');
+        return false
+      }
+
+      // ✅ SUPERUSER: Auto-grant without API call
+      if (super_user) {
+        // console.log(`👑 SUPERUSER: Auto-granting ${featureName}:${actionName} (NO API CALL)`);
+
+        // Cache the superuser permission for consistency
+        const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`
+        setPermissions((prev) => ({
+          ...prev,
+          [permissionKey]: true,
+        }))
+
+        return true
+      }
+
+      const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`
+
+      // Check cache first
+      if (permissionsRef.current[permissionKey] !== undefined) {
+        // console.log(`📋 Using cached permission for ${featureName}:${actionName} = ${permissionsRef.current[permissionKey]}`);
+        return permissionsRef.current[permissionKey]
+      }
+
+      // Prevent duplicate requests
+      if (ongoingRequestsRef.current.has(permissionKey)) {
+        // console.log(`⏳ Permission check already in progress for ${permissionKey}, waiting...`);
+
+        // Wait for ongoing request to complete
+        return new Promise((resolve) => {
+          const checkInterval = setInterval(() => {
+            if (!ongoingRequestsRef.current.has(permissionKey)) {
+              clearInterval(checkInterval)
+              resolve(permissionsRef.current[permissionKey] || false)
+            }
+          }, 100)
+        })
+      }
+
+      try {
+        // Mark request as ongoing
+        ongoingRequestsRef.current.add(permissionKey)
+        setError(null)
+
+        const requestBody = {
+          user_id: userId, // ✅ UPDATED: Use userId instead of employeeId
+          feature_name: featureName,
+          action_name: actionName,
         }
 
+        if (companyId || defaultCompanyId) {
+          requestBody.company_id = companyId || defaultCompanyId
+        }
+
+        // console.log(`🔍 API call: Checking permission ${featureName}:${actionName} (User: ${userId})`);
+
+        const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/check-permission/`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestBody),
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          const hasPermission = data.has_permission || false
+
+          // console.log(`${hasPermission ? '✅' : '❌'} ${featureName}:${actionName} = ${hasPermission ? 'ALLOWED' : 'DENIED'}`);
+
+          // Cache the result
+          setPermissions((prev) => ({
+            ...prev,
+            [permissionKey]: hasPermission,
+          }))
+
+          return hasPermission
+        } else {
+          // console.warn(`❌ Permission check failed for ${featureName}:${actionName}:`, response.status);
+
+          // Cache negative result
+          setPermissions((prev) => ({
+            ...prev,
+            [permissionKey]: false,
+          }))
+          return false
+        }
+      } catch (error) {
+        // console.error(`❌ Permission check error for ${featureName}:${actionName}:`, error);
+        setError(error.message)
+
+        // Cache negative result on error
+        setPermissions((prev) => ({
+          ...prev,
+          [permissionKey]: false,
+        }))
+        return false
+      } finally {
+        // Remove from ongoing requests
+        ongoingRequestsRef.current.delete(permissionKey)
+      }
+    },
+    [getUserData],
+  )
+
+  const checkMultiplePermissions = useCallback(
+    async (featureName, actionNames, companyId = null) => {
+      // console.log(`🔍 Checking multiple permissions for ${featureName}:`, actionNames);
+
+      const results = {}
+
+      // Check permissions in parallel but with deduplication
+      const promises = actionNames.map(async (actionName) => {
         try {
-            // const super_user = localStorage.getItem('super_user') === 'true';
-            const super_user = authManager.isSuperUser();
-
-            // ✅ NEW LOGIC: Use username for superuser, employee_id for regular user
-            const userId = super_user
-                ? localStorage.getItem('username') || 'admin'
-                : localStorage.getItem('employee_id');
-
-            const companyId = localStorage.getItem('company_id');
-            const accessToken = secureTokenManager.getToken('access_token');
-
-            const userData = { userId, companyId, accessToken, super_user };
-            userDataRef.current = userData;
-
-            return userData;
+          const result = await checkPermission(featureName, actionName, companyId)
+          return { actionName, result }
         } catch (error) {
-            const fallback = { userId: null, companyId: null, accessToken: null, super_user: false };
-            userDataRef.current = fallback;
-            return fallback;
+          // console.error(`Failed to check ${featureName}:${actionName}:`, error);
+          return { actionName, result: false }
         }
-    }, []);
+      })
 
-    // ✅ OPTIMIZED: Prevent duplicate requests and use proper caching
-    const checkPermission = useCallback(async (featureName, actionName, companyId = null) => {
-        const { userId, companyId: defaultCompanyId, accessToken, super_user } = getUserData();
+      const permissionResults = await Promise.all(promises)
 
-        if (!userId || !accessToken) {
-            // console.warn('Missing user credentials for permission check');
-            return false;
-        }
+      permissionResults.forEach(({ actionName, result }) => {
+        results[actionName] = result
+      })
 
-        // ✅ SUPERUSER: Auto-grant without API call
-        if (super_user) {
-            // console.log(`👑 SUPERUSER: Auto-granting ${featureName}:${actionName} (NO API CALL)`);
+      // console.log(`📊 Multiple permission results for ${featureName}:`, results);
+      return results
+    },
+    [checkPermission],
+  )
 
-            // Cache the superuser permission for consistency
-            const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
-            setPermissions(prev => ({
-                ...prev,
-                [permissionKey]: true
-            }));
+  const getCachedPermission = useCallback(
+    (featureName, actionName, companyId = null) => {
+      const { companyId: defaultCompanyId, super_user } = getUserData()
 
-            return true;
-        }
+      // Superuser always has all permissions
+      if (super_user) {
+        return true
+      }
 
-        const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
+      const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`
+      return permissionsRef.current[permissionKey]
+    },
+    [getUserData],
+  )
 
-        // Check cache first
-        if (permissionsRef.current[permissionKey] !== undefined) {
-            // console.log(`📋 Using cached permission for ${featureName}:${actionName} = ${permissionsRef.current[permissionKey]}`);
-            return permissionsRef.current[permissionKey];
-        }
+  const clearCache = useCallback(() => {
+    // console.log('🗑️ Clearing permission cache');
+    setPermissions({})
+    permissionsRef.current = {}
+    ongoingRequestsRef.current.clear()
+    setError(null)
+  }, [])
 
-        // Prevent duplicate requests
-        if (ongoingRequestsRef.current.has(permissionKey)) {
-            // console.log(`⏳ Permission check already in progress for ${permissionKey}, waiting...`);
+  const isSuperUser = useCallback(() => {
+    const { super_user } = getUserData()
+    return super_user
+  }, [getUserData])
 
-            // Wait for ongoing request to complete
-            return new Promise((resolve) => {
-                const checkInterval = setInterval(() => {
-                    if (!ongoingRequestsRef.current.has(permissionKey)) {
-                        clearInterval(checkInterval);
-                        resolve(permissionsRef.current[permissionKey] || false);
-                    }
-                }, 100);
-            });
-        }
-
-        try {
-            // Mark request as ongoing
-            ongoingRequestsRef.current.add(permissionKey);
-            setError(null);
-
-            const requestBody = {
-                user_id: userId,  // ✅ UPDATED: Use userId instead of employeeId
-                feature_name: featureName,
-                action_name: actionName
-            };
-
-            if (companyId || defaultCompanyId) {
-                requestBody.company_id = companyId || defaultCompanyId;
-            }
-
-            // console.log(`🔍 API call: Checking permission ${featureName}:${actionName} (User: ${userId})`);
-
-            const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/check-permission/`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${accessToken}`,
-                },
-                body: JSON.stringify(requestBody),
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                const hasPermission = data.has_permission || false;
-
-                // console.log(`${hasPermission ? '✅' : '❌'} ${featureName}:${actionName} = ${hasPermission ? 'ALLOWED' : 'DENIED'}`);
-
-                // Cache the result
-                setPermissions(prev => ({
-                    ...prev,
-                    [permissionKey]: hasPermission
-                }));
-
-                return hasPermission;
-            } else {
-                // console.warn(`❌ Permission check failed for ${featureName}:${actionName}:`, response.status);
-
-                // Cache negative result
-                setPermissions(prev => ({
-                    ...prev,
-                    [permissionKey]: false
-                }));
-                return false;
-            }
-        } catch (error) {
-            // console.error(`❌ Permission check error for ${featureName}:${actionName}:`, error);
-            setError(error.message);
-
-            // Cache negative result on error
-            setPermissions(prev => ({
-                ...prev,
-                [permissionKey]: false
-            }));
-            return false;
-        } finally {
-            // Remove from ongoing requests
-            ongoingRequestsRef.current.delete(permissionKey);
-        }
-    }, [getUserData]);
-
-    const checkMultiplePermissions = useCallback(async (featureName, actionNames, companyId = null) => {
-        // console.log(`🔍 Checking multiple permissions for ${featureName}:`, actionNames);
-
-        const results = {};
-
-        // Check permissions in parallel but with deduplication
-        const promises = actionNames.map(async (actionName) => {
-            try {
-                const result = await checkPermission(featureName, actionName, companyId);
-                return { actionName, result };
-            } catch (error) {
-                // console.error(`Failed to check ${featureName}:${actionName}:`, error);
-                return { actionName, result: false };
-            }
-        });
-
-        const permissionResults = await Promise.all(promises);
-
-        permissionResults.forEach(({ actionName, result }) => {
-            results[actionName] = result;
-        });
-
-        // console.log(`📊 Multiple permission results for ${featureName}:`, results);
-        return results;
-    }, [checkPermission]);
-
-    const getCachedPermission = useCallback((featureName, actionName, companyId = null) => {
-        const { companyId: defaultCompanyId, super_user } = getUserData();
-
-        // Superuser always has all permissions
-        if (super_user) {
-            return true;
-        }
-
-        const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
-        return permissionsRef.current[permissionKey];
-    }, [getUserData]);
-
-    const clearCache = useCallback(() => {
-        // console.log('🗑️ Clearing permission cache');
-        setPermissions({});
-        permissionsRef.current = {};
-        ongoingRequestsRef.current.clear();
-        userDataRef.current = null; // ✅ CLEAR USER DATA CACHE
-        setError(null);
-    }, []);
-
-    const isSuperUser = useCallback(() => {
-        const { super_user } = getUserData();
-        return super_user;
-    }, [getUserData]);
-
-    return {
-        checkPermission,
-        checkMultiplePermissions,
-        getCachedPermission,
-        isSuperUser,
-        clearCache,
-        loading,
-        error,
-        permissions
-    };
-};
+  return {
+    checkPermission,
+    checkMultiplePermissions,
+    getCachedPermission,
+    isSuperUser,
+    clearCache,
+    loading,
+    error,
+    permissions,
+  }
+}
 
 // ✅ OPTIMIZED: usePagePermissions with single load
 export const usePagePermissions = (featureName, actionNames = ['view', 'create', 'update', 'delete']) => {
-    const { checkMultiplePermissions, isSuperUser } = usePermissions();
-    const [permissions, setPermissions] = useState({});
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [initialized, setInitialized] = useState(false);
+  const { checkMultiplePermissions, isSuperUser } = usePermissions()
+  const pathname = usePathname()
+  const [permissions, setPermissions] = useState({})
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [initialized, setInitialized] = useState(false)
 
-    // Create stable reference for actionNames to prevent re-runs
-    const actionNamesRef = useRef(actionNames);
-    const featureNameRef = useRef(featureName);
+  // Create stable reference for actionNames to prevent re-runs
+  const actionNamesRef = useRef(actionNames)
+  const featureNameRef = useRef(featureName)
+  const authSignatureRef = useRef('')
 
-    // Update refs when props change
-    useEffect(() => {
-        actionNamesRef.current = actionNames;
-        featureNameRef.current = featureName;
-    }, [actionNames, featureName]);
+  const getAuthSignature = useCallback(() => {
+    try {
+      const superUser = localStorage.getItem('super_user') || 'false'
+      const employeeId = localStorage.getItem('employee_id') || ''
+      const username = localStorage.getItem('username') || ''
+      return `${superUser}|${employeeId}|${username}`
+    } catch {
+      return 'guest'
+    }
+  }, [])
 
-    // ✅ LOAD ONLY ONCE ON MOUNT
-    useEffect(() => {
-        let mounted = true;
+  // Update refs when props change
+  useEffect(() => {
+    actionNamesRef.current = actionNames
+    featureNameRef.current = featureName
+  }, [actionNames, featureName])
 
-        const loadPermissions = async () => {
-            // Skip if already initialized for this feature
-            if (initialized && featureNameRef.current === featureName) {
-                return;
-            }
+  // Reset page permission cache when auth identity changes without hard reload.
+  useEffect(() => {
+    const currentSignature = getAuthSignature()
+    if (authSignatureRef.current && authSignatureRef.current !== currentSignature) {
+      setInitialized(false)
+      setPermissions({})
+      setLoading(true)
+      setError(null)
+    }
+    authSignatureRef.current = currentSignature
+  }, [pathname, getAuthSignature])
 
-            if (!featureName) {
-                if (mounted) {
-                    setLoading(false);
-                    setInitialized(true);
-                }
-                return;
-            }
+  // ✅ LOAD ONLY ONCE ON MOUNT
+  useEffect(() => {
+    let mounted = true
 
-            // console.log(`📄 INITIAL LOAD: Page permissions for ${featureName}`);
+    const loadPermissions = async () => {
+      // Skip if already initialized for this feature
+      if (initialized && featureNameRef.current === featureName) {
+        return
+      }
 
-            // Superuser gets all permissions automatically
-            if (isSuperUser()) {
-                // console.log(`👑 SUPERUSER: Auto-granting all permissions for ${featureName}`);
-                const superuserPermissions = {};
-                actionNames.forEach(action => {
-                    superuserPermissions[action] = true;
-                });
-
-                if (mounted) {
-                    setPermissions(superuserPermissions);
-                    setLoading(false);
-                    setInitialized(true);
-                }
-                return;
-            }
-
-            try {
-                if (mounted) {
-                    setLoading(true);
-                    setError(null);
-                }
-
-                const results = await checkMultiplePermissions(featureName, actionNames);
-
-                if (mounted) {
-                    setPermissions(results);
-                    setLoading(false);
-                    setInitialized(true);
-                    // console.log(`✅ Page permissions loaded for ${featureName}:`, results);
-                }
-            } catch (err) {
-                // console.error(`❌ Failed to load page permissions for ${featureName}:`, err);
-                if (mounted) {
-                    setError(err.message);
-                    setPermissions({});
-                    setLoading(false);
-                    setInitialized(true);
-                }
-            }
-        };
-
-        loadPermissions();
-
-        return () => {
-            mounted = false;
-        };
-    }, [featureName, actionNames, initialized, checkMultiplePermissions, isSuperUser]); // Add all dependencies // ✅ ONLY RUN ONCE ON MOUNT
-
-    // Reset when feature changes
-    useEffect(() => {
-        if (initialized && featureNameRef.current !== featureName) {
-            setInitialized(false);
-            setLoading(true);
+      if (!featureName) {
+        if (mounted) {
+          setLoading(false)
+          setInitialized(true)
         }
-    }, [featureName, initialized]);
+        return
+      }
 
-    return {
-        permissions,
-        loading,
-        error,
-        hasPermission: useCallback((action) => permissions[action] || false, [permissions]),
-        hasAnyPermission: useCallback((actions = null) => {
-            const actionsToCheck = actions || actionNames;
-            return actionsToCheck.some(action => permissions[action]);
-        }, [permissions, actionNames]),
-        hasAllPermissions: useCallback((actions = null) => {
-            const actionsToCheck = actions || actionNames;
-            return actionsToCheck.every(action => permissions[action]);
-        }, [permissions, actionNames]),
-        isSuperUser: isSuperUser()
-    };
-};
+      // console.log(`📄 INITIAL LOAD: Page permissions for ${featureName}`);
+
+      // Superuser gets all permissions automatically
+      if (isSuperUser()) {
+        // console.log(`👑 SUPERUSER: Auto-granting all permissions for ${featureName}`);
+        const superuserPermissions = {}
+        actionNames.forEach((action) => {
+          superuserPermissions[action] = true
+        })
+
+        if (mounted) {
+          setPermissions(superuserPermissions)
+          setLoading(false)
+          setInitialized(true)
+        }
+        return
+      }
+
+      try {
+        if (mounted) {
+          setLoading(true)
+          setError(null)
+        }
+
+        const results = await checkMultiplePermissions(featureName, actionNames)
+
+        if (mounted) {
+          setPermissions(results)
+          setLoading(false)
+          setInitialized(true)
+          // console.log(`✅ Page permissions loaded for ${featureName}:`, results);
+        }
+      } catch (err) {
+        // console.error(`❌ Failed to load page permissions for ${featureName}:`, err);
+        if (mounted) {
+          setError(err.message)
+          setPermissions({})
+          setLoading(false)
+          setInitialized(true)
+        }
+      }
+    }
+
+    loadPermissions()
+
+    return () => {
+      mounted = false
+    }
+  }, [featureName, actionNames, initialized, checkMultiplePermissions, isSuperUser]) // Add all dependencies // ✅ ONLY RUN ONCE ON MOUNT
+
+  // Reset when feature changes
+  useEffect(() => {
+    if (initialized && featureNameRef.current !== featureName) {
+      setInitialized(false)
+      setLoading(true)
+    }
+  }, [featureName, initialized])
+
+  return {
+    permissions,
+    loading,
+    error,
+    hasPermission: useCallback((action) => permissions[action] || false, [permissions]),
+    hasAnyPermission: useCallback(
+      (actions = null) => {
+        const actionsToCheck = actions || actionNames
+        return actionsToCheck.some((action) => permissions[action])
+      },
+      [permissions, actionNames],
+    ),
+    hasAllPermissions: useCallback(
+      (actions = null) => {
+        const actionsToCheck = actions || actionNames
+        return actionsToCheck.every((action) => permissions[action])
+      },
+      [permissions, actionNames],
+    ),
+    isSuperUser: isSuperUser(),
+  }
+}

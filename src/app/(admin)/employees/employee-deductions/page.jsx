@@ -123,7 +123,6 @@ const EmployeeDeductionPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -134,7 +133,7 @@ const EmployeeDeductionPage = () => {
         } catch (error) {
             // console.error('Error fetching deduction types:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchDeductions = useCallback(async () => {
         try {
@@ -143,7 +142,6 @@ const EmployeeDeductionPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -166,7 +164,6 @@ const EmployeeDeductionPage = () => {
             // Fetch companies first
             const companiesResponse = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -178,7 +175,6 @@ const EmployeeDeductionPage = () => {
             // Fetch employees
             const employeesResponse = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -189,7 +185,7 @@ const EmployeeDeductionPage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -238,7 +234,6 @@ const EmployeeDeductionPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(deductionData),
         });
@@ -256,7 +251,6 @@ const EmployeeDeductionPage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(deductionData),
         });
@@ -273,7 +267,6 @@ const EmployeeDeductionPage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-deductions/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -288,7 +281,6 @@ const EmployeeDeductionPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({ deductions: deductionsData }),
         });
@@ -408,7 +400,6 @@ const EmployeeDeductionPage = () => {
                 {
                     method: 'GET',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                 }
             );
@@ -480,7 +471,6 @@ const EmployeeDeductionPage = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                     },
                     body: formData,
                 }

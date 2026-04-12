@@ -115,13 +115,13 @@ const SalaryAdvanceApproval = () => {
         try {
             const [canApproveReject, canUpdate, canOverride] = await Promise.all([
                 fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${approvalId}/can-approve-or-reject/`, {
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}`,  'Content-Type': 'application/json', }
+                    headers: { 'Content-Type': 'application/json', }
                 }).then(r => r.json()),
                 fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${approvalId}/can-update/`, {
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}`,  'Content-Type': 'application/json', }
+                    headers: { 'Content-Type': 'application/json', }
                 }).then(r => r.json()),
                 fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/can-override/`, {
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json', }
+                    headers: { 'Content-Type': 'application/json', }
                 }).then(r => r.json())
             ]);
             //console.log(approvalId, canApproveReject, canUpdate, canOverride);
@@ -135,7 +135,7 @@ const SalaryAdvanceApproval = () => {
             console.error('Error checking permissions:', error);
             return { canApproveReject: false, canUpdate: false, canOverride: false };
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const loadApprovalPermissions = useCallback(async (approvals) => {
         const permissionsMap = {};
@@ -152,7 +152,6 @@ const SalaryAdvanceApproval = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/fetch-request/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -185,7 +184,6 @@ const SalaryAdvanceApproval = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${id}/fetch-request/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -200,7 +198,7 @@ const SalaryAdvanceApproval = () => {
             console.error('Error fetching approval details:', error);
             return null;
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     // Filter and Search
     useEffect(() => {
@@ -709,7 +707,6 @@ const SalaryAdvanceApproval = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(payload),
@@ -753,7 +750,6 @@ const SalaryAdvanceApproval = () => {
                 {
                     method: 'PUT',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(editFormData),
@@ -812,7 +808,6 @@ const SalaryAdvanceApproval = () => {
                 {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(payload),

@@ -86,7 +86,6 @@ const OvertimeTypePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -102,7 +101,7 @@ const OvertimeTypePage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchCompanies = useCallback(async () => {
         try {
@@ -110,7 +109,6 @@ const OvertimeTypePage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -134,7 +132,7 @@ const OvertimeTypePage = () => {
             console.error('Error fetching companies:', error);
             setCompanies([]);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -156,7 +154,6 @@ const OvertimeTypePage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(overtimeTypeData),
         });
@@ -174,7 +171,6 @@ const OvertimeTypePage = () => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(overtimeTypeData),
         });
@@ -191,7 +187,6 @@ const OvertimeTypePage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/overtime-types/${id}/delete/`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 
@@ -205,7 +200,6 @@ const OvertimeTypePage = () => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/overtime-types/${id}/toggle-active/`, {
             method: 'PATCH',
             headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
         });
 

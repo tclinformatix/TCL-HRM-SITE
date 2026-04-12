@@ -159,7 +159,6 @@ const EmployeeResignationPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-resignations/all-resignation-requests/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -184,7 +183,6 @@ const EmployeeResignationPage = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-resignations/${id}/detail/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -411,7 +409,6 @@ const EmployeeResignationPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(preparedData),
             });
@@ -456,7 +453,6 @@ const EmployeeResignationPage = () => {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
                 body: JSON.stringify(preparedData),
             });
@@ -517,7 +513,6 @@ const EmployeeResignationPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-resignations/${resignationToDelete.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 

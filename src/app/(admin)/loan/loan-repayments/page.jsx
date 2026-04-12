@@ -359,7 +359,6 @@ const LoanRepaymentPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -384,7 +383,6 @@ const LoanRepaymentPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -397,7 +395,7 @@ const LoanRepaymentPage = () => {
         } catch (error) {
             // console.error('Error fetching loans:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     const fetchPayPeriods = useCallback(async () => {
         try {
@@ -405,7 +403,6 @@ const LoanRepaymentPage = () => {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
                 },
             });
 
@@ -416,7 +413,7 @@ const LoanRepaymentPage = () => {
         } catch (error) {
             // console.error('Error fetching pay periods:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -438,7 +435,6 @@ const LoanRepaymentPage = () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify(dataToSend),
         });
