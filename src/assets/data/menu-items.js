@@ -439,7 +439,7 @@ export const MENU_ITEMS = [
       url: '/salary-advance/salary-advance-management',
       parentKey: 'salary-advance'
     }
-  ]
+    ]
   },
   {
     key: 'investment',
@@ -465,7 +465,7 @@ export const MENU_ITEMS = [
       label: 'Settings',
       url: '/loan/loan-settings',
       parentKey: 'loan'
-    },{
+    }, {
       key: 'loan-analytics',
       label: 'Loan Analytics',
       url: '/loan/loan-analytics',
@@ -480,7 +480,7 @@ export const MENU_ITEMS = [
       label: 'Loan Signatory',
       url: '/loan/loan-signatory',
       parentKey: 'loan'
-    },{
+    }, {
       key: 'loan-approval',
       label: 'Approval',
       url: '/loan/loan-approval',
@@ -493,13 +493,13 @@ export const MENU_ITEMS = [
     }, {
       key: 'loan-reports',
       label: 'Loan Reports',
-      url: '/loan/loan-reports', 
+      url: '/loan/loan-reports',
       parentKey: 'loan'
     }, {
       key: 'loan-types',
       label: 'Loan Types',
       url: '/loan/loan-types',
-      parentKey: 'loan' 
+      parentKey: 'loan'
     }, {
       key: 'loan-management',
       label: 'Loan Management',
@@ -582,6 +582,19 @@ export const MENU_ITEMS = [
         label: 'Budget Items',
         url: "/project-management/budget-management/budget-items",
         parentKey: "project-management"
+      }
+    ]
+  },
+  {
+    key: 'asset-management',
+    label: 'Asset Management',
+    icon: 'ri:archive-line',
+    children: [
+      {
+        key: 'asset-category',
+        label: "Asset Category",
+        url: "/asset-management/asset-category",
+        parentKey: "asset-management"
       }
     ]
   },

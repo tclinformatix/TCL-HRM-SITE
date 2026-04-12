@@ -11,6 +11,7 @@
 
 # testing
 /coverage
+/src/app/(admin)/asset-management/asset-category/asset-category-doc.txt
 
 # next.js
 /.next/
