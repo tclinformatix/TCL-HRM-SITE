@@ -439,7 +439,7 @@ export const MENU_ITEMS = [
       url: '/salary-advance/salary-advance-management',
       parentKey: 'salary-advance'
     }
-  ]
+    ]
   },
   {
     key: 'investment',
@@ -465,7 +465,7 @@ export const MENU_ITEMS = [
       label: 'Settings',
       url: '/loan/loan-settings',
       parentKey: 'loan'
-    },{
+    }, {
       key: 'loan-analytics',
       label: 'Loan Analytics',
       url: '/loan/loan-analytics',
@@ -480,7 +480,7 @@ export const MENU_ITEMS = [
       label: 'Loan Signatory',
       url: '/loan/loan-signatory',
       parentKey: 'loan'
-    },{
+    }, {
       key: 'loan-approval',
       label: 'Approval',
       url: '/loan/loan-approval',
@@ -493,20 +493,131 @@ export const MENU_ITEMS = [
     }, {
       key: 'loan-reports',
       label: 'Loan Reports',
-      url: '/loan/loan-reports', 
+      url: '/loan/loan-reports',
       parentKey: 'loan'
     }, {
       key: 'loan-types',
       label: 'Loan Types',
       url: '/loan/loan-types',
-      parentKey: 'loan' 
+      parentKey: 'loan'
     }, {
       key: 'loan-management',
       label: 'Loan Management',
       url: '/loan/loan-management',
       parentKey: 'loan'
     }]
-  }, {
+  },
+  {
+    key: 'ERP',
+    label: 'ERP',
+    isTitle: true
+  },
+  {
+    key: 'accounting',
+    label: 'Accounting',
+    icon: 'ri-wallet-2-line',
+    children: [
+      {
+        key: 'accounting-configuration',
+        label: "Accounting Configuration",
+        url: "/accounting/accounting-configuration",
+        parentKey: "accounting"
+      },
+      {
+        key: 'chart-of-accounts',
+        label: 'Chart of Accounts',
+        url: "/accounting/chart-of-accounts",
+        parentKey: "accounting"
+      },
+      {
+        key: 'voucher-type-management',
+        label: "Voucher Type Management",
+        url: "/accounting/voucher-type-management",
+        parentKey: "accounting"
+      },
+      {
+        key: 'voucher-management',
+        label: "Voucher Management",
+        url: "/accounting/voucher-management",
+        parentKey: "accounting"
+      },]
+  },
+  {
+    key: 'project-management',
+    label: 'Project Management',
+    icon: 'ri-projector-2-line',
+    children: [
+      {
+        key: 'project-types',
+        label: "Project Types",
+        url: "/project-management/project-types",
+        parentKey: "project-management"
+      },
+      {
+        key: 'project',
+        label: "Project",
+        url: "/project-management/project",
+        parentKey: "project-management"
+      },
+      {
+        key: 'boq-management',
+        label: "BOQ Management",
+        url: "/project-management/boq-management",
+        parentKey: "project-management"
+      },
+      {
+        key: 'boq-items',
+        label: 'BOQ Items',
+        url: "/project-management/boq-management/boq-items",
+        parentKey: "project-management"
+      },
+      {
+        key: 'budget-management',
+        label: "Budget Management",
+        url: "/project-management/budget-management",
+        parentKey: "project-management"
+      },
+      {
+        key: 'budget-items',
+        label: 'Budget Items',
+        url: "/project-management/budget-management/budget-items",
+        parentKey: "project-management"
+      }
+    ]
+  },
+  {
+    key: 'asset-management',
+    label: 'Asset Management',
+    icon: 'ri:archive-line',
+    children: [
+      {
+        key: 'asset-category',
+        label: "Asset Category",
+        url: "/asset-management/asset-category",
+        parentKey: "asset-management"
+      }
+    ]
+  },
+  {
+    key: 'erp-signatory',
+    label: 'ERP Signatory',
+    icon: 'ri-pen-nib-line',
+    children: [
+      {
+        key: 'erp-signatory-engine',
+        label: "Engine",
+        url: "/erp-signatory/erp-signatory-engine",
+        parentKey: "erp-signatory"
+      },
+      {
+        key: 'erp-signatory-layers',
+        label: "Layers",
+        url: "/erp-signatory/erp-signatory-layers",
+        parentKey: "erp-signatory"
+      }
+    ]
+  },
+  {
     key: 'permissions',
     label: 'Permissions',
     icon: 'ri:lock-line',

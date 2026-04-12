@@ -1,9 +1,5 @@
 import { MENU_ITEMS } from '@/assets/data/menu-items';
 
-export const getMenuItems = () => {
-  return MENU_ITEMS;
-};
-
 // ADD THIS NEW FUNCTION FOR FILTERED MENU ITEMS
 export const getFilteredMenuItems = (filteredItems) => {
   return filteredItems || MENU_ITEMS;

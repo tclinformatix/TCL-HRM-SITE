@@ -1,0 +1,822 @@
+** BOQ Headers **
+
+Fetch BOQ headers:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header/fetch-boq-header/
+method: GET
+params: company_id (mandatory), project_code, status, search
+sample response:
+{
+    "count": 1,
+    "total_pages": 1,
+    "current_page": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+        {
+            "id": 1,
+            "code": "BOQH-2603-0001-V01",
+            "title": "samsam123123UrtyU",
+            "version": 1,
+            "status": "draft",
+            "status_display": "Draft",
+            "project_name": "SAMMMM2323",
+            "project_code": "SAM-494",
+            "project_work_name": "Sami123233 work nme",
+            "project_work_id": "SAM-SAM-494-001",
+            "created_at": "2026-03-09T14:33:01.922913+06:00",
+            "updated_at": "2026-03-09T14:34:56.558832+06:00"
+        }
+    ]
+}
+
+
+Get BOQ header by id:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header/1/get-boq-header/
+method: GET
+sample response:
+{
+    "id": 1,
+    "code": "BOQH-2603-0001-V01",
+    "title": "samsam123123UrtyU",
+    "version": 1,
+    "status": "draft",
+    "status_display": "Draft",
+    "project": {
+        "project_code": "SAM-494",
+        "project_name": "SAMMMM2323",
+        "short_name": null,
+        "project_value": "None",
+        "project_type": "Sami Type 2222"
+    },
+    "project_work": {
+        "project_work_id": "SAM-SAM-494-001",
+        "project_work_name": "Sami123233 work nme",
+        "project_work_status": "pending",
+        "status_display": "Pending",
+        "expected_delivery_date": null
+    },
+    "created_at": "2026-03-09T14:33:01.922913+06:00",
+    "updated_at": "2026-03-09T14:34:56.558832+06:00"
+}
+
+
+Preview BOQ header code:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header/preview-boq-header-code/
+method: POST
+sample request:
+{
+    "project":"SAM-494",
+    "project_work":"SAM-SAM-494-001",
+    "title":"samsam",
+    "version": 1
+}
+sample response:
+{
+    "boq_header_code_preview": "BOQH-2603-0001-V01"
+}
+
+
+Create BOQ header:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header/create-boq-header/
+method: POST
+sample request:
+{
+    "project":"SAM-494",
+    "project_work":"SAM-SAM-494-001",
+    "title":"samsam",
+    "version": 1
+}
+sample response:
+{
+    "id": 1,
+    "code": "BOQH-2603-0001-V01",
+    "title": "samsam",
+    "version": 1,
+    "status": "draft",
+    "status_display": "Draft",
+    "project": {
+        "project_code": "SAM-494",
+        "project_name": "SAMMMM2323",
+        "short_name": null,
+        "project_value": "None",
+        "project_type": "Sami Type 2222"
+    },
+    "project_work": {
+        "project_work_id": "SAM-SAM-494-001",
+        "project_work_name": "Sami123233 work nme",
+        "project_work_status": "pending",
+        "status_display": "Pending",
+        "expected_delivery_date": null
+    },
+    "created_at": "2026-03-09T14:33:01.922913+06:00",
+    "updated_at": "2026-03-09T14:33:01.922925+06:00"
+}
+
+
+Update BOQ header:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header/1/update-boq-header/
+method: PUT
+sample request:
+{
+    "title":"samsam123123UrtyU"
+    "version": 2,
+    "status": "pending"
+}
+sample response:
+{
+    "id": 1,
+    "code": "BOQH-2603-0001-V01",
+    "title": "samsam123123UrtyU",
+    "version": 2,
+    "status": "pending",
+    "status_display": "Pending",
+    "project": {
+        "project_code": "SAM-494",
+        "project_name": "SAMMMM2323",
+        "short_name": null,
+        "project_value": "None",
+        "project_type": "Sami Type 2222"
+    },
+    "project_work": {
+        "project_work_id": "SAM-SAM-494-001",
+        "project_work_name": "Sami123233 work nme",
+        "project_work_status": "pending",
+        "status_display": "Pending",
+        "expected_delivery_date": null
+    },
+    "created_at": "2026-03-09T14:33:01.922913+06:00",
+    "updated_at": "2026-03-09T14:33:56.784002+06:00"
+}
+
+
+Delete BOQ header:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header/753/delete-boq-header/
+method: DELETE
+sample response:
+{
+    "message": "BOQ deleted successfully"
+}
+
+
+Get BOQ header audit history by id:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header/1/get-boq-header-history/
+method: GET
+sample response:
+{
+    "code": "BOQH-2603-0001-V01",
+    "boq_header_status": "draft",
+    "project_name": "SAMMMM2323",
+    "project_code": "SAM-494",
+    "project_work_name": "Sami123233 work nme",
+    "project_work_status": "pending",
+    "title": "samsam123123UrtyU",
+    "version": 1,
+    "total_changes": 6,
+    "history": [
+        {
+            "id": "7fa7d39e-1414-4ac5-a5b2-90fa3796a72a",
+            "timestamp": "2026-03-09T14:34:56.632632+06:00",
+            "action": "UPDATE",
+            "action_type": "Update",
+            "performed_by": "TCL10114 (TCL10114)",
+            "user_type": "HRM User",
+            "description": "Status change from pending to draft",
+            "ip_address": "127.0.0.1",
+            "changes_made": [
+                {
+                    "field": "status",
+                    "field_name": "Status",
+                    "old_value": "pending",
+                    "new_value": "draft",
+                    "display": "Changed Status from pending to draft"
+                },
+                {
+                    "field": "status_display",
+                    "field_name": "Status Display",
+                    "old_value": "Pending",
+                    "new_value": "Draft",
+                    "display": "Changed Status Display from Pending to Draft"
+                }
+            ],
+            "changes_count": 2,
+            "summary": "Updated 2 fields: status, status_display"
+        },
+        {
+            "id": "1d063288-8a1d-42c4-a814-260e35aa3492",
+            "timestamp": "2026-03-09T14:34:41.308335+06:00",
+            "action": "UPDATE",
+            "action_type": "Update",
+            "performed_by": "TCL10114 (TCL10114)",
+            "user_type": "HRM User",
+            "description": "Status change from draft to pending",
+            "ip_address": "127.0.0.1",
+            "changes_made": [
+                {
+                    "field": "status",
+                    "field_name": "Status",
+                    "old_value": "draft",
+                    "new_value": "pending",
+                    "display": "Changed Status from draft to pending"
+                },
+                {
+                    "field": "status_display",
+                    "field_name": "Status Display",
+                    "old_value": "Draft",
+                    "new_value": "Pending",
+                    "display": "Changed Status Display from Draft to Pending"
+                }
+            ],
+            "changes_count": 2,
+            "summary": "Updated 2 fields: status, status_display"
+        }
+    ],
+    "created_at": "2026-03-09T14:33:02.450486+06:00",
+    "created_by": "TCL10114 (TCL10114)",
+    "created_by_type": "HRM User",
+    "last_modified_at": "2026-03-09T14:34:56.632632+06:00",
+    "last_modified_by": "TCL10114 (TCL10114)",
+    "last_modified_by_type": "HRM User"
+}
+
+
+Get BOQ headers audit model history:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header/get-boq-header-model-history/
+method: GET
+sample response:
+{
+    "model_name": "Boq Header",
+    "model_type": "boqheader",
+    "total_changes": 6,
+    "total_instances_affected": 1,
+    "history": {
+        "2026": {
+            "March": {
+                "09": [
+                    {
+                        "id": "7fa7d39e-1414-4ac5-a5b2-90fa3796a72a",
+                        "object_id": "1",
+                        "object_display": "BOQ Header | BOQH-2603-0001-V01 | samsam123123UrtyU | Version: 1 | Status: Draft",
+                        "time": "14:34:56",
+                        "timestamp": "2026-03-09T14:34:56.632632+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [
+                            {
+                                "field": "status",
+                                "field_name": "Status",
+                                "old_value": "pending",
+                                "new_value": "draft",
+                                "display": "Changed Status from pending to draft"
+                            },
+                            {
+                                "field": "status_display",
+                                "field_name": "Status Display",
+                                "old_value": "Pending",
+                                "new_value": "Draft",
+                                "display": "Changed Status Display from Pending to Draft"
+                            }
+                        ],
+                        "changes_count": 2,
+                        "operation": "Status change from pending to draft",
+                        "summary": "Updated 2 fields for BOQ Header | BOQH-2603-0001-V01 | samsam123123UrtyU | Version: 1 | Status: Draft"
+                    },
+                    {
+                        "id": "1d063288-8a1d-42c4-a814-260e35aa3492",
+                        "object_id": "1",
+                        "object_display": "BOQ Header | BOQH-2603-0001-V01 | samsam123123UrtyU | Version: 1 | Status: Pending",
+                        "time": "14:34:41",
+                        "timestamp": "2026-03-09T14:34:41.308335+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [
+                            {
+                                "field": "status",
+                                "field_name": "Status",
+                                "old_value": "draft",
+                                "new_value": "pending",
+                                "display": "Changed Status from draft to pending"
+                            },
+                            {
+                                "field": "status_display",
+                                "field_name": "Status Display",
+                                "old_value": "Draft",
+                                "new_value": "Pending",
+                                "display": "Changed Status Display from Draft to Pending"
+                            }
+                        ],
+                        "changes_count": 2,
+                        "operation": "Status change from draft to pending",
+                        "summary": "Updated 2 fields for BOQ Header | BOQH-2603-0001-V01 | samsam123123UrtyU | Version: 1 | Status: Pending"
+                    }
+                ]
+            }
+        }
+    }
+}
+
+
+BOQ header items utils:
+
+endpoint: {{baseURL}}/api/project-management/project-management-utils/boq-header/utils/
+method: GET
+params: company_id, project_code
+sample response (no params):
+{
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ],
+    "boq_header_statuses": [
+        "draft",
+        "pending",
+        "approved"
+    ]
+}
+sample response (without project_code):
+{
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ],
+    "boq_header_statuses": [
+        "draft",
+        "pending",
+        "approved"
+    ],
+    "projects": [
+        {
+            "project_code": "RIN-A0A",
+            "project_name": "Ring Road Royal Building A",
+            "short_name": null,
+            "project_type_name": "Commercial New Building",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 3,
+            "created_at": "2026-03-29T11:35:30.011617+06:00"
+        },
+        {
+            "project_code": "SUP-30D",
+            "project_name": "Super Human Building XYZ",
+            "short_name": null,
+            "project_type_name": "Commercial",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 2,
+            "created_at": "2026-03-16T14:26:22.886320+06:00"
+        },
+        {
+            "project_code": "HOL-494",
+            "project_name": "Hola Hola",
+            "short_name": null,
+            "project_type_name": "Sami Type 2222",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 0,
+            "created_at": "2026-03-15T16:01:02.795547+06:00"
+        },
+        {
+            "project_code": "SAM-494",
+            "project_name": "SAMMMM 123456",
+            "short_name": null,
+            "project_type_name": "Sami Type 2222",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 2,
+            "created_at": "2026-03-07T13:58:34.253230+06:00"
+        }
+    ]
+}
+sample response (with project_code):
+{
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ],
+    "boq_header_statuses": [
+        "draft",
+        "pending",
+        "approved"
+    ],
+    "projects": [
+        {
+            "project_code": "RIN-A0A",
+            "project_name": "Ring Road Royal Building A",
+            "short_name": null,
+            "project_type_name": "Commercial New Building",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 3,
+            "created_at": "2026-03-29T11:35:30.011617+06:00"
+        },
+        {
+            "project_code": "SUP-30D",
+            "project_name": "Super Human Building XYZ",
+            "short_name": null,
+            "project_type_name": "Commercial",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 2,
+            "created_at": "2026-03-16T14:26:22.886320+06:00"
+        },
+        {
+            "project_code": "HOL-494",
+            "project_name": "Hola Hola",
+            "short_name": null,
+            "project_type_name": "Sami Type 2222",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 0,
+            "created_at": "2026-03-15T16:01:02.795547+06:00"
+        },
+        {
+            "project_code": "SAM-494",
+            "project_name": "SAMMMM 123456",
+            "short_name": null,
+            "project_type_name": "Sami Type 2222",
+            "company_name": "Tanvir Constructions Limited",
+            "location_name": null,
+            "manager_name": null,
+            "project_value": null,
+            "works_count": 2,
+            "created_at": "2026-03-07T13:58:34.253230+06:00"
+        }
+    ],
+    "project_works": [
+        {
+            "project_work_id": "PRO-RIN-A0A-001",
+            "project_work_name": "Procurement",
+            "project_name": "Ring Road Royal Building A",
+            "project_code": "RIN-A0A",
+            "parent_work_name": null,
+            "project_work_status": "completed",
+            "status_display": "Completed",
+            "created_at": "2026-03-29",
+            "expected_delivery_date": null,
+            "is_overdue": false,
+            "boq_header_pk": null
+        },
+        {
+            "project_work_id": "SIT-RIN-A0A-001",
+            "project_work_name": "Site Analysis",
+            "project_name": "Ring Road Royal Building A",
+            "project_code": "RIN-A0A",
+            "parent_work_name": null,
+            "project_work_status": "pending",
+            "status_display": "Pending",
+            "created_at": "2026-03-29",
+            "expected_delivery_date": null,
+            "is_overdue": false,
+            "boq_header_pk": null
+        },
+        {
+            "project_work_id": "MOB-RIN-A0A-001",
+            "project_work_name": "Mobilization",
+            "project_name": "Ring Road Royal Building A",
+            "project_code": "RIN-A0A",
+            "parent_work_name": null,
+            "project_work_status": "in_progress",
+            "status_display": "In Progress",
+            "created_at": "2026-03-29",
+            "expected_delivery_date": null,
+            "is_overdue": false,
+            "boq_header_pk": null
+        }
+    ]
+}
+
+
+
+** BOQ line items **
+
+Fetch BOQ line items:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/
+method: GET
+params: boq_header_code (mandatory)
+sample response:
+{
+    "count": 1,
+    "total_pages": 1,
+    "current_page": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+        {
+            "id": 1,
+            "boq_header_title": "samsam123123UrtyU",
+            "work_type": "Sami worktype",
+            "work_breakdown_name": "samiWorkBreakdown",
+            "work_breakdown_code": "WW",
+            "created_at": "2026-03-09T15:29:10.531118+06:00",
+            "updated_at": "2026-03-09T15:30:14.829136+06:00"
+        }
+    ]
+}
+
+
+Get BOQ line item by id:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/1/get-boq-header-line-item/
+method: GET
+sample response:
+{
+    "id": 1,
+    "boq_header_title": "samsam123123UrtyU",
+    "boq_header_version": "1",
+    "work_breakdown": {
+        "work_type": "Sami worktype",
+        "name": "samiWorkBreakdown",
+        "code": "WW"
+    },
+    "description": "asdasdasd2323",
+    "unit": "63eaf59d-53e1-466a-9851-44991f391ff0",
+    "quantity": "1200.0000",
+    "rate": "12.4500",
+    "estimated_cost": "123213.0000",
+    "created_at": "2026-03-09T15:29:10.531118+06:00",
+    "updated_at": "2026-03-09T15:30:14.829136+06:00",
+    "reference_to_client_BOQ": "popop"
+}
+
+
+Create BOQ line item:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/create-boq-header-line-item/
+method: POST
+sample request:
+{
+    "boq_header":1,
+    "work_breakdown":1,
+    "description":"asdasdasd",
+    "unit":"63eaf59d-53e1-466a-9851-44991f391ff0",
+    "quantity":12,
+    "rate":12,
+    "estimated_cost":123213,
+    "reference_to_client_BOQ":"popop"
+}
+sample response:
+{
+    "id": 1,
+    "boq_header_title": "samsam123123UrtyU",
+    "boq_header_version": "1",
+    "work_breakdown": {
+        "work_type": "Sami worktype",
+        "name": "samiWorkBreakdown",
+        "code": "WW"
+    },
+    "description": "asdasdasd",
+    "unit": "63eaf59d-53e1-466a-9851-44991f391ff0",
+    "quantity": "12.0000",
+    "rate": "12.0000",
+    "estimated_cost": "123213.0000",
+    "created_at": "2026-03-09T15:29:10.531118+06:00",
+    "updated_at": "2026-03-09T15:29:10.531128+06:00"
+}
+
+
+Update BOQ line item:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/1/update-boq-header-line-item/
+method: PUT
+sample request:
+{
+    "description":"asdasdasd2323",
+    "quantity":1200,
+    "rate":12.45,
+    "estimated_cost":123213
+}
+sample response:
+{
+    "id": 1,
+    "boq_header_title": "samsam123123UrtyU",
+    "boq_header_version": "1",
+    "work_breakdown": {
+        "work_type": "Sami worktype",
+        "name": "samiWorkBreakdown",
+        "code": "WW"
+    },
+    "description": "asdasdasd2323",
+    "unit": "63eaf59d-53e1-466a-9851-44991f391ff0",
+    "quantity": "1200.0000",
+    "rate": "12.4500",
+    "estimated_cost": "123213.0000",
+    "created_at": "2026-03-09T15:29:10.531118+06:00",
+    "updated_at": "2026-03-09T15:30:14.829136+06:00",
+    "reference_to_client_BOQ": "popop"
+}
+
+
+Delete BOQ line item:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/12682/delete-boq-header-line-item/
+method: DELETE
+sample response:
+{
+    "message": "BOQ Item deleted successfully"
+}
+
+
+Get BOQ line item audit history by id:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/1/get-boq-header-line-item-history
+method: GET
+sample response:
+{
+    "boq_header_title": "samsam123123UrtyU",
+    "boq_header_version": 1,
+    "description": "asdasdasd2323",
+    "unit": {
+        "id": "63eaf59d-53e1-466a-9851-44991f391ff0",
+        "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+        "company_name": "Tanvir Constructions Limited",
+        "name": "Inch",
+        "symbol": "I"
+    },
+    "quantity": 1200,
+    "rate": 12.45,
+    "estimated_cost": 123213,
+    "total_changes": 2,
+    "history": [
+        {
+            "id": "abe8d384-fbeb-4d56-96e4-11a6bf8720f0",
+            "timestamp": "2026-03-09T15:30:15.058105+06:00",
+            "action": "UPDATE",
+            "action_type": "Update",
+            "performed_by": "TCL10114 (TCL10114)",
+            "user_type": "HRM User",
+            "description": "Update",
+            "ip_address": "127.0.0.1",
+            "changes_made": [
+                {
+                    "field": "rate",
+                    "field_name": "Rate",
+                    "old_value": "12.0000",
+                    "new_value": "12.4500",
+                    "display": "Changed Rate from 12.0000 to 12.4500"
+                },
+                {
+                    "field": "quantity",
+                    "field_name": "Quantity",
+                    "old_value": "12.0000",
+                    "new_value": "1200.0000",
+                    "display": "Changed Quantity from 12.0000 to 1200.0000"
+                },
+                {
+                    "field": "description",
+                    "field_name": "Description",
+                    "old_value": "asdasdasd",
+                    "new_value": "asdasdasd2323",
+                    "display": "Changed Description from asdasdasd to asdasdasd2323"
+                }
+            ],
+            "changes_count": 3,
+            "summary": "Updated 3 fields: rate, quantity, description"
+        },
+        {
+            "id": "714ff4d5-0258-4085-a71a-bbcc0a9ccb9e",
+            "timestamp": "2026-03-09T15:29:10.765283+06:00",
+            "action": "CREATE",
+            "action_type": "Create",
+            "performed_by": "TCL10114 (TCL10114)",
+            "user_type": "HRM User",
+            "description": "Create",
+            "ip_address": "127.0.0.1",
+            "changes_made": [],
+            "changes_count": 0,
+            "summary": "BOQ Header Line Item created"
+        }
+    ],
+    "created_at": "2026-03-09T15:29:10.765283+06:00",
+    "created_by": "TCL10114 (TCL10114)",
+    "created_by_type": "HRM User",
+    "last_modified_at": "2026-03-09T15:30:15.058105+06:00",
+    "last_modified_by": "TCL10114 (TCL10114)",
+    "last_modified_by_type": "HRM User"
+}
+
+
+Get BOQ line items audit model history:
+
+endpoint: {{baseURL}}/api/project-management/boq-management/boq-header-line-items/get-boq-header-line-item-model-history/
+method: GET
+sample response:
+{
+    "model_name": "Boq Header Line Item",
+    "model_type": "boqheaderlineitem",
+    "total_changes": 2,
+    "total_instances_affected": 1,
+    "history": {
+        "2026": {
+            "March": {
+                "09": [
+                    {
+                        "id": "abe8d384-fbeb-4d56-96e4-11a6bf8720f0",
+                        "object_id": "1",
+                        "object_display": "BOQ Header Line Item: BOQ Header Code:BOQH-2603-0001-V01 | Work Breakdown Code: WW | Work Quantity: 1200.0000 | Rate: 12.4500 | Estimated Cost 123213.0000",
+                        "time": "15:30:15",
+                        "timestamp": "2026-03-09T15:30:15.058105+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL10114 (TCL10114)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [
+                            {
+                                "field": "rate",
+                                "field_name": "Rate",
+                                "old_value": "12.0000",
+                                "new_value": "12.4500",
+                                "display": "Changed Rate from 12.0000 to 12.4500"
+                            },
+                            {
+                                "field": "quantity",
+                                "field_name": "Quantity",
+                                "old_value": "12.0000",
+                                "new_value": "1200.0000",
+                                "display": "Changed Quantity from 12.0000 to 1200.0000"
+                            },
+                            {
+                                "field": "description",
+                                "field_name": "Description",
+                                "old_value": "asdasdasd",
+                                "new_value": "asdasdasd2323",
+                                "display": "Changed Description from asdasdasd to asdasdasd2323"
+                            }
+                        ],
+                        "changes_count": 3,
+                        "operation": null,
+                        "summary": "Updated 3 fields for BOQ Header Line Item: BOQ Header Code:BOQH-2603-0001-V01 | Work Breakdown Code: WW | Work Quantity: 1200.0000 | Rate: 12.4500 | Estimated Cost 123213.0000"
+                    }
+                ]
+            }
+        }
+    }
+}
+
+
+BOQ line items utils:
+
+endpoint: {{baseURL}}/api/project-management/project-management-utils/boq-header-line-items/utils
+method: GET
+params: company_id (mandatory)
+sample response:
+{
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ],
+    "work_breakdown": [
+        {
+            "pk": 1,
+            "name": "samiWorkBreakdown",
+            "code": "WW"
+        }
+    ],
+    "units": [
+        {
+            "pk": "63eaf59d-53e1-466a-9851-44991f391ff0",
+            "name": "Inch",
+            "symbol": "I"
+        }
+    ]
+}
