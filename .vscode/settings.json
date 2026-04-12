@@ -1,0 +1,35 @@
+
+
+// {
+//   // ==== General Dev Settings ====
+//   "javascript.updateImportsOnFileMove.enabled": "always",
+//   "liveServer.settings.donotShowInfoMsg": true,
+//   "git.enableSmartCommit": true,
+//   "git.autofetch": true,
+//   "editor.minimap.enabled": false,
+ 
+//   // ==== Formatting ====
+//   "editor.defaultFormatter": null,
+//   "editor.formatOnSave": true,
+ 
+//   // ==== Language-specific overrides ====
+//   "[javascript]": {
+//     "editor.formatOnSave": true
+//   },
+//   "[javascriptreact]": {
+//     "editor.formatOnSave": true
+//   },
+//   "[typescript]": {
+//     "editor.formatOnSave": true
+//   },
+//   "[typescriptreact]": {
+//     "editor.formatOnSave": true
+//   },
+ 
+//   // ==== ESLint + Imports ====
+//   "editor.codeActionsOnSave": {
+//     "source.fixAll.eslint": "explicit"
+//     //"source.organizeImports": "explicit"
+//   },
+//   "workbench.editor.empty.hint": "hidden"
+// }
