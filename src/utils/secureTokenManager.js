@@ -47,18 +47,10 @@ const isTokenExpired = (token) => {
 const probeSession = async () => {
   if (!isBrowser) return false
 
-  const headers = {}
-  const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY)
-
-  if (accessToken && !isTokenExpired(accessToken)) {
-    headers.Authorization = `Bearer ${accessToken}`
-  }
-
   try {
     const response = await fetch(AUTH_ME_URL, {
       method: 'GET',
       credentials: 'include',
-      headers,
     })
 
     return response.ok
@@ -86,19 +78,7 @@ const refreshAccessToken = async () => {
         return false
       }
 
-      const data = await response.json().catch(() => ({}))
-      const payload = data?.data ?? data ?? {}
-
-      const accessToken = payload.access_token ?? payload.access ?? null
-      const refreshToken = payload.refresh_token ?? payload.refresh ?? null
-
-      if (accessToken) {
-        localStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
-      }
-
-      if (refreshToken) {
-        localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
-      }
+      await response.json().catch(() => ({}))
 
       localStorage.setItem(AUTH_STATE_KEY, 'true')
       return true
@@ -115,33 +95,17 @@ const refreshAccessToken = async () => {
 
 export const secureTokenManager = {
   setToken: (key, value) => {
-    // Cookie-first auth: backend is the source of truth for token storage.
-    // Keep localStorage as optional backward-compatible fallback only.
+    // Strict cookie-only auth: backend owns token storage.
     if (!isBrowser) return false
-
-    if (!value) return true
-
-    try {
-      localStorage.setItem(key, value)
-      return true
-    } catch {
-      return false
-    }
+    return value !== undefined
   },
 
   getToken: (key) => {
-    if (!isBrowser) return null
-
-    try {
-      return localStorage.getItem(key)
-    } catch {
-      return null
-    }
+    return null
   },
 
   removeToken: (key) => {
-    if (!isBrowser) return
-    localStorage.removeItem(key)
+    return
   },
 
   hasValidToken: (key) => {
@@ -175,12 +139,12 @@ export const secureTokenManager = {
 export const authManager = {
   isAuthenticated: () => {
     if (!isBrowser) return false
-    return localStorage.getItem(AUTH_STATE_KEY) === 'true' || secureTokenManager.hasValidToken(ACCESS_TOKEN_KEY)
+    return localStorage.getItem(AUTH_STATE_KEY) === 'true'
   },
 
-  getAccessToken: () => secureTokenManager.getToken(ACCESS_TOKEN_KEY),
+  getAccessToken: () => null,
 
-  getRefreshToken: () => secureTokenManager.getToken(REFRESH_TOKEN_KEY),
+  getRefreshToken: () => null,
 
   setAuthTokens: (accessToken, refreshToken) => {
     if (!isBrowser) return false
@@ -260,14 +224,7 @@ export const authManager = {
   },
 
   ensureValidSession: async () => {
-    const accessToken = authManager.getAccessToken()
-
-    if (accessToken && !isTokenExpired(accessToken)) {
-      localStorage.setItem(AUTH_STATE_KEY, 'true')
-      return true
-    }
-
-    // Cookie-first: verify session directly first.
+    // Cookie-first: verify session directly.
     const probed = await probeSession()
     if (probed) {
       localStorage.setItem(AUTH_STATE_KEY, 'true')
@@ -290,24 +247,7 @@ export const authManager = {
 }
 
 export const proactiveTokenRefresh = async () => {
-  const accessToken = authManager.getAccessToken()
-
-  if (!accessToken) {
-    return true
-  }
-
-  const payload = parseJWT(accessToken)
-  if (!payload?.exp) return true
-
-  const expiryTime = payload.exp * 1000
-  const currentTime = Date.now()
-  const timeUntilExpiry = expiryTime - currentTime
-  const refreshThreshold = 5 * 60 * 1000
-
-  if (timeUntilExpiry < refreshThreshold) {
-    return await refreshAccessToken()
-  }
-
+  // In cookie-only mode, refresh is handled on-demand after 401/session probe.
   return true
 }
 
@@ -326,13 +266,6 @@ export const authenticatedFetch = async (url, options = {}) => {
   const headers = new Headers(options.headers || {})
   if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
-  }
-
-  if (!headers.has('Authorization') && !headers.has('authorization')) {
-    const token = authManager.getAccessToken()
-    if (token && !isTokenExpired(token)) {
-      headers.set('Authorization', `Bearer ${token}`)
-    }
   }
 
   const requestOptions = {
@@ -355,11 +288,6 @@ export const authenticatedFetch = async (url, options = {}) => {
   const retryHeaders = new Headers(options.headers || {})
   if (!retryHeaders.has('Content-Type') && !(options.body instanceof FormData)) {
     retryHeaders.set('Content-Type', 'application/json')
-  }
-
-  const refreshedToken = authManager.getAccessToken()
-  if (refreshedToken && !retryHeaders.has('Authorization') && !retryHeaders.has('authorization')) {
-    retryHeaders.set('Authorization', `Bearer ${refreshedToken}`)
   }
 
   return fetch(url, {
