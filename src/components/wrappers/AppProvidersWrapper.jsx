@@ -11,6 +11,7 @@ const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then((
 })
 import { NotificationProvider } from '@/context/useNotificationContext'
 import { MenuPermissionProvider } from '@/context/MenuPermissionContext'
+import ErpReduxProvider from '@/store/ErpReduxProvider'
 
 const AppProvidersWrapper = ({ children }) => {
   const handleChangeTitle = () => {
@@ -96,10 +97,12 @@ const AppProvidersWrapper = ({ children }) => {
 
   return (
     <LayoutProvider>
-      <NotificationProvider>
-        <MenuPermissionProvider>{children}</MenuPermissionProvider>
-        <ToastContainer theme="colored" />
-      </NotificationProvider>
+      <ErpReduxProvider>
+        <NotificationProvider>
+          <MenuPermissionProvider>{children}</MenuPermissionProvider>
+          <ToastContainer theme="colored" />
+        </NotificationProvider>
+      </ErpReduxProvider>
     </LayoutProvider>
   )
 }

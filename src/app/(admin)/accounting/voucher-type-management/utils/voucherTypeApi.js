@@ -1,4 +1,5 @@
 import { ERP_BASE_URL } from '@/components/BaseURL'
+import { erpRequest } from '@/store/erpRequest'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -7,9 +8,9 @@ const JSON_HEADERS = {
 }
 
 const fetchWithCredentials = (url, options = {}) =>
-  fetch(url, {
+  erpRequest({
+    url,
     ...options,
-    credentials: 'include',
   })
 
 const handleApiError = async (response) => {

@@ -19,7 +19,8 @@ import ProjectModal       from './components/ProjectModal';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
-import { projectApi }         from '@/utils/projectManagementApi';
+import { erpStore }           from '@/store/erpStore';
+import { projectManagementApi } from '@/store/modules/erp/projectManagementEndpoints';
 import { useRouter } from 'next/navigation';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -112,13 +113,16 @@ const ProjectPage = () => {
         setTableLoading(true);
         try {
             const data = await projectApi.get({
-                companyId,
-                location_id: f.location    || undefined,
-                projectType: f.projectType || undefined,
-                manager_id:  f.manager     || undefined,
-                search:      f.search      || undefined,
-                page,
-            });
+            const data = await erpStore.dispatch(
+                projectManagementApi.endpoints.getProjects.initiate({
+                    company_id: companyId,
+                    location:   f.location    || undefined,
+                    project_type: f.projectType || undefined,
+                    manager:    f.manager     || undefined,
+                    search:     f.search      || undefined,
+                    page,
+                }),
+            ).unwrap();
             setProjects(data.results || []);
             setPagination({
                 currentPage:  data.current_page ?? 1,
@@ -139,7 +143,9 @@ const ProjectPage = () => {
         setUtilsLoading(true);
         setLocations([]); setProjectTypes([]); setManagers([]);
         try {
-            const data = await projectApi.getUtils({ companyId });
+            const data = await erpStore.dispatch(
+                projectManagementApi.endpoints.getProjectUtils.initiate({ company_id: companyId }),
+            ).unwrap();
             setLocations(data.location      || []);
             setProjectTypes(data.project_types || []);
         } catch (err) {
@@ -154,7 +160,9 @@ const ProjectPage = () => {
         if (!locationId) { setManagers([]); return; }
         setManagersLoading(true);
         try {
-            const data = await projectApi.getUtils({ companyId, location_id: locationId });
+            const data = await erpStore.dispatch(
+                projectManagementApi.endpoints.getProjectUtils.initiate({ company_id: companyId, location_id: locationId }),
+            ).unwrap();
             setManagers(data.employees || []);
         } catch (err) {
             showAlert(err.message || 'Failed to load managers.', 'danger');
@@ -167,7 +175,9 @@ const ProjectPage = () => {
     useEffect(() => {
         (async () => {
             try {
-                const data = await projectApi.getUtils({});
+                const data = await erpStore.dispatch(
+                    projectManagementApi.endpoints.getProjectUtils.initiate({}),
+                ).unwrap();
                 const list = data.companies || [];
                 setCompanies(list);
                 if (list.length > 0) {
@@ -213,7 +223,9 @@ const ProjectPage = () => {
     const handleDeleteConfirm = useCallback(async () => {
         setDeleting(true); setDeleteError('');
         try {
-            await projectApi.delete(selected.project_code);
+            await erpStore.dispatch(
+                projectManagementApi.endpoints.deleteProject.initiate(selected.project_code),
+            ).unwrap();
             showAlert('Project deleted successfully.', 'success');
             deleteModal.hide(); setSelected(null);
             fetchProjects(company, filters, pagination.currentPage);
@@ -228,10 +240,14 @@ const ProjectPage = () => {
         setSubmitting(true); setModalError('');
         try {
             if (modalMode === 'create') {
-                await projectApi.create(data);
+                await erpStore.dispatch(
+                    projectManagementApi.endpoints.createProject.initiate(data),
+                ).unwrap();
                 showAlert('Project created successfully.', 'success');
             } else {
-                await projectApi.update(selected.project_code, data);
+                await erpStore.dispatch(
+                    projectManagementApi.endpoints.updateProject.initiate({ projectCode: selected.project_code, body: data }),
+                ).unwrap();
                 showAlert('Project updated successfully.', 'success');
             }
             projectModal.hide(); setSelected(null);
@@ -459,12 +475,18 @@ const ProjectPage = () => {
                 />
 
                 <HistoryViewModal
-                    show={historyModal.open} fetchData={projectApi.getHistory} onHide={historyModal.hide}
+                    show={historyModal.open}
+                    fetchData={() => erpStore.dispatch(
+                        projectManagementApi.endpoints.getProjectHistory.initiate(),
+                    ).unwrap()}
+                    onHide={historyModal.hide}
                 />
 
                 <RecordHistoryModal
                     show={recordHistory.open}
-                    fetchData={() => projectApi.getHistory(selected?.project_code)}
+                    fetchData={() => erpStore.dispatch(
+                        projectManagementApi.endpoints.getProjectHistory.initiate(selected?.project_code),
+                    ).unwrap()}
                     onHide={() => { recordHistory.hide(); setSelected(null); }}
                     modelName="Project"
                 />

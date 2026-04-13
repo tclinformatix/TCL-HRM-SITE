@@ -1,18 +1,16 @@
 import { ERP_BASE_URL } from '@/components/BaseURL'
+import { erpRequest } from '@/store/erpRequest'
 
 const API_BASE_URL = ERP_BASE_URL
 
-/**
- * Get authorization headers
- */
-const getHeaders = () => ({
+const JSON_HEADERS = {
   'Content-Type': 'application/json',
-})
+}
 
 const fetchWithCredentials = (url, options = {}) =>
-  fetch(url, {
+  erpRequest({
+    url,
     ...options,
-    credentials: 'include',
   })
 
 /**
