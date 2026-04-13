@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { ToastContainer } from 'react-toastify'
 import { DEFAULT_PAGE_TITLE } from '@/context/constants'
-import BaseURL from '@/components/BaseURL'
+import { BaseURL, ERP_BASE_URL } from '@/components/BaseURL'
 import dynamic from 'next/dynamic'
 
 const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then((mod) => mod.LayoutProvider), {
@@ -65,7 +65,8 @@ const AppProvidersWrapper = ({ children }) => {
     window.fetch = async (input, init = {}) => {
       const requestUrl = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input)
 
-      const isBackendApiRequest = typeof requestUrl === 'string' && (requestUrl.startsWith(BaseURL) || requestUrl.startsWith('/api/'))
+      const isBackendApiRequest =
+        typeof requestUrl === 'string' && (requestUrl.startsWith(BaseURL) || requestUrl.startsWith(ERP_BASE_URL) || requestUrl.startsWith('/api/'))
 
       if (!isBackendApiRequest) {
         return originalFetch(input, init)
