@@ -150,8 +150,7 @@ export const projectManagementApi = erpApi.injectEndpoints({
       providesTags: ['ERP'],
     }),
     getBoqHeaderUtils: builder.query({
-      query: (params = {}) =>
-        `/api/project-management/project-management-utils/boq-header/utils/${toQueryString(params)}`,
+      query: (params = {}) => `/api/project-management/project-management-utils/boq-header/utils/${toQueryString(params)}`,
       providesTags: ['ERP'],
     }),
     getBoqHeaderById: builder.query({
@@ -194,13 +193,11 @@ export const projectManagementApi = erpApi.injectEndpoints({
       providesTags: ['ERP'],
     }),
     getBoqLineItemUtils: builder.query({
-      query: (params = {}) =>
-        `/api/project-management/project-management-utils/boq-header-line-items/utils${toQueryString(params)}`,
+      query: (params = {}) => `/api/project-management/project-management-utils/boq-header-line-items/utils${toQueryString(params)}`,
       providesTags: ['ERP'],
     }),
     getBoqLineItems: builder.query({
-      query: (params = {}) =>
-        `/api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/${toQueryString(params)}`,
+      query: (params = {}) => `/api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/${toQueryString(params)}`,
       providesTags: ['ERP'],
     }),
     getCompanyBoqLineItems: builder.query({
