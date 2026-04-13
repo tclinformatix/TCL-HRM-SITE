@@ -1,13 +1,10 @@
-import { ERP_BASE_URL, BaseURL } from '@/components/BaseURL'
+import { ERP_BASE_URL } from '@/components/BaseURL'
 
 const API_BASE_URL = ERP_BASE_URL
 
-/**
- * Get authorization headers
- */
-const getHeaders = () => ({
+const JSON_HEADERS = {
   'Content-Type': 'application/json',
-})
+}
 
 const fetchWithCredentials = (url, options = {}) =>
   fetch(url, {
@@ -36,8 +33,8 @@ export const accountingUtilityApi = {
     const url = companyId
       ? `${API_BASE_URL}/api/accounting/accounting-utils/accounting-configuration/utils/?company_uuid=${companyId}`
       : `${API_BASE_URL}/api/accounting/accounting-utils/accounting-configuration/utils/`
-    const response = await fetchWithCredentials(url, {
-      headers: JSON_HEADERS,
+    const response = await fetch(url, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -53,8 +50,8 @@ export const accountingConfigApi = {
     const url = companyId
       ? `${API_BASE_URL}/api/accounting/configuration/get-configs/?company_uuid=${companyId}`
       : `${API_BASE_URL}/api/accounting/configuration/get-configs/`
-    const response = await fetchWithCredentials(url, {
-      headers: JSON_HEADERS,
+    const response = await fetch(url, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -64,8 +61,8 @@ export const accountingConfigApi = {
       ? `${API_BASE_URL}/api/accounting/configuration/${id}/get-company-accounting-configuration-history/`
       : `${API_BASE_URL}/api/accounting/configuration/get-company-accounting-configuration-model-history/`
 
-    const response = await fetchWithCredentials(url, {
-      headers: JSON_HEADERS,
+    const response = await fetch(url, {
+      headers: getHeaders(),
     })
 
     return handleApiError(response)
@@ -75,8 +72,8 @@ export const accountingConfigApi = {
    * Get single accounting configuration
    */
   getConfig: async (id) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/configuration/${id}/get-config/`, {
-      headers: JSON_HEADERS,
+    const response = await fetch(`${API_BASE_URL}/api/accounting/configuration/${id}/get-config/`, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -85,9 +82,9 @@ export const accountingConfigApi = {
    * Create accounting configuration
    */
   createConfig: async (data) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/configuration/create-config/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/configuration/create-config/`, {
       method: 'POST',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -97,9 +94,9 @@ export const accountingConfigApi = {
    * Update accounting configuration
    */
   updateConfig: async (id, data) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/configuration/update-config/${id}/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/configuration/update-config/${id}/`, {
       method: 'PUT',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -109,9 +106,9 @@ export const accountingConfigApi = {
    * Delete accounting configuration
    */
   deleteConfig: async (id) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/configuration/${id}/delete-config/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/configuration/${id}/delete-config/`, {
       method: 'DELETE',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -125,8 +122,8 @@ export const currencyApi = {
    */
   getAll: async (companyId = null) => {
     const url = companyId ? `${API_BASE_URL}/api/accounting/currencies/?company_uuid=${companyId}` : `${API_BASE_URL}/api/accounting/currencies/`
-    const response = await fetchWithCredentials(url, {
-      headers: JSON_HEADERS,
+    const response = await fetch(url, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -137,8 +134,8 @@ export const currencyApi = {
       ? `${API_BASE_URL}/api/accounting/currencies/get-currency-history/${id}/`
       : `${API_BASE_URL}/api/accounting/currencies/get-currency-model-history/`
 
-    const response = await fetchWithCredentials(url, {
-      headers: JSON_HEADERS,
+    const response = await fetch(url, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -147,9 +144,9 @@ export const currencyApi = {
    * Create currency
    */
   create: async (data) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/currencies/create-currency/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/currencies/create-currency/`, {
       method: 'POST',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -159,9 +156,9 @@ export const currencyApi = {
    * Update currency
    */
   update: async (id, data) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/currencies/update-currency/${id}/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/currencies/update-currency/${id}/`, {
       method: 'PUT',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -171,9 +168,9 @@ export const currencyApi = {
    * Delete currency
    */
   delete: async (id) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/currencies/delete-currency/${id}/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/currencies/delete-currency/${id}/`, {
       method: 'DELETE',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -189,8 +186,8 @@ export const fxRateApi = {
     const url = companyId
       ? `${API_BASE_URL}/api/accounting/fx-rate/get-fxrates/?company_uuid=${companyId}`
       : `${API_BASE_URL}/api/accounting/fx-rate/get-fxrates/`
-    const response = await fetchWithCredentials(url, {
-      headers: JSON_HEADERS,
+    const response = await fetch(url, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -199,8 +196,8 @@ export const fxRateApi = {
    * Get single FX rate
    */
   get: async (id) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fx-rate/${id}/get-fxrate/`, {
-      headers: JSON_HEADERS,
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fx-rate/${id}/get-fxrate/`, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -209,9 +206,9 @@ export const fxRateApi = {
    * Create FX rate
    */
   create: async (data) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fx-rate/create-fxrate/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fx-rate/create-fxrate/`, {
       method: 'POST',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -221,9 +218,9 @@ export const fxRateApi = {
    * Update FX rate
    */
   update: async (id, data) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fx-rate/update-fxrate/${id}/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fx-rate/update-fxrate/${id}/`, {
       method: 'PUT',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -233,9 +230,9 @@ export const fxRateApi = {
    * Delete FX rate
    */
   delete: async (id) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fx-rate/${id}/delete-fxrate/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fx-rate/${id}/delete-fxrate/`, {
       method: 'DELETE',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -246,8 +243,8 @@ export const fxRateApi = {
       ? `${API_BASE_URL}/api/accounting/fx-rate/${id}/get-fxrate-history/`
       : `${API_BASE_URL}/api/accounting/fx-rate/get-fxrate-model-history/`
 
-    const response = await fetchWithCredentials(url, {
-      headers: JSON_HEADERS,
+    const response = await fetch(url, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -261,8 +258,8 @@ export const fiscalYearApi = {
    */
   getAll: async (companyId = null) => {
     const url = companyId ? `${API_BASE_URL}/api/accounting/fiscal-year/?company_uuid=${companyId}` : `${API_BASE_URL}/api/accounting/fiscal-year/`
-    const response = await fetchWithCredentials(url, {
-      headers: JSON_HEADERS,
+    const response = await fetch(url, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -271,8 +268,8 @@ export const fiscalYearApi = {
    * Get utility information (companies, etc.)
    */
   getUtils: async () => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fiscal-year/utils/`, {
-      headers: JSON_HEADERS,
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-year/utils/`, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -281,9 +278,9 @@ export const fiscalYearApi = {
    * Create fiscal year
    */
   create: async (data) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fiscal-year/create-fiscal-year/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-year/create-fiscal-year/`, {
       method: 'POST',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -293,9 +290,9 @@ export const fiscalYearApi = {
    * Update fiscal year
    */
   update: async (id, data) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fiscal-year/update-fiscal-year/${id}/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-year/update-fiscal-year/${id}/`, {
       method: 'PUT',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -305,9 +302,9 @@ export const fiscalYearApi = {
    * Delete fiscal year
    */
   delete: async (id) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fiscal-year/delete-fiscal-year/${id}/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-year/delete-fiscal-year/${id}/`, {
       method: 'DELETE',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -320,8 +317,8 @@ export const fiscalYearApi = {
       ? `${API_BASE_URL}/api/accounting/fiscal-year/get-fiscal-year-history/${id}/`
       : `${API_BASE_URL}/api/accounting/fiscal-year/get-fiscal-year-model-history/`
 
-    const response = await fetchWithCredentials(url, {
-      headers: JSON_HEADERS,
+    const response = await fetch(url, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -337,8 +334,8 @@ export const fiscalPeriodApi = {
     const url = companyId
       ? `${API_BASE_URL}/api/accounting/fiscal-period/?company_uuid=${companyId}`
       : `${API_BASE_URL}/api/accounting/fiscal-period/`
-    const response = await fetchWithCredentials(url, {
-      headers: JSON_HEADERS,
+    const response = await fetch(url, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -347,8 +344,8 @@ export const fiscalPeriodApi = {
    * Get utility information
    */
   getUtils: async () => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-year-model-history/`, {
-      headers: JSON_HEADERS,
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-year-model-history/`, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -357,9 +354,9 @@ export const fiscalPeriodApi = {
    * Create fiscal period
    */
   create: async (data) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fiscal-period/create-fiscal-period/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-period/create-fiscal-period/`, {
       method: 'POST',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -369,9 +366,9 @@ export const fiscalPeriodApi = {
    * Update fiscal period
    */
   update: async (id, data) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fiscal-period/update-fiscal-period/${id}/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-period/update-fiscal-period/${id}/`, {
       method: 'PUT',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -381,9 +378,9 @@ export const fiscalPeriodApi = {
    * Delete fiscal period
    */
   delete: async (id) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fiscal-period/delete-fiscal-period/${id}/`, {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-period/delete-fiscal-period/${id}/`, {
       method: 'DELETE',
-      headers: JSON_HEADERS,
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -392,8 +389,8 @@ export const fiscalPeriodApi = {
    * Get fiscal period history
    */
   getHistory: async (id) => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-history/${id}/`, {
-      headers: JSON_HEADERS,
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-history/${id}/`, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -402,8 +399,8 @@ export const fiscalPeriodApi = {
    * Get model history
    */
   getModelHistory: async () => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-model-history/`, {
-      headers: JSON_HEADERS,
+    const response = await fetch(`${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-model-history/`, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
@@ -416,8 +413,8 @@ export const fiscalPeriodApi = {
       ? `${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-history/${id}/`
       : `${API_BASE_URL}/api/accounting/fiscal-period/get-fiscal-period-model-history/`
 
-    const response = await fetchWithCredentials(url, {
-      headers: JSON_HEADERS,
+    const response = await fetch(url, {
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },
