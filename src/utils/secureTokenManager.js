@@ -3,8 +3,6 @@ import BaseURL from '@/components/BaseURL'
 const isBrowser = typeof window !== 'undefined'
 
 const AUTH_STATE_KEY = 'is_authenticated'
-const ACCESS_TOKEN_KEY = 'access_token'
-const REFRESH_TOKEN_KEY = 'refresh_token'
 
 const API_BASE_URL = BaseURL
 const AUTH_ME_URL = `${API_BASE_URL}/api/auth/get-user-details/`
@@ -12,37 +10,6 @@ const AUTH_REFRESH_URL = `${API_BASE_URL}/api/auth/token/refresh/`
 const AUTH_LOGOUT_URL = `${API_BASE_URL}/api/auth/logout/`
 
 let refreshPromise = null
-
-const parseJWT = (token) => {
-  try {
-    const base64Url = token.split('.')[1]
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map((c) => `%${`00${c.charCodeAt(0).toString(16)}`.slice(-2)}`)
-        .join(''),
-    )
-    return JSON.parse(jsonPayload)
-  } catch {
-    return null
-  }
-}
-
-const isTokenExpired = (token) => {
-  if (!token) return true
-
-  const payload = parseJWT(token)
-  // If token is opaque/non-JWT or missing exp, do not force-expire it client-side.
-  // Let backend decide validity through protected endpoint checks.
-  if (!payload || !payload.exp) return false
-
-  const expiryTime = payload.exp * 1000
-  const currentTime = Date.now()
-  const buffer = 30000
-
-  return currentTime >= expiryTime - buffer
-}
 
 const probeSession = async () => {
   if (!isBrowser) return false
@@ -52,7 +19,6 @@ const probeSession = async () => {
       method: 'GET',
       credentials: 'include',
     })
-
     return response.ok
   } catch {
     return false
@@ -79,7 +45,6 @@ const refreshAccessToken = async () => {
       }
 
       await response.json().catch(() => ({}))
-
       localStorage.setItem(AUTH_STATE_KEY, 'true')
       return true
     } catch {
@@ -95,34 +60,26 @@ const refreshAccessToken = async () => {
 
 export const secureTokenManager = {
   setToken: (key, value) => {
-    if (!isBrowser || !key) return false
-    if (value === undefined || value === null) return false
-    localStorage.setItem(key, value)
-    return true
+    if (!isBrowser) return false
+    return value !== undefined
   },
 
   getToken: (key) => {
-    if (!isBrowser || !key) return null
-    return localStorage.getItem(key)
+    return null
   },
 
   removeToken: (key) => {
-    if (!isBrowser || !key) return
-    localStorage.removeItem(key)
+    return
   },
 
   hasValidToken: (key) => {
-    const token = secureTokenManager.getToken(key)
-    return !!token && !isTokenExpired(token)
+    return false
   },
 
   clearAll: () => {
     if (!isBrowser) return
 
-    localStorage.removeItem(ACCESS_TOKEN_KEY)
-    localStorage.removeItem(REFRESH_TOKEN_KEY)
     localStorage.removeItem(AUTH_STATE_KEY)
-
     localStorage.removeItem('employee_id')
     localStorage.removeItem('company_id')
     localStorage.removeItem('user_id')
@@ -131,12 +88,14 @@ export const secureTokenManager = {
     localStorage.removeItem('user_data')
     localStorage.removeItem('pending_user_id')
     localStorage.removeItem('reset_user_id')
+    localStorage.removeItem('access_token')
+    localStorage.removeItem('refresh_token')
 
     localStorage.setItem('auth_logout_signal', Date.now().toString())
     setTimeout(() => localStorage.removeItem('auth_logout_signal'), 1000)
   },
 
-  getTokenAge: () => null,
+  getTokenAge: (key) => null,
 }
 
 export const authManager = {
@@ -152,20 +111,9 @@ export const authManager = {
   setAuthTokens: (accessToken, refreshToken) => {
     if (!isBrowser) return false
 
-    let accessStored = true
-    let refreshStored = true
-
-    if (accessToken) {
-      accessStored = secureTokenManager.setToken(ACCESS_TOKEN_KEY, accessToken)
-    }
-
-    if (refreshToken) {
-      refreshStored = secureTokenManager.setToken(REFRESH_TOKEN_KEY, refreshToken)
-    }
-
     // Mark auth state true even if tokens are cookie-only and not present in response body.
     localStorage.setItem(AUTH_STATE_KEY, 'true')
-    return accessStored && refreshStored
+    return true
   },
 
   getUserData: () => {
@@ -190,8 +138,7 @@ export const authManager = {
   },
 
   getTokenPayload: (token = null) => {
-    const tokenToUse = token || authManager.getAccessToken()
-    return parseJWT(tokenToUse)
+    return null
   },
 
   logout: () => {
@@ -212,29 +159,25 @@ export const authManager = {
   },
 
   checkSessionStatus: () => {
-    const accessToken = authManager.getAccessToken()
-    const refreshToken = authManager.getRefreshToken()
     const userData = authManager.getUserData()
 
     return {
       isAuthenticated: authManager.isAuthenticated(),
-      hasAccessToken: !!accessToken,
-      hasRefreshToken: !!refreshToken,
-      accessTokenExpired: accessToken ? isTokenExpired(accessToken) : true,
-      refreshTokenExpired: refreshToken ? isTokenExpired(refreshToken) : true,
+      hasAccessToken: false,
+      hasRefreshToken: false,
+      accessTokenExpired: false,
+      refreshTokenExpired: false,
       hasUserData: !!userData,
     }
   },
 
   ensureValidSession: async () => {
-    // Cookie-first: verify session directly.
     const probed = await probeSession()
     if (probed) {
       localStorage.setItem(AUTH_STATE_KEY, 'true')
       return true
     }
 
-    // If direct probe fails, try refresh using HttpOnly refresh cookie.
     const refreshed = await refreshAccessToken()
     if (refreshed) {
       const secondProbe = await probeSession()
@@ -250,7 +193,6 @@ export const authManager = {
 }
 
 export const proactiveTokenRefresh = async () => {
-  // In cookie-only mode, refresh is handled on-demand after 401/session probe.
   return true
 }
 
@@ -278,7 +220,6 @@ export const authenticatedFetch = async (url, options = {}) => {
   }
 
   const response = await fetch(url, requestOptions)
-
   if (response.status !== 401) {
     return response
   }
@@ -288,14 +229,9 @@ export const authenticatedFetch = async (url, options = {}) => {
     throw new Error('Session expired')
   }
 
-  const retryHeaders = new Headers(options.headers || {})
-  if (!retryHeaders.has('Content-Type') && !(options.body instanceof FormData)) {
-    retryHeaders.set('Content-Type', 'application/json')
-  }
-
   return fetch(url, {
     ...options,
-    headers: retryHeaders,
+    headers,
     credentials: 'include',
   })
 }

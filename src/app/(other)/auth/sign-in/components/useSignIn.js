@@ -65,6 +65,7 @@ const useSignIn = () => {
       const responseData = result?.data ?? result ?? {}
 
       if (response.ok) {
+        const responseData = result?.data ?? result ?? {}
         authManager.setAuthTokens(responseData?.access_token ?? responseData?.access, responseData?.refresh_token ?? responseData?.refresh)
 
         // Always set super_user explicitly to avoid stale admin state from previous login.
@@ -114,7 +115,6 @@ const useSignIn = () => {
         // Clear any pending verification
         localStorage.removeItem('pending_user_id')
 
-        // Confirm cookie-based session before redirect.
         const sessionValid = await authUtils.ensureValidSession()
         if (!sessionValid) {
           showNotification({
