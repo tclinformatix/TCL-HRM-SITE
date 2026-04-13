@@ -2,12 +2,9 @@ import { ERP_BASE_URL } from '@/components/BaseURL'
 
 const API_BASE_URL = ERP_BASE_URL
 
-/**
- * Build request headers for authenticated JSON API calls.
- */
-const getHeaders = () => ({
+const JSON_HEADERS = {
   'Content-Type': 'application/json',
-})
+}
 
 const fetchWithCredentials = (url, options = {}) =>
   fetch(url, {
@@ -36,7 +33,7 @@ export const utilsApi = {
    */
   getJournalUtils: async () => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -46,7 +43,7 @@ export const utilsApi = {
    */
   getCompanyCurrencies: async (companyId) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/?company_id=${companyId}`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -57,7 +54,7 @@ export const utilsApi = {
     const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/accounting/accounting-utils/coa-entity/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
       {
-        headers: getHeaders(),
+        headers: JSON_HEADERS,
       },
     )
     return handleApiError(response)
@@ -92,7 +89,7 @@ export const journalEntryApi = {
 
     const url = `${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entries/${queryParams.toString() ? '?' + queryParams.toString() : ''}`
     const response = await fetchWithCredentials(url, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -102,7 +99,7 @@ export const journalEntryApi = {
    */
   get: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/fetch-journal-entry/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -121,7 +118,7 @@ export const journalEntryApi = {
       : `${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entry-model-history/`
 
     const respo = await fetchWithCredentials(url, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(respo)
   },
@@ -133,7 +130,7 @@ export const journalEntryApi = {
    */
   getLines: async (entryId) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/fetch-journal-lines/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     const data = await handleApiError(response)
     return data.lines || []
@@ -145,7 +142,7 @@ export const journalEntryApi = {
   create: async (data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/create-journal-entry/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -157,7 +154,7 @@ export const journalEntryApi = {
   update: async (id, data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/update-journal-entry/`, {
       method: 'PATCH',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -169,7 +166,7 @@ export const journalEntryApi = {
   delete: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/delete-journal-entry/`, {
       method: 'DELETE',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -180,7 +177,7 @@ export const journalEntryApi = {
   submitJournal: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/submit-journal-entry/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -193,7 +190,7 @@ export const journalEntryApi = {
   resubmit: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/resubmit-journal-entry/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -204,7 +201,7 @@ export const journalEntryApi = {
   reverse: async (id, data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/reverse-journal-entry/`, {
       method: 'PATCH',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -218,7 +215,7 @@ export const journalEntryApi = {
   archive: async (id, data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/archive-journal-entry/`, {
       method: 'PATCH',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -226,7 +223,7 @@ export const journalEntryApi = {
 
   canResubmitted: async (id) => {
     const respo = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/can-resubmit-journal-entry/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(respo)
   },
@@ -235,7 +232,7 @@ export const journalEntryApi = {
     const respo = await fetchWithCredentials(
       `${API_BASE_URL}/api/accounting/journal-entry/get-next-journal-doc-no/?journal_pk=${typeId}&tx_date=${date}`,
       {
-        headers: getHeaders(),
+        headers: JSON_HEADERS,
       },
     )
     return handleApiError(respo)
@@ -243,7 +240,7 @@ export const journalEntryApi = {
 
   getExport: async (entryId) => {
     const respo = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/export-journal-entry/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     if (respo && respo.status === 200) return await respo.blob()
     return handleApiError(respo)
@@ -259,7 +256,7 @@ export const journalLineApi = {
    */
   get: async (entryId) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/fetch-journal-lines/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -270,7 +267,7 @@ export const journalLineApi = {
   create: async (data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/add-journal-line/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -282,7 +279,7 @@ export const journalLineApi = {
   update: async (lineId, data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/update-journal-line/`, {
       method: 'PATCH',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -294,7 +291,7 @@ export const journalLineApi = {
   delete: async (lineId) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/delete-journal-line/`, {
       method: 'DELETE',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -306,7 +303,7 @@ export const journalLineApi = {
    */
   getUtils: async (compId) => {
     const respo = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/accounting-utils/journal-lines/utils?company_id=${compId}`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(respo)
   },

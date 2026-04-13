@@ -2,12 +2,9 @@ import { ERP_BASE_URL } from '@/components/BaseURL'
 
 const API_BASE_URL = ERP_BASE_URL
 
-/**
- * Get authorization headers
- */
-const getHeaders = () => ({
+const JSON_HEADERS = {
   'Content-Type': 'application/json',
-})
+}
 
 const fetchWithCredentials = (url, options = {}) =>
   fetch(url, {
@@ -37,7 +34,7 @@ export const accountApi = {
       ? `${API_BASE_URL}/api/accounting/account/get-accounts/?company_uuid=${companyId}`
       : `${API_BASE_URL}/api/accounting/account/get-accounts/`
     const response = await fetchWithCredentials(url, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -51,7 +48,7 @@ export const accountApi = {
       ? `${API_BASE_URL}/api/accounting/accounting-utils/account/utils/?company_uuid=${companyId}`
       : `${API_BASE_URL}/api/accounting/accounting-utils/account/utils/`
     const response = await fetchWithCredentials(url, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -64,7 +61,7 @@ export const accountApi = {
   getCoaEntityIds: async (companyId, entityType) => {
     const url = `${API_BASE_URL}/api/accounting/account/get-entity/?company_uuid=${companyId}&entity_type=${entityType}`
     const response = await fetchWithCredentials(url, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -75,7 +72,7 @@ export const accountApi = {
   create: async (data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/account/create-account/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -87,7 +84,7 @@ export const accountApi = {
   update: async (id, data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/account/${id}/update-account/`, {
       method: 'PUT',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -99,7 +96,7 @@ export const accountApi = {
   delete: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/account/${id}/delete-account/`, {
       method: 'DELETE',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -109,7 +106,7 @@ export const accountApi = {
    */
   getHistory: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/account/${id}/get-account-history/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -119,7 +116,7 @@ export const accountApi = {
    */
   getModelHistory: async () => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/account/get-account-model-history/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -130,7 +127,7 @@ export const accountApi = {
   syncCOA: async (data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/account/sync-coa/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
