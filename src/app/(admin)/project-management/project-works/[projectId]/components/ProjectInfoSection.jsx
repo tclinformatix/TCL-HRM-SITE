@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { Badge, Button, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useModal }    from '@/hooks/useModalView';
-import { projectApi }  from '@/utils/projectManagementApi';
+import { erpStore } from '@/store/erpStore';
+import { projectManagementApi } from '@/store/modules/erp/projectManagementEndpoints';
 import ProjectModal from '../../../project/components/ProjectModal';
 import formatDateText from '@/utils/formatDateText';
 
@@ -31,7 +32,9 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
     useEffect(() => {
         (async () => {
             try {
-                const utils = await projectApi.getUtils({});
+                const utils = await erpStore.dispatch(
+                    projectManagementApi.endpoints.getProjectUtils.initiate({}),
+                ).unwrap();
                 setCompanies(utils.companies || []);
             } catch { /* silently ignore — modal will just have no company list */ }
         })();
@@ -40,7 +43,9 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
     const handleSave = async (formData) => {
         setSubmitting(true); setModalError('');
         try {
-            await projectApi.update(data.project_code, formData);
+            await erpStore.dispatch(
+                projectManagementApi.endpoints.updateProject.initiate({ projectCode: data.project_code, body: formData }),
+            ).unwrap();
             projectModal.hide();
             onRefresh(); // tell parent to re-fetch
         } catch (err) {

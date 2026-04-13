@@ -8,7 +8,8 @@ import PageTitle        from '@/components/PageTitle';
 import PageAccessGuard  from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { boqHeaderApi }       from '@/utils/projectManagementApi';
+import { erpStore } from '@/store/erpStore';
+import { projectManagementApi } from '@/store/modules/erp/projectManagementEndpoints';
 
 import BoqInfoSection  from './components/BoqInfoSection';
 import BoqItemsSection from './components/BoqItemsSection';
@@ -68,8 +69,12 @@ const BoqItemsPage = () => {
         setLoading(true); setError('');
         try {
             const [boqData, utilsData] = await Promise.all([
-                boqHeaderApi.getById(boqHeaderId),
-                boqHeaderApi.getUtils({}),
+                erpStore.dispatch(
+                    projectManagementApi.endpoints.getBoqHeaderById.initiate(boqHeaderId),
+                ).unwrap(),
+                erpStore.dispatch(
+                    projectManagementApi.endpoints.getBoqHeaderUtils.initiate({}),
+                ).unwrap(),
             ]);
             setData(boqData);
             setStatuses(utilsData.boq_header_statuses || []);

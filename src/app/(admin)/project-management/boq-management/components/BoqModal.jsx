@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { boqHeaderApi } from '@/utils/projectManagementApi';
+import { erpStore } from '@/store/erpStore';
+import { projectManagementApi } from '@/store/modules/erp/projectManagementEndpoints';
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqModal = ({
@@ -62,7 +63,9 @@ const BoqModal = ({
         setProjects([]);
         setProjectWorks([]);
         try {
-            const data = await boqHeaderApi.getUtils({ companyId });
+            const data = await erpStore.dispatch(
+                projectManagementApi.endpoints.getBoqHeaderUtils.initiate({ company_id: companyId }),
+            ).unwrap();
             setProjects(data.projects || []);
         } catch {
             setProjects([]);
@@ -76,7 +79,12 @@ const BoqModal = ({
         setWorksLoading(true);
         setProjectWorks([]);
         try {
-            const data = await boqHeaderApi.getUtils({ companyId, projectCode });
+            const data = await erpStore.dispatch(
+                projectManagementApi.endpoints.getBoqHeaderUtils.initiate({
+                    company_id: companyId,
+                    project_code: projectCode,
+                }),
+            ).unwrap();
             setProjectWorks(data.project_works || []);
         } catch {
             setProjectWorks([]);

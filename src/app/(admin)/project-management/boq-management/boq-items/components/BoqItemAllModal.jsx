@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col, Spinner } from 'react-bootstrap';
 import IconifyIcon      from '@/components/wrappers/IconifyIcon';
-import { boqLineItemApi } from '@/utils/projectManagementApi';
+import { erpStore } from '@/store/erpStore';
+import { projectManagementApi } from '@/store/modules/erp/projectManagementEndpoints';
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqItemAllModal = ({
@@ -73,10 +74,12 @@ const BoqItemAllModal = ({
         setBoqHeadersLoading(true);
         (async () => {
             try {
-                const data = await boqLineItemApi.getUtils({
-                    companyId,
-                    projectCode: formData.project_code,
-                });
+                const data = await erpStore.dispatch(
+                    projectManagementApi.endpoints.getBoqLineItemUtils.initiate({
+                        company_id: companyId,
+                        project_code: formData.project_code,
+                    }),
+                ).unwrap();
                 if (!cancelled) setBoqHeaders(data.boq_headers || []);
             } catch {
                 // silently ignore – user will see empty list

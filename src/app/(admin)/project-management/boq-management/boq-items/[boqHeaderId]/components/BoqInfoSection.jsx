@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Badge, Button, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap';
 import IconifyIcon   from '@/components/wrappers/IconifyIcon';
 import { useModal }  from '@/hooks/useModalView';
-import { boqHeaderApi } from '@/utils/projectManagementApi';
+import { erpStore } from '@/store/erpStore';
+import { projectManagementApi } from '@/store/modules/erp/projectManagementEndpoints';
 import BoqModal      from '../../../components/BoqModal';
 import formatDateText from '@/utils/formatDateText';
 
@@ -34,7 +35,12 @@ const BoqInfoSection = ({ data, canUpdate, router, onRefresh, statuses }) => {
     const handleSave = async (formData) => {
         setSubmitting(true); setModalError('');
         try {
-            await boqHeaderApi.update(data.id, formData);
+            await erpStore.dispatch(
+                projectManagementApi.endpoints.updateBoqHeader.initiate({
+                    id: data.id,
+                    body: formData,
+                }),
+            ).unwrap();
             boqModal.hide();
             onRefresh();
         } catch (err) {

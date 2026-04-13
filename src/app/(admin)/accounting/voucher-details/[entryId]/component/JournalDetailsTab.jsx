@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Table, Form, InputGroup, Spinner } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import { journalEntryApi, journalLineApi } from "../../../voucher-management/utils/journalApi";
+import { erpStore } from '@/store/erpStore';
+import { accountingApi } from '@/store/modules/erp/accountingEndpoints';
 import LoadingComponent from "@/components/LoadingComponent";
 import { fmt, toOpt } from "../../../voucher-management/utils/helper";
 import SignatoryCard from "./SignatoryCard";
@@ -61,7 +62,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     const closeModal = () => { setActiveModal(null); setModalError(""); };
 
     const refreshLines = useCallback(async () => {
-        const data = await journalLineApi.get(entryId);
+        const data = await erpStore.dispatch(
+            accountingApi.endpoints.getJournalLines.initiate(entryId),
+        ).unwrap();
         if (data?.journal_lines) setEntry(prev => ({ ...prev, lines: data.journal_lines }));
     }, [entryId]);
 
@@ -71,8 +74,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         setLoad("entry", true);
         try {
             const [data, resubRes] = await Promise.all([
-                journalEntryApi.get(entryId),
-                journalEntryApi.canResubmitted(entryId),
+                erpStore.dispatch(accountingApi.endpoints.getJournalEntry.initiate(entryId)).unwrap(),
+                erpStore.dispatch(accountingApi.endpoints.canResubmitJournalEntry.initiate(entryId)).unwrap(),
             ]);
             setEntry(data);
             if (resubRes) setResubmitable(resubRes.can_resubmit);
@@ -87,7 +90,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         if (!compId) return;
         setLoad("utils", true);
         try {
-            const data = await journalLineApi.getUtils(compId);
+            const data = await erpStore.dispatch(
+                accountingApi.endpoints.getJournalLineUtils.initiate(compId),
+            ).unwrap();
             if (data?.accounts)     setAccountOptions(toOpt(data.accounts,      a => a.id, a => a.name));
             if (data?.cost_centers) setCostCenterOptions(toOpt(data.cost_centers, c => c.id, c => c.cost_center_name));
         } catch (err) {
@@ -110,7 +115,16 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     const handleAddLine = async () => {
         setLoad("adding", true);
         try {
-            await journalLineApi.create({ entry_id: entryId, account_id: newLine.account, cost_center_id: newLine.cost_center, description: newLine.description || "", debit: newLine.debit, credit: newLine.credit });
+            await erpStore.dispatch(
+                accountingApi.endpoints.createJournalLine.initiate({
+                    entry_id: entryId,
+                    account_id: newLine.account,
+                    cost_center_id: newLine.cost_center,
+                    description: newLine.description || "",
+                    debit: newLine.debit,
+                    credit: newLine.credit,
+                }),
+            ).unwrap();
             showAlert("Line added successfully", "success");
             setNewLine(EMPTY_LINE);
             await refreshLines();
@@ -126,7 +140,18 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         if (Number(d.debit) === 0 && Number(d.credit) === 0) { showAlert("Either Debit or Credit must be greater than zero", "warning"); return; }
         setLineOp(p => ({ ...p, saving: line.id }));
         try {
-            await journalLineApi.update(line.id, { account_id: d.account, cost_center_id: d.cost_center, description: d.description || "", debit: d.debit, credit: d.credit });
+            await erpStore.dispatch(
+                accountingApi.endpoints.updateJournalLine.initiate({
+                    id: line.id,
+                    body: {
+                        account_id: d.account,
+                        cost_center_id: d.cost_center,
+                        description: d.description || "",
+                        debit: d.debit,
+                        credit: d.credit,
+                    },
+                }),
+            ).unwrap();
             showAlert("Line updated successfully", "success");
             cancelEdit();
             await refreshLines();
@@ -140,7 +165,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     const handleDeleteLine = async () => {
         setLineOp(p => ({ ...p, deleting: lineToDelete.id }));
         try {
-            await journalLineApi.delete(lineToDelete.id);
+            await erpStore.dispatch(
+                accountingApi.endpoints.deleteJournalLine.initiate(lineToDelete.id),
+            ).unwrap();
             showAlert("Line deleted successfully", "success");
             cancelEdit();
             await refreshLines();
@@ -159,9 +186,14 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         if (action === "reverse" && !reversalReason.trim()) { setModalError("Reversal reason is required."); return; }
 
         const apiMap = {
-            submit:   () => journalEntryApi.submitJournal(entry.id),
-            resubmit: () => journalEntryApi.resubmit(entry.id),
-            reverse:  () => journalEntryApi.reverse(entry.id, { reversal_date: new Date().toLocaleDateString("en-CA"), reason: reversalReason }),
+            submit:   () => erpStore.dispatch(accountingApi.endpoints.submitJournalEntry.initiate(entry.id)).unwrap(),
+            resubmit: () => erpStore.dispatch(accountingApi.endpoints.resubmitJournalEntry.initiate(entry.id)).unwrap(),
+            reverse:  () => erpStore.dispatch(
+                accountingApi.endpoints.reverseJournalEntry.initiate({
+                    id: entry.id,
+                    body: { reversal_date: new Date().toLocaleDateString("en-CA"), reason: reversalReason },
+                }),
+            ).unwrap(),
         };
 
         setLoad("action", true);
@@ -182,7 +214,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         if (!entry?.id) return;
         try {
             setLoad("export", true);
-            const blob = await journalEntryApi.getExport(entry.id);
+            const blob = await erpStore.dispatch(
+                accountingApi.endpoints.getJournalEntryExport.initiate(entry.id),
+            ).unwrap();
             const url  = window.URL.createObjectURL(blob);
             window.open(url, "_blank");
             showAlert("Voucher report opened in a new tab", "success");

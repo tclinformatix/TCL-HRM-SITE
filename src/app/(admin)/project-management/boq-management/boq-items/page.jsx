@@ -14,7 +14,8 @@ import HistoryViewModal   from '@/components/modals/HistoryViewModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
-import { boqLineItemApi, boqBudgetingApi } from '@/utils/projectManagementApi';
+import { erpStore } from '@/store/erpStore';
+import { projectManagementApi } from '@/store/modules/erp/projectManagementEndpoints';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import BoqItemAllModal from './components/BoqItemAllModal';
 
@@ -139,10 +140,12 @@ const BoqItemsAllPage = () => {
         e.preventDefault();
         setBudgetCreating(true); setBudgetCreateError('');
         try {
-            await boqBudgetingApi.create({
-                boq_header_line: String(budgetTarget.id),
-                title:           budgetCreateTitle.trim(),
-            });
+            await erpStore.dispatch(
+                projectManagementApi.endpoints.createBoqBudgetHeader.initiate({
+                    boq_header_line: String(budgetTarget.id),
+                    title: budgetCreateTitle.trim(),
+                }),
+            ).unwrap();
             showAlert('Budgeting header created successfully.', 'success');
             closeBudgetCreateModal();
             fetchItems(pagination.currentPage, activeBackendSearch.current);
@@ -158,7 +161,9 @@ const BoqItemsAllPage = () => {
         (async () => {
             setUtilsLoading(true);
             try {
-                const data = await boqLineItemApi.getUtils({});
+                const data = await erpStore.dispatch(
+                    projectManagementApi.endpoints.getBoqLineItemUtils.initiate({}),
+                ).unwrap();
                 const list = data.companies || [];
                 setCompanies(list);
                 if (list.length > 0) {
@@ -179,7 +184,9 @@ const BoqItemsAllPage = () => {
         (async () => {
             setUtilsLoading(true);
             try {
-                const data = await boqLineItemApi.getUtils({ companyId: selectedCompanyId });
+                const data = await erpStore.dispatch(
+                    projectManagementApi.endpoints.getBoqLineItemUtils.initiate({ company_id: selectedCompanyId }),
+                ).unwrap();
                 if (cancelled) return;
                 setProjects(data.projects           || []);
                 setWorkBreakdowns(
@@ -204,10 +211,12 @@ const BoqItemsAllPage = () => {
         let cancelled = false;
         (async () => {
             try {
-                const data = await boqLineItemApi.getUtils({
-                    companyId:   selectedCompanyId,
-                    projectCode: selectedProjectCode,
-                });
+                const data = await erpStore.dispatch(
+                    projectManagementApi.endpoints.getBoqLineItemUtils.initiate({
+                        company_id: selectedCompanyId,
+                        project_code: selectedProjectCode,
+                    }),
+                ).unwrap();
                 if (!cancelled) setFilterBoqHeaders(data.boq_headers || []);
             } catch {
                 // silently ignore
@@ -221,14 +230,16 @@ const BoqItemsAllPage = () => {
         if (!selectedCompanyId) return;
         setTableLoading(true);
         try {
-            const data = await boqLineItemApi.getAllCompany({
-                companyId:       selectedCompanyId,
-                projectCode:     selectedProjectCode     || undefined,
-                boqHeaderCode:   selectedBoqHeaderCode   || undefined,
-                workBreakdownId: selectedWorkBreakdownId || undefined,
-                page,
-                search,
-            });
+            const data = await erpStore.dispatch(
+                projectManagementApi.endpoints.getCompanyBoqLineItems.initiate({
+                    company_id: selectedCompanyId,
+                    project_code: selectedProjectCode || undefined,
+                    boq_header_code: selectedBoqHeaderCode || undefined,
+                    work_breakdown_id: selectedWorkBreakdownId || undefined,
+                    page,
+                    search,
+                }),
+            ).unwrap();
             setItems(data.results || []);
             setPagination({
                 currentPage:  data.current_page ?? 1,
@@ -301,7 +312,9 @@ const BoqItemsAllPage = () => {
     const openEditModal = async (row) => {
         setItemLoading(true);
         try {
-            const full = await boqLineItemApi.getById(row.id);
+            const full = await erpStore.dispatch(
+                projectManagementApi.endpoints.getBoqLineItemById.initiate(row.id),
+            ).unwrap();
             setSelected(full);
             setModalMode('edit');
             setModalError('');
@@ -334,10 +347,17 @@ const BoqItemsAllPage = () => {
         setSubmitting(true); setModalError('');
         try {
             if (modalMode === 'create') {
-                await boqLineItemApi.create(payload);
+                await erpStore.dispatch(
+                    projectManagementApi.endpoints.createBoqLineItem.initiate(payload),
+                ).unwrap();
                 showAlert('BOQ item created successfully.', 'success');
             } else {
-                await boqLineItemApi.update(selected.id, payload);
+                await erpStore.dispatch(
+                    projectManagementApi.endpoints.updateBoqLineItem.initiate({
+                        id: selected.id,
+                        body: payload,
+                    }),
+                ).unwrap();
                 showAlert('BOQ item updated successfully.', 'success');
             }
             closeItemModal();
@@ -353,7 +373,9 @@ const BoqItemsAllPage = () => {
     const handleDeleteConfirm = useCallback(async () => {
         setDeleting(true); setDeleteError('');
         try {
-            await boqLineItemApi.delete(selected.id);
+            await erpStore.dispatch(
+                projectManagementApi.endpoints.deleteBoqLineItem.initiate(selected.id),
+            ).unwrap();
             showAlert('BOQ item deleted successfully.', 'success');
             closeDeleteModal();
             fetchItems(pagination.currentPage, activeBackendSearch.current);
@@ -655,13 +677,17 @@ const BoqItemsAllPage = () => {
 
                 <HistoryViewModal
                     show={historyModal.open}
-                    fetchData={boqLineItemApi.getHistory}
+                    fetchData={() => erpStore.dispatch(
+                        projectManagementApi.endpoints.getBoqLineItemHistory.initiate(),
+                    ).unwrap()}
                     onHide={historyModal.hide}
                 />
 
                 <RecordHistoryModal
                     show={recordHistory.open}
-                    fetchData={() => boqLineItemApi.getHistory(selected?.id)}
+                    fetchData={() => erpStore.dispatch(
+                        projectManagementApi.endpoints.getBoqLineItemHistory.initiate(selected?.id),
+                    ).unwrap()}
                     onHide={() => { recordHistory.hide(); setSelected(null); }}
                     modelName="BOQ Item"
                 />

@@ -4,7 +4,8 @@ import { useState, useCallback, useEffect } from "react";
 import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Alert } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
-import { journalEntryApi } from "../../../voucher-management/utils/journalApi";
+import { erpStore } from '@/store/erpStore';
+import { accountingApi } from '@/store/modules/erp/accountingEndpoints';
 import { useCompanyFormData } from "../../../voucher-management/utils/useCompanyFormData";
 
 // ─── Small presentational helpers ────────────────────────────────────────────
@@ -96,7 +97,9 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                     reference_id:    formData.reference_id,
                 }),
             };
-            await journalEntryApi.update(entry.id, payload);
+            await erpStore.dispatch(
+                accountingApi.endpoints.updateJournalEntry.initiate({ id: entry.id, body: payload }),
+            ).unwrap();
             showAlert("Entry updated successfully", "success");
             setEditing(false);
             onEditingChange?.(false);

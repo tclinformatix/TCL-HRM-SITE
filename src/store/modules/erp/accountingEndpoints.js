@@ -50,6 +50,10 @@ export const accountingApi = erpApi.injectEndpoints({
       query: (companyId = null) => `/api/accounting/accounting-utils/journal-entries/utils/${toQueryString({ company_id: companyId })}`,
       providesTags: ['ERP'],
     }),
+    getCoaEntityUtils: builder.query({
+      query: ({ coaEntityType } = {}) => `/api/accounting/accounting-utils/coa-entity/utils/${toQueryString({ coa_entity_type: coaEntityType })}`,
+      providesTags: ['ERP'],
+    }),
     getJournalEntries: builder.query({
       query: (params = {}) =>
         `/api/accounting/journal-entry/fetch-journal-entries/${toQueryString({
@@ -66,6 +70,18 @@ export const accountingApi = erpApi.injectEndpoints({
     getJournalEntry: builder.query({
       query: (id) => `/api/accounting/journal-entry/${id}/fetch-journal-entry/`,
       providesTags: ['ERP'],
+    }),
+    canResubmitJournalEntry: builder.query({
+      query: (id) => `/api/accounting/journal-entry/${id}/can-resubmit-journal-entry/`,
+      providesTags: ['ERP'],
+    }),
+    reverseJournalEntry: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `/api/accounting/journal-entry/${id}/reverse-journal-entry/`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
     }),
     getJournalEntryHistory: builder.query({
       query: (id = null) =>
@@ -116,6 +132,37 @@ export const accountingApi = erpApi.injectEndpoints({
         responseHandler: async (response) => response.blob(),
       }),
       providesTags: ['ERP'],
+    }),
+    getJournalLines: builder.query({
+      query: (entryId) => `/api/accounting/journal-entry/${entryId}/fetch-journal-lines/`,
+      providesTags: ['ERP'],
+    }),
+    getJournalLineUtils: builder.query({
+      query: (companyId) => `/api/accounting/accounting-utils/journal-lines/utils${toQueryString({ company_id: companyId })}`,
+      providesTags: ['ERP'],
+    }),
+    createJournalLine: builder.mutation({
+      query: (body) => ({
+        url: '/api/accounting/journal-entry/add-journal-line/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    updateJournalLine: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `/api/accounting/journal-entry/${id}/update-journal-line/`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    deleteJournalLine: builder.mutation({
+      query: (id) => ({
+        url: `/api/accounting/journal-entry/${id}/delete-journal-line/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['ERP'],
     }),
     getNextJournalDocNo: builder.query({
       query: ({ journalPk, txDate }) =>
@@ -216,8 +263,11 @@ export const {
   useGetAccountEntityIdsQuery,
   useGetAccountHistoryQuery,
   useGetJournalEntryUtilsQuery,
+  useGetCoaEntityUtilsQuery,
   useGetJournalEntriesQuery,
   useGetJournalEntryQuery,
+  useCanResubmitJournalEntryQuery,
+  useReverseJournalEntryMutation,
   useGetJournalEntryHistoryQuery,
   useCreateJournalEntryMutation,
   useUpdateJournalEntryMutation,
@@ -225,6 +275,11 @@ export const {
   useResubmitJournalEntryMutation,
   useArchiveJournalEntryMutation,
   useGetJournalEntryExportQuery,
+  useGetJournalLinesQuery,
+  useGetJournalLineUtilsQuery,
+  useCreateJournalLineMutation,
+  useUpdateJournalLineMutation,
+  useDeleteJournalLineMutation,
   useGetNextJournalDocNoQuery,
   useGetJournalTypeUtilsQuery,
   useGetJournalsQuery,

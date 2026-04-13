@@ -13,7 +13,8 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import WorkModal           from './WorkModal';
 import BoqModal            from '@/app/(admin)/project-management/boq-management/components/BoqModal';
 import { useModal }        from '@/hooks/useModalView';
-import { projectWorkApi, boqHeaderApi } from '@/utils/projectManagementApi';
+import { erpStore } from '@/store/erpStore';
+import { projectManagementApi } from '@/store/modules/erp/projectManagementEndpoints';
 import formatDateText      from '@/utils/formatDateText';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -139,13 +140,15 @@ const WorksSection = ({
         if (!companyId) return;
         setTableLoading(true);
         try {
-            const data = await projectWorkApi.getAll({
-                companyId,
-                projectCode,
-                status: f.status || undefined,
-                search: f.search || undefined,
-                page,
-            });
+            const data = await erpStore.dispatch(
+                projectManagementApi.endpoints.getProjectWorks.initiate({
+                    company_id: companyId,
+                    project: projectCode,
+                    status: f.status || undefined,
+                    search: f.search || undefined,
+                    page,
+                }),
+            ).unwrap();
             setWorks(data.results || []);
             setPagination({
                 currentPage:  data.current_page ?? 1,
@@ -180,16 +183,30 @@ const WorksSection = ({
         setSubmitting(true); setModalError('');
         try {
             if (modalMode === 'create') {
-                await projectWorkApi.create(payload);
+                await erpStore.dispatch(
+                    projectManagementApi.endpoints.createProjectWork.initiate(payload),
+                ).unwrap();
                 showAlert('Work created successfully.', 'success');
 
             } else {
                 // Run both calls concurrently when status also changed
                 const calls = [
-                    projectWorkApi.update(selectedWork.project_work_id, payload),
+                    erpStore.dispatch(
+                        projectManagementApi.endpoints.updateProjectWork.initiate({
+                            id: selectedWork.project_work_id,
+                            body: payload,
+                        }),
+                    ).unwrap(),
                 ];
                 if (statusChanged) {
-                    calls.push(projectWorkApi.updateStatus(selectedWork.project_work_id, newStatus));
+                    calls.push(
+                        erpStore.dispatch(
+                            projectManagementApi.endpoints.updateProjectWorkStatus.initiate({
+                                id: selectedWork.project_work_id,
+                                status: newStatus,
+                            }),
+                        ).unwrap(),
+                    );
                 }
                 await Promise.all(calls);
                 showAlert('Work updated successfully.', 'success');
@@ -207,7 +224,9 @@ const WorksSection = ({
     const handleDeleteConfirm = useCallback(async () => {
         setDeleting(true); setDeleteError('');
         try {
-            await projectWorkApi.delete(selectedWork.project_work_id);
+            await erpStore.dispatch(
+                projectManagementApi.endpoints.deleteProjectWork.initiate(selectedWork.project_work_id),
+            ).unwrap();
             showAlert('Work deleted successfully.', 'success');
             closeDeleteModal();
             fetchWorks(filters, pagination.currentPage);
@@ -222,7 +241,9 @@ const WorksSection = ({
     const handleCreateBoq = useCallback(async (data) => {
         setBoqSubmitting(true); setBoqModalError('');
         try {
-            const created = await boqHeaderApi.create(data);
+            const created = await erpStore.dispatch(
+                projectManagementApi.endpoints.createBoqHeader.initiate(data),
+            ).unwrap();
             boqCreateModal.hide();
             setBoqCreateWork(null);
             router.push(`/project-management/boq-management/boq-items/${created.id}?company_id=${companyId}`);
@@ -438,13 +459,17 @@ const WorksSection = ({
 
             <HistoryViewModal
                 show={historyModal.open}
-                fetchData={projectWorkApi.getHistory}
+                fetchData={() => erpStore.dispatch(
+                    projectManagementApi.endpoints.getProjectWorkHistory.initiate(),
+                ).unwrap()}
                 onHide={historyModal.hide}
             />
 
             <RecordHistoryModal
                 show={recordHistory.open}
-                fetchData={() => projectWorkApi.getHistory(selectedWork?.project_work_id)}
+                fetchData={() => erpStore.dispatch(
+                    projectManagementApi.endpoints.getProjectWorkHistory.initiate(selectedWork?.project_work_id),
+                ).unwrap()}
                 onHide={closeRecordHistory}
                 modelName="Project Work"
             />

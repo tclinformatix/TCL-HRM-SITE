@@ -8,7 +8,8 @@ import PageTitle        from '@/components/PageTitle';
 import PageAccessGuard  from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { projectApi }         from '@/utils/projectManagementApi';
+import { erpStore }           from '@/store/erpStore';
+import { projectManagementApi } from '@/store/modules/erp/projectManagementEndpoints';
 
 import ProjectInfoSection from './components/ProjectInfoSection';
 import WorksSection       from './components/WorksSection';
@@ -67,7 +68,9 @@ const ProjectWorksPage = () => {
         if (!projectId) return;
         setLoading(true); setError('');
         try {
-            const data = await projectApi.getById(projectId)
+            const data = await erpStore.dispatch(
+                projectManagementApi.endpoints.getProjectById.initiate(projectId),
+            ).unwrap();
             setData(data);
             setCompanyData(data?.project_type?.company)
         } catch (err) {

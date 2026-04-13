@@ -20,7 +20,8 @@ import BoqModal           from './components/BoqModal';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
-import { boqHeaderApi }       from '@/utils/projectManagementApi';
+import { erpStore } from '@/store/erpStore';
+import { projectManagementApi } from '@/store/modules/erp/projectManagementEndpoints';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const toOpt = (arr, valFn, labelFn) => arr.map(i => ({ value: valFn(i), label: labelFn(i) }));
@@ -127,14 +128,16 @@ const BoqManagementPage = () => {
         if (!companyId) return;
         setTableLoading(true);
         try {
-            const data = await boqHeaderApi.get({
-                companyId,
-                projectCode: f.project     || undefined,
-                projectWork: f.projectWork || undefined,
-                status:      f.status      || undefined,
-                search:      search        || undefined,
-                page,
-            });
+            const data = await erpStore.dispatch(
+                projectManagementApi.endpoints.getBoqHeaders.initiate({
+                    company_id: companyId,
+                    project_code: f.project || undefined,
+                    project_work_id: f.projectWork || undefined,
+                    status: f.status || undefined,
+                    search: search || undefined,
+                    page,
+                }),
+            ).unwrap();
             setBoqHeaders(data.results || []);
             setPagination({
                 currentPage:  data.current_page ?? 1,
@@ -155,7 +158,9 @@ const BoqManagementPage = () => {
         setUtilsLoading(true);
         setProjects([]); setProjectWorks([]);
         try {
-            const data = await boqHeaderApi.getUtils({ companyId });
+            const data = await erpStore.dispatch(
+                projectManagementApi.endpoints.getBoqHeaderUtils.initiate({ company_id: companyId }),
+            ).unwrap();
             setProjects(data.projects || []);
         } catch (err) {
             showAlert(err.message || 'Failed to load company data.', 'danger');
@@ -169,7 +174,12 @@ const BoqManagementPage = () => {
         if (!projectCode) { setProjectWorks([]); return; }
         setUtilsLoading(true);
         try {
-            const data = await boqHeaderApi.getUtils({ companyId, projectCode });
+            const data = await erpStore.dispatch(
+                projectManagementApi.endpoints.getBoqHeaderUtils.initiate({
+                    company_id: companyId,
+                    project_code: projectCode,
+                }),
+            ).unwrap();
             setProjectWorks(data.project_works || []);
         } catch (err) {
             showAlert(err.message || 'Failed to load project works.', 'danger');
@@ -182,7 +192,9 @@ const BoqManagementPage = () => {
     useEffect(() => {
         (async () => {
             try {
-                const data = await boqHeaderApi.getUtils({});
+                const data = await erpStore.dispatch(
+                    projectManagementApi.endpoints.getBoqHeaderUtils.initiate({}),
+                ).unwrap();
                 const list = data.companies || [];
                 setCompanies(list);
                 setStatuses(data.boq_header_statuses || []);
@@ -253,7 +265,9 @@ const BoqManagementPage = () => {
     const handleDeleteConfirm = useCallback(async () => {
         setDeleting(true); setDeleteError('');
         try {
-            await boqHeaderApi.delete(selected.id);
+            await erpStore.dispatch(
+                projectManagementApi.endpoints.deleteBoqHeader.initiate(selected.id),
+            ).unwrap();
             showAlert('BOQ Header deleted successfully.', 'success');
             deleteModal.hide(); setSelected(null);
             fetchBoqHeaders(company, filters, pagination.currentPage, activeBackendSearch.current);
@@ -268,10 +282,17 @@ const BoqManagementPage = () => {
         setSubmitting(true); setModalError('');
         try {
             if (modalMode === 'create') {
-                await boqHeaderApi.create(data);
+                await erpStore.dispatch(
+                    projectManagementApi.endpoints.createBoqHeader.initiate(data),
+                ).unwrap();
                 showAlert('BOQ Header created successfully.', 'success');
             } else {
-                await boqHeaderApi.update(selected.id, data);
+                await erpStore.dispatch(
+                    projectManagementApi.endpoints.updateBoqHeader.initiate({
+                        id: selected.id,
+                        body: data,
+                    }),
+                ).unwrap();
                 showAlert('BOQ Header updated successfully.', 'success');
             }
             boqModal.hide(); setSelected(null);
@@ -516,12 +537,18 @@ const BoqManagementPage = () => {
                 />
 
                 <HistoryViewModal
-                    show={historyModal.open} fetchData={boqHeaderApi.getHistory} onHide={historyModal.hide}
+                    show={historyModal.open}
+                    fetchData={() => erpStore.dispatch(
+                        projectManagementApi.endpoints.getBoqHeaderHistory.initiate(),
+                    ).unwrap()}
+                    onHide={historyModal.hide}
                 />
 
                 <RecordHistoryModal
                     show={recordHistory.open}
-                    fetchData={() => boqHeaderApi.getHistory(selected?.id)}
+                    fetchData={() => erpStore.dispatch(
+                        projectManagementApi.endpoints.getBoqHeaderHistory.initiate(selected?.id),
+                    ).unwrap()}
                     onHide={() => { recordHistory.hide(); setSelected(null); }}
                     modelName="BOQ Header"
                 />
