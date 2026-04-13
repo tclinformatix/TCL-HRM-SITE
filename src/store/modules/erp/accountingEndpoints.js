@@ -46,6 +46,117 @@ export const accountingApi = erpApi.injectEndpoints({
       query: (id = null) => (id ? `/api/accounting/account/${id}/get-account-history/` : '/api/accounting/account/get-account-model-history/'),
       providesTags: ['ERP'],
     }),
+    getJournalEntryUtils: builder.query({
+      query: (companyId = null) => `/api/accounting/accounting-utils/journal-entries/utils/${toQueryString({ company_id: companyId })}`,
+      providesTags: ['ERP'],
+    }),
+    getJournalEntries: builder.query({
+      query: (params = {}) =>
+        `/api/accounting/journal-entry/fetch-journal-entries/${toQueryString({
+          company_id: params.companyId,
+          search: params.search,
+          journal_id: params.journal_id,
+          status: params.status,
+          page: params.pageNo,
+          start_date: params.start_date,
+          end_date: params.end_date,
+        })}`,
+      providesTags: ['ERP'],
+    }),
+    getJournalEntry: builder.query({
+      query: (id) => `/api/accounting/journal-entry/${id}/fetch-journal-entry/`,
+      providesTags: ['ERP'],
+    }),
+    getJournalEntryHistory: builder.query({
+      query: (id = null) =>
+        id ? `/api/accounting/journal-entry/${id}/fetch-journal-entry-history/` : '/api/accounting/journal-entry/fetch-journal-entry-model-history/',
+      providesTags: ['ERP'],
+    }),
+    createJournalEntry: builder.mutation({
+      query: (body) => ({
+        url: '/api/accounting/journal-entry/create-journal-entry/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    updateJournalEntry: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `/api/accounting/journal-entry/${id}/update-journal-entry/`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    submitJournalEntry: builder.mutation({
+      query: (id) => ({
+        url: `/api/accounting/journal-entry/${id}/submit-journal-entry/`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    resubmitJournalEntry: builder.mutation({
+      query: (id) => ({
+        url: `/api/accounting/journal-entry/${id}/resubmit-journal-entry/`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    archiveJournalEntry: builder.mutation({
+      query: ({ id, body = {} }) => ({
+        url: `/api/accounting/journal-entry/${id}/archive-journal-entry/`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    getJournalEntryExport: builder.query({
+      query: (entryId) => ({
+        url: `/api/accounting/journal-entry/${entryId}/export-journal-entry/`,
+        responseHandler: async (response) => response.blob(),
+      }),
+      providesTags: ['ERP'],
+    }),
+    getNextJournalDocNo: builder.query({
+      query: ({ journalPk, txDate }) =>
+        `/api/accounting/journal-entry/get-next-journal-doc-no/${toQueryString({ journal_pk: journalPk, tx_date: txDate })}`,
+      providesTags: ['ERP'],
+    }),
+    getJournalTypeUtils: builder.query({
+      query: (companyId = null) => `/api/accounting/accounting-utils/journal/utils/${toQueryString({ company_id: companyId })}`,
+      providesTags: ['ERP'],
+    }),
+    getJournals: builder.query({
+      query: (companyId) => `/api/accounting/journal/fetch-journals/${toQueryString({ company_id: companyId })}`,
+      providesTags: ['ERP'],
+    }),
+    getJournalHistory: builder.query({
+      query: (id = null) => (id ? `/api/accounting/journal/${id}/get-journal-history/` : '/api/accounting/journal/get-journal-model-history/'),
+      providesTags: ['ERP'],
+    }),
+    createJournal: builder.mutation({
+      query: (body) => ({
+        url: '/api/accounting/journal/create-journal/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    updateJournal: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `/api/accounting/journal/${id}/update-journal/`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    deleteJournal: builder.mutation({
+      query: (id) => ({
+        url: `/api/accounting/journal/${id}/delete-journal/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['ERP'],
+    }),
     createAccount: builder.mutation({
       query: (body) => ({
         url: '/api/accounting/account/create-account/',
@@ -104,6 +215,23 @@ export const {
   useGetAccountsQuery,
   useGetAccountEntityIdsQuery,
   useGetAccountHistoryQuery,
+  useGetJournalEntryUtilsQuery,
+  useGetJournalEntriesQuery,
+  useGetJournalEntryQuery,
+  useGetJournalEntryHistoryQuery,
+  useCreateJournalEntryMutation,
+  useUpdateJournalEntryMutation,
+  useSubmitJournalEntryMutation,
+  useResubmitJournalEntryMutation,
+  useArchiveJournalEntryMutation,
+  useGetJournalEntryExportQuery,
+  useGetNextJournalDocNoQuery,
+  useGetJournalTypeUtilsQuery,
+  useGetJournalsQuery,
+  useGetJournalHistoryQuery,
+  useCreateJournalMutation,
+  useUpdateJournalMutation,
+  useDeleteJournalMutation,
   useCreateAccountMutation,
   useUpdateAccountMutation,
   useDeleteAccountMutation,
