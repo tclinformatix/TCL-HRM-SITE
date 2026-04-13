@@ -95,17 +95,20 @@ const refreshAccessToken = async () => {
 
 export const secureTokenManager = {
   setToken: (key, value) => {
-    // Strict cookie-only auth: backend owns token storage.
-    if (!isBrowser) return false
-    return value !== undefined
+    if (!isBrowser || !key) return false
+    if (value === undefined || value === null) return false
+    localStorage.setItem(key, value)
+    return true
   },
 
   getToken: (key) => {
-    return null
+    if (!isBrowser || !key) return null
+    return localStorage.getItem(key)
   },
 
   removeToken: (key) => {
-    return
+    if (!isBrowser || !key) return
+    localStorage.removeItem(key)
   },
 
   hasValidToken: (key) => {
