@@ -1,18 +1,19 @@
-import { ERP_BASE_URL } from '@/components/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { ERP_BASE_URL } from '@/components/BaseURL'
 
-const API_BASE_URL = ERP_BASE_URL;
+const API_BASE_URL = ERP_BASE_URL
 
 /**
  * Build request headers for authenticated JSON API calls.
  */
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
-};
+const getHeaders = () => ({
+  'Content-Type': 'application/json',
+})
+
+const fetchWithCredentials = (url, options = {}) =>
+  fetch(url, {
+    ...options,
+    credentials: 'include',
+  })
 
 /**
  * Normalize API responses and throw on non-2xx.
@@ -20,288 +21,293 @@ const getHeaders = () => {
  * Expects JSON responses for success and error bodies.
  */
 const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        throw new Error(error.error || error.detail || 'API request failed');
-    }
-    return response.json();
-};
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
+    throw new Error(error.error || error.detail || 'API request failed')
+  }
+  return response.json()
+}
 
 // ==================== UTILS / LOOKUPS ====================
 
 export const utilsApi = {
-    /**
-     * Fetch shared journal-entry lookups (e.g., statuses, companies).
-     */
-    getJournalUtils: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Fetch shared journal-entry lookups (e.g., statuses, companies).
+   */
+  getJournalUtils: async () => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Fetch company-scoped lookups (e.g., journals, periods, currencies).
-     */
-    getCompanyCurrencies: async (companyId) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/?company_id=${companyId}`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Fetch company-scoped lookups (e.g., journals, periods, currencies).
+   */
+  getCompanyCurrencies: async (companyId) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/?company_id=${companyId}`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 
-    getCOAUtis: async (params={}) => {
-        const queryParams = new URLSearchParams();
-        if (params.coa_entity_type) queryParams.append('coa_entity_type', params.coa_entity_type);
-        const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/coa-entity/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    }
-};
+  getCOAUtis: async (params = {}) => {
+    const queryParams = new URLSearchParams()
+    if (params.coa_entity_type) queryParams.append('coa_entity_type', params.coa_entity_type)
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/accounting/accounting-utils/coa-entity/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+      {
+        headers: getHeaders(),
+      },
+    )
+    return handleApiError(response)
+  },
+}
 
 // ============================ voucher management ====================================
 
 export const journalEntryApi = {
-    /**
-     * Fetch a paginated list of voucher management.
-     *
-     * @param {string|number} companyId
-     * @param {Object} params
-     * @param {string} [params.search]
-     * @param {string|number} [params.journal_id]
-     * @param {string} [params.status]
-     * @param {number} [params.pageNo]
-     * @param {string} [params.start_date]
-     * @param {string} [params.end_date]
-     */
-    getAll: async (companyId, params = {}) => {
-        params = params || {};
-        const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
-        if (params.search) queryParams.append('search', params.search);
-        if (params.journal_id) queryParams.append('journal_id', params.journal_id);
-        if (params.status) queryParams.append('status', params.status);
-        if (params.pageNo && params.pageNo != 0) queryParams.append('page', params.pageNo)
-        if (params.start_date) queryParams.append('start_date', params.start_date);
-        if (params.end_date) queryParams.append('end_date', params.end_date);
+  /**
+   * Fetch a paginated list of voucher management.
+   *
+   * @param {string|number} companyId
+   * @param {Object} params
+   * @param {string} [params.search]
+   * @param {string|number} [params.journal_id]
+   * @param {string} [params.status]
+   * @param {number} [params.pageNo]
+   * @param {string} [params.start_date]
+   * @param {string} [params.end_date]
+   */
+  getAll: async (companyId, params = {}) => {
+    params = params || {}
+    const queryParams = new URLSearchParams()
+    if (companyId) queryParams.append('company_id', companyId)
+    if (params.search) queryParams.append('search', params.search)
+    if (params.journal_id) queryParams.append('journal_id', params.journal_id)
+    if (params.status) queryParams.append('status', params.status)
+    if (params.pageNo && params.pageNo != 0) queryParams.append('page', params.pageNo)
+    if (params.start_date) queryParams.append('start_date', params.start_date)
+    if (params.end_date) queryParams.append('end_date', params.end_date)
 
-        const url = `${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entries/${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
-        const response = await fetch(url, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+    const url = `${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entries/${queryParams.toString() ? '?' + queryParams.toString() : ''}`
+    const response = await fetchWithCredentials(url, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Fetch a single voucher management by id.
-     */
-    get: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/fetch-journal-entry/`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Fetch a single voucher management by id.
+   */
+  get: async (id) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/fetch-journal-entry/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Fetch journal-entry history.
-     *
-     * If `id` is provided, returns history for that entry. Otherwise returns the
-     * model history listing (backend-defined).
-     *
-     * @param {string|number|null} [id]
-     */
-    getHistory: async (id = null) => {
-        const url = id
-            ? `${API_BASE_URL}/api/accounting/journal-entry/${id}/fetch-journal-entry-history/`
-            : `${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entry-model-history/`;
+  /**
+   * Fetch journal-entry history.
+   *
+   * If `id` is provided, returns history for that entry. Otherwise returns the
+   * model history listing (backend-defined).
+   *
+   * @param {string|number|null} [id]
+   */
+  getHistory: async (id = null) => {
+    const url = id
+      ? `${API_BASE_URL}/api/accounting/journal-entry/${id}/fetch-journal-entry-history/`
+      : `${API_BASE_URL}/api/accounting/journal-entry/fetch-journal-entry-model-history/`
 
-        const respo = await fetch(url, {
-            headers: getHeaders(),
-        });
-        return handleApiError(respo);
-    },
+    const respo = await fetchWithCredentials(url, {
+      headers: getHeaders(),
+    })
+    return handleApiError(respo)
+  },
 
-    /**
-     * Fetch voucher lines for an entry.
-     *
-     * Returns an array (falls back to empty if backend returns no `lines` key).
-     */
-    getLines: async (entryId) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/fetch-journal-lines/`, {
-            headers: getHeaders(),
-        });
-        const data = await handleApiError(response);
-        return data.lines || [];
-    },
+  /**
+   * Fetch voucher lines for an entry.
+   *
+   * Returns an array (falls back to empty if backend returns no `lines` key).
+   */
+  getLines: async (entryId) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/fetch-journal-lines/`, {
+      headers: getHeaders(),
+    })
+    const data = await handleApiError(response)
+    return data.lines || []
+  },
 
-    /**
-     * Create a new voucher management.
-     */
-    create: async (data) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/create-journal-entry/`, {
-            method: 'POST',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Create a new voucher management.
+   */
+  create: async (data) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/create-journal-entry/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Partially update an existing voucher management.
-     */
-    update: async (id, data) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/update-journal-entry/`, {
-            method: 'PATCH',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Partially update an existing voucher management.
+   */
+  update: async (id, data) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/update-journal-entry/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Delete a voucher management.
-     */
-    delete: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/delete-journal-entry/`, {
-            method: 'DELETE',
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Delete a voucher management.
+   */
+  delete: async (id) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/delete-journal-entry/`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Submit/post a voucher management (e.g., DRAFT → POSTED).
-     */
-    submitJournal: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/submit-journal-entry/`, {
-            method: 'POST',
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Submit/post a voucher management (e.g., DRAFT → POSTED).
+   */
+  submitJournal: async (id) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/submit-journal-entry/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Resubmit a voucher management (typically after rejection).
-     *
-     * Backend determines the exact workflow/state transition.
-     */
-    resubmit: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/resubmit-journal-entry/`, {
-            method: 'POST',
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Resubmit a voucher management (typically after rejection).
+   *
+   * Backend determines the exact workflow/state transition.
+   */
+  resubmit: async (id) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/resubmit-journal-entry/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Reverse a voucher management.
-     */
-    reverse: async (id, data) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/reverse-journal-entry/`, {
-            method: 'PATCH',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Reverse a voucher management.
+   */
+  reverse: async (id, data) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/reverse-journal-entry/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Archive a voucher management.
-     *
-     * Backend determines what fields are required in `data` for archival.
-     */
-    archive: async (id, data) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/archive-journal-entry/`, {
-            method: 'PATCH',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Archive a voucher management.
+   *
+   * Backend determines what fields are required in `data` for archival.
+   */
+  archive: async (id, data) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/archive-journal-entry/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
 
-    canResubmitted: async (id) => {
-        const respo = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/can-resubmit-journal-entry/`,{
-            headers: getHeaders(),
-        });
-        return handleApiError(respo);
-    },
+  canResubmitted: async (id) => {
+    const respo = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${id}/can-resubmit-journal-entry/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(respo)
+  },
 
-    getNextVouCode: async (typeId, date) => {
-        const respo = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/get-next-journal-doc-no/?journal_pk=${typeId}&tx_date=${date}`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(respo);
-    },
+  getNextVouCode: async (typeId, date) => {
+    const respo = await fetchWithCredentials(
+      `${API_BASE_URL}/api/accounting/journal-entry/get-next-journal-doc-no/?journal_pk=${typeId}&tx_date=${date}`,
+      {
+        headers: getHeaders(),
+      },
+    )
+    return handleApiError(respo)
+  },
 
-    getExport: async (entryId) => {
-        const respo = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/export-journal-entry/`, {
-            headers: getHeaders(),
-        });
-        if (respo && respo.status===200) return await respo.blob();
-        return handleApiError(respo);
-    }
-};
+  getExport: async (entryId) => {
+    const respo = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/export-journal-entry/`, {
+      headers: getHeaders(),
+    })
+    if (respo && respo.status === 200) return await respo.blob()
+    return handleApiError(respo)
+  },
+}
 
 // ==================== voucher line ====================
 
 export const journalLineApi = {
+  /**
+   *
+   * @param {*} entryId
+   */
+  get: async (entryId) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/fetch-journal-lines/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * 
-     * @param {*} entryId 
-     */
-    get: async (entryId) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${entryId}/fetch-journal-lines/`, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Add a new line to a voucher management.
+   */
+  create: async (data) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/add-journal-line/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Add a new line to a voucher management.
-     */
-    create: async (data) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/add-journal-line/`, {
-            method: 'POST',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Partially update a voucher line.
+   */
+  update: async (lineId, data) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/update-journal-line/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Partially update a voucher line.
-     */
-    update: async (lineId, data) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/update-journal-line/`, {
-            method: 'PATCH',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(response);
-    },
+  /**
+   * Delete a voucher line.
+   */
+  delete: async (lineId) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/delete-journal-line/`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 
-    /**
-     * Delete a voucher line.
-     */
-    delete: async (lineId) => {
-        const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${lineId}/delete-journal-line/`, {
-            method: 'DELETE',
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
-
-    /**
-     * Fetch journal-line lookups for a company (accounts, taxes, etc. as defined by backend).
-     *
-     * @param {string|number} compId
-     */
-    getUtils: async (compId) => {
-        const respo = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-lines/utils?company_id=${compId}`, {
-            headers: getHeaders()
-        });
-        return handleApiError(respo);
-    },
-};
+  /**
+   * Fetch journal-line lookups for a company (accounts, taxes, etc. as defined by backend).
+   *
+   * @param {string|number} compId
+   */
+  getUtils: async (compId) => {
+    const respo = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/accounting-utils/journal-lines/utils?company_id=${compId}`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(respo)
+  },
+}
