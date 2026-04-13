@@ -476,10 +476,30 @@ const EmployeeListPage = () => {
         } else {
           setTableRefreshing(true)
         }
-        const selectedCompanyId = companyFilter || (typeof window !== 'undefined' ? localStorage.getItem('company_id') || '' : '')
+        const storedCompanyId = typeof window !== 'undefined' ? localStorage.getItem('company_id') || '' : ''
+        const fallbackCompanyId = companies?.[0]?.id ? String(companies[0].id) : ''
+        const selectedCompanyId = companyFilter || storedCompanyId || fallbackCompanyId
+
+        if (!selectedCompanyId) {
+          setEmployeeData([])
+          setTotalEmployeesCount(0)
+          setServerTotalPages(0)
+          setHasNextPage(false)
+          setHasPreviousPage(false)
+          return
+        }
+
+        if (!companyFilter && selectedCompanyId) {
+          setCompanyFilter(String(selectedCompanyId))
+        }
+
+        if (typeof window !== 'undefined' && !storedCompanyId && selectedCompanyId) {
+          localStorage.setItem('company_id', String(selectedCompanyId))
+        }
+
         const data = await getEmployeesPaginated({
           page,
-          companyId: selectedCompanyId,
+          companyId: String(selectedCompanyId),
           pageSize: itemsPerPage,
         })
 
@@ -507,7 +527,7 @@ const EmployeeListPage = () => {
         }
       }
     },
-    [companyFilter, itemsPerPage],
+    [companyFilter, itemsPerPage, companies],
   )
 
   // Fetch document templates

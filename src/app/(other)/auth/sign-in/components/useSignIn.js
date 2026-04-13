@@ -7,7 +7,7 @@ import * as yup from 'yup'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useNotificationContext } from '@/context/useNotificationContext'
 import { apiEndpoints, authUtils } from '@/utils/api'
-import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
+import { authManager } from '@/utils/secureTokenManager'
 import unifiedUserAPI from '@/utils/unifiedUserApi'
 
 const useSignIn = () => {
@@ -62,32 +62,25 @@ const useSignIn = () => {
       })
 
       const result = await response.json()
+      const responseData = result?.data ?? result ?? {}
 
       if (response.ok) {
-        const tokenStored = authManager.setAuthTokens(result?.access, result?.refresh)
-        if (!tokenStored) {
-          showNotification({
-            message: 'Could not persist session on this browser. Please try again.',
-            variant: 'danger',
-          })
-          setLoading(false)
-          return
-        }
+        authManager.setAuthTokens(responseData?.access_token ?? responseData?.access, responseData?.refresh_token ?? responseData?.refresh)
 
         // Always set super_user explicitly to avoid stale admin state from previous login.
-        localStorage.setItem('super_user', result.super_user === true ? 'true' : 'false')
+        localStorage.setItem('super_user', responseData.super_user === true ? 'true' : 'false')
 
         // Store user information
-        if (result.user) {
+        if (responseData.user) {
           // Store employee_id if available
-          if (result.user.employee_id) {
-            localStorage.setItem('employee_id', result.user.employee_id)
+          if (responseData.user.employee_id) {
+            localStorage.setItem('employee_id', responseData.user.employee_id)
           } else {
             localStorage.removeItem('employee_id')
           }
 
           // Store company_id if available (check multiple possible locations)
-          const companyId = result.user.company_id || result.company_id || result.user.company?.id
+          const companyId = responseData.user.company_id || responseData.company_id || responseData.user.company?.id
           if (companyId) {
             localStorage.setItem('company_id', companyId)
           } else {
@@ -95,21 +88,21 @@ const useSignIn = () => {
           }
 
           // Store user_id for reference
-          if (result.user.id) {
-            localStorage.setItem('user_id', result.user.id)
+          if (responseData.user.id) {
+            localStorage.setItem('user_id', responseData.user.id)
           } else {
             localStorage.removeItem('user_id')
           }
 
           // Store username for reference
-          if (result.user.username) {
-            localStorage.setItem('username', result.user.username)
+          if (responseData.user.username) {
+            localStorage.setItem('username', responseData.user.username)
           } else {
             localStorage.removeItem('username')
           }
 
           // Store entire user object as JSON for easy access
-          localStorage.setItem('user_data', JSON.stringify(result.user))
+          localStorage.setItem('user_data', JSON.stringify(responseData.user))
         } else {
           localStorage.removeItem('employee_id')
           localStorage.removeItem('company_id')
@@ -120,6 +113,16 @@ const useSignIn = () => {
 
         // Clear any pending verification
         localStorage.removeItem('pending_user_id')
+
+        // Confirm cookie-based session before redirect.
+        const sessionValid = await authUtils.ensureValidSession()
+        if (!sessionValid) {
+          showNotification({
+            message: 'Login succeeded, but authenticated session is not active. Please check backend cookie/CORS settings.',
+            variant: 'danger',
+          })
+          return
+        }
 
         // Force profile/company cache refresh for new identity (prevents stale admin view in SPA login).
         unifiedUserAPI.clearCache()
@@ -138,12 +141,12 @@ const useSignIn = () => {
         }, 300)
       } else if (response.status === 401) {
         // Handle different 401 scenarios
-        if (result.error === 'Email not verified') {
+        if (responseData.error === 'Email not verified') {
           // User needs email verification
-          localStorage.setItem('pending_user_id', result.user_id)
+          localStorage.setItem('pending_user_id', responseData.user_id)
 
           showNotification({
-            message: result.message || 'Please verify your email. A new verification code has been sent.',
+            message: responseData.message || 'Please verify your email. A new verification code has been sent.',
             variant: 'warning',
           })
 
@@ -151,7 +154,7 @@ const useSignIn = () => {
           setTimeout(() => {
             push('/auth/verify-email')
           }, 2000)
-        } else if (result.error === 'Invalid credentials') {
+        } else if (responseData.error === 'Invalid credentials') {
           // Invalid password
           setError('password', {
             type: 'server',
@@ -165,7 +168,7 @@ const useSignIn = () => {
         } else {
           // Other 401 errors
           showNotification({
-            message: result.error || 'Authentication failed',
+            message: responseData.error || 'Authentication failed',
             variant: 'danger',
           })
         }
@@ -180,13 +183,13 @@ const useSignIn = () => {
         })
 
         showNotification({
-          message: result.error || errorMessage,
+          message: responseData.error || errorMessage,
           variant: 'danger',
         })
       } else {
         // Other error responses
         showNotification({
-          message: result.error || 'An unexpected error occurred',
+          message: responseData.error || 'An unexpected error occurred',
           variant: 'danger',
         })
       }

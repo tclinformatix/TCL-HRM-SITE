@@ -132,8 +132,7 @@ export const createEmployee = async (employeeData, photoFile = null) => {
 
     const response = await fetch(`${API_BASE_URL}/api/employee/employees/create/`, {
       method: 'POST',
-      headers: {
-      },
+      headers: {},
       body: formData,
     })
 
@@ -327,8 +326,7 @@ export const createEmployeeEducationalInfo = async (educationalData, certificate
 
     const response = await fetch(`${API_BASE_URL}/api/employee/employee-educational-info/create/`, {
       method: 'POST',
-      headers: {
-      },
+      headers: {},
       body: formData,
     })
 
@@ -364,8 +362,7 @@ export const updateEmployeeEducationalInfo = async (employeeId, educationalData,
 
     const response = await fetch(`${API_BASE_URL}/api/employee/employee-educational-info/${employeeId}/update/`, {
       method: 'PUT',
-      headers: {
-      },
+      headers: {},
       body: formData,
     })
 
@@ -400,8 +397,7 @@ export const createEmployeeWorkExperience = async (workExperienceData, certifica
 
     const response = await fetch(`${API_BASE_URL}/api/employee/employee-work-experience/create/`, {
       method: 'POST',
-      headers: {
-      },
+      headers: {},
       body: formData,
     })
 
@@ -435,8 +431,7 @@ export const updateEmployeeWorkExperience = async (employeeId, workExperienceDat
 
     const response = await fetch(`${API_BASE_URL}/api/employee/employee-work-experience/${employeeId}/update/`, {
       method: 'PUT',
-      headers: {
-      },
+      headers: {},
       body: formData,
     })
 
@@ -473,8 +468,7 @@ export const createEmployeeNationalityInfo = async (nationalityData, documentFil
 
     const response = await fetch(`${API_BASE_URL}/api/employee/employee-nationality-info/create/`, {
       method: 'POST',
-      headers: {
-      },
+      headers: {},
       body: formData,
     })
 
@@ -510,8 +504,7 @@ export const updateEmployeeNationalityInfo = async (employeeId, nationalityData,
 
     const response = await fetch(`${API_BASE_URL}/api/employee/employee-nationality-info/${employeeId}/update/`, {
       method: 'PUT',
-      headers: {
-      },
+      headers: {},
       body: formData,
     })
 
@@ -958,7 +951,6 @@ export const getAllWorkShifts = async () => {
 // Emergency Contact API Functions
 export const getEmployeeEmergencyContacts = async (employeeId) => {
   try {
-
     const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/fetch-all/?employee_id=${employeeId}`, {
       method: 'GET',
       headers: {
@@ -983,7 +975,6 @@ export const getEmployeeEmergencyContacts = async (employeeId) => {
 
 export const createEmployeeEmergencyContact = async (employeeId, emergencyContactData) => {
   try {
-
     // Merge employee_id into the request body
     const requestBody = {
       ...emergencyContactData,
@@ -1012,7 +1003,6 @@ export const createEmployeeEmergencyContact = async (employeeId, emergencyContac
 
 export const updateEmployeeEmergencyContact = async (contactId, emergencyContactData) => {
   try {
-
     const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${contactId}/update/`, {
       method: 'PUT',
       headers: {
@@ -1035,7 +1025,6 @@ export const updateEmployeeEmergencyContact = async (contactId, emergencyContact
 
 export const deleteEmployeeEmergencyContact = async (contactId) => {
   try {
-
     const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${contactId}/delete/`, {
       method: 'DELETE',
       headers: {
@@ -1066,11 +1055,20 @@ export const deleteEmployeeEmergencyContact = async (contactId) => {
  */
 export const getEmployeesPaginated = async ({ page = 1, companyId = '', pageSize = 10 } = {}) => {
   try {
+    const resolvedCompanyId =
+      companyId !== '' && companyId !== null && companyId !== undefined
+        ? String(companyId)
+        : typeof window !== 'undefined'
+          ? localStorage.getItem('company_id')
+          : ''
+
+    if (!resolvedCompanyId) {
+      throw new Error('company_id is required for employee list')
+    }
+
     const fetchPage = async (targetPage) => {
       const params = new URLSearchParams()
-      if (companyId !== '' && companyId !== null && companyId !== undefined) {
-        params.append('company_id', String(companyId))
-      }
+      params.append('company_id', resolvedCompanyId)
       params.append('page', String(targetPage))
       if (pageSize) {
         params.append('limit', String(pageSize))
@@ -1079,6 +1077,7 @@ export const getEmployeesPaginated = async ({ page = 1, companyId = '', pageSize
 
       const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all-employees?${params.toString()}`, {
         method: 'GET',
+        credentials: 'include',
         headers: getAuthHeaders(),
       })
 
