@@ -4,7 +4,6 @@ import { useEffect } from 'react'
 import { ToastContainer } from 'react-toastify'
 import { DEFAULT_PAGE_TITLE } from '@/context/constants'
 import BaseURL from '@/components/BaseURL'
-import { authManager } from '@/utils/secureTokenManager'
 import dynamic from 'next/dynamic'
 
 const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then((mod) => mod.LayoutProvider), {
@@ -67,14 +66,6 @@ const AppProvidersWrapper = ({ children }) => {
       const requestUrl = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input)
 
       const isBackendApiRequest = typeof requestUrl === 'string' && (requestUrl.startsWith(BaseURL) || requestUrl.startsWith('/api/'))
-      const isAuthEndpoint =
-        typeof requestUrl === 'string' &&
-        (requestUrl.includes('/api/auth/login/') ||
-          requestUrl.includes('/api/auth/logout/') ||
-          requestUrl.includes('/api/auth/token/refresh/') ||
-          requestUrl.includes('/api/auth/get-user-details/') ||
-          requestUrl.includes('/api/auth/signup/') ||
-          requestUrl.includes('/api/auth/verify-email/'))
 
       if (!isBackendApiRequest) {
         return originalFetch(input, init)
@@ -86,12 +77,6 @@ const AppProvidersWrapper = ({ children }) => {
       }
 
       const headers = new Headers(mergedInit.headers || (input instanceof Request ? input.headers : undefined))
-      if (!isAuthEndpoint && !headers.has('Authorization') && !headers.has('authorization')) {
-        const accessToken = authManager.getAccessToken() || localStorage.getItem('access_token')
-        if (accessToken) {
-          headers.set('Authorization', `Bearer ${accessToken}`)
-        }
-      }
       mergedInit.headers = headers
 
       if (input instanceof Request) {

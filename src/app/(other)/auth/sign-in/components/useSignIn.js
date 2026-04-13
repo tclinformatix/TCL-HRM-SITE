@@ -7,7 +7,7 @@ import * as yup from 'yup'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useNotificationContext } from '@/context/useNotificationContext'
 import { apiEndpoints, authUtils } from '@/utils/api'
-import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
+import { authManager } from '@/utils/secureTokenManager'
 import unifiedUserAPI from '@/utils/unifiedUserApi'
 
 const useSignIn = () => {
