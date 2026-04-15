@@ -13,9 +13,11 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import AssetCategoryModal from './components/AssetCategoryModal'
+import AssetCategoryFieldPermissionsModal from './components/AssetCategoryFieldPermissionsModal'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import {
+  assetManagementApi,
   useGetAssetCategoryUtilsQuery,
   useGetAssetCategoriesQuery,
   useCreateAssetCategoryMutation,
@@ -23,6 +25,7 @@ import {
   useDeleteAssetCategoryMutation,
 } from '@/store/modules/erp/assetManagementEndpoints'
 import { erpRequest } from '@/store/erpRequest'
+import { erpStore } from '@/store/erpStore'
 
 const DEFAULT_PAGE_SIZE = 20
 const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
@@ -33,20 +36,22 @@ const extractErrorMessage = (error, fallback) => {
   return error?.data?.error || error?.data?.detail || error?.error || fallback
 }
 
+const getCategoryId = (row) => row?.id ?? row?.pk ?? null
+
 const AssetCategoryPageContent = () => {
   const {
     loading: permissionsLoading,
     hasPermission,
     isSuperUser,
-  } = usePagePermissions('asset-category', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
+  } = usePagePermissions('asset-category', ['view', 'create', 'update', 'edit', 'delete', 'remove', 'audit-view', 'audit-view-model'])
 
   const can = useMemo(
     () => ({
-      create: hasPermission('create'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
-      auditView: hasPermission('audit-view'),
-      auditViewModel: hasPermission('audit-view-model'),
+      create: isSuperUser || hasPermission('create'),
+      update: isSuperUser || hasPermission('update') || hasPermission('edit'),
+      delete: isSuperUser || hasPermission('delete') || hasPermission('remove'),
+      auditView: isSuperUser || hasPermission('audit-view'),
+      auditViewModel: isSuperUser || hasPermission('audit-view-model'),
       isSuperUser,
     }),
     [hasPermission, isSuperUser],
@@ -59,8 +64,10 @@ const AssetCategoryPageContent = () => {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [currentPage, setCurrentPage] = useState(1)
   const [selected, setSelected] = useState(null)
+  const [lastCreatedCategory, setLastCreatedCategory] = useState(null)
   const [modalMode, setModalMode] = useState('create')
   const [modalError, setModalError] = useState('')
+  const [fieldPermissionsError, setFieldPermissionsError] = useState('')
   const [deleteError, setDeleteError] = useState('')
   const searchTimerRef = useRef(null)
 
@@ -68,6 +75,7 @@ const AssetCategoryPageContent = () => {
   const deleteModal = useModal()
   const historyModal = useModal()
   const recordHistory = useModal()
+  const fieldPermissionsModal = useModal()
 
   const showAlert = useCallback((message, type) => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -87,6 +95,8 @@ const AssetCategoryPageContent = () => {
 
   const companies = useMemo(() => companyUtilsData?.companies || [], [companyUtilsData])
   const depreciationMethods = useMemo(() => depreciationUtilsData?.asset_depreciation_method || {}, [depreciationUtilsData])
+  const assetFieldChoices = useMemo(() => depreciationUtilsData?.asset_field_choices || {}, [depreciationUtilsData])
+  const assetFieldRequirementLevels = useMemo(() => depreciationUtilsData?.asset_field_requirement_level || {}, [depreciationUtilsData])
   const categories = categoriesResponse?.results || []
 
   const pagination = useMemo(
@@ -165,26 +175,96 @@ const AssetCategoryPageContent = () => {
       setModalError('')
       try {
         if (modalMode === 'create') {
-          await createAssetCategory({ ...payload, company }).unwrap()
+          const createdCategory = await createAssetCategory({ ...payload, company }).unwrap()
           showAlert('Asset category created successfully.', 'success')
+          setLastCreatedCategory(createdCategory)
+          setSelected(createdCategory)
+
+          // Reset filters so the newly created category is visible in list.
+          setSearchText('')
+          setDebouncedSearchText('')
+          setCurrentPage(1)
+
+          setFieldPermissionsError('')
+          fieldPermissionsModal.show()
         } else {
-          await updateAssetCategory({ id: selected.id, body: payload }).unwrap()
+          await updateAssetCategory({ id: getCategoryId(selected), body: payload }).unwrap()
           showAlert('Asset category updated successfully.', 'success')
+          setSelected(null)
         }
         categoryModal.hide()
-        setSelected(null)
       } catch (error) {
         setModalError(extractErrorMessage(error, 'Failed to save asset category.'))
       }
     },
-    [modalMode, createAssetCategory, updateAssetCategory, company, selected, categoryModal, showAlert],
+    [modalMode, createAssetCategory, updateAssetCategory, company, selected, categoryModal, showAlert, fieldPermissionsModal],
+  )
+
+  const openFieldPermissionsModal = useCallback(
+    async (row) => {
+      const source = row || lastCreatedCategory || selected
+      const categoryId = getCategoryId(source)
+      if (!categoryId) {
+        showAlert('Create or select a category first.', 'warning')
+        return
+      }
+
+      setFieldPermissionsError('')
+      try {
+        const details = await erpStore
+          .dispatch(assetManagementApi.endpoints.getAssetCategoryById.initiate(categoryId, { forceRefetch: true }))
+          .unwrap()
+        setSelected(details)
+        fieldPermissionsModal.show()
+      } catch (error) {
+        showAlert(extractErrorMessage(error, 'Failed to load category details for field permissions.'), 'danger')
+      }
+    },
+    [lastCreatedCategory, selected, showAlert, fieldPermissionsModal],
+  )
+
+  const handleSaveFieldPermissions = useCallback(
+    async (requirements) => {
+      const categoryId = getCategoryId(selected)
+      if (!categoryId) return
+
+      setFieldPermissionsError('')
+      try {
+        const latestDetails = await erpStore
+          .dispatch(assetManagementApi.endpoints.getAssetCategoryById.initiate(categoryId, { forceRefetch: true }))
+          .unwrap()
+
+        const body = {
+          company: latestDetails.company || company,
+          name: latestDetails.name,
+          description: latestDetails.description || '',
+          default_useful_life_months: latestDetails.default_useful_life_months,
+          default_residual_value: latestDetails.default_residual_value,
+          depreciation_method: latestDetails.depreciation_method || 'STRAIGHT_LINE',
+          depreciation_rate_annual: latestDetails.depreciation_rate_annual,
+          asset_field_requirements: requirements.map((entry) => ({
+            field: entry.field,
+            requirement_level: entry.requirement_level || 'OPTIONAL',
+          })),
+        }
+
+        await updateAssetCategory({ id: categoryId, body }).unwrap()
+        showAlert('Field requirements saved successfully.', 'success')
+        fieldPermissionsModal.hide()
+        setSelected(null)
+      } catch (error) {
+        setFieldPermissionsError(extractErrorMessage(error, 'Failed to save field requirements.'))
+      }
+    },
+    [selected, company, updateAssetCategory, showAlert, fieldPermissionsModal],
   )
 
   const handleDeleteConfirm = useCallback(async () => {
-    if (!selected?.id) return
+    const categoryId = getCategoryId(selected)
+    if (!categoryId) return
     setDeleteError('')
     try {
-      await deleteAssetCategory(selected.id).unwrap()
+      await deleteAssetCategory(categoryId).unwrap()
       showAlert('Asset category deleted successfully.', 'success')
       deleteModal.hide()
       setSelected(null)
@@ -248,8 +328,16 @@ const AssetCategoryPageContent = () => {
           recordHistory.show()
         },
       },
+      {
+        key: 'field-requirements',
+        label: 'Set Field Requirements',
+        icon: 'solar:settings-broken',
+        variant: 'soft-primary',
+        visible: can.create || can.update,
+        onClick: (row) => openFieldPermissionsModal(row),
+      },
     ],
-    [can, deleteModal, recordHistory, openModal],
+    [can, deleteModal, recordHistory, openModal, openFieldPermissionsModal],
   )
 
   const initLoading = permissionsLoading || companiesLoading
@@ -312,7 +400,7 @@ const AssetCategoryPageContent = () => {
                     {company && !categoriesLoading && (
                       <>
                         Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-                        <span className="fw-semibold text-dark">{pagination.totalPage}</span> —{' '}
+                        <span className="fw-semibold text-dark">{pagination.totalPage}</span> -{' '}
                         <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
                         {pagination.totalRecords !== 1 ? 's' : ''}
                       </>
@@ -403,12 +491,27 @@ const AssetCategoryPageContent = () => {
 
         <RecordHistoryModal
           show={recordHistory.open}
-          fetchData={() => fetchHistory(selected?.id ?? null)}
+          fetchData={() => fetchHistory(getCategoryId(selected))}
           onHide={() => {
             recordHistory.hide()
             setSelected(null)
           }}
           modelName="Asset Category"
+        />
+
+        <AssetCategoryFieldPermissionsModal
+          show={fieldPermissionsModal.open}
+          onHide={() => {
+            fieldPermissionsModal.hide()
+            setFieldPermissionsError('')
+          }}
+          onSave={handleSaveFieldPermissions}
+          submitting={isUpdating}
+          error={fieldPermissionsError}
+          category={selected || lastCreatedCategory}
+          fieldChoices={assetFieldChoices}
+          requirementLevels={assetFieldRequirementLevels}
+          initialRequirements={(selected || lastCreatedCategory)?.asset_field_requirements || []}
         />
       </>
     </PageAccessGuard>
