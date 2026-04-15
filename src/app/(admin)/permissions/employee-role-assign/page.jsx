@@ -24,12 +24,12 @@ import {
   ListGroup,
 } from 'react-bootstrap'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { ERP_BASE_URL } from '@/components/BaseURL'
+import { HRM_BASE_URL } from '@/components/BaseURL'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import PageAccessGuard from '@/components/PageAccessGuard'
 
 const UserRoleAssignmentPage = () => {
-  const API_BASE_URL = ERP_BASE_URL
+  const API_BASE_URL = HRM_BASE_URL
 
   // ✅ PERMISSIONS: Hook for employee-role-assign permissions
   const {
