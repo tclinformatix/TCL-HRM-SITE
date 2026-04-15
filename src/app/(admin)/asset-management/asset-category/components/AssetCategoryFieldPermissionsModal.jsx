@@ -271,7 +271,7 @@ const AssetCategoryFieldPermissionsModal = ({
                         renderInPortal={false}
                         compact={false}
                         style={{ width: '100%', maxWidth: '100%' }}
-                        disabled={submitting}
+                        disabled={submitting || !!row.id}
                       />
                     </Form.Group>
                   </Col>
