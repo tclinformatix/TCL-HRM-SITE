@@ -6,6 +6,11 @@ const JSON_HEADERS = {
   'Content-Type': 'application/json',
 }
 
+const getHeaders = (extraHeaders = {}) => ({
+  ...JSON_HEADERS,
+  ...extraHeaders,
+})
+
 const fetchWithCredentials = (url, options = {}) =>
   fetch(url, {
     ...options,
