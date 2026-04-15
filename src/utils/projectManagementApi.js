@@ -1,18 +1,16 @@
-import BaseURL from '@/components/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { ERP_BASE_URL } from '@/components/BaseURL'
 
-const API_BASE_URL = BaseURL
+const API_BASE_URL = ERP_BASE_URL
 
-/**
- * Get authorization headers
- */
-const getHeaders = () => {
-  const token = secureTokenManager.getToken('access_token')
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  }
+const JSON_HEADERS = {
+  'Content-Type': 'application/json',
 }
+
+const fetchWithCredentials = (url, options = {}) =>
+  fetch(url, {
+    ...options,
+    credentials: 'include',
+  })
 
 /**
  * Handle API errors
@@ -33,48 +31,51 @@ const handleApiError = async (response) => {
 /******************** API Functions ********************/
 export const projectTypeApi = {
   getUtils: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/project-management-utils/project-type/utils`, {
-      headers: getHeaders(),
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/project-management-utils/project-type/utils`, {
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
 
   get: async (compId, page = 1) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/project-types/fetch-project-types/?company_id=${compId}&page=${page}`, {
-      headers: getHeaders(),
-    })
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/project-management/project-types/fetch-project-types/?company_id=${compId}&page=${page}`,
+      {
+        headers: JSON_HEADERS,
+      },
+    )
     return handleApiError(response)
   },
 
   getById: async (typeId) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/project-types/${typeId}/get-project-type/`, {
-      headers: getHeaders(),
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/project-types/${typeId}/get-project-type/`, {
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
 
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/project-types/create-project-type/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/project-types/create-project-type/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
   },
 
   update: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/project-types/${id}/update-project-type/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/project-types/${id}/update-project-type/`, {
       method: 'PATCH',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
   },
 
   delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/project-types/${id}/delete-project-type/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/project-types/${id}/delete-project-type/`, {
       method: 'DELETE',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -83,7 +84,7 @@ export const projectTypeApi = {
     const url = id
       ? `${API_BASE_URL}/api/project-management/project-types/${id}/get-project-type-history/`
       : `${API_BASE_URL}/api/project-management/project-types/get-project-type-model-history/`
-    const response = await fetch(url, { headers: getHeaders() })
+    const response = await fetchWithCredentials(url, { headers: JSON_HEADERS })
     return handleApiError(response)
   },
 }
@@ -95,10 +96,10 @@ export const projectApi = {
     if (params.companyId) queryParams.append('company_id', params.companyId)
     if (params.location_id) queryParams.append('location_id', params.location_id)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/project-management-utils/project/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
       {
-        headers: getHeaders(),
+        headers: JSON_HEADERS,
       },
     )
     return handleApiError(response)
@@ -114,40 +115,42 @@ export const projectApi = {
     if (params.search) queryParams.append('search', params.search) // Name, Code, Short Name
     if (params.page) queryParams.append('page', params.page)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/projects/fetch-projects/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
 
   getById: async (projectCode) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/projects/${projectCode}/get-project/`, { headers: getHeaders() })
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/projects/${projectCode}/get-project/`, {
+      headers: JSON_HEADERS,
+    })
     return handleApiError(response)
   },
 
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/projects/create-project/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/projects/create-project/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
   },
 
   update: async (projectCode, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/projects/${projectCode}/update-project/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/projects/${projectCode}/update-project/`, {
       method: 'PUT',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
   },
 
   delete: async (projectCode) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/projects/${projectCode}/delete-project/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/projects/${projectCode}/delete-project/`, {
       method: 'DELETE',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -156,12 +159,14 @@ export const projectApi = {
     const url = projectCode
       ? `${API_BASE_URL}/api/project-management/projects/${projectCode}/get-project-history/`
       : `${API_BASE_URL}/api/project-management/projects/get-project-model-history/`
-    const response = await fetch(url, { headers: getHeaders() })
+    const response = await fetchWithCredentials(url, { headers: JSON_HEADERS })
     return handleApiError(response)
   },
 
   getStatistics: async (projectCode) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/projects/${projectCode}/get-project-statistics/`, { headers: getHeaders() })
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/projects/${projectCode}/get-project-statistics/`, {
+      headers: JSON_HEADERS,
+    })
     return handleApiError(response)
   },
 }
@@ -187,9 +192,9 @@ export const projectWorkApi = {
     if (params.search) queryParams.append('search', params.search)
     if (params.page) queryParams.append('page', params.page)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/project-works/fetch-project-works/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -199,7 +204,9 @@ export const projectWorkApi = {
    * @param {string} workId - The project work ID
    */
   getById: async (workId) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/project-works/${workId}/get-project-work/`, { headers: getHeaders() })
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/project-works/${workId}/get-project-work/`, {
+      headers: JSON_HEADERS,
+    })
     return handleApiError(response)
   },
 
@@ -210,9 +217,9 @@ export const projectWorkApi = {
    * @param {string} data.project_work_name - Name of the work item
    */
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/project-works/create-project-work/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/project-works/create-project-work/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -224,9 +231,9 @@ export const projectWorkApi = {
    * @param {Object} data   - Fields to update
    */
   update: async (workId, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/project-works/${workId}/update-project-work/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/project-works/${workId}/update-project-work/`, {
       method: 'PATCH',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -238,9 +245,9 @@ export const projectWorkApi = {
    * @param {string} status - New status: pending | planned | in_progress | paused | delayed | cancelled | completed | closed
    */
   updateStatus: async (workId, status) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/project-works/${workId}/change-status/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/project-works/${workId}/change-status/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify({ status }),
     })
     return handleApiError(response)
@@ -251,9 +258,9 @@ export const projectWorkApi = {
    * @param {string} workId - The project work ID
    */
   delete: async (workId) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/project-works/${workId}/delete-project-work/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/project-works/${workId}/delete-project-work/`, {
       method: 'DELETE',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -269,7 +276,7 @@ export const projectWorkApi = {
       ? `${API_BASE_URL}/api/project-management/project-works/${workId}/get-project-works-history/`
       : `${API_BASE_URL}/api/project-management/project-works/get-project-works-model-history/`
 
-    const response = await fetch(url, { headers: getHeaders() })
+    const response = await fetchWithCredentials(url, { headers: JSON_HEADERS })
     return handleApiError(response)
   },
 }
@@ -290,9 +297,9 @@ export const boqHeaderApi = {
     if (params.companyId) queryParams.append('company_id', params.companyId)
     if (params.projectCode) queryParams.append('project_code', params.projectCode)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/project-management-utils/boq-header/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -317,9 +324,9 @@ export const boqHeaderApi = {
     if (params.search) queryParams.append('search', params.search)
     if (params.page) queryParams.append('page', params.page)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/boq-management/boq-header/fetch-boq-header/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -329,7 +336,9 @@ export const boqHeaderApi = {
    * @param {number} id
    */
   getById: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/get-boq-header/`, { headers: getHeaders() })
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/get-boq-header/`, {
+      headers: JSON_HEADERS,
+    })
     return handleApiError(response)
   },
 
@@ -342,9 +351,9 @@ export const boqHeaderApi = {
    * @param {number} data.version      - Version number
    */
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/boq-management/boq-header/create-boq-header/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/boq-management/boq-header/create-boq-header/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -359,9 +368,9 @@ export const boqHeaderApi = {
    * @param {string} [data.status]  - draft | pending | approved
    */
   update: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/update-boq-header/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/update-boq-header/`, {
       method: 'PUT',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -372,9 +381,9 @@ export const boqHeaderApi = {
    * @param {number} id
    */
   delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/delete-boq-header/`, {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/delete-boq-header/`, {
       method: 'DELETE',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -390,7 +399,7 @@ export const boqHeaderApi = {
       ? `${API_BASE_URL}/api/project-management/boq-management/boq-header/${id}/get-boq-header-history/`
       : `${API_BASE_URL}/api/project-management/boq-management/boq-header/get-boq-header-model-history/`
 
-    const response = await fetch(url, { headers: getHeaders() })
+    const response = await fetchWithCredentials(url, { headers: JSON_HEADERS })
     return handleApiError(response)
   },
 }
@@ -410,9 +419,9 @@ export const boqLineItemApi = {
     if (companyId) queryParams.append('company_id', companyId)
     if (projectCode) queryParams.append('project_code', projectCode)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/project-management-utils/boq-header-line-items/utils${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -436,9 +445,9 @@ export const boqLineItemApi = {
     if (page) queryParams.append('page', page)
     if (search) queryParams.append('search', search)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/fetch-company-boq-header-line-items/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -455,9 +464,9 @@ export const boqLineItemApi = {
     if (page) queryParams.append('page', page)
     if (search) queryParams.append('search', search)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/fetch-boq-header-line-items/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -467,9 +476,12 @@ export const boqLineItemApi = {
    * @param {number} id
    */
   getById: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/get-boq-header-line-item/`, {
-      headers: getHeaders(),
-    })
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/get-boq-header-line-item/`,
+      {
+        headers: JSON_HEADERS,
+      },
+    )
     return handleApiError(response)
   },
 
@@ -486,11 +498,14 @@ export const boqLineItemApi = {
    * @param {string} [data.reference_to_client_BOQ]
    */
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/create-boq-header-line-item/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/create-boq-header-line-item/`,
+      {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify(data),
+      },
+    )
     return handleApiError(response)
   },
 
@@ -500,11 +515,14 @@ export const boqLineItemApi = {
    * @param {Object} data
    */
   update: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/update-boq-header-line-item/`, {
-      method: 'PUT',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/update-boq-header-line-item/`,
+      {
+        method: 'PUT',
+        headers: JSON_HEADERS,
+        body: JSON.stringify(data),
+      },
+    )
     return handleApiError(response)
   },
 
@@ -513,10 +531,13 @@ export const boqLineItemApi = {
    * @param {number} id
    */
   delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/delete-boq-header-line-item/`, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    })
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/delete-boq-header-line-item/`,
+      {
+        method: 'DELETE',
+        headers: JSON_HEADERS,
+      },
+    )
     return handleApiError(response)
   },
 
@@ -531,7 +552,7 @@ export const boqLineItemApi = {
       ? `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/${id}/get-boq-header-line-item-history`
       : `${API_BASE_URL}/api/project-management/boq-management/boq-header-line-items/get-boq-header-line-item-model-history/`
 
-    const response = await fetch(url, { headers: getHeaders() })
+    const response = await fetchWithCredentials(url, { headers: JSON_HEADERS })
     return handleApiError(response)
   },
 }
@@ -554,9 +575,9 @@ export const boqBudgetingApi = {
     if (params.projectCode) queryParams.append('project_code', params.projectCode)
     if (params.boqHeaderPk) queryParams.append('boq_header_pk', params.boqHeaderPk)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/project-management-utils/boq-budgeting-header/utils${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -578,9 +599,9 @@ export const boqBudgetingApi = {
     if (params.search) queryParams.append('search', params.search)
     if (params.page) queryParams.append('page', params.page)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/fetch-boq-budgeting-header/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -592,11 +613,11 @@ export const boqBudgetingApi = {
    * @param {string} data.title
    */
   create: async (data) => {
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/create-boq-budgeting-header/`,
       {
         method: 'POST',
-        headers: getHeaders(),
+        headers: JSON_HEADERS,
         body: JSON.stringify(data),
       },
     )
@@ -610,11 +631,11 @@ export const boqBudgetingApi = {
    * @param {string} data.title
    */
   update: async (id, data) => {
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/update-boq-budgeting-header/`,
       {
         method: 'PUT',
-        headers: getHeaders(),
+        headers: JSON_HEADERS,
         body: JSON.stringify(data),
       },
     )
@@ -626,11 +647,11 @@ export const boqBudgetingApi = {
    * @param {string} id
    */
   delete: async (id) => {
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/delete-boq-budgeting-header/`,
       {
         method: 'DELETE',
-        headers: getHeaders(),
+        headers: JSON_HEADERS,
       },
     )
     return handleApiError(response)
@@ -647,7 +668,7 @@ export const boqBudgetingApi = {
       ? `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/get-boq-budgeting-header-history/`
       : `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/get-boq-budgeting-header-model-history/`
 
-    const response = await fetch(url, { headers: getHeaders() })
+    const response = await fetchWithCredentials(url, { headers: JSON_HEADERS })
     return handleApiError(response)
   },
 
@@ -656,9 +677,9 @@ export const boqBudgetingApi = {
    * @param {string} id
    */
   getById: async (id) => {
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/get-boq-budgeting-header/`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -668,10 +689,13 @@ export const boqBudgetingApi = {
    * @param {string} id
    */
   submitForApproval: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/submit-for-approval/`, {
-      method: 'POST',
-      headers: getHeaders(),
-    })
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/submit-for-approval/`,
+      {
+        method: 'POST',
+        headers: JSON_HEADERS,
+      },
+    )
     return handleApiError(response)
   },
 
@@ -680,9 +704,9 @@ export const boqBudgetingApi = {
    * @param {string} id
    */
   canResubmit: async (id) => {
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/can-resubmit-for-approval/`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -692,10 +716,13 @@ export const boqBudgetingApi = {
    * @param {string} id
    */
   resubmit: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/resubmit-approval/`, {
-      method: 'POST',
-      headers: getHeaders(),
-    })
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/resubmit-approval/`,
+      {
+        method: 'POST',
+        headers: JSON_HEADERS,
+      },
+    )
     return handleApiError(response)
   },
 }
@@ -724,9 +751,9 @@ export const boqBudgetingLineApi = {
     if (boqHeaderLineItemPk) queryParams.append('boq_header_line_item_pk', boqHeaderLineItemPk)
     if (boqBudgetingHeaderPk) queryParams.append('boq_budgeting_header_pk', boqBudgetingHeaderPk)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/project-management-utils/boq-budgeting-line/utils?${queryParams.toString()}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -746,9 +773,9 @@ export const boqBudgetingLineApi = {
     if (versionId) queryParams.append('version_id', versionId)
     if (search) queryParams.append('search', search)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-boq-budgeting-line/?${queryParams.toString()}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -776,9 +803,9 @@ export const boqBudgetingLineApi = {
     if (page) queryParams.append('page', page)
     if (search) queryParams.append('search', search)
 
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/fetch-company-boq-budgeting-line/?${queryParams.toString()}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -788,9 +815,12 @@ export const boqBudgetingLineApi = {
    * @param {string} id
    */
   getById: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/get-boq-budgeting-line/`, {
-      headers: getHeaders(),
-    })
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/get-boq-budgeting-line/`,
+      {
+        headers: JSON_HEADERS,
+      },
+    )
     return handleApiError(response)
   },
 
@@ -799,11 +829,14 @@ export const boqBudgetingLineApi = {
    * @param {Object} data
    */
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/create-boq-budgeting-line/`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
-    })
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/create-boq-budgeting-line/`,
+      {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify(data),
+      },
+    )
     return handleApiError(response)
   },
 
@@ -813,9 +846,9 @@ export const boqBudgetingLineApi = {
    * @param {Object} data
    */
   update: async (id, data) => {
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/update-boq-budgeting-line/`,
-      { method: 'PUT', headers: getHeaders(), body: JSON.stringify(data) },
+      { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(data) },
     )
     return handleApiError(response)
   },
@@ -826,9 +859,9 @@ export const boqBudgetingLineApi = {
    * @param {string} id
    */
   delete: async (id) => {
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/update-boq-budgeting-line/`,
-      { method: 'DELETE', headers: getHeaders() },
+      { method: 'DELETE', headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -838,9 +871,9 @@ export const boqBudgetingLineApi = {
    * @param {string} id
    */
   canUpdate: async (id) => {
-    const response = await fetch(
+    const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/can-update-boq-budgeting-line/`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -856,7 +889,7 @@ export const boqBudgetingLineApi = {
       ? `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/get-boq-budgeting-line-history/`
       : `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/get-boq-budgeting-line-model-history/`
 
-    const response = await fetch(url, { headers: getHeaders() })
+    const response = await fetchWithCredentials(url, { headers: JSON_HEADERS })
     return handleApiError(response)
   },
 }

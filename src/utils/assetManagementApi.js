@@ -5,14 +5,48 @@ const API_BASE_URL = ERP_BASE_URL
 /**
  * Get authorization headers
  */
-const getHeaders = () => ({
-  'Content-Type': 'application/json',
-})
+const getCookieValue = (name) => {
+  if (typeof document === 'undefined') return ''
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))
+  return match ? decodeURIComponent(match[1]) : ''
+}
+
+const isUnsafeMethod = (method = 'GET') => {
+  const normalized = method.toUpperCase()
+  return normalized === 'POST' || normalized === 'PUT' || normalized === 'PATCH' || normalized === 'DELETE'
+}
+
+const getHeaders = (options = {}) => {
+  const method = options.method || 'GET'
+  const hasBody = options.body !== undefined && options.body !== null
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
+  const csrfToken = getCookieValue('csrftoken')
+
+  const headers = {
+    ...(options.headers || {}),
+  }
+
+  if (hasBody && !isFormData && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json'
+  }
+
+  if (isUnsafeMethod(method)) {
+    if (csrfToken && !headers['X-CSRFToken']) {
+      headers['X-CSRFToken'] = csrfToken
+    }
+    if (!headers['X-Requested-With']) {
+      headers['X-Requested-With'] = 'XMLHttpRequest'
+    }
+  }
+
+  return headers
+}
 
 const fetchWithCredentials = (url, options = {}) =>
   fetch(url, {
-    ...options,
     credentials: 'include',
+    ...options,
+    headers: getHeaders(options),
   })
 
 /**
@@ -73,6 +107,35 @@ export const assetCategoryApi = {
       credentials: 'include',
       body: JSON.stringify(data),
     })
+    return handleApiError(response)
+  },
+
+  setFieldRequirement: async (categoryId, payload) => {
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/asset-management/category/${categoryId}/field-requirement/set/`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+    return handleApiError(response)
+  },
+
+  updateFieldRequirement: async (categoryId, fieldRequirementId, payload) => {
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/asset-management/category/${categoryId}/field-requirement/${fieldRequirementId}/update/`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+    )
+    return handleApiError(response)
+  },
+
+  deleteFieldRequirement: async (categoryId, fieldRequirementId) => {
+    const response = await fetchWithCredentials(
+      `${API_BASE_URL}/api/asset-management/category/${categoryId}/field-requirement/${fieldRequirementId}/delete/`,
+      {
+        method: 'DELETE',
+      },
+    )
     return handleApiError(response)
   },
 

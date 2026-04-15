@@ -2,12 +2,9 @@ import { ERP_BASE_URL } from '@/components/BaseURL'
 
 const API_BASE_URL = ERP_BASE_URL
 
-/**
- * Get authorization headers
- */
-const getHeaders = () => ({
+const JSON_HEADERS = {
   'Content-Type': 'application/json',
-})
+}
 
 const fetchWithCredentials = (url, options = {}) =>
   fetch(url, {
@@ -35,7 +32,7 @@ export const signatoryEngineApi = {
       ? `${API_BASE_URL}/api/system-manager/signatory-engine/${id}/get-erp-signatory-engine/?company_id=${companyId}`
       : `${API_BASE_URL}/api/system-manager/signatory-engine/fetch-erp-signatory-engine/?company_id=${companyId}`
     const response = await fetchWithCredentials(url, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -49,7 +46,7 @@ export const signatoryEngineApi = {
       ? `${API_BASE_URL}/api/system-manager/signatory-engine/${id}/get-erp-signatory-engine-history`
       : `${API_BASE_URL}/api/system-manager/signatory-engine/get-erp-signatory-engine-model-history/`
     const response = await fetchWithCredentials(url, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -59,7 +56,7 @@ export const signatoryEngineApi = {
    * Get Utils
    */
   getUtils: async () => {
-    const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-utils/engine`, { headers: getHeaders() })
+    const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-utils/engine`, { headers: JSON_HEADERS })
     return handleApiError(response)
   },
 
@@ -69,7 +66,7 @@ export const signatoryEngineApi = {
   create: async (data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-engine/create-erp-signatory-engine/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -81,7 +78,7 @@ export const signatoryEngineApi = {
   update: async (id, data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-engine/${id}/update-erp-signatory-engine/`, {
       method: 'PUT',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -93,7 +90,7 @@ export const signatoryEngineApi = {
   delete: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-engine/${id}/delete-erp-signatory-engine/`, {
       method: 'DELETE',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -109,7 +106,7 @@ export const signatoryLayerApi = {
    */
   getLayers: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer/fetch-erp-signatory-layers/?engine_pk=${id}`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -121,7 +118,7 @@ export const signatoryLayerApi = {
    */
   getDetailsById: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer/${id}/get-erp-signatory-layer/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -135,7 +132,7 @@ export const signatoryLayerApi = {
       ? `${API_BASE_URL}/api/system-manager/signatory-layer/${id}/get-erp-signatory-layer-history/`
       : `${API_BASE_URL}/api/system-manager/signatory-layer/get-erp-signatory-layer-model-history/`
     const response = await fetchWithCredentials(url, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -158,7 +155,7 @@ export const signatoryLayerApi = {
     if (company_id) {
       url += `?company_id=${company_id}`
     }
-    const response = await fetchWithCredentials(url, { headers: getHeaders() })
+    const response = await fetchWithCredentials(url, { headers: JSON_HEADERS })
     return handleApiError(response)
   },
 
@@ -168,7 +165,7 @@ export const signatoryLayerApi = {
   create: async (data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer/create-erp-signatory-layer/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -180,7 +177,7 @@ export const signatoryLayerApi = {
   update: async (id, data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer/${id}/update-erp-signatory-layer/`, {
       method: 'PUT',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -192,7 +189,7 @@ export const signatoryLayerApi = {
   delete: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer/${id}/delete-erp-signatory-layer/`, {
       method: 'DELETE',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -211,7 +208,7 @@ export const signatoryApprovalApi = {
 
     const response = await fetchWithCredentials(
       `${API_BASE_URL}/api/system-manager/signatory-layer-approval/fetch-employee-approvals/?task_content_type_id=${taskContentTypeId}${queryParams.toString() ? `&${queryParams.toString()}` : ''}`,
-      { headers: getHeaders() },
+      { headers: JSON_HEADERS },
     )
     return handleApiError(response)
   },
@@ -222,7 +219,7 @@ export const signatoryApprovalApi = {
    */
   getApprovalDetail: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer-approval/${id}/get-approval-detail/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -238,7 +235,7 @@ export const signatoryApprovalApi = {
       task_object_id: taskObjectId,
     })
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer-approval/get-task-status/?${params}`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -250,7 +247,7 @@ export const signatoryApprovalApi = {
   approve: async (id, comments = '') => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer-approval/${id}/approve/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify({ comments }),
     })
     return handleApiError(response)
@@ -263,7 +260,7 @@ export const signatoryApprovalApi = {
   reject: async (id, comments = '') => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer-approval/${id}/reject/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify({ comments }),
     })
     return handleApiError(response)
@@ -277,7 +274,7 @@ export const signatoryApprovalApi = {
   overrideApprove: async (taskContentTypeId, taskObjectId, comments = '') => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer-approval/override-approve/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify({
         task_content_type_id: taskContentTypeId,
         task_object_id: taskObjectId,
@@ -295,7 +292,7 @@ export const signatoryApprovalApi = {
   overrideReject: async (taskContentTypeId, taskObjectId, comments = '') => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer-approval/override-reject/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify({
         task_content_type_id: taskContentTypeId,
         task_object_id: taskObjectId,
@@ -311,7 +308,7 @@ export const signatoryApprovalApi = {
    */
   canAction: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer-approval/${id}/can-action/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -327,7 +324,7 @@ export const signatoryApprovalApi = {
       task_object_id: taskObjectId,
     })
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/system-manager/signatory-layer-approval/${actionId}/can-override/?${params}`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -337,7 +334,7 @@ export const signatoryApprovalApi = {
       ? `${API_BASE_URL}/api/system-manager/signatory-layer-approval/${actionId}/get-approval-history/`
       : `${API_BASE_URL}/api/system-manager/signatory-layer-approval/get-approval-model-history/`
 
-    const respo = await fetchWithCredentials(url, { headers: getHeaders() })
+    const respo = await fetchWithCredentials(url, { headers: JSON_HEADERS })
     return handleApiError(respo)
   },
 }

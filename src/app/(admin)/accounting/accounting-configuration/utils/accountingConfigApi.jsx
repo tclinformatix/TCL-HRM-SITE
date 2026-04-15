@@ -1,12 +1,14 @@
-import { ERP_BASE_URL, BaseURL } from '@/components/BaseURL'
+import { ERP_BASE_URL } from '@/components/BaseURL'
 
 const API_BASE_URL = ERP_BASE_URL
 
-/**
- * Get authorization headers
- */
-const getHeaders = () => ({
+const JSON_HEADERS = {
   'Content-Type': 'application/json',
+}
+
+const getHeaders = (extraHeaders = {}) => ({
+  ...JSON_HEADERS,
+  ...extraHeaders,
 })
 
 const fetchWithCredentials = (url, options = {}) =>

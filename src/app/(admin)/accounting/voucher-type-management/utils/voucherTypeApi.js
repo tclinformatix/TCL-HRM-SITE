@@ -2,9 +2,9 @@ import { ERP_BASE_URL } from '@/components/BaseURL'
 
 const API_BASE_URL = ERP_BASE_URL
 
-const getHeaders = () => ({
+const JSON_HEADERS = {
   'Content-Type': 'application/json',
-})
+}
 
 const fetchWithCredentials = (url, options = {}) =>
   fetch(url, {
@@ -25,14 +25,14 @@ const handleApiError = async (response) => {
 export const utilsApi = {
   getJournalUtils: async () => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/accounting-utils/journal/utils/`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
 
   getCompanyCurrencies: async (companyId) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/accounting-utils/journal/utils/?company_id=${companyId}`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -43,7 +43,7 @@ export const utilsApi = {
 export const voucherTypeApi = {
   getAll: async (companyId) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal/fetch-journals/?company_id=${companyId}`, {
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },
@@ -52,14 +52,14 @@ export const voucherTypeApi = {
     const url = id
       ? `${API_BASE_URL}/api/accounting/journal/${id}/get-journal-history/`
       : `${API_BASE_URL}/api/accounting/journal/get-journal-model-history/`
-    const response = await fetchWithCredentials(url, { headers: getHeaders() })
+    const response = await fetchWithCredentials(url, { headers: JSON_HEADERS })
     return handleApiError(response)
   },
 
   create: async (data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal/create-journal/`, {
       method: 'POST',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -68,7 +68,7 @@ export const voucherTypeApi = {
   update: async (id, data) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal/${id}/update-journal/`, {
       method: 'PUT',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
       body: JSON.stringify(data),
     })
     return handleApiError(response)
@@ -78,7 +78,7 @@ export const voucherTypeApi = {
   delete: async (id) => {
     const response = await fetchWithCredentials(`${API_BASE_URL}/api/accounting/journal/${id}/delete-journal/`, {
       method: 'DELETE',
-      headers: getHeaders(),
+      headers: JSON_HEADERS,
     })
     return handleApiError(response)
   },

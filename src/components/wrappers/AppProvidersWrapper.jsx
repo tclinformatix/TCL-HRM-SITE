@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { ToastContainer } from 'react-toastify'
 import { DEFAULT_PAGE_TITLE } from '@/context/constants'
-import BaseURL from '@/components/BaseURL'
+import { BaseURL, ERP_BASE_URL } from '@/components/BaseURL'
 import dynamic from 'next/dynamic'
 
 const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then((mod) => mod.LayoutProvider), {
@@ -62,10 +62,21 @@ const AppProvidersWrapper = ({ children }) => {
     const originalFetch = window.fetch.bind(window)
     window.__hrmCookieAuthFetchPatched = true
 
+    const getCookieValue = (name) => {
+      const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))
+      return match ? decodeURIComponent(match[1]) : ''
+    }
+
+    const isUnsafeMethod = (method = 'GET') => {
+      const normalized = String(method).toUpperCase()
+      return normalized === 'POST' || normalized === 'PUT' || normalized === 'PATCH' || normalized === 'DELETE'
+    }
+
     window.fetch = async (input, init = {}) => {
       const requestUrl = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input)
 
-      const isBackendApiRequest = typeof requestUrl === 'string' && (requestUrl.startsWith(BaseURL) || requestUrl.startsWith('/api/'))
+      const isBackendApiRequest =
+        typeof requestUrl === 'string' && (requestUrl.startsWith(BaseURL) || requestUrl.startsWith(ERP_BASE_URL) || requestUrl.startsWith('/api/'))
 
       if (!isBackendApiRequest) {
         return originalFetch(input, init)
@@ -77,6 +88,18 @@ const AppProvidersWrapper = ({ children }) => {
       }
 
       const headers = new Headers(mergedInit.headers || (input instanceof Request ? input.headers : undefined))
+
+      const method = mergedInit.method || (input instanceof Request ? input.method : 'GET')
+      if (isUnsafeMethod(method)) {
+        const csrfToken = getCookieValue('csrftoken')
+        if (csrfToken && !headers.has('X-CSRFToken')) {
+          headers.set('X-CSRFToken', csrfToken)
+        }
+        if (!headers.has('X-Requested-With')) {
+          headers.set('X-Requested-With', 'XMLHttpRequest')
+        }
+      }
+
       mergedInit.headers = headers
 
       if (input instanceof Request) {
@@ -97,7 +120,7 @@ const AppProvidersWrapper = ({ children }) => {
     <LayoutProvider>
       <NotificationProvider>
         <MenuPermissionProvider>{children}</MenuPermissionProvider>
-        <ToastContainer theme="colored" />
+        <ToastContainer theme="colored" style={{ zIndex: 30000 }} />
       </NotificationProvider>
     </LayoutProvider>
   )
