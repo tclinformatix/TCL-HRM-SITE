@@ -250,6 +250,133 @@ export const accountingApi = erpApi.injectEndpoints({
       }),
       invalidatesTags: ['ERP'],
     }),
+    getCurrencies: builder.query({
+      query: (companyUuid = null) => `/api/accounting/currencies/${toQueryString({ company_uuid: companyUuid })}`,
+      providesTags: ['ERP'],
+    }),
+    getCurrencyHistory: builder.query({
+      query: (id = null) =>
+        id ? `/api/accounting/currencies/get-currency-history/${id}/` : '/api/accounting/currencies/get-currency-model-history/',
+      providesTags: ['ERP'],
+    }),
+    createCurrency: builder.mutation({
+      query: (body) => ({
+        url: '/api/accounting/currencies/create-currency/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    updateCurrency: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `/api/accounting/currencies/update-currency/${id}/`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    deleteCurrency: builder.mutation({
+      query: (id) => ({
+        url: `/api/accounting/currencies/delete-currency/${id}/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    getFxRates: builder.query({
+      query: (companyUuid = null) => `/api/accounting/fx-rate/get-fxrates/${toQueryString({ company_uuid: companyUuid })}`,
+      providesTags: ['ERP'],
+    }),
+    getFxRateHistory: builder.query({
+      query: (id = null) => (id ? `/api/accounting/fx-rate/${id}/get-fxrate-history/` : '/api/accounting/fx-rate/get-fxrate-model-history/'),
+      providesTags: ['ERP'],
+    }),
+    createFxRate: builder.mutation({
+      query: (body) => ({
+        url: '/api/accounting/fx-rate/create-fxrate/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    updateFxRate: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `/api/accounting/fx-rate/update-fxrate/${id}/`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    deleteFxRate: builder.mutation({
+      query: (id) => ({
+        url: `/api/accounting/fx-rate/${id}/delete-fxrate/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    getFiscalYears: builder.query({
+      query: (companyUuid = null) => `/api/accounting/fiscal-year/${toQueryString({ company_uuid: companyUuid })}`,
+      providesTags: ['ERP'],
+    }),
+    getFiscalYearHistory: builder.query({
+      query: (id = null) =>
+        id ? `/api/accounting/fiscal-year/get-fiscal-year-history/${id}/` : '/api/accounting/fiscal-year/get-fiscal-year-model-history/',
+      providesTags: ['ERP'],
+    }),
+    createFiscalYear: builder.mutation({
+      query: (body) => ({
+        url: '/api/accounting/fiscal-year/create-fiscal-year/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    updateFiscalYear: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `/api/accounting/fiscal-year/update-fiscal-year/${id}/`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    deleteFiscalYear: builder.mutation({
+      query: (id) => ({
+        url: `/api/accounting/fiscal-year/delete-fiscal-year/${id}/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    getFiscalPeriods: builder.query({
+      query: (companyUuid = null) => `/api/accounting/fiscal-period/${toQueryString({ company_uuid: companyUuid })}`,
+      providesTags: ['ERP'],
+    }),
+    getFiscalPeriodHistory: builder.query({
+      query: (id = null) =>
+        id ? `/api/accounting/fiscal-period/get-fiscal-period-history/${id}/` : '/api/accounting/fiscal-period/get-fiscal-period-model-history/',
+      providesTags: ['ERP'],
+    }),
+    createFiscalPeriod: builder.mutation({
+      query: (body) => ({
+        url: '/api/accounting/fiscal-period/create-fiscal-period/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    updateFiscalPeriod: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `/api/accounting/fiscal-period/update-fiscal-period/${id}/`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    deleteFiscalPeriod: builder.mutation({
+      query: (id) => ({
+        url: `/api/accounting/fiscal-period/delete-fiscal-period/${id}/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['ERP'],
+    }),
   }),
   overrideExisting: false,
 })
@@ -293,4 +420,24 @@ export const {
   useCreateAccountingConfigMutation,
   useUpdateAccountingConfigMutation,
   useDeleteAccountingConfigMutation,
+  useGetCurrenciesQuery,
+  useGetCurrencyHistoryQuery,
+  useCreateCurrencyMutation,
+  useUpdateCurrencyMutation,
+  useDeleteCurrencyMutation,
+  useGetFxRatesQuery,
+  useGetFxRateHistoryQuery,
+  useCreateFxRateMutation,
+  useUpdateFxRateMutation,
+  useDeleteFxRateMutation,
+  useGetFiscalYearsQuery,
+  useGetFiscalYearHistoryQuery,
+  useCreateFiscalYearMutation,
+  useUpdateFiscalYearMutation,
+  useDeleteFiscalYearMutation,
+  useGetFiscalPeriodsQuery,
+  useGetFiscalPeriodHistoryQuery,
+  useCreateFiscalPeriodMutation,
+  useUpdateFiscalPeriodMutation,
+  useDeleteFiscalPeriodMutation,
 } = accountingApi
