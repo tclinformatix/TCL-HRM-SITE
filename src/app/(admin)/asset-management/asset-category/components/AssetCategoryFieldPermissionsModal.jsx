@@ -3,26 +3,35 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
 const DEFAULT_LEVEL = 'OPTIONAL'
 
-const normalizeRequirements = (requirements) => {
+const normalizeRequirements = (requirements, fieldChoices, requirementLevels) => {
   if (!Array.isArray(requirements)) return []
+
+  const fieldLabelToKey = new Map(Object.entries(fieldChoices || {}).map(([key, label]) => [String(label).toLowerCase(), key]))
+  const requirementLabelToKey = new Map(Object.entries(requirementLevels || {}).map(([key, label]) => [String(label).toLowerCase(), key]))
 
   return requirements
     .map((entry) => {
       if (typeof entry === 'string') {
-        return { field: entry, requirement_level: DEFAULT_LEVEL }
+        return { id: null, field: entry, requirement_level: DEFAULT_LEVEL }
       }
 
       if (!entry || typeof entry !== 'object') return null
 
-      const field = entry.field || entry.asset_field || entry.field_key || entry.name
+      const rawField = entry.field || entry.asset_field || entry.field_key || entry.name || entry.field_name
+      const field = fieldLabelToKey.get(String(rawField || '').toLowerCase()) || rawField
       if (!field) return null
 
+      const rawLevel = entry.requirement_level || entry.level || entry.requirement || entry.asset_field_requirement_level || DEFAULT_LEVEL
+      const mappedLevel = requirementLabelToKey.get(String(rawLevel).toLowerCase()) || String(rawLevel).toUpperCase()
+
       return {
+        id: entry.id || entry.field_requirement_id || entry.requirement_id || entry.asset_field_requirement_id || null,
         field,
-        requirement_level: entry.requirement_level || entry.level || DEFAULT_LEVEL,
+        requirement_level: mappedLevel || DEFAULT_LEVEL,
       }
     })
     .filter(Boolean)
@@ -32,6 +41,8 @@ const AssetCategoryFieldPermissionsModal = ({
   show,
   onHide,
   onSave,
+  onDelete,
+  onUpdateRequirement,
   submitting,
   error,
   category,
@@ -39,7 +50,12 @@ const AssetCategoryFieldPermissionsModal = ({
   requirementLevels = {},
   initialRequirements = [],
 }) => {
-  const [rows, setRows] = useState([{ field: '', requirement_level: DEFAULT_LEVEL }])
+  const [rows, setRows] = useState([{ id: null, field: '', requirement_level: DEFAULT_LEVEL }])
+  const [notice, setNotice] = useState({ show: false, message: '', type: 'success' })
+
+  const showNotice = (message, type = 'success') => {
+    setNotice({ show: true, message, type })
+  }
 
   const fieldOptions = useMemo(
     () =>
@@ -61,48 +77,124 @@ const AssetCategoryFieldPermissionsModal = ({
   useEffect(() => {
     if (!show) return
 
-    const normalized = normalizeRequirements(initialRequirements)
+    const normalized = normalizeRequirements(initialRequirements, fieldChoices, requirementLevels)
     if (normalized.length > 0) {
       setRows(normalized)
       return
     }
 
-    setRows([{ field: '', requirement_level: DEFAULT_LEVEL }])
-  }, [show, initialRequirements])
+    setRows([{ id: null, field: '', requirement_level: DEFAULT_LEVEL }])
+  }, [show, initialRequirements, fieldChoices, requirementLevels])
+
+  useEffect(() => {
+    if (!show) {
+      setNotice({ show: false, message: '', type: 'success' })
+      return
+    }
+
+    const timer = setTimeout(() => {
+      setNotice((prev) => ({ ...prev, show: false }))
+    }, 3000)
+
+    return () => clearTimeout(timer)
+  }, [notice.show, show])
 
   const setRowField = (index, key, value) => {
     setRows((prev) => prev.map((row, rowIndex) => (rowIndex === index ? { ...row, [key]: value } : row)))
   }
 
-  const addRow = () => {
-    setRows((prev) => [...prev, { field: '', requirement_level: DEFAULT_LEVEL }])
+  const addRowAfter = (index) => {
+    setRows((prev) => {
+      const next = [...prev]
+      next.splice(index + 1, 0, { id: null, field: '', requirement_level: DEFAULT_LEVEL })
+      return next
+    })
   }
 
   const removeRow = (index) => {
     setRows((prev) => {
-      if (prev.length === 1) return [{ field: '', requirement_level: DEFAULT_LEVEL }]
+      if (prev.length === 1) return [{ id: null, field: '', requirement_level: DEFAULT_LEVEL }]
       return prev.filter((_, rowIndex) => rowIndex !== index)
     })
   }
 
+  const handleRemove = async (index) => {
+    const row = rows[index]
+    if (row?.id && onDelete) {
+      const ok = await onDelete(row.id)
+      if (ok) {
+        removeRow(index)
+        showNotice('Field requirement deleted successfully.', 'success')
+      }
+      return
+    }
+
+    removeRow(index)
+    showNotice('Row removed.', 'success')
+  }
+
   const selectedFields = useMemo(() => rows.map((row) => row.field).filter(Boolean), [rows])
 
-  const hasDuplicateFields = useMemo(() => {
-    const set = new Set()
-    for (const key of selectedFields) {
-      if (set.has(key)) return true
-      set.add(key)
-    }
-    return false
+  const duplicateFieldKeys = useMemo(() => {
+    const counts = new Map()
+    selectedFields.forEach((key) => {
+      counts.set(key, (counts.get(key) || 0) + 1)
+    })
+    return Array.from(counts.entries())
+      .filter(([, count]) => count > 1)
+      .map(([key]) => key)
   }, [selectedFields])
 
-  const validRows = useMemo(() => rows.filter((row) => row.field), [rows])
-  const canSubmit = validRows.length > 0 && !hasDuplicateFields
+  const hasDuplicateFields = duplicateFieldKeys.length > 0
+  const duplicateFieldLabels = useMemo(() => duplicateFieldKeys.map((key) => fieldChoices[key] || key).join(', '), [duplicateFieldKeys, fieldChoices])
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    if (!canSubmit) return
-    onSave(validRows)
+  const handleAddAndSave = async (index) => {
+    if (submitting || hasDuplicateFields) return
+
+    const row = rows[index]
+    if (!row?.field) return
+
+    if (row?.id) {
+      addRowAfter(index)
+      showNotice('Add the next asset field below and save it.', 'info')
+      return
+    }
+
+    const saveOk = await onSave([
+      {
+        id: null,
+        field: row.field,
+        requirement_level: row.requirement_level || DEFAULT_LEVEL,
+      },
+    ])
+
+    if (saveOk) {
+      addRowAfter(index)
+      showNotice('Field requirement created successfully.', 'success')
+    }
+  }
+
+  const handleRequirementLevelChange = async (index, value) => {
+    const row = rows[index]
+    const previousValue = row?.requirement_level || DEFAULT_LEVEL
+
+    setRowField(index, 'requirement_level', value)
+
+    if (!row?.id || !onUpdateRequirement) return
+    if (String(previousValue) === String(value)) return
+
+    const ok = await onUpdateRequirement({
+      id: row.id,
+      field: row.field,
+      requirement_level: value || DEFAULT_LEVEL,
+    })
+
+    if (ok) {
+      showNotice('Requirement level updated successfully.', 'success')
+      return
+    }
+
+    setRowField(index, 'requirement_level', previousValue)
   }
 
   return (
@@ -114,11 +206,11 @@ const AssetCategoryFieldPermissionsModal = ({
         </Modal.Title>
       </Modal.Header>
 
-      <Form onSubmit={handleSubmit}>
+      <Form>
         <Modal.Body>
           <Alert variant="info" className="mb-3">
             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-            Configure field visibility/requirement for <strong>{category?.name || 'this category'}</strong>. Requirement level defaults to{' '}
+            Configure field requirements for <strong>{category?.name || 'this category'}</strong>. Default requirement level is{' '}
             <strong>Optional</strong>.
           </Alert>
 
@@ -129,21 +221,25 @@ const AssetCategoryFieldPermissionsModal = ({
             </Alert>
           )}
 
-          {hasDuplicateFields && (
-            <Alert variant="warning" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              Duplicate field selections are not allowed.
+          {notice.show && (
+            <Alert variant={notice.type} className="mb-3" dismissible onClose={() => setNotice((prev) => ({ ...prev, show: false }))}>
+              <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+              {notice.message}
             </Alert>
           )}
 
-          <div className="d-flex justify-content-between align-items-center mb-3">
-            <div>
-              <h6 className="mb-0">Asset Field Requirements</h6>
-              <small className="text-muted">Add rows one by one and choose requirement level for each field.</small>
-            </div>
-            <Button variant="soft-primary" onClick={addRow} type="button" disabled={submitting}>
-              <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Field
-            </Button>
+          {hasDuplicateFields && (
+            <Alert variant="warning" className="mb-3">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+              Duplicate value not allowed: {duplicateFieldLabels}
+            </Alert>
+          )}
+
+          <div className="mb-3">
+            <h6 className="mb-0">Asset Field Requirements</h6>
+            <small className="text-muted">
+              Use left side for asset field and right side for requirement level. Use + beside each row to add one more.
+            </small>
           </div>
 
           <div className="border rounded p-3 bg-light-subtle">
@@ -155,17 +251,18 @@ const AssetCategoryFieldPermissionsModal = ({
                   <Col md={6}>
                     <Form.Group>
                       <Form.Label className="mb-1">Asset Field</Form.Label>
-                      <Form.Select value={row.field} onChange={(event) => setRowField(index, 'field', event.target.value)} disabled={submitting}>
-                        <option value="">Select a field...</option>
-                        {fieldOptions.map((option) => (
-                          <option
-                            key={option.value}
-                            value={option.value}
-                            disabled={selectedInOtherRows.includes(option.value) && option.value !== row.field}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </Form.Select>
+                      <UniversalSearchableDropdown
+                        className="w-100"
+                        options={fieldOptions.filter((option) => !selectedInOtherRows.includes(option.value) || option.value === row.field)}
+                        value={row.field}
+                        onChange={(event) => setRowField(index, 'field', event.target.value)}
+                        placeholder="Select a field..."
+                        showIcon={false}
+                        renderInPortal={false}
+                        compact={false}
+                        style={{ width: '100%', maxWidth: '100%' }}
+                        disabled={submitting || !!row.id}
+                      />
                     </Form.Group>
                   </Col>
 
@@ -174,7 +271,7 @@ const AssetCategoryFieldPermissionsModal = ({
                       <Form.Label className="mb-1">Requirement Level</Form.Label>
                       <Form.Select
                         value={row.requirement_level || DEFAULT_LEVEL}
-                        onChange={(event) => setRowField(index, 'requirement_level', event.target.value)}
+                        onChange={(event) => handleRequirementLevelChange(index, event.target.value)}
                         disabled={submitting}>
                         {levelOptions.map((option) => (
                           <option key={option.value} value={option.value}>
@@ -185,10 +282,21 @@ const AssetCategoryFieldPermissionsModal = ({
                     </Form.Group>
                   </Col>
 
-                  <Col md={2} className="d-flex">
-                    <Button variant="soft-danger" type="button" onClick={() => removeRow(index)} disabled={submitting} className="w-100">
-                      <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" /> Remove
+                  <Col md={2} className="d-flex gap-2">
+                    <Button
+                      variant="soft-primary"
+                      type="button"
+                      onClick={() => handleAddAndSave(index)}
+                      disabled={submitting || !row.field || hasDuplicateFields}
+                      className="flex-fill"
+                      title="Save and add next row">
+                      <IconifyIcon icon="solar:add-circle-broken" />
                     </Button>
+                    {(rows.length > 1 || row.id) && (
+                      <Button variant="soft-danger" type="button" onClick={() => handleRemove(index)} disabled={submitting} className="flex-fill">
+                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" /> Remove
+                      </Button>
+                    )}
                   </Col>
                 </Row>
               )
@@ -199,9 +307,6 @@ const AssetCategoryFieldPermissionsModal = ({
         <Modal.Footer>
           <Button variant="secondary" onClick={onHide} disabled={submitting}>
             Close
-          </Button>
-          <Button variant="primary" type="submit" disabled={!canSubmit || submitting}>
-            <IconifyIcon icon="solar:diskette-broken" className="me-1" /> Save Field Permissions
           </Button>
         </Modal.Footer>
       </Form>

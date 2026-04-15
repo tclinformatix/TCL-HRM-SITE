@@ -23,12 +23,12 @@ import {
   Dropdown,
 } from 'react-bootstrap'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { ERP_BASE_URL } from '@/components/BaseURL'
+import { HRM_BASE_URL } from '@/components/BaseURL'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import PageAccessGuard from '@/components/PageAccessGuard'
 
 const EmployeePermissionPage = () => {
-  const API_BASE_URL = ERP_BASE_URL
+  const API_BASE_URL = HRM_BASE_URL
 
   const {
     permissions: pagePermissions,

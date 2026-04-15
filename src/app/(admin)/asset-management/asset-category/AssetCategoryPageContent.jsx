@@ -23,6 +23,9 @@ import {
   useCreateAssetCategoryMutation,
   useUpdateAssetCategoryMutation,
   useDeleteAssetCategoryMutation,
+  useSetFieldRequirementMutation,
+  useUpdateFieldRequirementMutation,
+  useDeleteFieldRequirementMutation,
 } from '@/store/modules/erp/assetManagementEndpoints'
 import { erpRequest } from '@/store/erpRequest'
 import { erpStore } from '@/store/erpStore'
@@ -92,6 +95,11 @@ const AssetCategoryPageContent = () => {
   const [createAssetCategory, { isLoading: isCreating }] = useCreateAssetCategoryMutation()
   const [updateAssetCategory, { isLoading: isUpdating }] = useUpdateAssetCategoryMutation()
   const [deleteAssetCategory, { isLoading: isDeleting }] = useDeleteAssetCategoryMutation()
+  const [setFieldRequirement, { isLoading: isSettingFieldRequirement }] = useSetFieldRequirementMutation()
+  const [updateFieldRequirement, { isLoading: isUpdatingFieldRequirement }] = useUpdateFieldRequirementMutation()
+  const [deleteFieldRequirement, { isLoading: isDeletingFieldRequirement }] = useDeleteFieldRequirementMutation()
+
+  const isFieldPermissionsSubmitting = isSettingFieldRequirement || isUpdatingFieldRequirement || isDeletingFieldRequirement
 
   const companies = useMemo(() => companyUtilsData?.companies || [], [companyUtilsData])
   const depreciationMethods = useMemo(() => depreciationUtilsData?.asset_depreciation_method || {}, [depreciationUtilsData])
@@ -226,7 +234,7 @@ const AssetCategoryPageContent = () => {
   const handleSaveFieldPermissions = useCallback(
     async (requirements) => {
       const categoryId = getCategoryId(selected)
-      if (!categoryId) return
+      if (!categoryId) return false
 
       setFieldPermissionsError('')
       try {
@@ -234,29 +242,89 @@ const AssetCategoryPageContent = () => {
           .dispatch(assetManagementApi.endpoints.getAssetCategoryById.initiate(categoryId, { forceRefetch: true }))
           .unwrap()
 
-        const body = {
-          company: latestDetails.company || company,
-          name: latestDetails.name,
-          description: latestDetails.description || '',
-          default_useful_life_months: latestDetails.default_useful_life_months,
-          default_residual_value: latestDetails.default_residual_value,
-          depreciation_method: latestDetails.depreciation_method || 'STRAIGHT_LINE',
-          depreciation_rate_annual: latestDetails.depreciation_rate_annual,
-          asset_field_requirements: requirements.map((entry) => ({
-            field: entry.field,
-            requirement_level: entry.requirement_level || 'OPTIONAL',
-          })),
-        }
+        const companyId = latestDetails.company || company
+        await Promise.all(
+          requirements.map((entry) =>
+            setFieldRequirement({
+              categoryId,
+              body: {
+                company_id: companyId,
+                sub_category_id: null,
+                field_name: entry.field,
+                requirement: entry.requirement_level || 'OPTIONAL',
+              },
+            }).unwrap(),
+          ),
+        )
 
-        await updateAssetCategory({ id: categoryId, body }).unwrap()
-        showAlert('Field requirements saved successfully.', 'success')
-        fieldPermissionsModal.hide()
-        setSelected(null)
+        const updatedDetails = await erpStore
+          .dispatch(assetManagementApi.endpoints.getAssetCategoryById.initiate(categoryId, { forceRefetch: true }))
+          .unwrap()
+
+        setSelected(updatedDetails)
+        setLastCreatedCategory(updatedDetails)
+        showAlert('Asset field added successfully.', 'success')
+        return true
       } catch (error) {
         setFieldPermissionsError(extractErrorMessage(error, 'Failed to save field requirements.'))
+        return false
       }
     },
-    [selected, company, updateAssetCategory, showAlert, fieldPermissionsModal],
+    [selected, company, setFieldRequirement, showAlert],
+  )
+
+  const handleUpdateFieldRequirement = useCallback(
+    async (entry) => {
+      const categoryId = getCategoryId(selected)
+      if (!categoryId || !entry?.id) return false
+
+      setFieldPermissionsError('')
+      try {
+        await updateFieldRequirement({
+          categoryId,
+          fieldRequirementId: entry.id,
+          body: {
+            field_name: entry.field,
+            requirement: entry.requirement_level || 'OPTIONAL',
+          },
+        }).unwrap()
+
+        const updatedDetails = await erpStore
+          .dispatch(assetManagementApi.endpoints.getAssetCategoryById.initiate(categoryId, { forceRefetch: true }))
+          .unwrap()
+        setSelected(updatedDetails)
+        setLastCreatedCategory(updatedDetails)
+        return true
+      } catch (error) {
+        setFieldPermissionsError(extractErrorMessage(error, 'Failed to update requirement level.'))
+        return false
+      }
+    },
+    [selected, updateFieldRequirement],
+  )
+
+  const handleDeleteFieldRequirement = useCallback(
+    async (fieldRequirementId) => {
+      const categoryId = getCategoryId(selected)
+      if (!categoryId || !fieldRequirementId) return false
+
+      setFieldPermissionsError('')
+      try {
+        await deleteFieldRequirement({ categoryId, fieldRequirementId }).unwrap()
+
+        const updatedDetails = await erpStore
+          .dispatch(assetManagementApi.endpoints.getAssetCategoryById.initiate(categoryId, { forceRefetch: true }))
+          .unwrap()
+        setSelected(updatedDetails)
+        setLastCreatedCategory(updatedDetails)
+        showAlert('Field requirement removed successfully.', 'success')
+        return true
+      } catch (error) {
+        setFieldPermissionsError(extractErrorMessage(error, 'Failed to remove field requirement.'))
+        return false
+      }
+    },
+    [selected, deleteFieldRequirement, showAlert],
   )
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -506,7 +574,9 @@ const AssetCategoryPageContent = () => {
             setFieldPermissionsError('')
           }}
           onSave={handleSaveFieldPermissions}
-          submitting={isUpdating}
+          onDelete={handleDeleteFieldRequirement}
+          onUpdateRequirement={handleUpdateFieldRequirement}
+          submitting={isFieldPermissionsSubmitting}
           error={fieldPermissionsError}
           category={selected || lastCreatedCategory}
           fieldChoices={assetFieldChoices}

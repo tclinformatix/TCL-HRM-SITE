@@ -54,6 +54,29 @@ export const assetManagementApi = erpApi.injectEndpoints({
       }),
       invalidatesTags: ['ERP'],
     }),
+    setFieldRequirement: builder.mutation({
+      query: ({ categoryId, body }) => ({
+        url: `/api/asset-management/category/${categoryId}/field-requirement/set/`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    updateFieldRequirement: builder.mutation({
+      query: ({ categoryId, fieldRequirementId, body }) => ({
+        url: `/api/asset-management/category/${categoryId}/field-requirement/${fieldRequirementId}/update/`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['ERP'],
+    }),
+    deleteFieldRequirement: builder.mutation({
+      query: ({ categoryId, fieldRequirementId }) => ({
+        url: `/api/asset-management/category/${categoryId}/field-requirement/${fieldRequirementId}/delete/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['ERP'],
+    }),
   }),
   overrideExisting: false,
 })
@@ -66,4 +89,7 @@ export const {
   useCreateAssetCategoryMutation,
   useUpdateAssetCategoryMutation,
   useDeleteAssetCategoryMutation,
+  useSetFieldRequirementMutation,
+  useUpdateFieldRequirementMutation,
+  useDeleteFieldRequirementMutation,
 } = assetManagementApi
