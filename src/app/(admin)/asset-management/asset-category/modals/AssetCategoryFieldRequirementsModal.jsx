@@ -1,0 +1,398 @@
+'use client'
+
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { Modal, Button, Alert, Spinner } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+
+const REQUIREMENT_LEVELS = {
+  OPTIONAL: { label: 'Optional', color: 'secondary' },
+  REQUIRED: { label: 'Required', color: 'danger' },
+  HIDDEN: { label: 'Hidden', color: 'dark' },
+}
+
+const EMPTY_ROW = { field: '', requirement: 'OPTIONAL' }
+
+// ─────────────────────────────────────────────────────────────────────────────
+const AssetCategoryFieldRequirementsModal = ({
+  show,
+  category,
+  onHide,
+  onAddRequirement,
+  onUpdateRequirement,
+  onDeleteRequirement,
+  fields = [],
+  requirements = [],
+  requirementLevels = {},
+  loading = false,
+  error = '',
+}) => {
+  const [rows, setRows] = useState([])
+  const [notices, setNotices] = useState([])
+  const [savingIndex, setSavingIndex] = useState(null)
+  const seededCategoryIdRef = useRef(null)
+  const portalTargetRef = useRef(null)
+
+  const fieldValueByLabel = useMemo(() => {
+    const map = {}
+    fields.forEach((f) => {
+      const value = String(f?.id || f?.value || f || '').trim()
+      const label = String(f?.label || f?.name || f || '').trim()
+      if (value) map[value.toLowerCase()] = value
+      if (label) map[label.toLowerCase()] = value || label
+    })
+    return map
+  }, [fields])
+
+  const requirementValueByLabel = useMemo(() => {
+    const source = Object.keys(requirementLevels).length > 0 ? requirementLevels : { OPTIONAL: 'Optional', REQUIRED: 'Required', HIDDEN: 'Hidden' }
+    const map = {}
+    Object.entries(source).forEach(([key, label]) => {
+      const normalizedKey = String(key).trim()
+      const normalizedLabel = String(label).trim()
+      if (normalizedKey) map[normalizedKey.toLowerCase()] = normalizedKey
+      if (normalizedLabel) map[normalizedLabel.toLowerCase()] = normalizedKey
+    })
+    return map
+  }, [requirementLevels])
+
+  // ── Normalize backend responses to consistent shape ───────────────────────
+  const normalizeRequirements = useCallback(
+    (data) => {
+      return data.map((item) => ({
+        id: item.id,
+        field:
+          fieldValueByLabel[
+            String(item.field_name || item.field || item.asset_field || '')
+              .trim()
+              .toLowerCase()
+          ] ||
+          item.field_name ||
+          item.field ||
+          item.asset_field ||
+          '',
+        requirement:
+          requirementValueByLabel[
+            String(item.requirement || item.requirement_level || 'OPTIONAL')
+              .trim()
+              .toLowerCase()
+          ] || 'OPTIONAL',
+      }))
+    },
+    [fieldValueByLabel, requirementValueByLabel],
+  )
+
+  // ── Initialize rows when modal opens ──────────────────────────────────────
+  useEffect(() => {
+    if (!show || !category?.id) {
+      setRows([])
+      return
+    }
+
+    // Only seed once per category to avoid resetting user edits
+    if (seededCategoryIdRef.current === category.id) return
+
+    seededCategoryIdRef.current = category.id
+    const normalized = normalizeRequirements(requirements)
+    setRows([...normalized, EMPTY_ROW])
+    setNotices([])
+  }, [show, category?.id, requirements, normalizeRequirements])
+
+  // ── Track field selections to detect duplicates ────────────────────────────
+  const selectedFields = useMemo(() => {
+    return rows
+      .filter((r) => !!r.field && r.field !== '')
+      .map((r) => r.field)
+      .filter((f, i, arr) => arr.indexOf(f) === i)
+  }, [rows])
+
+  const duplicateFields = useMemo(() => {
+    const counts = {}
+    rows.forEach((r) => {
+      if (r.field) counts[r.field] = (counts[r.field] || 0) + 1
+    })
+    return Object.keys(counts).filter((f) => counts[f] > 1)
+  }, [rows])
+
+  // ── Update row ────────────────────────────────────────────────────────────
+  const updateRow = useCallback((index, updates) => {
+    setRows((prev) => {
+      const updated = [...prev]
+      updated[index] = { ...updated[index], ...updates }
+      return updated
+    })
+  }, [])
+
+  // ── Notice management ─────────────────────────────────────────────────────
+  const addNotice = useCallback((message, type) => {
+    const id = Date.now()
+    setNotices((prev) => [...prev, { id, message, type }])
+    setTimeout(() => setNotices((prev) => prev.filter((n) => n.id !== id)), 3000)
+  }, [])
+
+  // ── Delete row ────────────────────────────────────────────────────────────
+  const handleDeleteRow = useCallback(
+    async (index) => {
+      const row = rows[index]
+
+      if (row.id) {
+        // Server delete for persisted rows
+        setSavingIndex(index)
+        try {
+          await onDeleteRequirement(row.id)
+          setRows((prev) => prev.filter((_, i) => i !== index))
+          addNotice('Field requirement deleted.', 'success')
+        } catch (err) {
+          addNotice(err.message || 'Failed to delete requirement.', 'danger')
+        } finally {
+          setSavingIndex(null)
+        }
+      } else {
+        // Inline delete for new rows
+        setRows((prev) => prev.filter((_, i) => i !== index))
+      }
+    },
+    [rows, onDeleteRequirement, addNotice],
+  )
+
+  // ── Save and add next row ─────────────────────────────────────────────────
+  const handleAddAndSave = useCallback(
+    async (index) => {
+      const row = rows[index]
+      if (!row.field) {
+        addNotice('Select a field before saving.', 'danger')
+        return
+      }
+      if (duplicateFields.includes(row.field)) {
+        addNotice('This field is already selected in another row.', 'danger')
+        return
+      }
+
+      setSavingIndex(index)
+      try {
+        if (row.id) {
+          await onUpdateRequirement(row.id, { requirement: row.requirement })
+        } else {
+          const saved = await onAddRequirement({ field_name: row.field, requirement: row.requirement })
+          updateRow(index, { id: saved.id })
+        }
+        addNotice('Requirement saved.', 'success')
+
+        // Add blank row if this was the last one
+        if (index === rows.length - 1) {
+          setRows((prev) => [...prev, EMPTY_ROW])
+        }
+      } catch (err) {
+        addNotice(err.message || 'Failed to save requirement.', 'danger')
+      } finally {
+        setSavingIndex(null)
+      }
+    },
+    [rows, duplicateFields, onAddRequirement, onUpdateRequirement, updateRow, addNotice],
+  )
+
+  // ── Update requirement level only after saved ─────────────────────────────
+  const handleUpdateRequirement = useCallback(
+    async (index, level) => {
+      const row = rows[index]
+      if (!row.id) {
+        addNotice('Save the field first, then change the requirement.', 'danger')
+        return
+      }
+
+      setSavingIndex(index)
+      try {
+        await onUpdateRequirement(row.id, { requirement: level })
+        updateRow(index, { requirement: level })
+        addNotice('Requirement level updated.', 'success')
+      } catch (err) {
+        addNotice(err.message || 'Failed to update requirement.', 'danger')
+      } finally {
+        setSavingIndex(null)
+      }
+    },
+    [rows, onUpdateRequirement, updateRow, addNotice],
+  )
+
+  const fieldOptions = useMemo(() => {
+    return fields.map((f) => ({
+      value: f.id || f.value || f,
+      label: f.label || f.name || f,
+    }))
+  }, [fields])
+
+  const requirementOptions = useMemo(() => {
+    // Use requirementLevels from API if available, otherwise fall back to constant
+    const levels = Object.keys(requirementLevels).length > 0 ? requirementLevels : {}
+    if (Object.keys(levels).length > 0) {
+      // API provides dict like { "OPTIONAL": "Optional", "REQUIRED": "Required", ... }
+      return Object.entries(levels).map(([key, label]) => ({
+        value: key,
+        label: label,
+      }))
+    }
+    // Fallback to constant
+    return Object.entries(REQUIREMENT_LEVELS).map(([key, config]) => ({
+      value: key,
+      label: config.label,
+    }))
+  }, [requirementLevels])
+
+  // ─────────────────────────────────────────────────────────────────────────
+  return (
+    <Modal show={show} onHide={onHide} size="xl" centered backdrop="static" dialogClassName="modal-lg">
+      <Modal.Header closeButton>
+        <Modal.Title>
+          <IconifyIcon icon="solar:settings-minimalistic-broken" className="me-2" />
+          Field Requirements
+          {category && <small className="d-block text-muted">{category.name}</small>}
+        </Modal.Title>
+      </Modal.Header>
+
+      <Modal.Body>
+        <div ref={portalTargetRef} />
+
+        {error && (
+          <Alert variant="danger" className="mb-3">
+            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+            {error}
+          </Alert>
+        )}
+
+        {notices.map((notice) => (
+          <Alert
+            key={notice.id}
+            variant={notice.type}
+            className="mb-3"
+            dismissible
+            onClose={() => setNotices((prev) => prev.filter((n) => n.id !== notice.id))}>
+            {notice.message}
+          </Alert>
+        ))}
+
+        {loading ? (
+          <div className="text-center py-5">
+            <Spinner animation="border" variant="primary" />
+            <p className="mt-3 text-muted">Loading requirements…</p>
+          </div>
+        ) : (
+          <div className="table-responsive">
+            <table className="table table-sm table-hover mb-0">
+              <thead className="bg-light">
+                <tr>
+                  <th className="px-3 py-2">Field</th>
+                  <th className="px-3 py-2">Requirement Level</th>
+                  <th className="px-2 py-2" style={{ width: '110px' }}>
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, index) => {
+                  const isDuplicate = row.field && duplicateFields.includes(row.field)
+                  const isSaving = savingIndex === index
+                  const isSaved = !!row.id
+
+                  return (
+                    <tr key={index} className={isDuplicate ? 'table-warning' : ''}>
+                      <td className="px-3 py-2">
+                        <UniversalSearchableDropdown
+                          options={fieldOptions}
+                          value={row.field}
+                          onChange={(e) => updateRow(index, { field: e.target.value })}
+                          placeholder="Select field…"
+                          compact
+                          showIcon={false}
+                          renderInPortal
+                          portalTarget={portalTargetRef.current}
+                          disabled={isSaved}
+                        />
+                        {isDuplicate && (
+                          <small className="d-block text-warning mt-1">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                            Duplicate field
+                          </small>
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        {isSaved ? (
+                          <UniversalSearchableDropdown
+                            options={requirementOptions}
+                            value={row.requirement}
+                            onChange={(e) => handleUpdateRequirement(index, e.target.value)}
+                            placeholder="Select level…"
+                            compact
+                            showIcon={false}
+                            renderInPortal
+                            portalTarget={portalTargetRef.current}
+                            disabled={isSaving}
+                          />
+                        ) : (
+                          <UniversalSearchableDropdown
+                            options={requirementOptions}
+                            value={row.requirement}
+                            onChange={(e) => updateRow(index, { requirement: e.target.value })}
+                            placeholder="Select level…"
+                            compact
+                            showIcon={false}
+                            renderInPortal
+                            portalTarget={portalTargetRef.current}
+                          />
+                        )}
+                      </td>
+                      <td className="px-2 py-2">
+                        {isSaved ? (
+                          <div className="d-flex align-items-center gap-1">
+                            <Button
+                              variant="soft-danger"
+                              size="sm"
+                              onClick={() => handleDeleteRow(index)}
+                              disabled={isSaving}
+                              title="Delete this requirement">
+                              {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />}
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="d-flex align-items-center gap-1">
+                            <Button
+                              variant="soft-primary"
+                              size="sm"
+                              onClick={() => handleAddAndSave(index)}
+                              disabled={isSaving || !row.field}
+                              title="Save and add next">
+                              {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                            </Button>
+                            {index < rows.length - 1 && (
+                              <Button variant="soft-danger" size="sm" onClick={() => handleDeleteRow(index)} title="Remove this row">
+                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {rows.length === 0 && !loading && (
+          <div className="text-center py-5 text-muted">
+            <IconifyIcon icon="solar:inbox-broken" className="mb-2" style={{ fontSize: '2rem' }} />
+            <p>No field requirements set yet. Add one below.</p>
+          </div>
+        )}
+      </Modal.Body>
+
+      <Modal.Footer>
+        <Button variant="secondary" onClick={onHide}>
+          Close
+        </Button>
+      </Modal.Footer>
+    </Modal>
+  )
+}
+
+export default AssetCategoryFieldRequirementsModal
