@@ -4,51 +4,90 @@
 
 // Title text within header
 .modal-title {
-    margin-top: 0;
+  margin-top: 0;
 }
 
 // Modal full width
 .modal-full-width {
-    width: 95%;
-    max-width: none;
+  width: 95%;
+  max-width: none;
 }
 
 // Modal Positions
 .modal-top {
-    margin: 0 auto;
+  margin: 0 auto;
 }
-
 
 // Bottom modal
 .modal-bottom {
-    display: flex;
-    flex-flow: column nowrap;
-    -ms-flex-pack: end;
-    justify-content: flex-end;
-    height: 100%;
-    margin: 0 auto;
-    align-content: center;
+  display: flex;
+  flex-flow: column nowrap;
+  -ms-flex-pack: end;
+  justify-content: flex-end;
+  height: 100%;
+  margin: 0 auto;
+  align-content: center;
 }
 
 // Colored modal header
 .modal-colored-header {
-    color: $white;
-    border-radius: 0;
+  color: $white;
+  border-radius: 0;
 
-    .close {
-        color: $white !important;
-    }
+  .close {
+    color: $white !important;
+  }
 }
 
 // Full filled modals
 .modal-filled {
-    color: $white;
+  color: $white;
 
-    .modal-header {
-        background-color: rgba($white, 0.07);
-    }
+  .modal-header {
+    background-color: rgba($white, 0.07);
+  }
 
-    .btn-close {
-        color: $white !important;
+  .btn-close {
+    color: $white !important;
+  }
+}
+
+// Theme-aware backdrops: softer in light mode, deeper in dark mode.
+:root[data-bs-theme='light'] {
+  .modal-backdrop.show {
+    background-color: rgba(15, 23, 42, 0.38);
+    opacity: 1;
+  }
+
+  .modal-backdrop.show ~ .modal-backdrop.show {
+    background-color: rgba(15, 23, 42, 0.5);
+    opacity: 1;
+  }
+}
+
+:root[data-bs-theme='dark'] {
+  .modal-backdrop.show {
+    background-color: rgba(8, 12, 20, 0.72);
+    opacity: 1;
+  }
+
+  .modal-backdrop.show ~ .modal-backdrop.show {
+    background-color: rgba(6, 10, 16, 0.82);
+    opacity: 1;
+  }
+}
+
+// When modals are stacked, blur every modal that has another shown modal above it.
+// Keeps only the top-most modal crisp.
+@supports selector(.modal:has(~ .modal)) {
+  .modal.show:has(~ .modal.show) {
+    .modal-dialog {
+      filter: blur(3px);
+      -webkit-filter: blur(3px);
+      transform: scale(0.995);
+      transition:
+        filter 0.2s ease,
+        transform 0.2s ease;
     }
+  }
 }
