@@ -111,6 +111,14 @@ const AssetCategoryFieldRequirementsModal = ({
     setNotices([])
   }, [show, category?.id, requirements, normalizeRequirements])
 
+  useEffect(() => {
+    if (!show) {
+      setHistoryModalOpen(false)
+      setHistoryData(null)
+      setHistoryError('')
+    }
+  }, [show])
+
   // ── Track field selections to detect duplicates ────────────────────────────
   const selectedFields = useMemo(() => {
     return rows
@@ -277,167 +285,175 @@ const AssetCategoryFieldRequirementsModal = ({
 
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <Modal show={show} onHide={onHide} size="xl" centered backdrop="static" dialogClassName="modal-lg">
-      <Modal.Header closeButton>
-        <Modal.Title>
-          <IconifyIcon icon="solar:settings-minimalistic-broken" className="me-2" />
-          Field Requirements
-          {category && <small className="d-block text-muted">{category.name}</small>}
-        </Modal.Title>
-      </Modal.Header>
+    <>
+      <Modal show={show && !historyModalOpen} onHide={onHide} size="xl" centered backdrop="static" dialogClassName="modal-lg">
+        <Modal.Header closeButton>
+          <Modal.Title>
+            <IconifyIcon icon="solar:settings-minimalistic-broken" className="me-2" />
+            Field Requirements
+            {category && <small className="d-block text-muted">{category.name}</small>}
+          </Modal.Title>
+        </Modal.Header>
 
-      <Modal.Body>
-        <div ref={portalTargetRef} />
+        <Modal.Body>
+          <div ref={portalTargetRef} />
 
-        {error && (
-          <Alert variant="danger" className="mb-3">
-            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-            {error}
-          </Alert>
-        )}
+          {error && (
+            <Alert variant="danger" className="mb-3">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+              {error}
+            </Alert>
+          )}
 
-        {notices.map((notice) => (
-          <Alert
-            key={notice.id}
-            variant={notice.type}
-            className="mb-3"
-            dismissible
-            onClose={() => setNotices((prev) => prev.filter((n) => n.id !== notice.id))}>
-            {notice.message}
-          </Alert>
-        ))}
+          {notices.map((notice) => (
+            <Alert
+              key={notice.id}
+              variant={notice.type}
+              className="mb-3"
+              dismissible
+              onClose={() => setNotices((prev) => prev.filter((n) => n.id !== notice.id))}>
+              {notice.message}
+            </Alert>
+          ))}
 
-        {loading ? (
-          <div className="text-center py-5">
-            <Spinner animation="border" variant="primary" />
-            <p className="mt-3 text-muted">Loading requirements…</p>
-          </div>
-        ) : (
-          <div className="table-responsive">
-            <table className="table table-sm table-hover mb-0">
-              <thead className="bg-light">
-                <tr>
-                  <th className="px-3 py-2">Field</th>
-                  <th className="px-3 py-2">Requirement Level</th>
-                  <th className="px-2 py-2" style={{ width: '150px' }}>
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, index) => {
-                  const isDuplicate = row.field && duplicateFields.includes(row.field)
-                  const isSaving = savingIndex === index
-                  const isSaved = !!row.id
-                  const isHistoryLoading = historyLoadingIndex === index
+          {loading ? (
+            <div className="text-center py-5">
+              <Spinner animation="border" variant="primary" />
+              <p className="mt-3 text-muted">Loading requirements…</p>
+            </div>
+          ) : (
+            <div className="table-responsive">
+              <table className="table table-sm table-hover mb-0">
+                <thead className="bg-light">
+                  <tr>
+                    <th className="px-3 py-2">Field</th>
+                    <th className="px-3 py-2">Requirement Level</th>
+                    <th className="px-2 py-2" style={{ width: '150px' }}>
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, index) => {
+                    const isDuplicate = row.field && duplicateFields.includes(row.field)
+                    const isSaving = savingIndex === index
+                    const isSaved = !!row.id
+                    const isHistoryLoading = historyLoadingIndex === index
 
-                  return (
-                    <tr key={index} className={isDuplicate ? 'table-warning' : ''}>
-                      <td className="px-3 py-2">
-                        <UniversalSearchableDropdown
-                          options={fieldOptions}
-                          value={row.field}
-                          onChange={(e) => updateRow(index, { field: e.target.value })}
-                          placeholder="Select field…"
-                          compact
-                          showIcon={false}
-                          renderInPortal
-                          portalTarget={portalTargetRef.current}
-                          disabled={isSaved}
-                        />
-                        {isDuplicate && (
-                          <small className="d-block text-warning mt-1">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                            Duplicate field
-                          </small>
-                        )}
-                      </td>
-                      <td className="px-3 py-2">
-                        {isSaved ? (
+                    return (
+                      <tr key={index} className={isDuplicate ? 'table-warning' : ''}>
+                        <td className="px-3 py-2">
                           <UniversalSearchableDropdown
-                            options={requirementOptions}
-                            value={row.requirement}
-                            onChange={(e) => handleUpdateRequirement(index, e.target.value)}
-                            placeholder="Select level…"
+                            options={fieldOptions}
+                            value={row.field}
+                            onChange={(e) => updateRow(index, { field: e.target.value })}
+                            placeholder="Select field…"
                             compact
                             showIcon={false}
                             renderInPortal
                             portalTarget={portalTargetRef.current}
-                            disabled={isSaving}
+                            disabled={isSaved}
                           />
-                        ) : (
-                          <UniversalSearchableDropdown
-                            options={requirementOptions}
-                            value={row.requirement}
-                            onChange={(e) => updateRow(index, { requirement: e.target.value })}
-                            placeholder="Select level…"
-                            compact
-                            showIcon={false}
-                            renderInPortal
-                            portalTarget={portalTargetRef.current}
-                          />
-                        )}
-                      </td>
-                      <td className="px-2 py-2">
-                        {isSaved ? (
-                          <div className="d-flex align-items-center gap-1">
-                            <Button
-                              variant="soft-secondary"
-                              size="sm"
-                              onClick={() => handleViewHistory(index)}
-                              disabled={isSaving || isHistoryLoading || !onGetRequirementHistory}
-                              title="View requirement history">
-                              {isHistoryLoading ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:history-broken" />}
-                            </Button>
-                            <Button
-                              variant="soft-danger"
-                              size="sm"
-                              onClick={() => handleDeleteRow(index)}
+                          {isDuplicate && (
+                            <small className="d-block text-warning mt-1">
+                              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                              Duplicate field
+                            </small>
+                          )}
+                        </td>
+                        <td className="px-3 py-2">
+                          {isSaved ? (
+                            <UniversalSearchableDropdown
+                              options={requirementOptions}
+                              value={row.requirement}
+                              onChange={(e) => handleUpdateRequirement(index, e.target.value)}
+                              placeholder="Select level…"
+                              compact
+                              showIcon={false}
+                              renderInPortal
+                              portalTarget={portalTargetRef.current}
                               disabled={isSaving}
-                              title="Delete this requirement">
-                              {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />}
-                            </Button>
-                          </div>
-                        ) : (
-                          <div className="d-flex align-items-center gap-1">
-                            <Button
-                              variant="soft-primary"
-                              size="sm"
-                              onClick={() => handleAddAndSave(index)}
-                              disabled={isSaving || !row.field}
-                              title="Save and add next">
-                              {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                            </Button>
-                            {index < rows.length - 1 && (
-                              <Button variant="soft-danger" size="sm" onClick={() => handleDeleteRow(index)} title="Remove this row">
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                            />
+                          ) : (
+                            <UniversalSearchableDropdown
+                              options={requirementOptions}
+                              value={row.requirement}
+                              onChange={(e) => updateRow(index, { requirement: e.target.value })}
+                              placeholder="Select level…"
+                              compact
+                              showIcon={false}
+                              renderInPortal
+                              portalTarget={portalTargetRef.current}
+                            />
+                          )}
+                        </td>
+                        <td className="px-2 py-2">
+                          {isSaved ? (
+                            <div className="d-flex align-items-center gap-1">
+                              <Button
+                                variant="soft-secondary"
+                                size="sm"
+                                onClick={() => handleViewHistory(index)}
+                                disabled={isSaving || isHistoryLoading || !onGetRequirementHistory}
+                                title="View requirement history">
+                                {isHistoryLoading ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:history-broken" />}
                               </Button>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                              <Button
+                                variant="soft-danger"
+                                size="sm"
+                                onClick={() => handleDeleteRow(index)}
+                                disabled={isSaving}
+                                title="Delete this requirement">
+                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />}
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="d-flex align-items-center gap-1">
+                              <Button
+                                variant="soft-primary"
+                                size="sm"
+                                onClick={() => handleAddAndSave(index)}
+                                disabled={isSaving || !row.field}
+                                title="Save and add next">
+                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                              </Button>
+                              {index < rows.length - 1 && (
+                                <Button variant="soft-danger" size="sm" onClick={() => handleDeleteRow(index)} title="Remove this row">
+                                  <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-        {historyError && (
-          <Alert variant="danger" className="mt-3 mb-0">
-            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-            {historyError}
-          </Alert>
-        )}
+          {historyError && (
+            <Alert variant="danger" className="mt-3 mb-0">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+              {historyError}
+            </Alert>
+          )}
 
-        {rows.length === 0 && !loading && (
-          <div className="text-center py-5 text-muted">
-            <IconifyIcon icon="solar:inbox-broken" className="mb-2" style={{ fontSize: '2rem' }} />
-            <p>No field requirements set yet. Add one below.</p>
-          </div>
-        )}
-      </Modal.Body>
+          {rows.length === 0 && !loading && (
+            <div className="text-center py-5 text-muted">
+              <IconifyIcon icon="solar:inbox-broken" className="mb-2" style={{ fontSize: '2rem' }} />
+              <p>No field requirements set yet. Add one below.</p>
+            </div>
+          )}
+        </Modal.Body>
+
+        <Modal.Footer>
+          <Button variant="secondary" onClick={onHide}>
+            Close
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       <Modal show={historyModalOpen} onHide={() => setHistoryModalOpen(false)} size="lg" centered>
         <Modal.Header closeButton>
@@ -494,13 +510,7 @@ const AssetCategoryFieldRequirementsModal = ({
           </Button>
         </Modal.Footer>
       </Modal>
-
-      <Modal.Footer>
-        <Button variant="secondary" onClick={onHide}>
-          Close
-        </Button>
-      </Modal.Footer>
-    </Modal>
+    </>
   )
 }
 
