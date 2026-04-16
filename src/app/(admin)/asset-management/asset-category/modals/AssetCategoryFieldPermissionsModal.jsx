@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Modal, Button, Form, Alert, Row, Col, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import { assetCategoryApi } from '@/utils/assetManagementApi'
+import { assetCategoryApi } from '../utils/assetCategoryApi'
 
 const PERMISSION_LEVELS = {
   NONE: { label: 'None', color: 'secondary' },

@@ -3,9 +3,6 @@ import { secureTokenManager } from '@/utils/secureTokenManager'
 
 const API_BASE_URL = ERP_BASE_URL
 
-/**
- * Get authorization headers
- */
 const getHeaders = () => {
   const token = secureTokenManager.getToken('access_token')
   return {
@@ -14,16 +11,11 @@ const getHeaders = () => {
   }
 }
 
-/**
- * Handle API errors
- */
 const handleApiError = async (response) => {
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
     console.error(error)
     const message = error.error || error.detail || 'API request failed'
-    // Extract the human-readable string from Python repr of non_field_errors, e.g.:
-    // "... {'non_field_errors': [ErrorDetail(string='Some message.', code='invalid')]}"
     const nonFieldMatch = message.match(/non_field_errors.*?string='([^']+)'/)
     throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
   }
@@ -88,7 +80,6 @@ export const assetCategoryApi = {
     return handleApiError(response)
   },
 
-  // ── Field Requirements ────────────────────────────────────────────────────
   setFieldRequirement: async (categoryId, data) => {
     const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${categoryId}/field-requirement/set/`, {
       method: 'POST',
@@ -112,6 +103,16 @@ export const assetCategoryApi = {
       method: 'DELETE',
       headers: getHeaders(),
     })
+    return handleApiError(response)
+  },
+
+  getFieldRequirementHistory: async (categoryId, fieldRequirementId) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/asset-management/category/${categoryId}/field-requirement/${fieldRequirementId}/get-asset-field-requirement-history/`,
+      {
+        headers: getHeaders(),
+      },
+    )
     return handleApiError(response)
   },
 

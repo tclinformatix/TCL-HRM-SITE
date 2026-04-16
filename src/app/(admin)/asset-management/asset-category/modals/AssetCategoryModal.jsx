@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Modal, Button, Form, Alert, Row, Col, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { assetCategoryApi } from '@/utils/assetManagementApi'
+import { assetCategoryApi } from '../utils/assetCategoryApi'
 
 // ─── Fallback map used when utils haven't loaded yet ─────────────────────────
 const FALLBACK_METHODS = {

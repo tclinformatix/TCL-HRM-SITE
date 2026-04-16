@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Modal, Button, Alert, Spinner } from 'react-bootstrap'
+import { Modal, Button, Alert, Spinner, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
@@ -21,6 +21,7 @@ const AssetCategoryFieldRequirementsModal = ({
   onAddRequirement,
   onUpdateRequirement,
   onDeleteRequirement,
+  onGetRequirementHistory,
   fields = [],
   requirements = [],
   requirementLevels = {},
@@ -30,8 +31,19 @@ const AssetCategoryFieldRequirementsModal = ({
   const [rows, setRows] = useState([])
   const [notices, setNotices] = useState([])
   const [savingIndex, setSavingIndex] = useState(null)
+  const [historyLoadingIndex, setHistoryLoadingIndex] = useState(null)
+  const [historyError, setHistoryError] = useState('')
+  const [historyData, setHistoryData] = useState(null)
+  const [historyModalOpen, setHistoryModalOpen] = useState(false)
   const seededCategoryIdRef = useRef(null)
   const portalTargetRef = useRef(null)
+
+  const formatTimestamp = useCallback((ts) => {
+    if (!ts) return '—'
+    const d = new Date(ts)
+    if (Number.isNaN(d.getTime())) return ts
+    return d.toLocaleString()
+  }, [])
 
   const fieldValueByLabel = useMemo(() => {
     const map = {}
@@ -215,6 +227,30 @@ const AssetCategoryFieldRequirementsModal = ({
     [rows, onUpdateRequirement, updateRow, addNotice],
   )
 
+  const handleViewHistory = useCallback(
+    async (index) => {
+      if (!onGetRequirementHistory) return
+      const row = rows[index]
+      if (!row?.id) {
+        addNotice('Save the field requirement first to view history.', 'danger')
+        return
+      }
+
+      setHistoryLoadingIndex(index)
+      setHistoryError('')
+      try {
+        const history = await onGetRequirementHistory(row.id)
+        setHistoryData(history)
+        setHistoryModalOpen(true)
+      } catch (err) {
+        setHistoryError(err.message || 'Failed to load requirement history.')
+      } finally {
+        setHistoryLoadingIndex(null)
+      }
+    },
+    [rows, onGetRequirementHistory, addNotice],
+  )
+
   const fieldOptions = useMemo(() => {
     return fields.map((f) => ({
       value: f.id || f.value || f,
@@ -283,7 +319,7 @@ const AssetCategoryFieldRequirementsModal = ({
                 <tr>
                   <th className="px-3 py-2">Field</th>
                   <th className="px-3 py-2">Requirement Level</th>
-                  <th className="px-2 py-2" style={{ width: '110px' }}>
+                  <th className="px-2 py-2" style={{ width: '150px' }}>
                     Actions
                   </th>
                 </tr>
@@ -293,6 +329,7 @@ const AssetCategoryFieldRequirementsModal = ({
                   const isDuplicate = row.field && duplicateFields.includes(row.field)
                   const isSaving = savingIndex === index
                   const isSaved = !!row.id
+                  const isHistoryLoading = historyLoadingIndex === index
 
                   return (
                     <tr key={index} className={isDuplicate ? 'table-warning' : ''}>
@@ -345,6 +382,14 @@ const AssetCategoryFieldRequirementsModal = ({
                         {isSaved ? (
                           <div className="d-flex align-items-center gap-1">
                             <Button
+                              variant="soft-secondary"
+                              size="sm"
+                              onClick={() => handleViewHistory(index)}
+                              disabled={isSaving || isHistoryLoading || !onGetRequirementHistory}
+                              title="View requirement history">
+                              {isHistoryLoading ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:history-broken" />}
+                            </Button>
+                            <Button
                               variant="soft-danger"
                               size="sm"
                               onClick={() => handleDeleteRow(index)}
@@ -379,6 +424,13 @@ const AssetCategoryFieldRequirementsModal = ({
           </div>
         )}
 
+        {historyError && (
+          <Alert variant="danger" className="mt-3 mb-0">
+            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+            {historyError}
+          </Alert>
+        )}
+
         {rows.length === 0 && !loading && (
           <div className="text-center py-5 text-muted">
             <IconifyIcon icon="solar:inbox-broken" className="mb-2" style={{ fontSize: '2rem' }} />
@@ -386,6 +438,62 @@ const AssetCategoryFieldRequirementsModal = ({
           </div>
         )}
       </Modal.Body>
+
+      <Modal show={historyModalOpen} onHide={() => setHistoryModalOpen(false)} size="lg" centered>
+        <Modal.Header closeButton>
+          <Modal.Title>
+            <IconifyIcon icon="solar:history-broken" className="me-2" />
+            Field Requirement History
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {!historyData ? (
+            <div className="text-center py-4 text-muted">No history data available.</div>
+          ) : (
+            <>
+              <div className="d-flex flex-wrap gap-2 mb-3">
+                <Badge bg="secondary">Field: {historyData.field_name || '—'}</Badge>
+                <Badge bg="info">Requirement: {historyData.requirement || '—'}</Badge>
+                <Badge bg="primary">Total Changes: {historyData.total_changes ?? 0}</Badge>
+              </div>
+
+              {Array.isArray(historyData.history) && historyData.history.length > 0 ? (
+                <div className="d-flex flex-column gap-2">
+                  {historyData.history.map((item) => (
+                    <div key={item.id} className="border rounded p-3">
+                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <strong>{item.action_type || item.action || 'Change'}</strong>
+                        <small className="text-muted">{formatTimestamp(item.timestamp)}</small>
+                      </div>
+                      <div className="small text-muted mb-2">
+                        By: {item.performed_by || 'Unknown'}
+                        {item.user_type ? ` (${item.user_type})` : ''}
+                      </div>
+                      <div className="mb-1">{item.summary || item.description || '—'}</div>
+                      {Array.isArray(item.changes_made) && item.changes_made.length > 0 && (
+                        <ul className="mb-0 ps-3">
+                          {item.changes_made.map((change, idx) => (
+                            <li key={`${item.id}-${idx}`}>
+                              {change.display || `${change.field_name || change.field}: ${change.old_value} -> ${change.new_value}`}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-4 text-muted">No history entries found.</div>
+              )}
+            </>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setHistoryModalOpen(false)}>
+            Close
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       <Modal.Footer>
         <Button variant="secondary" onClick={onHide}>

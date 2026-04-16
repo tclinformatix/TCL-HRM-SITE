@@ -22,7 +22,7 @@ import AssetCategoryTableSection from './components/AssetCategoryTableSection'
 
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
-import { assetCategoryApi } from '@/utils/assetManagementApi'
+import { assetCategoryApi } from './utils/assetCategoryApi'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const toOpt = (arr, valFn, labelFn) => arr.map((i) => ({ value: valFn(i), label: labelFn(i) }))
@@ -376,6 +376,13 @@ const AssetCategoryPage = () => {
     [requirementsCategory],
   )
 
+  const handleGetFieldRequirementHistory = useCallback(
+    async (requirementId) => {
+      return assetCategoryApi.getFieldRequirementHistory(requirementsCategory.id, requirementId)
+    },
+    [requirementsCategory],
+  )
+
   // ── Options ───────────────────────────────────────────────────────────────
   const companyOptions = useMemo(
     () =>
@@ -531,6 +538,7 @@ const AssetCategoryPage = () => {
           onAddRequirement={handleAddFieldRequirement}
           onUpdateRequirement={handleUpdateFieldRequirement}
           onDeleteRequirement={handleDeleteFieldRequirement}
+          onGetRequirementHistory={handleGetFieldRequirementHistory}
           fields={requirementsFields}
           requirements={requirementsList}
           requirementLevels={requirementLevels}
