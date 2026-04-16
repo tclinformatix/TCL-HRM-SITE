@@ -2,7 +2,7 @@
 
 import PageTitle from '@/components/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { getAllEmployees, deleteEmployee } from '@/helpers/employeeData'
+import { getPaginatedEmployees, deleteEmployee } from '@/helpers/employeeData'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Spinner, OverlayTrigger, Tooltip, Badge } from 'react-bootstrap' // Add Spinner if not already imported
@@ -77,6 +77,7 @@ const EmployeeListPage = () => {
   )
 
   const [employeeData, setEmployeeData] = useState([])
+  const [totalEmployees, setTotalEmployees] = useState(0)
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -177,6 +178,7 @@ const EmployeeListPage = () => {
   const [designations, setDesignations] = useState([])
   const [locations, setLocations] = useState([])
   const [dropdownLoading, setDropdownLoading] = useState(false)
+  const hasLoadedDropdownData = useRef(false)
 
   const [showNewcomerModal, setShowNewcomerModal] = useState(false)
   const [newcomerLoading, setNewcomerLoading] = useState(false)
@@ -466,14 +468,25 @@ const EmployeeListPage = () => {
   const fetchEmployees = useCallback(async () => {
     try {
       setLoading(true)
-      const data = await getAllEmployees()
-      setEmployeeData(data)
+      const persistedCompanyId = typeof window !== 'undefined' ? localStorage.getItem('company_id') : null
+      const effectiveCompanyId = companyFilter || persistedCompanyId || '1'
+
+      const data = await getPaginatedEmployees({
+        companyId: effectiveCompanyId,
+        page: currentPage,
+        pageSize: itemsPerPage,
+      })
+
+      setEmployeeData(Array.isArray(data.results) ? data.results : [])
+      setTotalEmployees(typeof data.count === 'number' ? data.count : 0)
     } catch (error) {
       // console.error('Error fetching employees:', error);
+      setEmployeeData([])
+      setTotalEmployees(0)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [companyFilter, currentPage, itemsPerPage])
 
   // Fetch document templates
   const fetchTemplates = useCallback(async () => {
@@ -569,7 +582,10 @@ const EmployeeListPage = () => {
     // ✅ PERMISSIONS: Only fetch data if user has view permission
     if (!permissionsLoading && uiPermissions.canView) {
       fetchEmployees()
-      fetchDropdownData() // Add this line
+      if (!hasLoadedDropdownData.current) {
+        hasLoadedDropdownData.current = true
+        fetchDropdownData() // Add this line
+      }
     } else if (!permissionsLoading && !uiPermissions.canView) {
       setLoading(false)
     }
@@ -2543,10 +2559,12 @@ const EmployeeListPage = () => {
   }, [employeeData, searchTerm, statusFilter, departmentFilter, companyFilter, locationFilter, designationFilter])
 
   // Pagination
-  const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage)
+  const isClientFilterActive = !!(searchTerm || statusFilter || departmentFilter || locationFilter || designationFilter)
+  const totalRowsForPagination = isClientFilterActive ? filteredEmployees.length : totalEmployees
+  const totalPages = Math.ceil(totalRowsForPagination / itemsPerPage)
   const startIndex = (currentPage - 1) * itemsPerPage
-  const endIndex = startIndex + itemsPerPage
-  const currentEmployees = filteredEmployees.slice(startIndex, endIndex)
+  const endIndex = startIndex + filteredEmployees.length
+  const currentEmployees = filteredEmployees
 
   // Reset to first page when filters change
   useEffect(() => {
@@ -2659,7 +2677,7 @@ const EmployeeListPage = () => {
     )
   }
 
-  if (loading || dropdownLoading) {
+  if ((loading && employeeData.length === 0) || dropdownLoading) {
     return (
       <>
         <PageTitle subName="Employee Management" title="Employee List" />
@@ -2834,7 +2852,11 @@ const EmployeeListPage = () => {
                 </Row>
 
                 {/* Sort and Pagination Controls */}
-                <div className="d-flex justify-content-end align-items-center mt-3">
+                <div className="d-flex justify-content-between align-items-center mt-3">
+                  <div className="text-muted">
+                    Showing {totalRowsForPagination === 0 ? 0 : startIndex + 1} to {Math.min(endIndex, totalRowsForPagination)} of{' '}
+                    {totalRowsForPagination} employee{totalRowsForPagination !== 1 ? 's' : ''}
+                  </div>
                   <div className="d-flex align-items-center gap-2">
                     <span className="text-muted small">Show:</span>
                     <Form.Select
@@ -2856,7 +2878,7 @@ const EmployeeListPage = () => {
                 {(searchTerm || statusFilter || departmentFilter || companyFilter || locationFilter || designationFilter) && (
                   <div className="mt-3">
                     <small className="text-muted">
-                      Showing {filteredEmployees.length} of {employeeData.length} employees
+                      Showing {filteredEmployees.length} of {totalEmployees} employees
                       {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                       {companyFilter && (
                         <span className="ms-1">• Company: {filterOptions.companies.find((c) => c.id.toString() === companyFilter)?.name}</span>
@@ -3100,24 +3122,14 @@ const EmployeeListPage = () => {
               {/* Pagination */}
               {totalPages > 1 && (
                 <CardFooter>
-                  <div className="d-flex justify-content-between align-items-center">
-                    <div className="d-flex align-items-center gap-3">
-                      <div className="text-muted">
-                        Showing {startIndex + 1} to {Math.min(endIndex, filteredEmployees.length)} of {filteredEmployees.length} employee
-                        {filteredEmployees.length !== 1 ? 's' : ''}
-                        {filteredEmployees.length !== employeeData.length && (
-                          <span className="text-info ms-1">(filtered from {employeeData.length} total)</span>
-                        )}
-                      </div>
-                    </div>
-
+                  <div className="d-flex justify-content-end align-items-center">
                     <div className="d-flex align-items-center gap-3">
                       {/* Items per page selector */}
                       <div className="d-flex align-items-center gap-2">
                         <span className="text-muted small">Rows per page:</span>
                         <Form.Select
                           size="sm"
-                          style={{ width: '70px' }}
+                          style={{ width: '100px' }}
                           value={itemsPerPage}
                           onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}>
                           <option value={5}>5</option>
