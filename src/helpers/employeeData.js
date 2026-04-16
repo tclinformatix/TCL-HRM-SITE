@@ -1081,3 +1081,127 @@ export const deleteEmployeeEmergencyContact = async (contactId) => {
         throw error;
     }
 };
+/**
+ * Fetch employees with server-side pagination
+ * @param {Object} options - Query options
+ * @param {string|number|null} options.companyId - Company ID for filtering
+ * @param {number} options.page - Page number (1-based)
+ * @param {number} options.pageSize - Number of rows per page
+ * @returns {Promise<{results: Array, count: number, next: string|null, previous: string|null}>}
+ */
+export const getPaginatedEmployees = async ({ companyId = null, page = 1, pageSize = 5 } = {}) => {
+    try {
+        const normalizeResponse = (payload) => {
+            if (Array.isArray(payload)) {
+                return {
+                    results: payload,
+                    count: payload.length,
+                    next: null,
+                    previous: null,
+                };
+            }
+
+            const candidates = [
+                payload?.results,
+                payload?.employees,
+                payload?.items,
+                payload?.data,
+                payload?.data?.results,
+                payload?.data?.employees,
+                payload?.data?.items,
+            ];
+
+            const results = candidates.find(Array.isArray) || [];
+
+            const derivedCount =
+                payload?.count ??
+                payload?.total ??
+                payload?.total_count ??
+                payload?.data?.count ??
+                payload?.data?.total ??
+                payload?.data?.total_count ??
+                payload?.pagination?.count ??
+                payload?.pagination?.total ??
+                results.length;
+
+            return {
+                results,
+                count: typeof derivedCount === 'number' ? derivedCount : Number(derivedCount) || 0,
+                next: payload?.next || payload?.pagination?.next || payload?.data?.next || null,
+                previous: payload?.previous || payload?.pagination?.previous || payload?.data?.previous || null,
+            };
+        };
+
+        const pageSizeParamKeys = ['page_size', 'limit', 'per_page', 'pageSize', 'size'];
+
+        const buildQueryParams = (companyKey, pageSizeKey) => {
+            const qp = new URLSearchParams();
+            if (companyId !== null && companyId !== undefined && companyId !== '') {
+                qp.append(companyKey, companyId.toString());
+            }
+            qp.append('page', page.toString());
+            qp.append(pageSizeKey, pageSize.toString());
+            return qp;
+        };
+
+        const endpoints = [];
+        for (const sizeKey of pageSizeParamKeys) {
+            const queryParamsPrimary = buildQueryParams('company_id', sizeKey);
+            const queryParamsSecondary = buildQueryParams('company_uuid', sizeKey);
+
+            endpoints.push(`${API_BASE_URL}/api/employee/employees/fetch-all-employees?${queryParamsPrimary.toString()}`);
+            endpoints.push(`${API_BASE_URL}/api/employee/employees/fetch-all-employees?${queryParamsSecondary.toString()}`);
+        }
+
+        let lastError = null;
+        let fallbackData = null;
+
+        for (const endpoint of endpoints) {
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'GET',
+                    headers: getAuthHeaders(),
+                    credentials: 'include',
+                });
+
+                if (!response.ok) {
+                    lastError = new Error(`HTTP error! status: ${response.status}`);
+                    continue;
+                }
+
+                const data = await response.json();
+                const normalizedData = normalizeResponse(data);
+                const boundedData = normalizedData.results.length > pageSize
+                    ? {
+                        ...normalizedData,
+                        results: normalizedData.results.slice(0, pageSize),
+                    }
+                    : normalizedData;
+
+                if (normalizedData.results.length <= pageSize) {
+                    return normalizedData;
+                }
+
+                if (!fallbackData) {
+                    fallbackData = boundedData;
+                }
+            } catch (requestError) {
+                lastError = requestError;
+            }
+        }
+
+        if (fallbackData) {
+            return fallbackData;
+        }
+
+        throw lastError || new Error('Failed to fetch paginated employees');
+    } catch (error) {
+        console.error('Error fetching paginated employees:', error);
+        return {
+            results: [],
+            count: 0,
+            next: null,
+            previous: null,
+        };
+    }
+};
