@@ -86,6 +86,7 @@ const AssetCategoryFieldRequirementsModal = ({
   useEffect(() => {
     if (!show || !category?.id) {
       setRows([])
+      seededCategoryIdRef.current = null
       return
     }
 

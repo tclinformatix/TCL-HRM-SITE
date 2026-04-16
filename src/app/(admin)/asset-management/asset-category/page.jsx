@@ -418,7 +418,7 @@ const AssetCategoryPage = () => {
         label: 'Update Choices',
         icon: 'solar:settings-minimalistic-broken',
         variant: 'soft-primary',
-        visible: true,
+        visible: can.update,
         onClick: (c) => openRequirementsModal(c),
       },
       { key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-warning', visible: can.update, onClick: (c) => openModal('edit', c) },
