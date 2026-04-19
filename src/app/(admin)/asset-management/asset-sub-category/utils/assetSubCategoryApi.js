@@ -28,7 +28,7 @@ const handleApiError = async (response) => {
 
 export const assetSubCategoryApi = {
   getUtils: async (companyId) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/category/utils${companyId ? `?company_id=${companyId}` : ''}`, {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/sub-category/utils${companyId ? `?company_id=${companyId}` : ''}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)

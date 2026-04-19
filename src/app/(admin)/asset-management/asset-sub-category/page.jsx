@@ -142,8 +142,8 @@ const AssetSubCategoryPage = () => {
         return
       }
       try {
-        const data = await assetSubCategoryApi.getCategories(companyId, 200, 1)
-        setCategories(data.results || [])
+        const data = await assetSubCategoryApi.getUtils(companyId)
+        setCategories(data.categories || [])
       } catch (err) {
         setCategories([])
         showAlert(err.message || 'Failed to load asset categories.', 'danger')
