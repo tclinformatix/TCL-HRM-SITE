@@ -429,7 +429,7 @@ const AssetSubCategoryPage = () => {
       },
       {
         key: 'edit',
-        label: 'Edit',
+        label: 'Edit Sub Category',
         icon: 'solar:pen-2-broken',
         variant: 'soft-warning',
         visible: can.update,
