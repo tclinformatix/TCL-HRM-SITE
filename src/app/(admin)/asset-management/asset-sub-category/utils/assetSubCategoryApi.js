@@ -90,4 +90,25 @@ export const assetSubCategoryApi = {
     })
     return handleApiError(response)
   },
+
+  setFieldRequirement: async (subCategoryId, data) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${subCategoryId}/field-requirement/set/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
+
+  updateFieldRequirement: async (subCategoryId, fieldRequirementId, data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/asset-management/sub-category/${subCategoryId}/field-requirement/${fieldRequirementId}/update/`,
+      {
+        method: 'PATCH',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      },
+    )
+    return handleApiError(response)
+  },
 }

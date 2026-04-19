@@ -13,6 +13,7 @@ import { useModal } from '@/hooks/useModalView'
 
 import AssetSubCategoryFilters from './components/AssetSubCategoryFilters'
 import AssetSubCategoryTableSection from './components/AssetSubCategoryTableSection'
+import AssetSubCategoryFieldRequirementsModal from './modals/AssetSubCategoryFieldRequirementsModal'
 import AssetSubCategoryModal from './modals/AssetSubCategoryModal'
 import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
 
@@ -86,6 +87,16 @@ const AssetSubCategoryPage = () => {
   const deleteModal = useModal()
   const historyModal = useModal()
   const recordHistory = useModal()
+  const fieldRequirementsModal = useModal()
+
+  const [fieldChoices, setFieldChoices] = useState({})
+  const [requirementLevels, setRequirementLevels] = useState({})
+  const [requirementsSubCategory, setRequirementsSubCategory] = useState(null)
+  const [requirementsFields, setRequirementsFields] = useState([])
+  const [requirementsList, setRequirementsList] = useState([])
+  const [inheritedRequirements, setInheritedRequirements] = useState([])
+  const [requirementsLoading, setRequirementsLoading] = useState(false)
+  const [requirementsError, setRequirementsError] = useState('')
 
   useEffect(() => {
     rowsRef.current = rows
@@ -144,12 +155,94 @@ const AssetSubCategoryPage = () => {
       try {
         const data = await assetSubCategoryApi.getUtils(companyId)
         setCategories(data.categories || [])
+        setFieldChoices(data.asset_field_choices || {})
+        setRequirementLevels(data.asset_field_requirement_level || {})
       } catch (err) {
         setCategories([])
+        setFieldChoices({})
+        setRequirementLevels({})
         showAlert(err.message || 'Failed to load asset categories.', 'danger')
       }
     },
     [showAlert],
+  )
+
+  const openRequirementsModal = useCallback(
+    async (subCategory) => {
+      setRequirementsSubCategory(subCategory)
+      setRequirementsLoading(true)
+      setRequirementsError('')
+
+      try {
+        let currentFieldChoices = fieldChoices
+        let currentRequirementLevels = requirementLevels
+
+        if (Object.keys(currentFieldChoices).length === 0) {
+          const utilsData = await assetSubCategoryApi.getUtils(company)
+          currentFieldChoices = utilsData.asset_field_choices || {}
+          currentRequirementLevels = utilsData.asset_field_requirement_level || {}
+          setFieldChoices(currentFieldChoices)
+          setRequirementLevels(currentRequirementLevels)
+          if (utilsData.categories) {
+            setCategories(utilsData.categories)
+          }
+        }
+
+        const details = await assetSubCategoryApi.getById(subCategory.id)
+        setInheritedRequirements(Array.isArray(details?.inherited_field_requirements) ? details.inherited_field_requirements : [])
+        setRequirementsList(Array.isArray(details?.asset_sub_category_field_requirements) ? details.asset_sub_category_field_requirements : [])
+
+        const fieldsArray = Object.entries(currentFieldChoices || {}).map(([key, label]) => ({
+          value: key,
+          label,
+        }))
+        setRequirementsFields(fieldsArray)
+      } catch (err) {
+        setRequirementsError(err.message || 'Failed to load field requirements.')
+        setInheritedRequirements([])
+        setRequirementsList([])
+      } finally {
+        setRequirementsLoading(false)
+      }
+
+      fieldRequirementsModal.show()
+    },
+    [company, fieldChoices, requirementLevels, fieldRequirementsModal],
+  )
+
+  const handleAddFieldRequirement = useCallback(
+    async (data) => {
+      const payload = {
+        field_name: data.field_name,
+        requirement: data.requirement,
+        company_id: company,
+      }
+
+      const result = await assetSubCategoryApi.setFieldRequirement(requirementsSubCategory.id, payload)
+      setRequirementsList((prev) => {
+        const existingIndex = prev.findIndex((item) => item.id === result.id)
+        if (existingIndex >= 0) {
+          const updated = [...prev]
+          updated[existingIndex] = result
+          return updated
+        }
+        return [...prev, result]
+      })
+      return result
+    },
+    [company, requirementsSubCategory],
+  )
+
+  const handleUpdateFieldRequirement = useCallback(
+    async (requirementId, data) => {
+      const updated = await assetSubCategoryApi.updateFieldRequirement(requirementsSubCategory.id, requirementId, {
+        requirement: data.requirement,
+      })
+
+      setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? { ...item, ...updated } : item)))
+      return updated
+    },
+    [requirementsSubCategory],
   )
 
   useEffect(() => {
@@ -327,6 +420,14 @@ const AssetSubCategoryPage = () => {
         onClick: (item) => openModal('view', item),
       },
       {
+        key: 'requirements',
+        label: 'Field Requirements',
+        icon: 'solar:settings-minimalistic-broken',
+        variant: 'soft-primary',
+        visible: can.update,
+        onClick: (item) => openRequirementsModal(item),
+      },
+      {
         key: 'edit',
         label: 'Edit',
         icon: 'solar:pen-2-broken',
@@ -358,7 +459,7 @@ const AssetSubCategoryPage = () => {
         },
       },
     ],
-    [can, deleteModal, openModal, recordHistory],
+    [can, deleteModal, openModal, openRequirementsModal, recordHistory],
   )
 
   if (permissionsLoading || initLoading) {
@@ -429,6 +530,24 @@ const AssetSubCategoryPage = () => {
           onSave={handleSave}
           submitting={submitting}
           error={modalError}
+        />
+
+        <AssetSubCategoryFieldRequirementsModal
+          show={fieldRequirementsModal.open}
+          subCategory={requirementsSubCategory}
+          onHide={() => {
+            fieldRequirementsModal.hide()
+            setRequirementsSubCategory(null)
+            setRequirementsError('')
+          }}
+          onAddRequirement={handleAddFieldRequirement}
+          onUpdateRequirement={handleUpdateFieldRequirement}
+          fields={requirementsFields}
+          requirementLevels={requirementLevels}
+          inheritedRequirements={inheritedRequirements}
+          requirements={requirementsList}
+          loading={requirementsLoading}
+          error={requirementsError}
         />
 
         <DeleteConfirmModal

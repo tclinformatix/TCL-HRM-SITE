@@ -422,13 +422,20 @@ const AssetCategoryPage = () => {
       { key: 'view', label: 'View', icon: 'solar:eye-broken', variant: 'soft-info', visible: true, onClick: (c) => openModal('view', c) },
       {
         key: 'requirements',
-        label: 'Update Choices',
+        label: 'Field Requirements',
         icon: 'solar:settings-minimalistic-broken',
         variant: 'soft-primary',
         visible: can.update,
         onClick: (c) => openRequirementsModal(c),
       },
-      { key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-warning', visible: can.update, onClick: (c) => openModal('edit', c) },
+      {
+        key: 'edit',
+        label: 'Edit Category',
+        icon: 'solar:pen-2-broken',
+        variant: 'soft-warning',
+        visible: can.update,
+        onClick: (c) => openModal('edit', c),
+      },
       {
         key: 'delete',
         label: 'Delete',
