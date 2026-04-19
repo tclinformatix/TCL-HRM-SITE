@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Badge, Button, Form, Modal, Spinner, Table } from 'react-bootstrap'
+import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
@@ -21,6 +22,7 @@ const normalizeKey = (value) =>
 const AssetSubCategoryFieldRequirementsModal = ({
   show,
   subCategory,
+  parentCategory = null,
   onHide,
   onAddRequirement,
   onUpdateRequirement,
@@ -35,6 +37,12 @@ const AssetSubCategoryFieldRequirementsModal = ({
   const [notices, setNotices] = useState([])
   const [savingIndex, setSavingIndex] = useState(null)
   const seededSubCategoryIdRef = useRef(null)
+
+  const ensureTrailingEmptyRow = useCallback((list) => {
+    const next = list.filter(Boolean)
+    const hasEmptyRow = next.some((row) => !row?.id && !String(row?.field || '').trim())
+    return hasEmptyRow ? next : [...next, EMPTY_ROW]
+  }, [])
 
   const normalizedLevels = useMemo(() => {
     const source = Object.keys(requirementLevels).length > 0 ? requirementLevels : DEFAULT_LEVELS
@@ -84,9 +92,9 @@ const AssetSubCategoryFieldRequirementsModal = ({
 
     seededSubCategoryIdRef.current = subCategory.id
     const normalized = normalizeRequirements(requirements)
-    setRows([...normalized, EMPTY_ROW])
+    setRows(ensureTrailingEmptyRow(normalized))
     setNotices([])
-  }, [show, subCategory?.id, requirements, normalizeRequirements])
+  }, [show, subCategory?.id, requirements, normalizeRequirements, ensureTrailingEmptyRow])
 
   const selectedFields = useMemo(() => {
     return rows.filter((row) => !!row.field).map((row) => row.field)
@@ -116,9 +124,12 @@ const AssetSubCategoryFieldRequirementsModal = ({
     })
   }, [])
 
-  const handleRemoveUnsavedRow = useCallback((index) => {
-    setRows((prev) => prev.filter((_, rowIndex) => rowIndex !== index))
-  }, [])
+  const handleRemoveUnsavedRow = useCallback(
+    (index) => {
+      setRows((prev) => ensureTrailingEmptyRow(prev.filter((_, rowIndex) => rowIndex !== index)))
+    },
+    [ensureTrailingEmptyRow],
+  )
 
   const handleSaveRow = useCallback(
     async (index) => {
@@ -143,25 +154,30 @@ const AssetSubCategoryFieldRequirementsModal = ({
             requirement: normalizeKey(row.requirement),
           })
 
-          updateRow(index, {
-            id: saved.id,
-            requirement: normalizeKey(saved.requirement || row.requirement),
-            label: saved.field_name || row.field,
-          })
+          setRows((prev) =>
+            ensureTrailingEmptyRow(
+              prev.map((currentRow, currentIndex) =>
+                currentIndex === index
+                  ? {
+                      ...currentRow,
+                      id: saved.id,
+                      requirement: normalizeKey(saved.requirement || row.requirement),
+                      label: saved.field_name || row.field,
+                    }
+                  : currentRow,
+              ),
+            ),
+          )
         }
 
         addNotice('Requirement saved.', 'success')
-
-        if (index === rows.length - 1) {
-          setRows((prev) => [...prev, EMPTY_ROW])
-        }
       } catch (err) {
         addNotice(err.message || 'Failed to save requirement.', 'danger')
       } finally {
         setSavingIndex(null)
       }
     },
-    [rows, duplicateFields, onUpdateRequirement, onAddRequirement, updateRow, addNotice],
+    [rows, duplicateFields, onUpdateRequirement, onAddRequirement, addNotice, ensureTrailingEmptyRow],
   )
 
   const fieldOptions = useMemo(() => {
@@ -213,6 +229,17 @@ const AssetSubCategoryFieldRequirementsModal = ({
           <>
             <div className="mb-4">
               <h6 className="mb-2">Inherited From Category</h6>
+              {parentCategory && (
+                <div className="d-flex flex-wrap align-items-center gap-2 mb-3 rounded border bg-light px-3 py-2">
+                  <span className="text-muted small">Source category</span>
+                  <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                    {parentCategory.name || parentCategory.id || 'Category'}
+                  </Badge>
+                  <Button as={Link} href="/asset-management/asset-category" variant="outline-primary" size="sm">
+                    Open category page
+                  </Button>
+                </div>
+              )}
               {inheritedRequirements.length === 0 ? (
                 <p className="text-muted mb-0">No inherited requirements available.</p>
               ) : (
@@ -263,6 +290,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
                   {rows.map((row, index) => {
                     const isSaving = savingIndex === index
                     const hasDuplicate = row.field && duplicateFields.includes(row.field)
+                    const canRemoveRow = !row.id && !!String(row.field || '').trim()
 
                     return (
                       <tr key={row.id || `new-${index}`}>
@@ -308,7 +336,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
                               )}
                             </Button>
 
-                            {!row.id && (
+                            {canRemoveRow && (
                               <Button
                                 variant="outline-danger"
                                 size="sm"

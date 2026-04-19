@@ -61,6 +61,16 @@ const AssetSubCategoryPage = () => {
     return map
   }, [categories])
 
+  const parentCategoryForRequirements = useMemo(() => {
+    const categoryId = requirementsSubCategory?.category
+    if (!categoryId) return null
+
+    return {
+      id: categoryId,
+      name: categoryMap[categoryId] || `#${categoryId}`,
+    }
+  }, [requirementsSubCategory?.category, categoryMap])
+
   const [company, setCompany] = useState('')
 
   const [searchText, setSearchText] = useState('')
@@ -535,6 +545,7 @@ const AssetSubCategoryPage = () => {
         <AssetSubCategoryFieldRequirementsModal
           show={fieldRequirementsModal.open}
           subCategory={requirementsSubCategory}
+          parentCategory={parentCategoryForRequirements}
           onHide={() => {
             fieldRequirementsModal.hide()
             setRequirementsSubCategory(null)

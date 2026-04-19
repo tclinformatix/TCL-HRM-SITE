@@ -38,6 +38,12 @@ const AssetCategoryFieldRequirementsModal = ({
   const seededCategoryIdRef = useRef(null)
   const portalTargetRef = useRef(null)
 
+  const ensureTrailingEmptyRow = useCallback((list) => {
+    const next = list.filter(Boolean)
+    const hasEmptyRow = next.some((row) => !row?.id && !String(row?.field || '').trim())
+    return hasEmptyRow ? next : [...next, EMPTY_ROW]
+  }, [])
+
   const formatTimestamp = useCallback((ts) => {
     if (!ts) return '—'
     const d = new Date(ts)
@@ -107,9 +113,9 @@ const AssetCategoryFieldRequirementsModal = ({
 
     seededCategoryIdRef.current = category.id
     const normalized = normalizeRequirements(requirements)
-    setRows([...normalized, EMPTY_ROW])
+    setRows(ensureTrailingEmptyRow(normalized))
     setNotices([])
-  }, [show, category?.id, requirements, normalizeRequirements])
+  }, [show, category?.id, requirements, normalizeRequirements, ensureTrailingEmptyRow])
 
   useEffect(() => {
     if (!show) {
@@ -161,7 +167,7 @@ const AssetCategoryFieldRequirementsModal = ({
         setSavingIndex(index)
         try {
           await onDeleteRequirement(row.id)
-          setRows((prev) => prev.filter((_, i) => i !== index))
+          setRows((prev) => ensureTrailingEmptyRow(prev.filter((_, i) => i !== index)))
           addNotice('Field requirement deleted.', 'success')
         } catch (err) {
           addNotice(err.message || 'Failed to delete requirement.', 'danger')
@@ -170,10 +176,10 @@ const AssetCategoryFieldRequirementsModal = ({
         }
       } else {
         // Inline delete for new rows
-        setRows((prev) => prev.filter((_, i) => i !== index))
+        setRows((prev) => ensureTrailingEmptyRow(prev.filter((_, i) => i !== index)))
       }
     },
-    [rows, onDeleteRequirement, addNotice],
+    [rows, onDeleteRequirement, addNotice, ensureTrailingEmptyRow],
   )
 
   // ── Save and add next row ─────────────────────────────────────────────────
@@ -195,21 +201,29 @@ const AssetCategoryFieldRequirementsModal = ({
           await onUpdateRequirement(row.id, { requirement: row.requirement })
         } else {
           const saved = await onAddRequirement({ field_name: row.field, requirement: row.requirement })
-          updateRow(index, { id: saved.id })
+          setRows((prev) =>
+            ensureTrailingEmptyRow(
+              prev.map((currentRow, currentIndex) =>
+                currentIndex === index
+                  ? {
+                      ...currentRow,
+                      id: saved.id,
+                      field: saved.field_name || currentRow.field,
+                      requirement: saved.requirement || currentRow.requirement,
+                    }
+                  : currentRow,
+              ),
+            ),
+          )
         }
         addNotice('Requirement saved.', 'success')
-
-        // Add blank row if this was the last one
-        if (index === rows.length - 1) {
-          setRows((prev) => [...prev, EMPTY_ROW])
-        }
       } catch (err) {
         addNotice(err.message || 'Failed to save requirement.', 'danger')
       } finally {
         setSavingIndex(null)
       }
     },
-    [rows, duplicateFields, onAddRequirement, onUpdateRequirement, updateRow, addNotice],
+    [rows, duplicateFields, onAddRequirement, onUpdateRequirement, addNotice, ensureTrailingEmptyRow],
   )
 
   // ── Update requirement level only after saved ─────────────────────────────
@@ -339,6 +353,7 @@ const AssetCategoryFieldRequirementsModal = ({
                     const isSaving = savingIndex === index
                     const isSaved = !!row.id
                     const isHistoryLoading = historyLoadingIndex === index
+                    const canRemoveRow = !isSaved && !!String(row.field || '').trim() && index < rows.length - 1
 
                     return (
                       <tr key={index} className={isDuplicate ? 'table-warning' : ''}>
@@ -410,14 +425,15 @@ const AssetCategoryFieldRequirementsModal = ({
                           ) : (
                             <div className="d-flex align-items-center gap-1">
                               <Button
-                                variant="soft-primary"
+                                variant="primary"
                                 size="sm"
                                 onClick={() => handleAddAndSave(index)}
                                 disabled={isSaving || !row.field}
                                 title="Save and add next">
-                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:diskette-broken" />}
+                                {!isSaving && <span className="ms-1">Save</span>}
                               </Button>
-                              {index < rows.length - 1 && (
+                              {canRemoveRow && (
                                 <Button variant="soft-danger" size="sm" onClick={() => handleDeleteRow(index)} title="Remove this row">
                                   <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
                                 </Button>
