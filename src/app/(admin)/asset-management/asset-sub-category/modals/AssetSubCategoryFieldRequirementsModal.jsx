@@ -146,38 +146,58 @@ const AssetSubCategoryFieldRequirementsModal = ({
 
       setSavingIndex(index)
       try {
-        if (row.id) {
-          await onUpdateRequirement(row.id, { requirement: normalizeKey(row.requirement) })
-        } else {
-          const saved = await onAddRequirement({
-            field_name: row.field,
-            requirement: normalizeKey(row.requirement),
-          })
+        const saved = await onAddRequirement({
+          field_name: row.field,
+          requirement: normalizeKey(row.requirement),
+        })
 
-          setRows((prev) =>
-            ensureTrailingEmptyRow(
-              prev.map((currentRow, currentIndex) =>
-                currentIndex === index
-                  ? {
-                      ...currentRow,
-                      id: saved.id,
-                      requirement: normalizeKey(saved.requirement || row.requirement),
-                      label: saved.field_name || row.field,
-                    }
-                  : currentRow,
-              ),
+        setRows((prev) =>
+          ensureTrailingEmptyRow(
+            prev.map((currentRow, currentIndex) =>
+              currentIndex === index
+                ? {
+                    ...currentRow,
+                    id: saved.id,
+                    requirement: normalizeKey(saved.requirement || row.requirement),
+                    label: saved.field_name || row.field,
+                  }
+                : currentRow,
             ),
-          )
-        }
+          ),
+        )
 
-        addNotice('Requirement saved.', 'success')
+        addNotice('Requirement added.', 'success')
       } catch (err) {
-        addNotice(err.message || 'Failed to save requirement.', 'danger')
+        addNotice(err.message || 'Failed to add requirement.', 'danger')
       } finally {
         setSavingIndex(null)
       }
     },
-    [rows, duplicateFields, onUpdateRequirement, onAddRequirement, addNotice, ensureTrailingEmptyRow],
+    [rows, duplicateFields, onAddRequirement, addNotice, ensureTrailingEmptyRow],
+  )
+
+  const handleChangeRequirement = useCallback(
+    async (index, level) => {
+      const normalizedLevel = normalizeKey(level)
+      const row = rows[index]
+
+      if (!row?.id) {
+        updateRow(index, { requirement: normalizedLevel })
+        return
+      }
+
+      setSavingIndex(index)
+      try {
+        await onUpdateRequirement(row.id, { requirement: normalizedLevel })
+        updateRow(index, { requirement: normalizedLevel })
+        addNotice('Requirement updated.', 'success')
+      } catch (err) {
+        addNotice(err.message || 'Failed to update requirement.', 'danger')
+      } finally {
+        setSavingIndex(null)
+      }
+    },
+    [rows, onUpdateRequirement, updateRow, addNotice],
   )
 
   const fieldOptions = useMemo(() => {
@@ -310,7 +330,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
                         <td>
                           <Form.Select
                             value={normalizeKey(row.requirement) || 'OPTIONAL'}
-                            onChange={(e) => updateRow(index, { requirement: normalizeKey(e.target.value) })}
+                            onChange={(e) => handleChangeRequirement(index, e.target.value)}
                             disabled={isSaving}>
                             {requirementOptions.map((opt) => (
                               <option key={opt.value} value={opt.value}>
@@ -322,19 +342,11 @@ const AssetSubCategoryFieldRequirementsModal = ({
 
                         <td>
                           <div className="d-flex gap-2">
-                            <Button variant="primary" size="sm" disabled={isSaving || !row.field} onClick={() => handleSaveRow(index)}>
-                              {isSaving ? (
-                                <>
-                                  <Spinner animation="border" size="sm" className="me-1" />
-                                  Saving
-                                </>
-                              ) : (
-                                <>
-                                  <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                                  Save
-                                </>
-                              )}
-                            </Button>
+                            {!row.id && (
+                              <Button variant="soft-primary" size="sm" disabled={isSaving || !row.field} onClick={() => handleSaveRow(index)}>
+                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                              </Button>
+                            )}
 
                             {canRemoveRow && (
                               <Button

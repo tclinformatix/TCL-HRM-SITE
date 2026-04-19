@@ -102,6 +102,14 @@ const AssetCategoryPage = () => {
     return filtered.length > 0 ? filtered : categories
   }, [categories, searchText])
 
+  const handleUpdateFieldRequirement = useCallback(
+    async (requirementId, data) => {
+      await assetCategoryApi.updateFieldRequirement(requirementsCategory.id, requirementId, { requirement: data.requirement })
+      setRequirementsList((prev) => prev.map((r) => (r.id === requirementId ? { ...r, ...data } : r)))
+    },
+    [requirementsCategory],
+  )
+
   // ── Loading flags ─────────────────────────────────────────────────────────
   const [initLoading, setInitLoading] = useState(true)
 
@@ -316,11 +324,10 @@ const AssetCategoryPage = () => {
       try {
         if (modalMode === 'create') {
           const newCategory = await assetCategoryApi.create(data)
-          showAlert('Asset category created successfully.', 'success')
           categoryModal.hide()
-          setSelected(newCategory)
-          // Auto-open field requirements modal after creating category
-          await openRequirementsModal(newCategory, { loadExisting: false })
+          setSelected(null)
+          router.push(`/asset-management/asset-category/${newCategory.id}`)
+          return
         } else {
           await assetCategoryApi.update(selected.id, data)
           showAlert('Asset category updated successfully.', 'success')
@@ -334,7 +341,7 @@ const AssetCategoryPage = () => {
         setSubmitting(false)
       }
     },
-    [modalMode, selected, company, pagination.currentPage, categoryModal, fetchCategories, showAlert, openRequirementsModal],
+    [modalMode, selected, company, pagination.currentPage, categoryModal, fetchCategories, showAlert, router],
   )
 
   const openModal = useCallback(
@@ -360,14 +367,6 @@ const AssetCategoryPage = () => {
       return result
     },
     [company, requirementsCategory],
-  )
-
-  const handleUpdateFieldRequirement = useCallback(
-    async (requirementId, data) => {
-      await assetCategoryApi.updateFieldRequirement(requirementsCategory.id, requirementId, { requirement: data.requirement })
-      setRequirementsList((prev) => prev.map((r) => (r.id === requirementId ? { ...r, ...data } : r)))
-    },
-    [requirementsCategory],
   )
 
   const handleDeleteFieldRequirement = useCallback(

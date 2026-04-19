@@ -135,6 +135,18 @@ const AssetSubCategoryPage = () => {
     }
   }, [companyName])
 
+  const handleUpdateFieldRequirement = useCallback(
+    async (requirementId, data) => {
+      const updated = await assetSubCategoryApi.updateFieldRequirement(requirementsSubCategory.id, requirementId, {
+        requirement: data.requirement,
+      })
+
+      setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? { ...item, ...updated } : item)))
+      return updated
+    },
+    [requirementsSubCategory],
+  )
+
   const fetchSubCategories = useCallback(
     async (companyId, page, size, search) => {
       if (!companyId) return
@@ -245,18 +257,6 @@ const AssetSubCategoryPage = () => {
     [company, requirementsSubCategory],
   )
 
-  const handleUpdateFieldRequirement = useCallback(
-    async (requirementId, data) => {
-      const updated = await assetSubCategoryApi.updateFieldRequirement(requirementsSubCategory.id, requirementId, {
-        requirement: data.requirement,
-      })
-
-      setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? { ...item, ...updated } : item)))
-      return updated
-    },
-    [requirementsSubCategory],
-  )
-
   useEffect(() => {
     ;(async () => {
       try {
@@ -337,11 +337,14 @@ const AssetSubCategoryPage = () => {
 
       try {
         if (modalMode === 'create') {
-          await assetSubCategoryApi.create({
+          const newSubCategory = await assetSubCategoryApi.create({
             ...payload,
             company_id: company,
           })
-          showAlert('Asset sub-category created successfully.', 'success')
+          subCategoryModal.hide()
+          setSelected(null)
+          router.push(`/asset-management/asset-sub-category/${newSubCategory.id}`)
+          return
         } else {
           if (Object.keys(payload).length === 0) {
             subCategoryModal.hide()
@@ -360,7 +363,7 @@ const AssetSubCategoryPage = () => {
         setSubmitting(false)
       }
     },
-    [modalMode, selected, company, pagination.currentPage, fetchSubCategories, showAlert, subCategoryModal],
+    [modalMode, selected, company, pagination.currentPage, fetchSubCategories, showAlert, subCategoryModal, router],
   )
 
   const handleDeleteConfirm = useCallback(async () => {

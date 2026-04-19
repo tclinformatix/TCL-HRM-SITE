@@ -425,13 +425,12 @@ const AssetCategoryFieldRequirementsModal = ({
                           ) : (
                             <div className="d-flex align-items-center gap-1">
                               <Button
-                                variant="primary"
+                                variant="soft-primary"
                                 size="sm"
                                 onClick={() => handleAddAndSave(index)}
                                 disabled={isSaving || !row.field}
-                                title="Save and add next">
-                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:diskette-broken" />}
-                                {!isSaving && <span className="ms-1">Save</span>}
+                                title="Add field requirement">
+                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
                               </Button>
                               {canRemoveRow && (
                                 <Button variant="soft-danger" size="sm" onClick={() => handleDeleteRow(index)} title="Remove this row">

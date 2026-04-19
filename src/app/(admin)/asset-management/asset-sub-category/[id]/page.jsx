@@ -1,17 +1,26 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Row, Spinner } from 'react-bootstrap'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import { useParams, useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { usePagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
-import AssetSubCategoryModal from '../modals/AssetSubCategoryModal'
-import AssetSubCategoryFieldRequirementsModal from '../modals/AssetSubCategoryFieldRequirementsModal'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { assetSubCategoryApi } from '../utils/assetSubCategoryApi'
+
+const EMPTY_EDIT_FORM = {
+  name: '',
+  description: '',
+}
+
+const DEFAULT_LEVELS = {
+  OPTIONAL: 'Optional',
+  REQUIRED: 'Required',
+  HIDDEN: 'Hidden',
+}
 
 const AssetSubCategoryDetailsPage = () => {
   const params = useParams()
@@ -27,23 +36,21 @@ const AssetSubCategoryDetailsPage = () => {
     [hasPermission],
   )
 
-  const editModal = useModal()
-  const requirementsModal = useModal()
-
   const [subCategory, setSubCategory] = useState(null)
   const [categories, setCategories] = useState([])
-  const [fieldChoices, setFieldChoices] = useState({})
   const [requirementLevels, setRequirementLevels] = useState({})
   const [requirementsFields, setRequirementsFields] = useState([])
   const [requirementsList, setRequirementsList] = useState([])
   const [inheritedRequirements, setInheritedRequirements] = useState([])
 
   const [pageLoading, setPageLoading] = useState(true)
-  const [requirementsLoading, setRequirementsLoading] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
+  const [editMode, setEditMode] = useState(false)
+  const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM)
+  const [savingEdit, setSavingEdit] = useState(false)
+  const [savingRequirementId, setSavingRequirementId] = useState(null)
+  const [addingRequirement, setAddingRequirement] = useState(false)
+  const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
   const [error, setError] = useState('')
-  const [modalError, setModalError] = useState('')
-  const [requirementsError, setRequirementsError] = useState('')
   const [alert, setAlert] = useState({ show: false, message: '', type: '' })
 
   const categoryMap = useMemo(() => {
@@ -75,22 +82,20 @@ const AssetSubCategoryDetailsPage = () => {
     try {
       const details = await assetSubCategoryApi.getById(subCategoryId)
       setSubCategory(details)
+      setEditForm({
+        name: details?.name ?? '',
+        description: details?.description ?? '',
+      })
       setRequirementsList(Array.isArray(details?.asset_sub_category_field_requirements) ? details.asset_sub_category_field_requirements : [])
       setInheritedRequirements(Array.isArray(details?.inherited_field_requirements) ? details.inherited_field_requirements : [])
 
       const companyId = details?.company_id || details?.company?.id || details?.company || null
       if (companyId) {
         const utils = await assetSubCategoryApi.getUtils(companyId)
-        const choices = utils.asset_field_choices || {}
+        const choices = Object.entries(utils.asset_field_choices || {}).map(([value, label]) => ({ value, label }))
         setCategories(utils.categories || [])
-        setFieldChoices(choices)
         setRequirementLevels(utils.asset_field_requirement_level || {})
-        setRequirementsFields(
-          Object.entries(choices).map(([value, label]) => ({
-            value,
-            label,
-          })),
-        )
+        setRequirementsFields(choices)
       }
     } catch (err) {
       setError(err.message || 'Failed to load asset sub-category details.')
@@ -103,55 +108,50 @@ const AssetSubCategoryDetailsPage = () => {
     loadSubCategory()
   }, [loadSubCategory])
 
-  const handleSaveSubCategory = useCallback(
-    async (payload) => {
-      setSubmitting(true)
-      setModalError('')
-      try {
-        if (Object.keys(payload).length === 0) {
-          editModal.hide()
-          return
-        }
-        await assetSubCategoryApi.update(subCategoryId, payload)
-        showAlert('Asset sub-category updated successfully.', 'success')
-        editModal.hide()
-        await loadSubCategory()
-      } catch (err) {
-        setModalError(err.message || 'Failed to update asset sub-category.')
-      } finally {
-        setSubmitting(false)
-      }
-    },
-    [editModal, subCategoryId, loadSubCategory, showAlert],
-  )
+  useEffect(() => {
+    if (Object.keys(requirementLevels).length === 0) return
+    setNewRequirement((prev) => {
+      if (prev.requirement) return prev
+      const [firstLevel] = Object.keys(requirementLevels)
+      return { ...prev, requirement: firstLevel || 'OPTIONAL' }
+    })
+  }, [requirementLevels])
 
-  const openRequirements = useCallback(async () => {
-    if (!subCategoryId || !subCategory) return
+  const handleCancelEdit = useCallback(() => {
+    setEditMode(false)
+    setEditForm({
+      name: subCategory?.name ?? '',
+      description: subCategory?.description ?? '',
+    })
+  }, [subCategory])
 
-    setRequirementsLoading(true)
-    setRequirementsError('')
-    try {
-      let fields = fieldChoices
-      if (Object.keys(fields).length === 0) {
-        const companyId = subCategory?.company_id || subCategory?.company?.id || subCategory?.company || null
-        const utils = await assetSubCategoryApi.getUtils(companyId)
-        fields = utils.asset_field_choices || {}
-        setCategories(utils.categories || [])
-        setFieldChoices(fields)
-        setRequirementLevels(utils.asset_field_requirement_level || {})
-        setRequirementsFields(Object.entries(fields).map(([value, label]) => ({ value, label })))
-      }
-
-      const details = await assetSubCategoryApi.getById(subCategoryId)
-      setInheritedRequirements(Array.isArray(details?.inherited_field_requirements) ? details.inherited_field_requirements : [])
-      setRequirementsList(Array.isArray(details?.asset_sub_category_field_requirements) ? details.asset_sub_category_field_requirements : [])
-      requirementsModal.show()
-    } catch (err) {
-      setRequirementsError(err.message || 'Failed to load field requirements.')
-    } finally {
-      setRequirementsLoading(false)
+  const handleSaveInlineEdit = useCallback(async () => {
+    if (!editForm.name.trim()) {
+      showAlert('Sub category name is required.', 'danger')
+      return
     }
-  }, [subCategoryId, subCategory, fieldChoices, requirementsModal])
+
+    const payload = {}
+    if (editForm.name.trim() !== (subCategory?.name || '')) payload.name = editForm.name.trim()
+    if (editForm.description.trim() !== (subCategory?.description || '')) payload.description = editForm.description.trim()
+
+    if (Object.keys(payload).length === 0) {
+      setEditMode(false)
+      return
+    }
+
+    setSavingEdit(true)
+    try {
+      await assetSubCategoryApi.update(subCategoryId, payload)
+      showAlert('Asset sub-category updated successfully.', 'success')
+      setEditMode(false)
+      await loadSubCategory()
+    } catch (err) {
+      setError(err.message || 'Failed to update asset sub-category.')
+    } finally {
+      setSavingEdit(false)
+    }
+  }, [editForm, subCategory, subCategoryId, loadSubCategory, showAlert])
 
   const handleAddFieldRequirement = useCallback(
     async (data) => {
@@ -176,16 +176,48 @@ const AssetSubCategoryDetailsPage = () => {
     [subCategory, subCategoryId],
   )
 
+  const handleAddRequirementInline = useCallback(async () => {
+    if (!newRequirement.field_name) {
+      showAlert('Select a field first.', 'danger')
+      return
+    }
+
+    const duplicate = requirementsList.some((item) => String(item.field_name || item.field) === String(newRequirement.field_name))
+    if (duplicate) {
+      showAlert('This field is already configured.', 'danger')
+      return
+    }
+
+    setAddingRequirement(true)
+    try {
+      await handleAddFieldRequirement(newRequirement)
+      const [firstLevel] = Object.keys(requirementLevels)
+      setNewRequirement({ field_name: '', requirement: firstLevel || 'OPTIONAL' })
+      showAlert('Field requirement added.', 'success')
+    } catch (err) {
+      showAlert(err.message || 'Failed to add field requirement.', 'danger')
+    } finally {
+      setAddingRequirement(false)
+    }
+  }, [newRequirement, requirementsList, handleAddFieldRequirement, requirementLevels, showAlert])
+
   const handleUpdateFieldRequirement = useCallback(
     async (requirementId, data) => {
+      setSavingRequirementId(requirementId)
       const updated = await assetSubCategoryApi.updateFieldRequirement(subCategoryId, requirementId, {
         requirement: data.requirement,
       })
       setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? { ...item, ...updated } : item)))
+      setSavingRequirementId(null)
       return updated
     },
     [subCategoryId],
   )
+
+  const requirementOptions = useMemo(() => {
+    const levels = Object.keys(requirementLevels).length > 0 ? requirementLevels : DEFAULT_LEVELS
+    return Object.entries(levels).map(([value, label]) => ({ value, label }))
+  }, [requirementLevels])
 
   if (permissionsLoading || pageLoading) {
     return (
@@ -233,91 +265,177 @@ const AssetSubCategoryDetailsPage = () => {
                     <IconifyIcon icon="solar:alt-arrow-left-linear" className="me-1" />
                     Back
                   </Button>
-                  {can.update && (
-                    <Button variant="warning" onClick={editModal.show}>
+                  {can.update && !editMode && (
+                    <Button variant="warning" onClick={() => setEditMode(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                       Edit Sub Category
                     </Button>
                   )}
-                  {can.update && (
-                    <Button variant="primary" onClick={openRequirements}>
-                      {requirementsLoading ? (
-                        <Spinner animation="border" size="sm" className="me-1" />
-                      ) : (
-                        <IconifyIcon icon="solar:settings-minimalistic-broken" className="me-1" />
-                      )}
-                      Field Requirements
-                    </Button>
+                  {can.update && editMode && (
+                    <>
+                      <Button variant="light" onClick={handleCancelEdit} disabled={savingEdit}>
+                        Cancel
+                      </Button>
+                      <Button variant="primary" onClick={handleSaveInlineEdit} disabled={savingEdit}>
+                        {savingEdit ? (
+                          <Spinner animation="border" size="sm" className="me-1" />
+                        ) : (
+                          <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                        )}
+                        Save
+                      </Button>
+                    </>
                   )}
                 </div>
               </CardHeader>
               <CardBody>
-                <Row className="g-3">
-                  <Col md={4}>
-                    <div className="border rounded p-3 h-100">
-                      <small className="text-muted d-block mb-1">Category</small>
-                      <div>{categoryMap[subCategory?.category] || `#${subCategory?.category || '-'}`}</div>
-                    </div>
+                <Row className="g-3 mb-3">
+                  <Col md={6}>
+                    <Form.Group>
+                      <Form.Label>Name</Form.Label>
+                      {editMode ? (
+                        <Form.Control
+                          value={editForm.name}
+                          onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+                          disabled={savingEdit}
+                        />
+                      ) : (
+                        <div className="border rounded p-2">{subCategory?.name || '-'}</div>
+                      )}
+                    </Form.Group>
                   </Col>
-                  <Col md={8}>
-                    <div className="border rounded p-3 h-100">
-                      <small className="text-muted d-block mb-1">Description</small>
-                      <div>{subCategory?.description || '-'}</div>
-                    </div>
+                  <Col md={6}>
+                    <Form.Group>
+                      <Form.Label>Category</Form.Label>
+                      <div className="border rounded p-2">{categoryMap[subCategory?.category] || `#${subCategory?.category || '-'}`}</div>
+                    </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <div className="border rounded p-3">
-                      <small className="text-muted d-block mb-2">Custom Field Requirements</small>
-                      {requirementsList.length > 0 ? (
-                        <div className="d-flex flex-wrap gap-2">
-                          {requirementsList.map((item) => (
-                            <Badge key={item.id} bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                              {item.field_name || item.field}: {item.requirement || 'OPTIONAL'}
-                            </Badge>
-                          ))}
-                        </div>
+                    <Form.Group>
+                      <Form.Label>Description</Form.Label>
+                      {editMode ? (
+                        <Form.Control
+                          as="textarea"
+                          rows={3}
+                          value={editForm.description}
+                          onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
+                          disabled={savingEdit}
+                        />
                       ) : (
-                        <span className="text-muted">No custom requirements configured.</span>
+                        <div className="border rounded p-2">{subCategory?.description || '-'}</div>
                       )}
-                    </div>
+                    </Form.Group>
                   </Col>
                 </Row>
+
+                <div className="border rounded p-3 mb-3">
+                  <small className="text-muted d-block mb-2">Inherited From Category</small>
+                  {inheritedRequirements.length === 0 ? (
+                    <span className="text-muted">No inherited requirements available.</span>
+                  ) : (
+                    <Table responsive bordered className="align-middle mb-0">
+                      <thead className="table-light">
+                        <tr>
+                          <th>Field</th>
+                          <th style={{ width: 220 }}>Requirement</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {inheritedRequirements.map((item) => (
+                          <tr key={`inherited-${item.id}`}>
+                            <td>{item.field_name || '-'}</td>
+                            <td>
+                              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                                {requirementLevels[item.requirement] || item.requirement || '-'}
+                              </Badge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  )}
+                </div>
+
+                <div className="border rounded p-3">
+                  <small className="text-muted d-block mb-2">Sub Category Specific Requirements</small>
+
+                  <Table responsive bordered className="align-middle mb-0">
+                    <thead className="table-light">
+                      <tr>
+                        <th>Field</th>
+                        <th style={{ width: 260 }}>Requirement</th>
+                        {can.update && <th style={{ width: 140 }}>Action</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {requirementsList.map((item) => (
+                        <tr key={item.id}>
+                          <td>{item.field_name || item.field || '-'}</td>
+                          <td>
+                            {can.update ? (
+                              <Form.Select
+                                value={item.requirement || 'OPTIONAL'}
+                                onChange={(e) => handleUpdateFieldRequirement(item.id, { requirement: e.target.value })}
+                                disabled={savingRequirementId === item.id}>
+                                {requirementOptions.map((option) => (
+                                  <option key={option.value} value={option.value}>
+                                    {option.label}
+                                  </option>
+                                ))}
+                              </Form.Select>
+                            ) : (
+                              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                                {item.requirement || 'OPTIONAL'}
+                              </Badge>
+                            )}
+                          </td>
+                          {can.update && <td className="text-muted small">Saved</td>}
+                        </tr>
+                      ))}
+
+                      {can.update && (
+                        <tr>
+                          <td>
+                            <UniversalSearchableDropdown
+                              options={requirementsFields}
+                              value={newRequirement.field_name}
+                              onChange={(e) => setNewRequirement((prev) => ({ ...prev, field_name: e.target.value }))}
+                              placeholder="Select field..."
+                              showIcon={false}
+                              compact
+                            />
+                          </td>
+                          <td>
+                            <Form.Select
+                              value={newRequirement.requirement}
+                              onChange={(e) => setNewRequirement((prev) => ({ ...prev, requirement: e.target.value }))}
+                              disabled={addingRequirement}>
+                              {requirementOptions.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </Form.Select>
+                          </td>
+                          <td>
+                            <Button
+                              variant="soft-primary"
+                              size="sm"
+                              className="w-100"
+                              onClick={handleAddRequirementInline}
+                              disabled={addingRequirement || !newRequirement.field_name}>
+                              {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                            </Button>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </Table>
+                </div>
               </CardBody>
             </Card>
           </Col>
         </Row>
-
-        <AssetSubCategoryModal
-          show={editModal.open}
-          mode="edit"
-          item={subCategory}
-          categories={categories}
-          onHide={() => {
-            editModal.hide()
-            setModalError('')
-          }}
-          onSave={handleSaveSubCategory}
-          submitting={submitting}
-          error={modalError}
-        />
-
-        <AssetSubCategoryFieldRequirementsModal
-          show={requirementsModal.open}
-          subCategory={subCategory}
-          parentCategory={parentCategoryForRequirements}
-          onHide={() => {
-            requirementsModal.hide()
-            setRequirementsError('')
-          }}
-          onAddRequirement={handleAddFieldRequirement}
-          onUpdateRequirement={handleUpdateFieldRequirement}
-          fields={requirementsFields}
-          requirementLevels={requirementLevels}
-          inheritedRequirements={inheritedRequirements}
-          requirements={requirementsList}
-          loading={requirementsLoading}
-          error={requirementsError}
-        />
       </>
     </PageAccessGuard>
   )
