@@ -25,4 +25,66 @@ const handleApiError = async (response) => {
   return response.json()
 }
 
-export const assetSubCategoryApi = {}
+export const assetSubCategoryApi = {
+  // getUtils: async (companyId) => {
+  //   const response = await fetch(`${API_BASE_URL}/api/asset-sub-category/utils/?company_id=${companyId}`, {
+  //     method: 'GET',
+  //     headers: getHeaders(),
+  //   })
+  //   return handleApiError(response)
+  // },
+  getCategories: async (companyId, pageSize = 200, page = 1, search) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/asset-management/category/list?company_id=${companyId}&page_size=${pageSize}&page=${page}${search ? `&search=${search}` : ''}`,
+      {
+        method: 'GET',
+        headers: getHeaders(),
+      },
+    )
+    return handleApiError(response)
+  },
+  get: async (companyId, pageSize, page = 1, search) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/asset-management/sub-category/list/?company_id=${companyId}&page_size=${pageSize}&page=${page}${search ? `&search=${search}` : ''}`,
+      { headers: getHeaders() },
+    )
+    return handleApiError(response)
+  },
+  getById: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${id}/detail`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+  getHistory: async (id = null) => {
+    const url = id
+      ? `${API_BASE_URL}/api/asset-management/sub-category/${id}/get-asset-sub-category-history`
+      : `${API_BASE_URL}/api/asset-management/sub-category/get-asset-sub-category-model-history`
+    const response = await fetch(url, { headers: getHeaders() })
+    return handleApiError(response)
+  },
+  create: async (data) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/create/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
+  update: async (id, data) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${id}/update/`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
+
+  delete: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${id}/delete/`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+}
