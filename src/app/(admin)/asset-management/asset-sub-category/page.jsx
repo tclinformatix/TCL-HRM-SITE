@@ -24,6 +24,43 @@ const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nex
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: valFn(item), label: labelFn(item) }))
 
 const AssetSubCategoryPage = () => {
+  const [company, setCompany] = useState('')
+
+  const [searchText, setSearchText] = useState('')
+  const searchTimerRef = useRef(null)
+  const activeBackendSearch = useRef('')
+  const rowsRef = useRef([])
+
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  const pageSizeRef = useRef(DEFAULT_PAGE_SIZE)
+
+  const [rows, setRows] = useState([])
+  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
+  const [tableLoading, setTableLoading] = useState(false)
+  const [initLoading, setInitLoading] = useState(true)
+
+  const [selected, setSelected] = useState(null)
+  const [modalMode, setModalMode] = useState('view')
+  const [modalError, setModalError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+
+  const subCategoryModal = useModal()
+  const deleteModal = useModal()
+  const historyModal = useModal()
+  const recordHistory = useModal()
+  const fieldRequirementsModal = useModal()
+
+  const [fieldChoices, setFieldChoices] = useState({})
+  const [requirementLevels, setRequirementLevels] = useState({})
+  const [requirementsSubCategory, setRequirementsSubCategory] = useState(null)
+  const [requirementsFields, setRequirementsFields] = useState([])
+  const [requirementsList, setRequirementsList] = useState([])
+  const [inheritedRequirements, setInheritedRequirements] = useState([])
+  const [requirementsLoading, setRequirementsLoading] = useState(false)
+  const [requirementsError, setRequirementsError] = useState('')
+
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-sub-category', [
     'view',
     'create',
@@ -70,43 +107,6 @@ const AssetSubCategoryPage = () => {
       name: categoryMap[categoryId] || `#${categoryId}`,
     }
   }, [requirementsSubCategory?.category, categoryMap])
-
-  const [company, setCompany] = useState('')
-
-  const [searchText, setSearchText] = useState('')
-  const searchTimerRef = useRef(null)
-  const activeBackendSearch = useRef('')
-  const rowsRef = useRef([])
-
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
-  const pageSizeRef = useRef(DEFAULT_PAGE_SIZE)
-
-  const [rows, setRows] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
-  const [initLoading, setInitLoading] = useState(true)
-
-  const [selected, setSelected] = useState(null)
-  const [modalMode, setModalMode] = useState('view')
-  const [modalError, setModalError] = useState('')
-  const [deleteError, setDeleteError] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-
-  const subCategoryModal = useModal()
-  const deleteModal = useModal()
-  const historyModal = useModal()
-  const recordHistory = useModal()
-  const fieldRequirementsModal = useModal()
-
-  const [fieldChoices, setFieldChoices] = useState({})
-  const [requirementLevels, setRequirementLevels] = useState({})
-  const [requirementsSubCategory, setRequirementsSubCategory] = useState(null)
-  const [requirementsFields, setRequirementsFields] = useState([])
-  const [requirementsList, setRequirementsList] = useState([])
-  const [inheritedRequirements, setInheritedRequirements] = useState([])
-  const [requirementsLoading, setRequirementsLoading] = useState(false)
-  const [requirementsError, setRequirementsError] = useState('')
 
   useEffect(() => {
     rowsRef.current = rows
