@@ -182,6 +182,31 @@ const AssetCategoryDetailsPage = () => {
     [categoryId],
   )
 
+  const filteredRequirementFields = useMemo(() => {
+    const used = new Set(
+      requirementsList
+        .map((item) =>
+          String(item?.field_name || item?.field || item?.asset_field || '')
+            .trim()
+            .toLowerCase(),
+        )
+        .filter(Boolean),
+    )
+
+    return requirementsFields.filter((option) => {
+      const valueKey = String(option?.value || '')
+        .trim()
+        .toLowerCase()
+      const labelKey = String(option?.label || '')
+        .trim()
+        .toLowerCase()
+      const selectedValue = String(newRequirement.field_name || '').trim()
+
+      if (selectedValue && String(option?.value) === selectedValue) return true
+      return !used.has(valueKey) && !used.has(labelKey)
+    })
+  }, [requirementsFields, requirementsList, newRequirement.field_name])
+
   const handleAddRequirementInline = useCallback(async () => {
     if (!newRequirement.field_name) {
       showAlert('Select a field first.', 'danger')
@@ -473,7 +498,7 @@ const AssetCategoryDetailsPage = () => {
                         <tr>
                           <td>
                             <UniversalSearchableDropdown
-                              options={requirementsFields}
+                              options={filteredRequirementFields}
                               value={newRequirement.field_name}
                               onChange={(e) => setNewRequirement((prev) => ({ ...prev, field_name: e.target.value }))}
                               placeholder="Select field..."

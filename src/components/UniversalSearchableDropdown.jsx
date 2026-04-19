@@ -46,13 +46,39 @@ const UniversalSearchableDropdown = ({
   const updateMenuPosition = useCallback(() => {
     if (!controlRef.current) return
     const rect = controlRef.current.getBoundingClientRect()
+
+    if (!renderInPortal) {
+      setMenuStyle({
+        position: 'absolute',
+        top: '100%',
+        left: 0,
+        width: '100%',
+        zIndex: 'auto',
+        maxHeight: '350px',
+        overflowY: 'auto',
+      })
+      return
+    }
+
+    const viewportPadding = 8
+    const minMenuHeight = 180
+    const preferredMenuHeight = 350
+    const spaceBelow = window.innerHeight - rect.bottom - viewportPadding
+    const spaceAbove = rect.top - viewportPadding
+    const openUpward = spaceBelow < minMenuHeight && spaceAbove > spaceBelow
+
+    const maxAvailableHeight = Math.max(1, openUpward ? spaceAbove : spaceBelow)
+    const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight)
+    const maxLeft = Math.max(viewportPadding, window.innerWidth - rect.width - viewportPadding)
+    const computedLeft = Math.min(Math.max(rect.left, viewportPadding), maxLeft)
+
     setMenuStyle({
-      position: renderInPortal ? 'fixed' : 'absolute',
-      top: renderInPortal ? rect.bottom : '100%',
-      left: renderInPortal ? rect.left : 0,
+      position: 'fixed',
+      top: openUpward ? Math.max(viewportPadding, rect.top - computedMaxHeight) : rect.bottom,
+      left: computedLeft,
       width: rect.width,
-      zIndex: renderInPortal ? 9999 : 'auto',
-      maxHeight: '350px',
+      zIndex: 9999,
+      maxHeight: `${Math.floor(computedMaxHeight)}px`,
       overflowY: 'auto',
     })
   }, [renderInPortal])

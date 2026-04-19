@@ -22,6 +22,28 @@ const DEFAULT_LEVELS = {
   HIDDEN: 'Hidden',
 }
 
+const normalizeChoices = (utils) => {
+  const source =
+    utils?.asset_field_choices || utils?.field_choices || utils?.asset_sub_category_field_choices || utils?.asset_fields || utils?.fields || {}
+
+  if (Array.isArray(source)) {
+    return source
+      .map((item) => {
+        const value = String(item?.value ?? item?.id ?? item?.field_name ?? item ?? '').trim()
+        const label = String(item?.label ?? item?.name ?? item?.field_label ?? item?.field_name ?? item ?? '').trim()
+        if (!value) return null
+        return { value, label: label || value }
+      })
+      .filter(Boolean)
+  }
+
+  return Object.entries(source).map(([value, label]) => ({ value, label }))
+}
+
+const normalizeRequirementLevels = (utils) => {
+  return utils?.asset_field_requirement_level || utils?.field_requirement_level || utils?.requirement_levels || {}
+}
+
 const AssetSubCategoryDetailsPage = () => {
   const params = useParams()
   const router = useRouter()
@@ -56,19 +78,72 @@ const AssetSubCategoryDetailsPage = () => {
   const categoryMap = useMemo(() => {
     const map = {}
     categories.forEach((item) => {
-      map[item.id] = item.name
+      map[String(item.id)] = item.name
     })
     return map
   }, [categories])
 
+  const subCategoryCategoryId = useMemo(() => {
+    const raw =
+      subCategory?.category ??
+      subCategory?.category_id ??
+      subCategory?.asset_category ??
+      subCategory?.asset_category_id ??
+      subCategory?.parent_category ??
+      null
+
+    if (raw === null || raw === undefined || raw === '') return null
+    return String(raw)
+  }, [subCategory])
+
   const parentCategoryForRequirements = useMemo(() => {
-    const categoryId = subCategory?.category
+    const categoryId = subCategoryCategoryId
     if (!categoryId) return null
+
+    const fallbackName =
+      subCategory?.category_name ||
+      subCategory?.category_details?.name ||
+      subCategory?.category_details?.category_name ||
+      subCategory?.asset_category_name ||
+      null
+
     return {
       id: categoryId,
-      name: categoryMap[categoryId] || `#${categoryId}`,
+      name: categoryMap[categoryId] || fallbackName || `#${categoryId}`,
     }
-  }, [subCategory?.category, categoryMap])
+  }, [subCategoryCategoryId, subCategory, categoryMap])
+
+  const filteredRequirementFields = useMemo(() => {
+    const usedValues = new Set()
+
+    ;[...requirementsList, ...inheritedRequirements].forEach((item) => {
+      const raw = String(item?.field_name || item?.field || item?.asset_field || '')
+        .trim()
+        .toLowerCase()
+      if (!raw) return
+
+      const matched = requirementsFields.find((option) => {
+        const valueKey = String(option?.value || '')
+          .trim()
+          .toLowerCase()
+        const labelKey = String(option?.label || '')
+          .trim()
+          .toLowerCase()
+        return raw === valueKey || raw === labelKey
+      })
+
+      if (matched?.value !== undefined && matched?.value !== null) {
+        usedValues.add(String(matched.value))
+      }
+    })
+
+    return requirementsFields.filter((option) => {
+      const optionValue = String(option?.value || '')
+      const selectedValue = String(newRequirement.field_name || '')
+      if (selectedValue && optionValue === selectedValue) return true
+      return !usedValues.has(optionValue)
+    })
+  }, [requirementsFields, requirementsList, inheritedRequirements, newRequirement.field_name])
 
   const showAlert = useCallback((message, type) => {
     setAlert({ show: true, message, type })
@@ -89,14 +164,51 @@ const AssetSubCategoryDetailsPage = () => {
       setRequirementsList(Array.isArray(details?.asset_sub_category_field_requirements) ? details.asset_sub_category_field_requirements : [])
       setInheritedRequirements(Array.isArray(details?.inherited_field_requirements) ? details.inherited_field_requirements : [])
 
-      const companyId = details?.company_id || details?.company?.id || details?.company || null
-      if (companyId) {
-        const utils = await assetSubCategoryApi.getUtils(companyId)
-        const choices = Object.entries(utils.asset_field_choices || {}).map(([value, label]) => ({ value, label }))
-        setCategories(utils.categories || [])
-        setRequirementLevels(utils.asset_field_requirement_level || {})
-        setRequirementsFields(choices)
+      const companyCandidates = [
+        details?.company_id,
+        details?.company?.id,
+        details?.company,
+        details?.company_details?.id,
+        details?.category_details?.company_id,
+        details?.asset_category_details?.company_id,
+      ].filter((value) => value !== undefined && value !== null && value !== '')
+
+      const uniqueCompanyCandidates = [...new Set(companyCandidates)]
+      const utilsCandidates = [...uniqueCompanyCandidates, null]
+
+      let resolvedChoices = []
+      let resolvedLevels = {}
+      let resolvedCategories = []
+
+      for (const companyId of utilsCandidates) {
+        try {
+          const utils = await assetSubCategoryApi.getUtils(companyId)
+          const choices = normalizeChoices(utils)
+          const levels = normalizeRequirementLevels(utils)
+          const categories = Array.isArray(utils?.categories) ? utils.categories : []
+
+          if (Object.keys(resolvedLevels).length === 0 && Object.keys(levels || {}).length > 0) {
+            resolvedLevels = levels
+          }
+
+          if (resolvedCategories.length === 0 && categories.length > 0) {
+            resolvedCategories = categories
+          }
+
+          if (choices.length > 0) {
+            resolvedChoices = choices
+            if (Object.keys(levels || {}).length > 0) resolvedLevels = levels
+            if (categories.length > 0) resolvedCategories = categories
+            break
+          }
+        } catch {
+          // Continue trying with the next company candidate.
+        }
       }
+
+      setCategories(resolvedCategories)
+      setRequirementLevels(resolvedLevels)
+      setRequirementsFields(resolvedChoices)
     } catch (err) {
       setError(err.message || 'Failed to load asset sub-category details.')
     } finally {
@@ -182,7 +294,23 @@ const AssetSubCategoryDetailsPage = () => {
       return
     }
 
-    const duplicate = requirementsList.some((item) => String(item.field_name || item.field) === String(newRequirement.field_name))
+    const duplicate = [...requirementsList, ...inheritedRequirements].some((item) => {
+      const raw = String(item.field_name || item.field || item.asset_field || '')
+        .trim()
+        .toLowerCase()
+      const selected = String(newRequirement.field_name || '')
+        .trim()
+        .toLowerCase()
+
+      if (!raw || !selected) return false
+
+      const selectedOption = requirementsFields.find((option) => String(option?.value) === String(newRequirement.field_name))
+      const selectedLabel = String(selectedOption?.label || '')
+        .trim()
+        .toLowerCase()
+
+      return raw === selected || (selectedLabel && raw === selectedLabel)
+    })
     if (duplicate) {
       showAlert('This field is already configured.', 'danger')
       return
@@ -199,7 +327,7 @@ const AssetSubCategoryDetailsPage = () => {
     } finally {
       setAddingRequirement(false)
     }
-  }, [newRequirement, requirementsList, handleAddFieldRequirement, requirementLevels, showAlert])
+  }, [newRequirement, requirementsList, inheritedRequirements, requirementsFields, handleAddFieldRequirement, requirementLevels, showAlert])
 
   const handleUpdateFieldRequirement = useCallback(
     async (requirementId, data) => {
@@ -307,7 +435,7 @@ const AssetSubCategoryDetailsPage = () => {
                   <Col md={6}>
                     <Form.Group>
                       <Form.Label>Category</Form.Label>
-                      <div className="border rounded p-2">{categoryMap[subCategory?.category] || `#${subCategory?.category || '-'}`}</div>
+                      <div className="border rounded p-2">{parentCategoryForRequirements?.name || '-'}</div>
                     </Form.Group>
                   </Col>
                   <Col md={12}>
@@ -329,7 +457,22 @@ const AssetSubCategoryDetailsPage = () => {
                 </Row>
 
                 <div className="border rounded p-3 mb-3">
-                  <small className="text-muted d-block mb-2">Inherited From Category</small>
+                  <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
+                    <small className="text-muted mb-0">Inherited From Category</small>
+                    {parentCategoryForRequirements && (
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="p-0 text-decoration-none lh-sm"
+                        title={`Open category: ${parentCategoryForRequirements.name}`}
+                        onClick={() =>
+                          parentCategoryForRequirements.id && router.push(`/asset-management/asset-category/${parentCategoryForRequirements.id}`)
+                        }>
+                        {parentCategoryForRequirements.name}
+                        <IconifyIcon icon="solar:arrow-right-up-linear" className="ms-1" />
+                      </Button>
+                    )}
+                  </div>
                   {inheritedRequirements.length === 0 ? (
                     <span className="text-muted">No inherited requirements available.</span>
                   ) : (
@@ -397,7 +540,7 @@ const AssetSubCategoryDetailsPage = () => {
                         <tr>
                           <td>
                             <UniversalSearchableDropdown
-                              options={requirementsFields}
+                              options={filteredRequirementFields}
                               value={newRequirement.field_name}
                               onChange={(e) => setNewRequirement((prev) => ({ ...prev, field_name: e.target.value }))}
                               placeholder="Select field..."
