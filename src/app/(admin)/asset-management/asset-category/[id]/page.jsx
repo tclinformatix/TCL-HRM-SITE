@@ -303,15 +303,17 @@ const AssetCategoryDetailsPage = () => {
           <Col xl={12}>
             <Card>
               <CardHeader className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-                <div>
-                  <h5 className="mb-0">{category?.name || '-'}</h5>
-                  <small className="text-muted">Code: {category?.code_prefix || '-'}</small>
-                </div>
-                <div className="d-flex gap-2">
-                  <Button variant="light" onClick={() => router.push('/asset-management/asset-category')}>
-                    <IconifyIcon icon="solar:alt-arrow-left-linear" className="me-1" />
+                <div className="d-flex align-items-center gap-3 flex-wrap">
+                  <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset-category')}>
+                    <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                     Back
                   </Button>
+                  <div>
+                    <h5 className="mb-0">{category?.name || '-'}</h5>
+                    <small className="text-muted">Code: {category?.code_prefix || '-'}</small>
+                  </div>
+                </div>
+                <div className="d-flex gap-2">
                   {can.update && !editMode && (
                     <Button variant="warning" onClick={() => setEditMode(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="me-1" />

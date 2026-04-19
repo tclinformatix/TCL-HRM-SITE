@@ -111,4 +111,15 @@ export const assetSubCategoryApi = {
     )
     return handleApiError(response)
   },
+
+  deleteFieldRequirement: async (subCategoryId, fieldRequirementId) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/asset-management/sub-category/${subCategoryId}/field-requirement/${fieldRequirementId}/delete/`,
+      {
+        method: 'DELETE',
+        headers: getHeaders(),
+      },
+    )
+    return handleApiError(response)
+  },
 }

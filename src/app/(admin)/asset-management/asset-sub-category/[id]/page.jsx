@@ -9,6 +9,7 @@ import LoadingComponent from '@/components/LoadingComponent'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { authManager } from '@/utils/secureTokenManager'
 import { assetSubCategoryApi } from '../utils/assetSubCategoryApi'
 
 const EMPTY_EDIT_FORM = {
@@ -44,10 +45,13 @@ const normalizeRequirementLevels = (utils) => {
   return utils?.asset_field_requirement_level || utils?.field_requirement_level || utils?.requirement_levels || {}
 }
 
-const AssetSubCategoryDetailsPage = () => {
+const AssetSubCategoryDetailsPage = (props) => {
   const params = useParams()
   const router = useRouter()
   const subCategoryId = params?.id
+  
+  // Accept company_id from parent map, explicit prop, or searchParams
+  const parentCompanyId = props?.companyId || props?.company_id || props?.searchParams?.company_id || props?.searchParams?.companyId
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-sub-category', ['view', 'update'])
 
@@ -64,12 +68,14 @@ const AssetSubCategoryDetailsPage = () => {
   const [requirementsFields, setRequirementsFields] = useState([])
   const [requirementsList, setRequirementsList] = useState([])
   const [inheritedRequirements, setInheritedRequirements] = useState([])
+  const [defaultCompanyId, setDefaultCompanyId] = useState(null)
 
   const [pageLoading, setPageLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
   const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM)
   const [savingEdit, setSavingEdit] = useState(false)
   const [savingRequirementId, setSavingRequirementId] = useState(null)
+  const [deletingRequirementId, setDeletingRequirementId] = useState(null)
   const [addingRequirement, setAddingRequirement] = useState(false)
   const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
   const [error, setError] = useState('')
@@ -165,6 +171,7 @@ const AssetSubCategoryDetailsPage = () => {
       setInheritedRequirements(Array.isArray(details?.inherited_field_requirements) ? details.inherited_field_requirements : [])
 
       const companyCandidates = [
+        parentCompanyId,
         details?.company_id,
         details?.company?.id,
         details?.company,
@@ -186,6 +193,10 @@ const AssetSubCategoryDetailsPage = () => {
           const choices = normalizeChoices(utils)
           const levels = normalizeRequirementLevels(utils)
           const categories = Array.isArray(utils?.categories) ? utils.categories : []
+          
+          if (Array.isArray(utils?.companies) && utils.companies.length > 0) {
+            setDefaultCompanyId(utils.companies[0].id)
+          }
 
           if (Object.keys(resolvedLevels).length === 0 && Object.keys(levels || {}).length > 0) {
             resolvedLevels = levels
@@ -214,7 +225,7 @@ const AssetSubCategoryDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
-  }, [subCategoryId])
+  }, [subCategoryId, parentCompanyId])
 
   useEffect(() => {
     loadSubCategory()
@@ -267,13 +278,40 @@ const AssetSubCategoryDetailsPage = () => {
 
   const handleAddFieldRequirement = useCallback(
     async (data) => {
-      const companyId = subCategory?.company_id || subCategory?.company?.id || subCategory?.company || null
+      console.log("handleAddFieldRequirement called with data:", data);
+      const matchedCategory = categories.find((category) => String(category?.id) === String(subCategoryCategoryId || ''))
+      console.log("matchedCategory:", matchedCategory);
+      
+      const companyIdCandidates = [
+        parentCompanyId,
+        subCategory?.company_id,
+        subCategory?.company?.id,
+        typeof subCategory?.company === 'object' ? subCategory?.company?.id : subCategory?.company,
+        subCategory?.company_details?.id,
+        subCategory?.category_details?.company_id,
+        subCategory?.asset_category_details?.company_id,
+        matchedCategory?.company_id,
+        matchedCategory?.company?.id,
+        typeof matchedCategory?.company === 'object' ? matchedCategory?.company?.id : matchedCategory?.company,
+        defaultCompanyId,
+      ]
+      
+      let companyId = companyIdCandidates.find((value) => value !== undefined && value !== null && value !== '') || null
+      if (!companyId) {
+        companyId = authManager.getUserField('company_id') || null
+      }
+      console.log("Resolved companyId:", companyId);
+
       const payload = {
         field_name: data.field_name,
         requirement: data.requirement,
         company_id: companyId,
       }
+      
+      console.log("Making API call with payload:", payload);
       const result = await assetSubCategoryApi.setFieldRequirement(subCategoryId, payload)
+      console.log("API call result:", result);
+      
       setRequirementsList((prev) => {
         const index = prev.findIndex((item) => item.id === result.id)
         if (index >= 0) {
@@ -285,33 +323,28 @@ const AssetSubCategoryDetailsPage = () => {
       })
       return result
     },
-    [subCategory, subCategoryId],
+    [subCategory, subCategoryId, categories, subCategoryCategoryId, defaultCompanyId],
   )
 
   const handleAddRequirementInline = useCallback(async () => {
+    console.log("handleAddRequirementInline clicked!");
+    console.log("newRequirement:", newRequirement);
+    
     if (!newRequirement.field_name) {
+      console.log("Early return: !newRequirement.field_name");
       showAlert('Select a field first.', 'danger')
       return
     }
 
     const duplicate = [...requirementsList, ...inheritedRequirements].some((item) => {
-      const raw = String(item.field_name || item.field || item.asset_field || '')
-        .trim()
-        .toLowerCase()
-      const selected = String(newRequirement.field_name || '')
-        .trim()
-        .toLowerCase()
-
-      if (!raw || !selected) return false
-
-      const selectedOption = requirementsFields.find((option) => String(option?.value) === String(newRequirement.field_name))
-      const selectedLabel = String(selectedOption?.label || '')
-        .trim()
-        .toLowerCase()
-
-      return raw === selected || (selectedLabel && raw === selectedLabel)
+      const raw = String(item.field_name || item.field || item.asset_field || '').trim().toLowerCase()
+      const selected = String(newRequirement.field_name || '').trim().toLowerCase()
+      return raw === selected
     })
+    console.log("duplicate check result:", duplicate);
+
     if (duplicate) {
+      console.log("Early return: duplicate found");
       showAlert('This field is already configured.', 'danger')
       return
     }
@@ -319,15 +352,17 @@ const AssetSubCategoryDetailsPage = () => {
     setAddingRequirement(true)
     try {
       await handleAddFieldRequirement(newRequirement)
+      console.log("handleAddFieldRequirement completed successfully");
       const [firstLevel] = Object.keys(requirementLevels)
       setNewRequirement({ field_name: '', requirement: firstLevel || 'OPTIONAL' })
       showAlert('Field requirement added.', 'success')
     } catch (err) {
+      console.error("Error in handleAddRequirementInline:", err);
       showAlert(err.message || 'Failed to add field requirement.', 'danger')
     } finally {
       setAddingRequirement(false)
     }
-  }, [newRequirement, requirementsList, inheritedRequirements, requirementsFields, handleAddFieldRequirement, requirementLevels, showAlert])
+  }, [newRequirement, requirementsList, inheritedRequirements, handleAddFieldRequirement, requirementLevels, showAlert])
 
   const handleUpdateFieldRequirement = useCallback(
     async (requirementId, data) => {
@@ -340,6 +375,29 @@ const AssetSubCategoryDetailsPage = () => {
       return updated
     },
     [subCategoryId],
+  )
+
+  const handleDeleteFieldRequirement = useCallback(
+    async (requirementId) => {
+      await assetSubCategoryApi.deleteFieldRequirement(subCategoryId, requirementId)
+      setRequirementsList((prev) => prev.filter((item) => item.id !== requirementId))
+    },
+    [subCategoryId],
+  )
+
+  const handleDeleteRequirementInline = useCallback(
+    async (requirementId) => {
+      setDeletingRequirementId(requirementId)
+      try {
+        await handleDeleteFieldRequirement(requirementId)
+        showAlert('Field requirement deleted.', 'success')
+      } catch (err) {
+        showAlert(err.message || 'Failed to delete field requirement.', 'danger')
+      } finally {
+        setDeletingRequirementId(null)
+      }
+    },
+    [handleDeleteFieldRequirement, showAlert],
   )
 
   const requirementOptions = useMemo(() => {
@@ -384,15 +442,17 @@ const AssetSubCategoryDetailsPage = () => {
           <Col xl={12}>
             <Card>
               <CardHeader className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-                <div>
-                  <h5 className="mb-0">{subCategory?.name || '-'}</h5>
-                  <small className="text-muted">Code: {subCategory?.code_prefix || '-'}</small>
-                </div>
-                <div className="d-flex gap-2">
-                  <Button variant="light" onClick={() => router.push('/asset-management/asset-sub-category')}>
-                    <IconifyIcon icon="solar:alt-arrow-left-linear" className="me-1" />
+                <div className="d-flex align-items-center gap-3 flex-wrap">
+                  <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset-sub-category')}>
+                    <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                     Back
                   </Button>
+                  <div>
+                    <h5 className="mb-0">{subCategory?.name || '-'}</h5>
+                    <small className="text-muted">Code: {subCategory?.code_prefix || '-'}</small>
+                  </div>
+                </div>
+                <div className="d-flex gap-2">
                   {can.update && !editMode && (
                     <Button variant="warning" onClick={() => setEditMode(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
@@ -519,7 +579,7 @@ const AssetSubCategoryDetailsPage = () => {
                               <Form.Select
                                 value={item.requirement || 'OPTIONAL'}
                                 onChange={(e) => handleUpdateFieldRequirement(item.id, { requirement: e.target.value })}
-                                disabled={savingRequirementId === item.id}>
+                                disabled={savingRequirementId === item.id || deletingRequirementId === item.id}>
                                 {requirementOptions.map((option) => (
                                   <option key={option.value} value={option.value}>
                                     {option.label}
@@ -532,7 +592,22 @@ const AssetSubCategoryDetailsPage = () => {
                               </Badge>
                             )}
                           </td>
-                          {can.update && <td className="text-muted small">Saved</td>}
+                          {can.update && (
+                            <td>
+                              <Button
+                                variant="soft-danger"
+                                size="sm"
+                                onClick={() => handleDeleteRequirementInline(item.id)}
+                                disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
+                                title="Delete requirement">
+                                {deletingRequirementId === item.id ? (
+                                  <Spinner animation="border" size="sm" />
+                                ) : (
+                                  <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                )}
+                              </Button>
+                            </td>
+                          )}
                         </tr>
                       ))}
 
@@ -566,7 +641,7 @@ const AssetSubCategoryDetailsPage = () => {
                               size="sm"
                               className="w-100"
                               onClick={handleAddRequirementInline}
-                              disabled={addingRequirement || !newRequirement.field_name}>
+                              disabled={addingRequirement || !newRequirement.field_name || deletingRequirementId !== null}>
                               {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
                             </Button>
                           </td>
