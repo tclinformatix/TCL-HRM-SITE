@@ -11,6 +11,7 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { authManager } from '@/utils/secureTokenManager'
 import { assetSubCategoryApi } from '../utils/assetSubCategoryApi'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const EMPTY_EDIT_FORM = {
   name: '',
@@ -80,6 +81,8 @@ const AssetSubCategoryDetailsPage = (props) => {
   const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
   const [error, setError] = useState('')
   const [alert, setAlert] = useState({ show: false, message: '', type: '' })
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [itemToDelete, setItemToDelete] = useState(null)
 
   const categoryMap = useMemo(() => {
     const map = {}
@@ -386,19 +389,27 @@ const AssetSubCategoryDetailsPage = (props) => {
   )
 
   const handleDeleteRequirementInline = useCallback(
-    async (requirementId) => {
-      setDeletingRequirementId(requirementId)
+    async () => {
+      if (!itemToDelete) return
+      setDeletingRequirementId(itemToDelete.id)
       try {
-        await handleDeleteFieldRequirement(requirementId)
+        await handleDeleteFieldRequirement(itemToDelete.id)
         showAlert('Field requirement deleted.', 'success')
+        setShowDeleteModal(false)
+        setItemToDelete(null)
       } catch (err) {
         showAlert(err.message || 'Failed to delete field requirement.', 'danger')
       } finally {
         setDeletingRequirementId(null)
       }
     },
-    [handleDeleteFieldRequirement, showAlert],
+    [itemToDelete, handleDeleteFieldRequirement, showAlert],
   )
+
+  const confirmDeleteRequirement = useCallback((item) => {
+    setItemToDelete(item)
+    setShowDeleteModal(true)
+  }, [])
 
   const requirementOptions = useMemo(() => {
     const levels = Object.keys(requirementLevels).length > 0 ? requirementLevels : DEFAULT_LEVELS
@@ -597,7 +608,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                               <Button
                                 variant="soft-danger"
                                 size="sm"
-                                onClick={() => handleDeleteRequirementInline(item.id)}
+                                onClick={() => confirmDeleteRequirement(item)}
                                 disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
                                 title="Delete requirement">
                                 {deletingRequirementId === item.id ? (
@@ -654,6 +665,19 @@ const AssetSubCategoryDetailsPage = (props) => {
             </Card>
           </Col>
         </Row>
+        
+        <DeleteConfirmModal
+          show={showDeleteModal}
+          onHide={() => {
+            setShowDeleteModal(false)
+            setItemToDelete(null)
+          }}
+          onConfirm={handleDeleteRequirementInline}
+          title="Delete Field Requirement"
+          message="Are you sure you want to delete this field requirement?"
+          itemName={itemToDelete?.field_name || itemToDelete?.field || ''}
+          submitting={deletingRequirementId === itemToDelete?.id}
+        />
       </>
     </PageAccessGuard>
   )
