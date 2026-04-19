@@ -1,0 +1,427 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Alert, Badge, Col, Row } from 'react-bootstrap'
+import PageAccessGuard from '@/components/PageAccessGuard'
+import PageTitle from '@/components/PageTitle'
+import LoadingComponent from '@/components/LoadingComponent'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import { usePagePermissions } from '@/hooks/usePermissions'
+import { useModal } from '@/hooks/useModalView'
+
+import AssetSubCategoryFilters from './components/AssetSubCategoryFilters'
+import AssetSubCategoryTableSection from './components/AssetSubCategoryTableSection'
+import AssetSubCategoryModal from './modals/AssetSubCategoryModal'
+import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
+
+const SEARCH_KEYS = ['name', 'code_prefix']
+const DEFAULT_PAGE_SIZE = 20
+const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
+
+const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: valFn(item), label: labelFn(item) }))
+
+const AssetSubCategoryPage = () => {
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-sub-category', ['view', 'create', 'update', 'delete'])
+
+  const can = useMemo(
+    () => ({
+      create: hasPermission('create'),
+      update: hasPermission('update'),
+      delete: hasPermission('delete'),
+    }),
+    [hasPermission],
+  )
+
+  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
+  const showAlert = useCallback((message, type) => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setAlert({ show: true, message, type })
+    setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
+  }, [])
+
+  const [companies, setCompanies] = useState([])
+  const [categories, setCategories] = useState([])
+  const categoryMap = useMemo(() => {
+    const map = {}
+    categories.forEach((c) => {
+      map[c.id] = c.name
+    })
+    return map
+  }, [categories])
+
+  const [company, setCompany] = useState('')
+
+  const [searchText, setSearchText] = useState('')
+  const searchTimerRef = useRef(null)
+  const activeBackendSearch = useRef('')
+  const rowsRef = useRef([])
+
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  const pageSizeRef = useRef(DEFAULT_PAGE_SIZE)
+
+  const [rows, setRows] = useState([])
+  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
+  const [tableLoading, setTableLoading] = useState(false)
+  const [initLoading, setInitLoading] = useState(true)
+
+  const [selected, setSelected] = useState(null)
+  const [modalMode, setModalMode] = useState('view')
+  const [modalError, setModalError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+
+  const subCategoryModal = useModal()
+  const deleteModal = useModal()
+
+  useEffect(() => {
+    rowsRef.current = rows
+  }, [rows])
+
+  const displayRows = useMemo(() => {
+    if (!searchText) return rows
+    const q = searchText.toLowerCase()
+    const filtered = rows.filter((row) =>
+      SEARCH_KEYS.some((key) =>
+        String(row[key] ?? '')
+          .toLowerCase()
+          .includes(q),
+      ),
+    )
+    return filtered.length > 0 ? filtered : rows
+  }, [rows, searchText])
+
+  const companyName = useMemo(() => companies.find((c) => c.id === company)?.company_name ?? '', [companies, company])
+  useEffect(() => {
+    document.title = companyName ? `Asset Sub Categories - ${companyName} - NEXORA` : 'Asset Sub Categories - NEXORA'
+    return () => {
+      document.title = 'NEXORA'
+    }
+  }, [companyName])
+
+  const fetchSubCategories = useCallback(
+    async (companyId, page, size, search) => {
+      if (!companyId) return
+      setTableLoading(true)
+      try {
+        const data = await assetSubCategoryApi.get(companyId, size, page, search || undefined)
+        setRows(data.results || [])
+        setPagination({
+          currentPage: data.current_page ?? 1,
+          totalPage: data.total_pages ?? 1,
+          previousPage: data.previous,
+          nextPage: data.next,
+          totalRecords: data.count ?? 0,
+        })
+      } catch (err) {
+        showAlert(err.message || 'Failed to fetch asset sub-categories.', 'danger')
+      } finally {
+        setTableLoading(false)
+      }
+    },
+    [showAlert],
+  )
+
+  const loadCategories = useCallback(
+    async (companyId) => {
+      if (!companyId) {
+        setCategories([])
+        return
+      }
+      try {
+        const data = await assetSubCategoryApi.getCategories(companyId, 200, 1)
+        setCategories(data.results || [])
+      } catch (err) {
+        setCategories([])
+        showAlert(err.message || 'Failed to load asset categories.', 'danger')
+      }
+    },
+    [showAlert],
+  )
+
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const data = await assetSubCategoryApi.getUtils(null)
+        const companyList = data.companies || []
+        setCompanies(companyList)
+
+        if (companyList.length > 0) {
+          const firstCompanyId = companyList[0].id
+          setCompany(firstCompanyId)
+          await Promise.all([loadCategories(firstCompanyId), fetchSubCategories(firstCompanyId, 1, DEFAULT_PAGE_SIZE, '')])
+        }
+      } catch (err) {
+        showAlert(err.message || 'Failed to load companies.', 'danger')
+      } finally {
+        setInitLoading(false)
+      }
+    })()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    clearTimeout(searchTimerRef.current)
+
+    if (!searchText) {
+      if (activeBackendSearch.current !== '') {
+        activeBackendSearch.current = ''
+        fetchSubCategories(company, 1, pageSizeRef.current, '')
+      }
+      return
+    }
+
+    const q = searchText.toLowerCase()
+    const clientHasMatch = rowsRef.current.some((row) =>
+      SEARCH_KEYS.some((key) =>
+        String(row[key] ?? '')
+          .toLowerCase()
+          .includes(q),
+      ),
+    )
+
+    if (clientHasMatch) return
+
+    searchTimerRef.current = setTimeout(() => {
+      activeBackendSearch.current = searchText
+      fetchSubCategories(company, 1, pageSizeRef.current, searchText)
+    }, 500)
+
+    return () => clearTimeout(searchTimerRef.current)
+  }, [searchText, fetchSubCategories, company])
+
+  const handleCompanyChange = useCallback(
+    async (id) => {
+      setCompany(id)
+      setSearchText('')
+      setRows([])
+      setPagination(EMPTY_PAGINATION)
+      activeBackendSearch.current = ''
+      await Promise.all([loadCategories(id), fetchSubCategories(id, 1, pageSizeRef.current, '')])
+    },
+    [fetchSubCategories, loadCategories],
+  )
+
+  const handlePageSizeChange = useCallback(
+    (size) => {
+      setPageSize(size)
+      pageSizeRef.current = size
+      activeBackendSearch.current = ''
+      setSearchText('')
+      fetchSubCategories(company, 1, size, '')
+    },
+    [company, fetchSubCategories],
+  )
+
+  const handleSave = useCallback(
+    async (payload) => {
+      setSubmitting(true)
+      setModalError('')
+
+      try {
+        if (modalMode === 'create') {
+          await assetSubCategoryApi.create({
+            ...payload,
+            company_id: company,
+          })
+          showAlert('Asset sub-category created successfully.', 'success')
+        } else {
+          if (Object.keys(payload).length === 0) {
+            subCategoryModal.hide()
+            return
+          }
+          await assetSubCategoryApi.update(selected.id, payload)
+          showAlert('Asset sub-category updated successfully.', 'success')
+        }
+
+        subCategoryModal.hide()
+        setSelected(null)
+        fetchSubCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current)
+      } catch (err) {
+        setModalError(err.message || 'Failed to save asset sub-category.')
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [modalMode, selected, company, pagination.currentPage, fetchSubCategories, showAlert, subCategoryModal],
+  )
+
+  const handleDeleteConfirm = useCallback(async () => {
+    setDeleting(true)
+    setDeleteError('')
+
+    try {
+      await assetSubCategoryApi.delete(selected.id)
+      showAlert('Asset sub-category deleted successfully.', 'success')
+      deleteModal.hide()
+      setSelected(null)
+      fetchSubCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete asset sub-category.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [selected, company, pagination.currentPage, deleteModal, fetchSubCategories, showAlert])
+
+  const openModal = useCallback(
+    (mode, item = null) => {
+      setModalMode(mode)
+      setSelected(item)
+      setModalError('')
+      subCategoryModal.show()
+    },
+    [subCategoryModal],
+  )
+
+  const companyOptions = useMemo(
+    () =>
+      toOpt(
+        companies,
+        (c) => c.id,
+        (c) => c.company_name,
+      ),
+    [companies],
+  )
+
+  const columns = useMemo(
+    () => [
+      {
+        key: 'code_prefix',
+        label: 'Code',
+        render: (val) => (
+          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+            {val ?? '-'}
+          </Badge>
+        ),
+      },
+      { key: 'name', label: 'Name' },
+      {
+        key: 'category',
+        label: 'Category',
+        render: (value) => <span>{categoryMap[value] ?? `#${value}`}</span>,
+      },
+    ],
+    [categoryMap],
+  )
+
+  const actions = useMemo(
+    () => [
+      {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        visible: true,
+        onClick: (item) => openModal('view', item),
+      },
+      {
+        key: 'edit',
+        label: 'Edit',
+        icon: 'solar:pen-2-broken',
+        variant: 'soft-warning',
+        visible: can.update,
+        onClick: (item) => openModal('edit', item),
+      },
+      {
+        key: 'delete',
+        label: 'Delete',
+        icon: 'solar:trash-bin-minimalistic-broken',
+        variant: 'soft-danger',
+        visible: can.delete,
+        onClick: (item) => {
+          setSelected(item)
+          setDeleteError('')
+          deleteModal.show()
+        },
+      },
+    ],
+    [can, deleteModal, openModal],
+  )
+
+  if (permissionsLoading || initLoading) {
+    return (
+      <LoadingComponent
+        subName="Asset Management"
+        title="Asset Sub Categories"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      />
+    )
+  }
+
+  return (
+    <PageAccessGuard featureName="asset-sub-category" requiredAction="view">
+      <>
+        <PageTitle subName="Asset Management" title="Asset Sub Categories" />
+
+        {alert.show && (
+          <Row>
+            <Col xl={12}>
+              <Alert variant={alert.type} dismissible onClose={() => setAlert((prev) => ({ ...prev, show: false }))}>
+                {alert.message}
+              </Alert>
+            </Col>
+          </Row>
+        )}
+
+        <Row>
+          <Col xl={12}>
+            <AssetSubCategoryFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              canCreate={can.create}
+              onCreateSubCategory={() => openModal('create')}
+            />
+
+            <AssetSubCategoryTableSection
+              data={displayRows}
+              columns={columns}
+              actions={actions}
+              pagination={pagination}
+              tableLoading={tableLoading}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onClearSearch={() => setSearchText('')}
+              pageSize={pageSize}
+              onPageSizeChange={handlePageSizeChange}
+              onPageChange={(page) => fetchSubCategories(company, page, pageSizeRef.current, activeBackendSearch.current)}
+              company={company}
+              onRowClick={(row) => openModal('view', row)}
+            />
+          </Col>
+        </Row>
+
+        <AssetSubCategoryModal
+          show={subCategoryModal.open}
+          mode={modalMode}
+          item={selected}
+          categories={categories}
+          onHide={() => {
+            subCategoryModal.hide()
+            setSelected(null)
+            setModalError('')
+          }}
+          onSave={handleSave}
+          submitting={submitting}
+          error={modalError}
+        />
+
+        <DeleteConfirmModal
+          show={deleteModal.open}
+          onHide={() => {
+            deleteModal.hide()
+            setSelected(null)
+            setDeleteError('')
+          }}
+          onConfirm={handleDeleteConfirm}
+          title="Delete Asset Sub Category"
+          message="Are you sure you want to delete this asset sub-category?"
+          itemName={selected?.name}
+          submitting={deleting}
+          error={deleteError}
+        />
+      </>
+    </PageAccessGuard>
+  )
+}
+
+export default AssetSubCategoryPage
