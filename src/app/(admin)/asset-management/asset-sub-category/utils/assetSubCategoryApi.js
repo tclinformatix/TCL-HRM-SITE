@@ -26,13 +26,13 @@ const handleApiError = async (response) => {
 }
 
 export const assetSubCategoryApi = {
-  // getUtils: async (companyId) => {
-  //   const response = await fetch(`${API_BASE_URL}/api/asset-sub-category/utils/?company_id=${companyId}`, {
-  //     method: 'GET',
-  //     headers: getHeaders(),
-  //   })
-  //   return handleApiError(response)
-  // },
+  getUtils: async (companyId) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-sub-category/utils?company_id=${companyId}`, {
+      method: 'GET',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
   getCategories: async (companyId, pageSize = 200, page = 1, search) => {
     const response = await fetch(
       `${API_BASE_URL}/api/asset-management/category/list?company_id=${companyId}&page_size=${pageSize}&page=${page}${search ? `&search=${search}` : ''}`,
