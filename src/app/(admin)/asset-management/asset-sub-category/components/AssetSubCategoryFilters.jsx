@@ -1,5 +1,5 @@
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import { Card, CardBody, Row, Col } from 'react-bootstrap'
+import { Card, CardBody, Row, Col, Button, IconifyIcon } from 'react-bootstrap'
 
 function AssetSubCategoryFilters({
   companyOptions = [],
@@ -27,14 +27,14 @@ function AssetSubCategoryFilters({
           </Col>
           <Col className="d-flex justify-content-end gap-2 pb-1">
             {canCreate && (
-              <button className="btn btn-primary" onClick={onCreateSubCategory}>
-                Create Sub-Category
-              </button>
+              <Button variant="primary" size="sm" onClick={onCreateSubCategory} disabled={!company}>
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Sub Category
+              </Button>
             )}
             {canAuditViewModel && (
-              <button className="btn btn-info" onClick={onOpenHistory}>
-                View History
-              </button>
+              <Button variant="secondary" size="sm" onClick={onOpenHistory}>
+                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
+              </Button>
             )}
           </Col>
         </Row>
