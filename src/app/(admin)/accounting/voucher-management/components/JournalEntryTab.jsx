@@ -540,13 +540,10 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         <PaginationBar info={page} onPage={(p) => fetchEntries(company, p)} />
       </div>
 
-      <style jsx>{`
-        .voucher-management-table :global(.voucher-no-link) {
-          text-decoration: none;
-        }
-
-        .voucher-management-table :global(tbody tr:hover .voucher-no-link) {
+      <style jsx global>{`
+        .voucher-management-table tbody tr:hover .voucher-no-link {
           text-decoration: underline;
+          cursor: pointer;
         }
       `}</style>
 
