@@ -42,6 +42,9 @@ const AssetCategoryPage = () => {
     isSuperUser,
   } = usePagePermissions('asset-category', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
 
+  const [requirementsCategory, setRequirementsCategory] = useState(null)
+
+
   const can = useMemo(
     () => ({
       create: hasPermission('create'),
@@ -129,7 +132,6 @@ const AssetCategoryPage = () => {
   const fieldPermissionsModal = useModal()
 
   // ── Field Requirements State ──────────────────────────────────────────────
-  const [requirementsCategory, setRequirementsCategory] = useState(null)
   const [requirementsFields, setRequirementsFields] = useState([])
   const [requirementsList, setRequirementsList] = useState([])
   const [requirementsLoading, setRequirementsLoading] = useState(false)

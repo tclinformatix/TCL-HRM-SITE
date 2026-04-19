@@ -338,25 +338,21 @@ const AssetCategoryDetailsPage = () => {
                 </div>
               </CardHeader>
               <CardBody>
-                <Row className="g-3 mb-3">
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label>Name</Form.Label>
-                      {editMode ? (
+                {editMode ? (
+                  <Row className="g-3 mb-4 pb-3 border-bottom">
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label>Name</Form.Label>
                         <Form.Control
                           value={editForm.name}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
                           disabled={savingEdit}
                         />
-                      ) : (
-                        <div className="border rounded p-2">{category?.name || '-'}</div>
-                      )}
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label>Depreciation Method</Form.Label>
-                      {editMode ? (
+                      </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label>Depreciation Method</Form.Label>
                         <Form.Select
                           value={editForm.depreciation_method}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, depreciation_method: e.target.value }))}
@@ -367,17 +363,11 @@ const AssetCategoryDetailsPage = () => {
                             </option>
                           ))}
                         </Form.Select>
-                      ) : (
-                        <div className="border rounded p-2">
-                          {depreciationMethods[category?.depreciation_method] || category?.depreciation_method || '-'}
-                        </div>
-                      )}
-                    </Form.Group>
-                  </Col>
-                  <Col md={4}>
-                    <Form.Group>
-                      <Form.Label>Default Useful Life (months)</Form.Label>
-                      {editMode ? (
+                      </Form.Group>
+                    </Col>
+                    <Col md={4}>
+                      <Form.Group>
+                        <Form.Label>Default Useful Life (months)</Form.Label>
                         <Form.Control
                           type="number"
                           min={1}
@@ -385,15 +375,11 @@ const AssetCategoryDetailsPage = () => {
                           onChange={(e) => setEditForm((prev) => ({ ...prev, default_useful_life_months: e.target.value }))}
                           disabled={savingEdit}
                         />
-                      ) : (
-                        <div className="border rounded p-2">{category?.default_useful_life_months || '-'} months</div>
-                      )}
-                    </Form.Group>
-                  </Col>
-                  <Col md={4}>
-                    <Form.Group>
-                      <Form.Label>Default Residual Value</Form.Label>
-                      {editMode ? (
+                      </Form.Group>
+                    </Col>
+                    <Col md={4}>
+                      <Form.Group>
+                        <Form.Label>Default Residual Value</Form.Label>
                         <Form.Control
                           type="number"
                           min={0}
@@ -402,15 +388,11 @@ const AssetCategoryDetailsPage = () => {
                           onChange={(e) => setEditForm((prev) => ({ ...prev, default_residual_value: e.target.value }))}
                           disabled={savingEdit}
                         />
-                      ) : (
-                        <div className="border rounded p-2">{category?.default_residual_value ?? '-'}</div>
-                      )}
-                    </Form.Group>
-                  </Col>
-                  <Col md={4}>
-                    <Form.Group>
-                      <Form.Label>Depreciation Rate Annual (%)</Form.Label>
-                      {editMode ? (
+                      </Form.Group>
+                    </Col>
+                    <Col md={4}>
+                      <Form.Group>
+                        <Form.Label>Depreciation Rate Annual (%)</Form.Label>
                         <Form.Control
                           type="number"
                           min={0}
@@ -419,15 +401,11 @@ const AssetCategoryDetailsPage = () => {
                           onChange={(e) => setEditForm((prev) => ({ ...prev, depreciation_rate_annual: e.target.value }))}
                           disabled={savingEdit}
                         />
-                      ) : (
-                        <div className="border rounded p-2">{category?.depreciation_rate_annual ?? '-'}</div>
-                      )}
-                    </Form.Group>
-                  </Col>
-                  <Col md={12}>
-                    <Form.Group>
-                      <Form.Label>Description</Form.Label>
-                      {editMode ? (
+                      </Form.Group>
+                    </Col>
+                    <Col md={12}>
+                      <Form.Group>
+                        <Form.Label>Description</Form.Label>
                         <Form.Control
                           as="textarea"
                           rows={3}
@@ -435,12 +413,39 @@ const AssetCategoryDetailsPage = () => {
                           onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
                           disabled={savingEdit}
                         />
-                      ) : (
-                        <div className="border rounded p-2">{category?.description || '-'}</div>
-                      )}
-                    </Form.Group>
-                  </Col>
-                </Row>
+                      </Form.Group>
+                    </Col>
+                  </Row>
+                ) : (
+                  <div className="mb-4 pb-3 border-bottom">
+                    <h3 className="fw-semibold text-dark mb-2">{category?.name || '-'}</h3>
+                    {category?.description && (
+                      <p className="text-muted fs-14 mb-4">{category.description}</p>
+                    )}
+                    
+                    <div className="bg-light-subtle rounded border p-3">
+                      <h6 className="mb-3 text-uppercase text-muted fw-semibold" style={{ fontSize: '11px', letterSpacing: '0.5px' }}>Depreciation Settings</h6>
+                      <Row className="g-3">
+                        <Col sm={6} md={3}>
+                          <span className="d-block text-muted small mb-1">Method</span>
+                          <span className="text-dark fw-medium">{depreciationMethods[category?.depreciation_method] || category?.depreciation_method || '-'}</span>
+                        </Col>
+                        <Col sm={6} md={3}>
+                          <span className="d-block text-muted small mb-1">Useful Life</span>
+                          <span className="text-dark fw-medium">{category?.default_useful_life_months ? `${category.default_useful_life_months} months` : '-'}</span>
+                        </Col>
+                        <Col sm={6} md={3}>
+                          <span className="d-block text-muted small mb-1">Residual Value</span>
+                          <span className="text-dark fw-medium">{category?.default_residual_value ?? '-'}</span>
+                        </Col>
+                        <Col sm={6} md={3}>
+                          <span className="d-block text-muted small mb-1">Annual Rate</span>
+                          <span className="text-dark fw-medium">{category?.depreciation_rate_annual ? `${category.depreciation_rate_annual} %` : '-'}</span>
+                        </Col>
+                      </Row>
+                    </div>
+                  </div>
+                )}
 
                 <div className="border rounded p-3">
                   <div className="d-flex justify-content-between align-items-center mb-3">

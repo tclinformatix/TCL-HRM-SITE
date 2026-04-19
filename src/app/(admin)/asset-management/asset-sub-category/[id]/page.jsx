@@ -495,31 +495,30 @@ const AssetSubCategoryDetailsPage = (props) => {
                 </div>
               </CardHeader>
               <CardBody>
-                <Row className="g-3 mb-3">
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label>Name</Form.Label>
-                      {editMode ? (
+                {editMode ? (
+                  <Row className="g-3 mb-4 pb-3 border-bottom">
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label>Name</Form.Label>
                         <Form.Control
                           value={editForm.name}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
                           disabled={savingEdit}
                         />
-                      ) : (
-                        <div className="border rounded p-2">{subCategory?.name || '-'}</div>
-                      )}
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label>Category</Form.Label>
-                      <div className="border rounded p-2">{parentCategoryForRequirements?.name || '-'}</div>
-                    </Form.Group>
-                  </Col>
-                  <Col md={12}>
-                    <Form.Group>
-                      <Form.Label>Description</Form.Label>
-                      {editMode ? (
+                      </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label>Category</Form.Label>
+                        <Form.Control
+                          value={parentCategoryForRequirements?.name || '-'}
+                          disabled
+                        />
+                      </Form.Group>
+                    </Col>
+                    <Col md={12}>
+                      <Form.Group>
+                        <Form.Label>Description</Form.Label>
                         <Form.Control
                           as="textarea"
                           rows={3}
@@ -527,12 +526,24 @@ const AssetSubCategoryDetailsPage = (props) => {
                           onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
                           disabled={savingEdit}
                         />
-                      ) : (
-                        <div className="border rounded p-2">{subCategory?.description || '-'}</div>
-                      )}
-                    </Form.Group>
-                  </Col>
-                </Row>
+                      </Form.Group>
+                    </Col>
+                  </Row>
+                ) : (
+                  <div className="mb-4 pb-3 border-bottom">
+                    <h3 className="fw-semibold text-dark mb-2">{subCategory?.name || '-'}</h3>
+                    <div className="d-flex align-items-center mb-3">
+                      <Badge bg="primary" className="bg-opacity-10 text-primary fw-medium px-2 py-1 fs-12">
+                        Category: {parentCategoryForRequirements?.name || '-'}
+                      </Badge>
+                    </div>
+                    {subCategory?.description && (
+                      <div className="p-3 bg-light-subtle rounded border border-light">
+                        <p className="mb-0 text-muted fs-14">{subCategory.description}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="border rounded p-3 mb-3">
                   <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
