@@ -8,7 +8,6 @@ import { Alert, Badge, Col, Row } from 'react-bootstrap'
 import AssetSubCategoryFilters from './components/AssetSubCategoryFilters'
 import { useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
-import { Asset } from 'next/font/google'
 import AssetSubCategoryTableSection from './components/AssetSubCategoryTableSection'
 
 const DEFAULT_PAGE_SIZE = 20
@@ -46,12 +45,16 @@ function AssetSubCategoryPage() {
   }, [])
 
   const rowsRef = useRef([])
+  const pageSizeRef = useRef(DEFAULT_PAGE_SIZE)
+  const activeBackendSearch = useRef('')
+  const searchTimerRef = useRef(null)
 
   const [searchText, setSearchText] = useState('')
   const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
   const [categories, setCategories] = useState([])
   const [tableLoading, setTableLoading] = useState(false)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [rows, setRows] = useState([])
   const [initLoading, setInitLoading] = useState(true)
@@ -117,24 +120,6 @@ function AssetSubCategoryPage() {
     ],
     [categoryMap],
   )
-
-  const loadCategories = useCallback(
-    async (companyId) => {
-      if (!companyId) {
-        setCategories([])
-        return
-      }
-      try {
-        const data = await assetSubCategoryApi.getUtils(companyId)
-        setCategories(data.categories || [])
-      } catch (err) {
-        setCategories([])
-        showAlert(err.message || 'Failed to load asset categories.', 'danger')
-      }
-    },
-    [showAlert],
-  )
-
   const fetchSubCategories = useCallback(
     async (companyId, page, size, search) => {
       if (!companyId) return
@@ -153,6 +138,64 @@ function AssetSubCategoryPage() {
         showAlert(err.message || 'Failed to fetch asset sub-categories.', 'danger')
       } finally {
         setTableLoading(false)
+      }
+    },
+    [showAlert],
+  )
+
+  const handlePageSizeChange = useCallback(
+    (size) => {
+      setPageSize(size)
+      pageSizeRef.current = size
+      activeBackendSearch.current = ''
+      setSearchText('')
+      fetchSubCategories(company, 1, size, '')
+    },
+    [company, fetchSubCategories],
+  )
+
+  useEffect(() => {
+    clearTimeout(searchTimerRef.current)
+
+    if (!searchText) {
+      if (activeBackendSearch.current !== '') {
+        activeBackendSearch.current = ''
+        fetchSubCategories(company, 1, pageSizeRef.current, '')
+      }
+      return
+    }
+
+    const q = searchText.toLowerCase()
+    const clientHasMatch = rowsRef.current.some((row) =>
+      SEARCH_KEYS.some((key) =>
+        String(row[key] ?? '')
+          .toLowerCase()
+          .includes(q),
+      ),
+    )
+
+    if (clientHasMatch) return
+
+    searchTimerRef.current = setTimeout(() => {
+      activeBackendSearch.current = searchText
+      fetchSubCategories(company, 1, pageSizeRef.current, searchText)
+    }, 500)
+
+    return () => clearTimeout(searchTimerRef.current)
+  }, [searchText, fetchSubCategories, company])
+
+  const loadCategories = useCallback(
+    async (companyId) => {
+      if (!companyId) {
+        setCategories([])
+        return
+      }
+      try {
+        const data = await assetSubCategoryApi.getUtils(companyId)
+        setCategories(data.categories || [])
+      } catch (err) {
+        setCategories([])
+        showAlert(err.message || 'Failed to load asset categories.', 'danger')
       }
     },
     [showAlert],
@@ -240,8 +283,8 @@ function AssetSubCategoryPage() {
               searchText={searchText}
               onSearchChange={setSearchText}
               onClearSearch={() => setSearchText('')}
-              // pageSize={pageSize}
-              // onPageSizeChange={handlePageSizeChange}
+              pageSize={pageSize}
+              onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchSubCategories(company, page, pageSizeRef.current, activeBackendSearch.current)}
               company={company}
               onRowClick={(row) => openModal('view', row)}

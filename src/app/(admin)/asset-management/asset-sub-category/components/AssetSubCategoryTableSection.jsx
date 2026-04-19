@@ -55,6 +55,22 @@ function AssetSubCategoryTableSection({
           </div>
         </div>
       </CardHeader>
+      <CardBody className="p-3">
+        <TableView
+          data={data}
+          columns={columns}
+          actions={actions}
+          loading={tableLoading}
+          emptyText={!company ? 'Select a company to load asset sub-categories.' : 'No asset sub-categories found. Create the first one.'}
+          onRowClick={onRowClick}
+        />
+
+        {company && !tableLoading && (
+          <div className="mt-3">
+            <PaginationBar info={pagination} onPage={onPageChange} pageSize={pageSize} onPageSizeChange={onPageSizeChange} />
+          </div>
+        )}
+      </CardBody>
     </Card>
   )
 }
