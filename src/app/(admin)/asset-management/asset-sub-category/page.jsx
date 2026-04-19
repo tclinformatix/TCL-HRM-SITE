@@ -18,7 +18,7 @@ import AssetSubCategoryFieldRequirementsModal from './modals/AssetSubCategoryFie
 import AssetSubCategoryModal from './modals/AssetSubCategoryModal'
 import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
 
-const SEARCH_KEYS = ['name', 'code_prefix']
+const SEARCH_KEYS = ['name', 'code_prefix', 'category_name']
 const DEFAULT_PAGE_SIZE = 20
 const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
 
@@ -27,6 +27,7 @@ const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: valFn(item), 
 const AssetSubCategoryPage = () => {
   const router = useRouter()
   const [company, setCompany] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('')
 
   const [searchText, setSearchText] = useState('')
   const searchTimerRef = useRef(null)
@@ -148,11 +149,11 @@ const AssetSubCategoryPage = () => {
   )
 
   const fetchSubCategories = useCallback(
-    async (companyId, page, size, search) => {
+    async (companyId, page, size, search, categoryId) => {
       if (!companyId) return
       setTableLoading(true)
       try {
-        const data = await assetSubCategoryApi.get(companyId, size, page, search || undefined)
+        const data = await assetSubCategoryApi.get(companyId, size, page, search || undefined, categoryId || undefined)
         setRows(data.results || [])
         setPagination({
           currentPage: data.current_page ?? 1,
@@ -283,7 +284,7 @@ const AssetSubCategoryPage = () => {
     if (!searchText) {
       if (activeBackendSearch.current !== '') {
         activeBackendSearch.current = ''
-        fetchSubCategories(company, 1, pageSizeRef.current, '')
+        fetchSubCategories(company, 1, pageSizeRef.current, '', selectedCategory)
       }
       return
     }
@@ -301,22 +302,33 @@ const AssetSubCategoryPage = () => {
 
     searchTimerRef.current = setTimeout(() => {
       activeBackendSearch.current = searchText
-      fetchSubCategories(company, 1, pageSizeRef.current, searchText)
+      fetchSubCategories(company, 1, pageSizeRef.current, searchText, selectedCategory)
     }, 500)
 
     return () => clearTimeout(searchTimerRef.current)
-  }, [searchText, fetchSubCategories, company])
+  }, [searchText, fetchSubCategories, company, selectedCategory])
 
   const handleCompanyChange = useCallback(
     async (id) => {
       setCompany(id)
       setSearchText('')
+      setSelectedCategory('')
       setRows([])
       setPagination(EMPTY_PAGINATION)
       activeBackendSearch.current = ''
-      await Promise.all([loadCategories(id), fetchSubCategories(id, 1, pageSizeRef.current, '')])
+      await Promise.all([loadCategories(id), fetchSubCategories(id, 1, pageSizeRef.current, '', '')])
     },
     [fetchSubCategories, loadCategories],
+  )
+
+  const handleCategoryChange = useCallback(
+    (categoryId) => {
+      setSelectedCategory(categoryId)
+      setSearchText('')
+      activeBackendSearch.current = ''
+      fetchSubCategories(company, 1, pageSizeRef.current, '', categoryId)
+    },
+    [company, fetchSubCategories],
   )
 
   const handlePageSizeChange = useCallback(
@@ -325,9 +337,9 @@ const AssetSubCategoryPage = () => {
       pageSizeRef.current = size
       activeBackendSearch.current = ''
       setSearchText('')
-      fetchSubCategories(company, 1, size, '')
+      fetchSubCategories(company, 1, size, '', selectedCategory)
     },
-    [company, fetchSubCategories],
+    [company, selectedCategory, fetchSubCategories],
   )
 
   const handleSave = useCallback(
@@ -356,14 +368,14 @@ const AssetSubCategoryPage = () => {
 
         subCategoryModal.hide()
         setSelected(null)
-        fetchSubCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current)
+        fetchSubCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current, selectedCategory)
       } catch (err) {
         setModalError(err.message || 'Failed to save asset sub-category.')
       } finally {
         setSubmitting(false)
       }
     },
-    [modalMode, selected, company, pagination.currentPage, fetchSubCategories, showAlert, subCategoryModal, router],
+    [modalMode, selected, company, selectedCategory, pagination.currentPage, fetchSubCategories, showAlert, subCategoryModal, router],
   )
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -375,13 +387,13 @@ const AssetSubCategoryPage = () => {
       showAlert('Asset sub-category deleted successfully.', 'success')
       deleteModal.hide()
       setSelected(null)
-      fetchSubCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current)
+      fetchSubCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current, selectedCategory)
     } catch (err) {
       setDeleteError(err.message || 'Failed to delete asset sub-category.')
     } finally {
       setDeleting(false)
     }
-  }, [selected, company, pagination.currentPage, deleteModal, fetchSubCategories, showAlert])
+  }, [selected, company, selectedCategory, pagination.currentPage, deleteModal, fetchSubCategories, showAlert])
 
   const openModal = useCallback(
     (mode, item = null) => {
@@ -403,6 +415,16 @@ const AssetSubCategoryPage = () => {
     [companies],
   )
 
+  const categoryOptions = useMemo(
+    () =>
+      toOpt(
+        categories,
+        (c) => c.id,
+        (c) => c.name,
+      ),
+    [categories],
+  )
+
   const columns = useMemo(
     () => [
       {
@@ -416,9 +438,9 @@ const AssetSubCategoryPage = () => {
       },
       { key: 'name', label: 'Name' },
       {
-        key: 'category',
+        key: 'category_name',
         label: 'Category',
-        render: (value) => <span>{categoryMap[value] ?? `#${value}`}</span>,
+        render: (value, row) => <span>{row?.category_name || categoryMap[row.category] || categoryMap[value] || `#${row.category || value || ''}`}</span>,
       },
     ],
     [categoryMap],
@@ -488,6 +510,9 @@ const AssetSubCategoryPage = () => {
               canAuditViewModel={can.auditViewModel}
               onCreateSubCategory={() => openModal('create')}
               onOpenHistory={historyModal.show}
+              categoryOptions={categoryOptions}
+              category={selectedCategory}
+              onCategoryChange={handleCategoryChange}
             />
 
             <AssetSubCategoryTableSection
@@ -501,7 +526,7 @@ const AssetSubCategoryPage = () => {
               onClearSearch={() => setSearchText('')}
               pageSize={pageSize}
               onPageSizeChange={handlePageSizeChange}
-              onPageChange={(page) => fetchSubCategories(company, page, pageSizeRef.current, activeBackendSearch.current)}
+              onPageChange={(page) => fetchSubCategories(company, page, pageSizeRef.current, activeBackendSearch.current, selectedCategory)}
               company={company}
               onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}`)}
             />

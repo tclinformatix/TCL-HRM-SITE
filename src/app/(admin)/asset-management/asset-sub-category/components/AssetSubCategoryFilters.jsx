@@ -12,6 +12,9 @@ const AssetSubCategoryFilters = ({
   canAuditViewModel = false,
   onCreateSubCategory,
   onOpenHistory,
+  categoryOptions = [],
+  category = '',
+  onCategoryChange,
 }) => {
   return (
     <Card className="mb-3">
@@ -26,6 +29,19 @@ const AssetSubCategoryFilters = ({
               onChange={(e) => onCompanyChange(e.target.value)}
               placeholder="Select company..."
               showIcon={false}
+            />
+          </Col>
+
+          <Col xs={12} sm={6} md={3}>
+            <UniversalSearchableDropdown
+              label="Category"
+              options={categoryOptions}
+              value={category}
+              onChange={(e) => onCategoryChange(e.target.value)}
+              placeholder="All Categories..."
+              showIcon={false}
+              disabled={!company}
+              isClearable
             />
           </Col>
 
