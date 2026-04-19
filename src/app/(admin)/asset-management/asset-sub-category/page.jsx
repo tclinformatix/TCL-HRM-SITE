@@ -6,6 +6,8 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 
@@ -21,13 +23,22 @@ const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nex
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: valFn(item), label: labelFn(item) }))
 
 const AssetSubCategoryPage = () => {
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-sub-category', ['view', 'create', 'update', 'delete'])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-sub-category', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
 
   const can = useMemo(
     () => ({
       create: hasPermission('create'),
       update: hasPermission('update'),
       delete: hasPermission('delete'),
+      auditView: hasPermission('audit-view'),
+      auditViewModel: hasPermission('audit-view-model'),
     }),
     [hasPermission],
   )
@@ -73,6 +84,8 @@ const AssetSubCategoryPage = () => {
 
   const subCategoryModal = useModal()
   const deleteModal = useModal()
+  const historyModal = useModal()
+  const recordHistory = useModal()
 
   useEffect(() => {
     rowsRef.current = rows
@@ -333,8 +346,19 @@ const AssetSubCategoryPage = () => {
           deleteModal.show()
         },
       },
+      {
+        key: 'history',
+        label: 'View History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: can.auditView,
+        onClick: (item) => {
+          setSelected(item)
+          recordHistory.show()
+        },
+      },
     ],
-    [can, deleteModal, openModal],
+    [can, deleteModal, openModal, recordHistory],
   )
 
   if (permissionsLoading || initLoading) {
@@ -369,7 +393,9 @@ const AssetSubCategoryPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               canCreate={can.create}
+              canAuditViewModel={can.auditViewModel}
               onCreateSubCategory={() => openModal('create')}
+              onOpenHistory={historyModal.show}
             />
 
             <AssetSubCategoryTableSection
@@ -418,6 +444,18 @@ const AssetSubCategoryPage = () => {
           itemName={selected?.name}
           submitting={deleting}
           error={deleteError}
+        />
+
+        <HistoryViewModal show={historyModal.open} fetchData={assetSubCategoryApi.getHistory} onHide={historyModal.hide} />
+
+        <RecordHistoryModal
+          show={recordHistory.open}
+          fetchData={() => assetSubCategoryApi.getHistory(selected?.id)}
+          onHide={() => {
+            recordHistory.hide()
+            setSelected(null)
+          }}
+          modelName="Asset Sub Category"
         />
       </>
     </PageAccessGuard>

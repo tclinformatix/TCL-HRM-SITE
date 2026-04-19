@@ -4,7 +4,15 @@ import { Button, Card, CardBody, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
-const AssetSubCategoryFilters = ({ companyOptions = [], company = '', onCompanyChange, canCreate = false, onCreateSubCategory }) => {
+const AssetSubCategoryFilters = ({
+  companyOptions = [],
+  company = '',
+  onCompanyChange,
+  canCreate = false,
+  canAuditViewModel = false,
+  onCreateSubCategory,
+  onOpenHistory,
+}) => {
   return (
     <Card className="mb-3">
       <CardBody className="py-2">
@@ -25,6 +33,11 @@ const AssetSubCategoryFilters = ({ companyOptions = [], company = '', onCompanyC
             {canCreate && (
               <Button variant="primary" size="sm" onClick={onCreateSubCategory} disabled={!company}>
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Sub Category
+              </Button>
+            )}
+            {canAuditViewModel && (
+              <Button variant="secondary" size="sm" onClick={onOpenHistory}>
+                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
               </Button>
             )}
           </Col>
