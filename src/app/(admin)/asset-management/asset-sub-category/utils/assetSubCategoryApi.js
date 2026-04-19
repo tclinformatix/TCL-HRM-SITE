@@ -51,7 +51,7 @@ export const assetSubCategoryApi = {
   },
 
   getById: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${id}/detail/`, {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${id}/detail`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
@@ -59,8 +59,8 @@ export const assetSubCategoryApi = {
 
   getHistory: async (id = null) => {
     const url = id
-      ? `${API_BASE_URL}/api/asset-management/sub-category/${id}/get-asset-sub-category-history/`
-      : `${API_BASE_URL}/api/asset-management/sub-category/get-asset-sub-category-model-history/`
+      ? `${API_BASE_URL}/api/asset-management/sub-category/${id}/get-asset-sub-category-history`
+      : `${API_BASE_URL}/api/asset-management/sub-category/get-asset-sub-category-model-history`
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiError(response)
   },
