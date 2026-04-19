@@ -4,10 +4,12 @@ import LoadingComponent from '@/components/LoadingComponent'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import { usePagePermissions } from '@/hooks/usePermissions'
-import { Alert, Col, Row } from 'react-bootstrap'
+import { Alert, Badge, Col, Row } from 'react-bootstrap'
 import AssetSubCategoryFilters from './components/AssetSubCategoryFilters'
 import { useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
+import { Asset } from 'next/font/google'
+import AssetSubCategoryTableSection from './components/AssetSubCategoryTableSection'
 
 const DEFAULT_PAGE_SIZE = 20
 const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
@@ -54,6 +56,14 @@ function AssetSubCategoryPage() {
   const [rows, setRows] = useState([])
   const [initLoading, setInitLoading] = useState(true)
 
+  const categoryMap = useMemo(() => {
+    const map = {}
+    categories.forEach((c) => {
+      map[c.id] = c.name
+    })
+    return map
+  }, [categories])
+
   useEffect(() => {
     rowsRef.current = rows
   }, [rows])
@@ -85,6 +95,27 @@ function AssetSubCategoryPage() {
         (c) => c.company_name ?? c.name ?? '',
       ),
     [companies],
+  )
+
+  const columns = useMemo(
+    () => [
+      {
+        key: 'code_prefix',
+        label: 'Code',
+        render: (val) => (
+          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+            {val ?? '-'}
+          </Badge>
+        ),
+      },
+      { key: 'name', label: 'Name' },
+      {
+        key: 'category',
+        label: 'Category',
+        render: (value) => <span>{categoryMap[value] ?? `#${value}`}</span>,
+      },
+    ],
+    [categoryMap],
   )
 
   const loadCategories = useCallback(
@@ -199,6 +230,21 @@ function AssetSubCategoryPage() {
               canAuditViewModel={can.auditViewModel}
               // onCreateSubCategory={() => openModal('create')}
               // onOpenHistory={historyModal.show}
+            />
+            <AssetSubCategoryTableSection
+              data={displayRows}
+              columns={columns}
+              // actions={actions}
+              pagination={pagination}
+              tableLoading={tableLoading}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onClearSearch={() => setSearchText('')}
+              // pageSize={pageSize}
+              // onPageSizeChange={handlePageSizeChange}
+              onPageChange={(page) => fetchSubCategories(company, page, pageSizeRef.current, activeBackendSearch.current)}
+              company={company}
+              onRowClick={(row) => openModal('view', row)}
             />
           </Col>
         </Row>
