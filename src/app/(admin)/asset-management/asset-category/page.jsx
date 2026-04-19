@@ -9,6 +9,7 @@ import LoadingComponent from '@/components/LoadingComponent'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
+import { useRouter } from 'next/navigation'
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -33,6 +34,7 @@ const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nex
 
 // ─────────────────────────────────────────────────────────────────────────────
 const AssetCategoryPage = () => {
+  const router = useRouter()
   // ── Permissions ───────────────────────────────────────────────────────────
   const {
     loading: permissionsLoading,
@@ -419,23 +421,6 @@ const AssetCategoryPage = () => {
   // ── Actions ───────────────────────────────────────────────────────────────
   const actions = useMemo(
     () => [
-      { key: 'view', label: 'View', icon: 'solar:eye-broken', variant: 'soft-info', visible: true, onClick: (c) => openModal('view', c) },
-      {
-        key: 'requirements',
-        label: 'Field Requirements',
-        icon: 'solar:settings-minimalistic-broken',
-        variant: 'soft-primary',
-        visible: can.update,
-        onClick: (c) => openRequirementsModal(c),
-      },
-      {
-        key: 'edit',
-        label: 'Edit Category',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: can.update,
-        onClick: (c) => openModal('edit', c),
-      },
       {
         key: 'delete',
         label: 'Delete',
@@ -460,7 +445,7 @@ const AssetCategoryPage = () => {
         },
       },
     ],
-    [can, deleteModal, recordHistory, openRequirementsModal, openModal],
+    [can, deleteModal, recordHistory],
   ) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Guard ─────────────────────────────────────────────────────────────────
@@ -513,7 +498,7 @@ const AssetCategoryPage = () => {
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchCategories(company, page, pageSizeRef.current, activeBackendSearch.current)}
               company={company}
-              onRowClick={(row) => openModal('view', row)}
+              onRowClick={(row) => router.push(`/asset-management/asset-category/${row.id}`)}
             />
           </Col>
         </Row>

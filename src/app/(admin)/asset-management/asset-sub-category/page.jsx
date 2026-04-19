@@ -8,6 +8,7 @@ import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import { useRouter } from 'next/navigation'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 
@@ -24,6 +25,7 @@ const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nex
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: valFn(item), label: labelFn(item) }))
 
 const AssetSubCategoryPage = () => {
+  const router = useRouter()
   const [company, setCompany] = useState('')
 
   const [searchText, setSearchText] = useState('')
@@ -422,30 +424,6 @@ const AssetSubCategoryPage = () => {
   const actions = useMemo(
     () => [
       {
-        key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
-        onClick: (item) => openModal('view', item),
-      },
-      {
-        key: 'requirements',
-        label: 'Field Requirements',
-        icon: 'solar:settings-minimalistic-broken',
-        variant: 'soft-primary',
-        visible: can.update,
-        onClick: (item) => openRequirementsModal(item),
-      },
-      {
-        key: 'edit',
-        label: 'Edit Sub Category',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: can.update,
-        onClick: (item) => openModal('edit', item),
-      },
-      {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
@@ -469,7 +447,7 @@ const AssetSubCategoryPage = () => {
         },
       },
     ],
-    [can, deleteModal, openModal, openRequirementsModal, recordHistory],
+    [can, deleteModal, recordHistory],
   )
 
   if (permissionsLoading || initLoading) {
@@ -522,7 +500,7 @@ const AssetSubCategoryPage = () => {
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchSubCategories(company, page, pageSizeRef.current, activeBackendSearch.current)}
               company={company}
-              onRowClick={(row) => openModal('view', row)}
+              onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}`)}
             />
           </Col>
         </Row>
