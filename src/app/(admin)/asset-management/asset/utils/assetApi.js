@@ -1,0 +1,45 @@
+import { ERP_BASE_URL } from '@/components/BaseURL'
+import { secureTokenManager } from '@/utils/secureTokenManager'
+
+const API_BASE_URL = ERP_BASE_URL
+
+const getHeaders = () => {
+  const token = secureTokenManager.getToken('access_token')
+  return {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  }
+}
+
+const handleApiError = async (response) => {
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
+    const message = error.error || error.detail || 'API request failed'
+    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
+    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
+  }
+
+  if (response.status === 204 || response.headers.get('content-length') === '0') {
+    return null
+  }
+
+  return response.json()
+}
+
+export const assetApi = {
+  get: async (companyId, pageSize, page = 1) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset/${companyId}/list/?page_size=${pageSize}&page=${page}`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  create: async (data) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset/create/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
+}

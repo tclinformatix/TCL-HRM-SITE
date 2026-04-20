@@ -1,0 +1,37 @@
+'use client'
+
+import { Button, Card, CardBody, Col, Row } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+
+const AssetFilters = ({ companyOptions = [], company = '', onCompanyChange, canCreate = false, onCreateAsset }) => {
+  return (
+    <Card className="mb-3">
+      <CardBody className="py-2">
+        <Row className="align-items-end g-2">
+          <Col xs={12} sm={6} md={4}>
+            <UniversalSearchableDropdown
+              label="Company"
+              required
+              options={companyOptions}
+              value={company}
+              onChange={(e) => onCompanyChange(e.target.value)}
+              placeholder="Select company..."
+              showIcon={false}
+            />
+          </Col>
+
+          <Col className="d-flex justify-content-end gap-2 pb-1">
+            {canCreate && (
+              <Button variant="primary" size="sm" onClick={onCreateAsset} disabled={!company}>
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Asset
+              </Button>
+            )}
+          </Col>
+        </Row>
+      </CardBody>
+    </Card>
+  )
+}
+
+export default AssetFilters

@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom'
 
 const UniversalSearchableDropdown = ({
   className = '',
-  style = {},
   options = [],
   value = null,
   onChange,
@@ -24,8 +23,10 @@ const UniversalSearchableDropdown = ({
   assignedFilterKey = 'isAssigned',
   searchByBothKeys = true,
   showLabelAndValue = false,
-  compact = false,
   renderInPortal = true,
+  portalTarget = null,
+  compact = false,
+  style = {},
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
@@ -36,21 +37,68 @@ const UniversalSearchableDropdown = ({
   const [searchTerm, setSearchTerm] = useState('')
   const [selected, setSelected] = useState(isMulti ? [] : null)
   const [showAssigned, setShowAssigned] = useState('all')
+  const [theme, setTheme] = useState('light')
+
+  const isDarkTheme = theme === 'dark'
 
   // ── Position ───────────────────────────────────────────────────────────
 
   const updateMenuPosition = useCallback(() => {
     if (!controlRef.current) return
     const rect = controlRef.current.getBoundingClientRect()
+
+    if (!renderInPortal) {
+      setMenuStyle({
+        position: 'absolute',
+        top: '100%',
+        left: 0,
+        width: '100%',
+        zIndex: 'auto',
+        maxHeight: '350px',
+        overflowY: 'auto',
+      })
+      return
+    }
+
+    const viewportPadding = 8
+    const minMenuHeight = 180
+    const preferredMenuHeight = 350
+    const spaceBelow = window.innerHeight - rect.bottom - viewportPadding
+    const spaceAbove = rect.top - viewportPadding
+    const openUpward = spaceBelow < minMenuHeight && spaceAbove > spaceBelow
+
+    const maxAvailableHeight = Math.max(1, openUpward ? spaceAbove : spaceBelow)
+    const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight)
+    const maxLeft = Math.max(viewportPadding, window.innerWidth - rect.width - viewportPadding)
+    const computedLeft = Math.min(Math.max(rect.left, viewportPadding), maxLeft)
+
     setMenuStyle({
       position: 'fixed',
-      top: rect.bottom,
-      left: rect.left,
+      top: openUpward ? Math.max(viewportPadding, rect.top - computedMaxHeight) : rect.bottom,
+      left: computedLeft,
       width: rect.width,
       zIndex: 9999,
-      maxHeight: '350px',
+      maxHeight: `${Math.floor(computedMaxHeight)}px`,
       overflowY: 'auto',
     })
+  }, [renderInPortal])
+
+  // ── Theme detection ────────────────────────────────────────────────────
+
+  useEffect(() => {
+    const applyTheme = () => {
+      if (typeof document === 'undefined') return
+      setTheme(document.documentElement.getAttribute('data-bs-theme') || 'light')
+    }
+    applyTheme()
+
+    const observer = new MutationObserver(applyTheme)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-bs-theme'],
+    })
+
+    return () => observer.disconnect()
   }, [])
 
   // ── Click-outside + scroll/resize ──────────────────────────────────────
@@ -73,13 +121,6 @@ const UniversalSearchableDropdown = ({
     }
   }, [isOpen, updateMenuPosition])
 
-  useEffect(() => {
-    if (!isOpen) {
-      setSearchTerm('')
-      setShowAssigned('all')
-    }
-  }, [isOpen])
-
   // ── Sync external value ────────────────────────────────────────────────
 
   useEffect(() => {
@@ -93,25 +134,14 @@ const UniversalSearchableDropdown = ({
   // ── Filtered options ───────────────────────────────────────────────────
 
   const filteredOptions = useMemo(() => {
-    const normalizedSearch = searchTerm.toLowerCase().trim()
     let filtered = options.filter((opt) => {
       const labelText = opt[labelKey]?.toString().toLowerCase() || ''
       const valText = opt[valueKey]?.toString().toLowerCase() || ''
-      if (!normalizedSearch) return true
+      if (!searchTerm) return true
       return searchByBothKeys
-        ? labelText.startsWith(normalizedSearch) || valText.startsWith(normalizedSearch)
-        : labelText.startsWith(normalizedSearch)
+        ? labelText.includes(searchTerm.toLowerCase()) || valText.includes(searchTerm.toLowerCase())
+        : labelText.includes(searchTerm.toLowerCase())
     })
-
-    // Fallback for usability when users type non-prefix fragments.
-    if (normalizedSearch && filtered.length === 0) {
-      filtered = options.filter((opt) => {
-        const labelText = opt[labelKey]?.toString().toLowerCase() || ''
-        const valText = opt[valueKey]?.toString().toLowerCase() || ''
-        return searchByBothKeys ? labelText.includes(normalizedSearch) || valText.includes(normalizedSearch) : labelText.includes(normalizedSearch)
-      })
-    }
-
     if (showAssigned === 'assigned') filtered = filtered.filter((opt) => opt[assignedFilterKey])
     if (showAssigned === 'unassigned') filtered = filtered.filter((opt) => !opt[assignedFilterKey])
     return filtered
@@ -129,7 +159,6 @@ const UniversalSearchableDropdown = ({
       setSelected(item)
       onChange({ target: { name, value: item[valueKey] } })
       setIsOpen(false)
-      setSearchTerm('')
     }
   }
 
@@ -151,13 +180,97 @@ const UniversalSearchableDropdown = ({
 
   const isOptionSelected = (opt) => isMulti && selected.some((sel) => sel[valueKey] === opt[valueKey])
 
+  // ── Menu Content Component ────────────────────────────────────────────
+
+  const menuContent = (
+    <div
+      ref={menuRef}
+      style={{
+        ...menuStyle,
+        display: 'block',
+        backgroundColor: isDarkTheme ? '#111827' : '#fff',
+        border: isDarkTheme ? '1px solid #374151' : '1px solid rgba(0,0,0,.15)',
+        borderRadius: '0.375rem',
+        boxShadow: '0 0.5rem 1rem rgba(0,0,0,.175)',
+        overflowY: 'auto',
+      }}>
+      {/* Search */}
+      <div style={{ padding: '8px' }}>
+        <input
+          type="text"
+          className={`form-control form-control-sm ${isDarkTheme ? 'bg-dark text-light border-secondary' : ''}`}
+          placeholder="Search..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          autoFocus
+          style={isDarkTheme ? { backgroundColor: '#1f2937', color: '#e5e7eb', borderColor: '#4b5563' } : {}}
+        />
+        {showAssignedToggle && (
+          <div className="d-flex justify-content-between mt-2">
+            {['all', 'assigned', 'unassigned'].map((filter) => (
+              <button
+                key={filter}
+                className={`btn btn-sm ${showAssigned === filter ? 'btn-primary' : 'btn-outline-primary'}`}
+                onClick={() => setShowAssigned(filter)}>
+                {filter.charAt(0).toUpperCase() + filter.slice(1)}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Options */}
+      {filteredOptions.length === 0 ? (
+        <div
+          style={{
+            padding: '12px',
+            textAlign: 'center',
+            color: isDarkTheme ? '#9ca3af' : '#6c757d',
+          }}>
+          No options found
+        </div>
+      ) : (
+        filteredOptions.map((opt) => (
+          <button
+            key={opt[valueKey]}
+            type="button"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              width: '100%',
+              padding: '8px 16px',
+              border: 'none',
+              backgroundColor: isOptionSelected(opt) ? '#0d6efd' : isDarkTheme ? 'transparent' : 'transparent',
+              color: isOptionSelected(opt) ? '#fff' : isDarkTheme ? '#e5e7eb' : '#212529',
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+            onMouseEnter={(e) => {
+              if (!isOptionSelected(opt)) e.currentTarget.style.backgroundColor = isDarkTheme ? '#1f2937' : '#f8f9fa'
+            }}
+            onMouseLeave={(e) => {
+              if (!isOptionSelected(opt)) e.currentTarget.style.backgroundColor = 'transparent'
+            }}
+            onClick={() => handleSelect(opt)}>
+            {showIcon && (
+              <div className="me-2">
+                <div
+                  className={`avatar-xs rounded-circle d-flex align-items-center justify-content-center ${isDarkTheme ? 'bg-secondary' : 'bg-light'}`}>
+                  <IconifyIcon icon={icon} className={`text-muted fs-12 ${isDarkTheme ? 'text-secondary' : ''}`} />
+                </div>
+              </div>
+            )}
+            <div style={{ fontWeight: 500 }}>{getDisplayText(opt)}</div>
+          </button>
+        ))
+      )}
+    </div>
+  )
+
   // ── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <div
-      ref={dropdownRef}
-      className={`position-relative ${className}`}
-      style={{ width: compact ? '100%' : undefined, maxWidth: compact ? '260px' : undefined, ...style }}>
+    <div className={`position-relative w-100 ${className}`} ref={dropdownRef}>
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (
@@ -172,7 +285,7 @@ const UniversalSearchableDropdown = ({
       <div
         ref={controlRef}
         className={`form-control d-flex flex-wrap align-items-center justify-content-between gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
-        style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: compact ? '36px' : '42px' }}
+        style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: compact ? '38px' : '42px', ...style }}
         onClick={() => {
           if (disabled) return
           updateMenuPosition()
@@ -225,149 +338,9 @@ const UniversalSearchableDropdown = ({
       {isOpen &&
         !disabled &&
         (renderInPortal ? (
-          createPortal(
-            <div
-              ref={menuRef}
-              onMouseDown={(e) => e.stopPropagation()}
-              style={{
-                ...menuStyle,
-                display: 'block',
-                backgroundColor: 'var(--bs-body-bg)',
-                color: 'var(--bs-body-color)',
-                border: '1px solid var(--bs-border-color)',
-                borderRadius: '0.375rem',
-                boxShadow: '0 0.5rem 1rem rgba(0,0,0,.18)',
-                overflowY: 'auto',
-              }}>
-              {/* Search */}
-              <div style={{ padding: '8px' }}>
-                <input
-                  type="text"
-                  className="form-control form-control-sm bg-body text-body"
-                  placeholder="Search..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyDown={(e) => e.stopPropagation()}
-                  autoFocus
-                />
-                {showAssignedToggle && (
-                  <div className="d-flex justify-content-between mt-2">
-                    {['all', 'assigned', 'unassigned'].map((filter) => (
-                      <button
-                        key={filter}
-                        type="button"
-                        className={`btn btn-sm ${showAssigned === filter ? 'btn-primary' : 'btn-outline-secondary'}`}
-                        onClick={() => setShowAssigned(filter)}>
-                        {filter.charAt(0).toUpperCase() + filter.slice(1)}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Options */}
-              {filteredOptions.length === 0 ? (
-                <div style={{ padding: '12px', textAlign: 'center', color: '#6c757d' }}>No options found</div>
-              ) : (
-                filteredOptions.map((opt) => (
-                  <button
-                    key={opt[valueKey]}
-                    type="button"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      width: '100%',
-                      padding: '8px 16px',
-                      border: 'none',
-                      backgroundColor: isOptionSelected(opt) ? 'var(--bs-primary)' : 'transparent',
-                      color: isOptionSelected(opt) ? 'var(--bs-white)' : 'var(--bs-body-color)',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isOptionSelected(opt)) e.currentTarget.style.backgroundColor = 'var(--bs-tertiary-bg)'
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isOptionSelected(opt)) e.currentTarget.style.backgroundColor = 'transparent'
-                    }}
-                    onClick={() => handleSelect(opt)}>
-                    {showIcon && (
-                      <div className="me-2">
-                        <div className="avatar-xs bg-body-secondary rounded-circle d-flex align-items-center justify-content-center">
-                          <IconifyIcon icon={icon} className="text-body-secondary fs-12" />
-                        </div>
-                      </div>
-                    )}
-                    <div style={{ fontWeight: 500 }}>{getDisplayText(opt)}</div>
-                  </button>
-                ))
-              )}
-            </div>,
-            document.body,
-          )
+          createPortal(menuContent, portalTarget || document.body)
         ) : (
-          <div
-            ref={menuRef}
-            className="position-absolute w-100 mt-1"
-            onMouseDown={(e) => e.stopPropagation()}
-            style={{
-              zIndex: 2000,
-              backgroundColor: 'var(--bs-body-bg)',
-              color: 'var(--bs-body-color)',
-              border: '1px solid var(--bs-border-color)',
-              borderRadius: '0.375rem',
-              boxShadow: '0 0.5rem 1rem rgba(0,0,0,.18)',
-              maxHeight: '350px',
-              overflowY: 'auto',
-            }}>
-            <div style={{ padding: '8px' }}>
-              <input
-                type="text"
-                className="form-control form-control-sm bg-body text-body"
-                placeholder="Search..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={(e) => e.stopPropagation()}
-                autoFocus
-              />
-            </div>
-            {filteredOptions.length === 0 ? (
-              <div style={{ padding: '12px', textAlign: 'center', color: '#6c757d' }}>No options found</div>
-            ) : (
-              filteredOptions.map((opt) => (
-                <button
-                  key={opt[valueKey]}
-                  type="button"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    width: '100%',
-                    padding: '8px 16px',
-                    border: 'none',
-                    backgroundColor: isOptionSelected(opt) ? 'var(--bs-primary)' : 'transparent',
-                    color: isOptionSelected(opt) ? 'var(--bs-white)' : 'var(--bs-body-color)',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isOptionSelected(opt)) e.currentTarget.style.backgroundColor = 'var(--bs-tertiary-bg)'
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isOptionSelected(opt)) e.currentTarget.style.backgroundColor = 'transparent'
-                  }}
-                  onClick={() => handleSelect(opt)}>
-                  {showIcon && (
-                    <div className="me-2">
-                      <div className="avatar-xs bg-body-secondary rounded-circle d-flex align-items-center justify-content-center">
-                        <IconifyIcon icon={icon} className="text-body-secondary fs-12" />
-                      </div>
-                    </div>
-                  )}
-                  <div style={{ fontWeight: 500 }}>{getDisplayText(opt)}</div>
-                </button>
-              ))
-            )}
-          </div>
+          <div style={{ position: 'absolute', top: '100%', left: 0, width: '100%', zIndex: 'auto' }}>{menuContent}</div>
         ))}
     </div>
   )
