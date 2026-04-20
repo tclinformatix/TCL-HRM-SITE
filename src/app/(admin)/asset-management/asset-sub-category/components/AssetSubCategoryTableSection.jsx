@@ -41,7 +41,7 @@ const AssetSubCategoryTableSection = ({
               </InputGroup.Text>
               <Form.Control
                 className="border-start-0 bg-light"
-                placeholder="Name, code..."
+                placeholder="Name, code, category name..."
                 value={searchText}
                 onChange={(e) => onSearchChange(e.target.value)}
                 disabled={!company}
