@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -31,7 +31,9 @@ const DEFAULT_LEVELS = {
 const AssetCategoryDetailsPage = () => {
   const params = useParams()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const categoryId = params?.id
+  const parentCompanyId = searchParams?.get('company_id') || searchParams?.get('companyId')
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-category', ['view', 'update', 'audit-view'])
 
@@ -85,7 +87,7 @@ const AssetCategoryDetailsPage = () => {
         depreciation_rate_annual: details?.depreciation_rate_annual ?? '',
       })
 
-      const companyId = details?.company_id || details?.company?.id || details?.company || null
+      const companyId = parentCompanyId || details?.company_id || details?.company?.id || details?.company || null
       if (companyId) {
         const utils = await assetCategoryApi.getUtils(companyId)
         const choices = Object.entries(utils.asset_field_choices || {}).map(([value, label]) => ({ value, label }))
@@ -100,7 +102,7 @@ const AssetCategoryDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
-  }, [categoryId])
+  }, [categoryId, parentCompanyId])
 
   useEffect(() => {
     loadCategory()
@@ -159,7 +161,7 @@ const AssetCategoryDetailsPage = () => {
 
   const handleAddFieldRequirement = useCallback(
     async (data) => {
-      const companyId = category?.company_id || category?.company?.id || category?.company || null
+      const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
       const payload = {
         company_id: companyId,
         sub_category_id: null,
@@ -170,7 +172,7 @@ const AssetCategoryDetailsPage = () => {
       setRequirementsList((prev) => [...prev, result])
       return result
     },
-    [category, categoryId],
+    [parentCompanyId, category, categoryId],
   )
 
   const handleUpdateFieldRequirement = useCallback(

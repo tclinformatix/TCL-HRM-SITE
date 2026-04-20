@@ -44,7 +44,6 @@ const AssetCategoryPage = () => {
 
   const [requirementsCategory, setRequirementsCategory] = useState(null)
 
-
   const can = useMemo(
     () => ({
       create: hasPermission('create'),
@@ -328,7 +327,7 @@ const AssetCategoryPage = () => {
           const newCategory = await assetCategoryApi.create(data)
           categoryModal.hide()
           setSelected(null)
-          router.push(`/asset-management/asset-category/${newCategory.id}`)
+          router.push(`/asset-management/asset-category/${newCategory.id}?company_id=${company}`)
           return
         } else {
           await assetCategoryApi.update(selected.id, data)
@@ -499,7 +498,7 @@ const AssetCategoryPage = () => {
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchCategories(company, page, pageSizeRef.current, activeBackendSearch.current)}
               company={company}
-              onRowClick={(row) => router.push(`/asset-management/asset-category/${row.id}`)}
+              onRowClick={(row) => router.push(`/asset-management/asset-category/${row.id}?company_id=${company}`)}
             />
           </Col>
         </Row>
