@@ -4,33 +4,48 @@ import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import { assetSubCategoryApi } from '../../asset-sub-category/utils/assetSubCategoryApi'
+import { assetApi } from '../utils/assetApi'
+import { assetCategoryApi } from '../../asset-category/utils/assetCategoryApi'
 
 const EMPTY_FORM = {
   name: '',
   category: '',
   sub_category: '',
+  current_location: '',
+  project: '',
+  custodian: '',
   purchase_date: '',
   purchase_cost: '',
   warranty_end_date: '',
-  useful_life_months: '',
-  residual_value: '',
+  default_useful_life_months: '',
+  default_residual_value: '',
   depreciation_method: 'STRAIGHT_LINE',
+  depreciation_rate_annual: '',
   insurance_policy_no: '',
   insurance_expiry: '',
   insured_value: '',
 }
 
-const DEPRECIATION_METHODS = [
-  { value: 'STRAIGHT_LINE', label: 'Straight Line' },
-  { value: 'DIMINISHING', label: 'Diminishing / Reducing Balance' },
-  { value: 'STRAIGHT_LINE_PERCENT', label: 'Straight Line (rate of cost)' },
-]
+const DEFAULT_DEPRECIATION_METHODS = {
+  STRAIGHT_LINE: 'Straight Line',
+  DIMINISHING: 'Diminishing / Reducing Balance',
+  STRAIGHT_LINE_PERCENT: 'Straight Line (rate of cost)',
+}
 
 const REQUIREMENT_PRIORITY = {
   REQUIRED: 0,
   OPTIONAL: 1,
   HIDDEN: 2,
+}
+
+const FIELD_KEY_ALIASES = {
+  brand: 'brand',
+  'engine number': 'engine_no',
+  'engine no': 'engine_no',
+  'ip address': 'ip_address',
+  'registration expiry date': 'registration_expiry',
+  'registration expiry': 'registration_expiry',
+  'land area unit': 'land_area_unit',
 }
 
 const normalizeRequirement = (value) =>
@@ -45,6 +60,13 @@ const toFieldKey = (value) =>
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
 
+const toApiFieldKey = (value) => {
+  const normalizedLabel = String(value || '')
+    .trim()
+    .toLowerCase()
+  return FIELD_KEY_ALIASES[normalizedLabel] || toFieldKey(value)
+}
+
 const getDynamicInputType = (fieldName) => {
   const normalized = String(fieldName || '').toLowerCase()
   if (normalized.includes('date') || normalized.includes('expiry')) return 'date'
@@ -56,12 +78,60 @@ const getDynamicPlaceholder = (fieldName, inputType) => {
   return `Enter ${fieldName}`
 }
 
+const toAlertErrorMessage = (value) => {
+  if (!value) return ''
+
+  if (typeof value === 'string') {
+    const raw = value.trim()
+    if (!raw) return ''
+
+    if ((raw.startsWith('{') && raw.endsWith('}')) || (raw.startsWith('[') && raw.endsWith(']'))) {
+      try {
+        return toAlertErrorMessage(JSON.parse(raw))
+      } catch {
+        return raw
+      }
+    }
+
+    return raw
+  }
+
+  if (typeof value === 'object') {
+    if (typeof value.error === 'string' && value.error.trim()) return value.error
+    if (typeof value.detail === 'string' && value.detail.trim()) return value.detail
+
+    if (Array.isArray(value.non_field_errors) && value.non_field_errors.length > 0) {
+      return String(value.non_field_errors[0])
+    }
+
+    const firstArrayEntry = Object.entries(value).find(([, entryValue]) => Array.isArray(entryValue) && entryValue.length > 0)
+    if (firstArrayEntry) {
+      const [field, messages] = firstArrayEntry
+      return `${field}: ${messages[0]}`
+    }
+
+    return JSON.stringify(value)
+  }
+
+  return String(value)
+}
+
 const AssetModal = ({ show, company, companyName = '', categoryOptions = [], subCategoryOptions = [], onHide, onSave, submitting, error }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [dynamicRequirements, setDynamicRequirements] = useState([])
   const [dynamicValues, setDynamicValues] = useState({})
   const [requirementsLoading, setRequirementsLoading] = useState(false)
   const [requirementsError, setRequirementsError] = useState('')
+  const [assetUtilsLoading, setAssetUtilsLoading] = useState(false)
+  const [assetUtilsError, setAssetUtilsError] = useState('')
+  const [assetUtilsSubCategories, setAssetUtilsSubCategories] = useState([])
+  const [locationOptions, setLocationOptions] = useState([])
+  const [projectOptions, setProjectOptions] = useState([])
+  const [employeeOptions, setEmployeeOptions] = useState([])
+  const [depreciationMethodOptions, setDepreciationMethodOptions] = useState(DEFAULT_DEPRECIATION_METHODS)
+  const [landAreaUnitOptions, setLandAreaUnitOptions] = useState({})
+  const [categoryDefaultsLoading, setCategoryDefaultsLoading] = useState(false)
+  const [categoryDefaultsError, setCategoryDefaultsError] = useState('')
 
   useEffect(() => {
     if (!show) return
@@ -70,13 +140,42 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
     setDynamicValues({})
     setRequirementsLoading(false)
     setRequirementsError('')
+    setAssetUtilsLoading(false)
+    setAssetUtilsError('')
+    setAssetUtilsSubCategories([])
+    setLocationOptions([])
+    setProjectOptions([])
+    setEmployeeOptions([])
+    setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
+    setLandAreaUnitOptions({})
+    setCategoryDefaultsLoading(false)
+    setCategoryDefaultsError('')
   }, [show, company])
 
-  const categoryValue = String(formData.category || '')
-  const filteredSubCategoryOptions = useMemo(
-    () => subCategoryOptions.filter((item) => !categoryValue || String(item.category) === categoryValue),
-    [subCategoryOptions, categoryValue],
+  const depreciationMethodDropdownOptions = useMemo(
+    () => Object.entries(depreciationMethodOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
+    [depreciationMethodOptions],
   )
+
+  const landAreaUnitDropdownOptions = useMemo(
+    () => Object.entries(landAreaUnitOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
+    [landAreaUnitOptions],
+  )
+
+  const categoryValue = String(formData.category || '')
+  const filteredSubCategoryOptions = useMemo(() => {
+    if (assetUtilsSubCategories.length > 0) {
+      return assetUtilsSubCategories
+    }
+    return subCategoryOptions.filter((item) => !categoryValue || String(item.category) === categoryValue)
+  }, [assetUtilsSubCategories, subCategoryOptions, categoryValue])
+
+  const selectedSubCategoryDetails = useMemo(
+    () => filteredSubCategoryOptions.find((item) => String(item.id) === String(formData.sub_category)),
+    [filteredSubCategoryOptions, formData.sub_category],
+  )
+
+  const modalErrorMessage = useMemo(() => toAlertErrorMessage(error), [error])
 
   useEffect(() => {
     if (!formData.sub_category) return
@@ -90,7 +189,74 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
   }, [filteredSubCategoryOptions, formData.sub_category])
 
   useEffect(() => {
-    if (!formData.sub_category) {
+    if (!formData.category) {
+      setAssetUtilsLoading(false)
+      setAssetUtilsError('')
+      setAssetUtilsSubCategories([])
+      setLocationOptions([])
+      setProjectOptions([])
+      setEmployeeOptions([])
+      setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
+      setLandAreaUnitOptions({})
+      setCategoryDefaultsLoading(false)
+      setCategoryDefaultsError('')
+      return
+    }
+
+    let active = true
+
+    ;(async () => {
+      setAssetUtilsLoading(true)
+      setAssetUtilsError('')
+      setCategoryDefaultsLoading(true)
+      setCategoryDefaultsError('')
+      try {
+        const [details, utils] = await Promise.all([assetCategoryApi.getById(formData.category), assetApi.getUtils(company, formData.category)])
+        if (!active) return
+
+        setFormData((prev) => ({
+          ...prev,
+          default_useful_life_months: details?.default_useful_life_months ?? '',
+          default_residual_value: details?.default_residual_value ?? '',
+          depreciation_method: details?.depreciation_method || prev.depreciation_method,
+          depreciation_rate_annual: details?.depreciation_rate_annual ?? '',
+        }))
+
+        setAssetUtilsSubCategories(Array.isArray(utils?.asset_sub_categories) ? utils.asset_sub_categories : [])
+        setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
+        setProjectOptions(Array.isArray(utils?.projects) ? utils.projects : [])
+        setEmployeeOptions(Array.isArray(utils?.employees) ? utils.employees : [])
+        setDepreciationMethodOptions(
+          utils && typeof utils.depreciation_method === 'object' && utils.depreciation_method !== null
+            ? utils.depreciation_method
+            : DEFAULT_DEPRECIATION_METHODS,
+        )
+        setLandAreaUnitOptions(utils && typeof utils.land_area_units === 'object' && utils.land_area_units !== null ? utils.land_area_units : {})
+      } catch (err) {
+        if (!active) return
+        setAssetUtilsSubCategories([])
+        setLocationOptions([])
+        setProjectOptions([])
+        setEmployeeOptions([])
+        setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
+        setLandAreaUnitOptions({})
+        setAssetUtilsError(err.message || 'Failed to load asset options.')
+        setCategoryDefaultsError(err.message || 'Failed to load category defaults.')
+      } finally {
+        if (active) {
+          setAssetUtilsLoading(false)
+          setCategoryDefaultsLoading(false)
+        }
+      }
+    })()
+
+    return () => {
+      active = false
+    }
+  }, [formData.category, company])
+
+  useEffect(() => {
+    if (!selectedSubCategoryDetails) {
       setDynamicRequirements([])
       setDynamicValues({})
       setRequirementsLoading(false)
@@ -98,71 +264,64 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
       return
     }
 
-    let active = true
+    setRequirementsLoading(true)
+    setRequirementsError('')
 
-    ;(async () => {
-      setRequirementsLoading(true)
-      setRequirementsError('')
-      try {
-        const details = await assetSubCategoryApi.getById(formData.sub_category)
-        if (!active) return
+    try {
+      const inheritedRequirements = Array.isArray(selectedSubCategoryDetails?.inherited_field_requirements)
+        ? selectedSubCategoryDetails.inherited_field_requirements
+        : []
+      const subCategoryRequirements = Array.isArray(selectedSubCategoryDetails?.asset_sub_category_field_requirements)
+        ? selectedSubCategoryDetails.asset_sub_category_field_requirements
+        : []
 
-        const inheritedRequirements = Array.isArray(details?.inherited_field_requirements) ? details.inherited_field_requirements : []
-        const subCategoryRequirements = Array.isArray(details?.asset_sub_category_field_requirements)
-          ? details.asset_sub_category_field_requirements
-          : []
+      const mergedMap = new Map()
 
-        const mergedMap = new Map()
-
-        inheritedRequirements.forEach((item) => {
-          const fieldName = String(item?.field_name || '').trim()
-          if (!fieldName) return
-          mergedMap.set(fieldName.toLowerCase(), {
-            field_name: fieldName,
-            requirement: normalizeRequirement(item?.requirement),
-            field_key: toFieldKey(fieldName),
-          })
+      inheritedRequirements.forEach((item) => {
+        const fieldName = String(item?.field_name || '').trim()
+        if (!fieldName) return
+        mergedMap.set(fieldName.toLowerCase(), {
+          field_name: fieldName,
+          requirement: normalizeRequirement(item?.requirement),
+          field_key: toFieldKey(fieldName),
+          api_field_key: toApiFieldKey(fieldName),
         })
+      })
 
-        subCategoryRequirements.forEach((item) => {
-          const fieldName = String(item?.field_name || '').trim()
-          if (!fieldName) return
-          mergedMap.set(fieldName.toLowerCase(), {
-            field_name: fieldName,
-            requirement: normalizeRequirement(item?.requirement),
-            field_key: toFieldKey(fieldName),
-          })
+      subCategoryRequirements.forEach((item) => {
+        const fieldName = String(item?.field_name || '').trim()
+        if (!fieldName) return
+        mergedMap.set(fieldName.toLowerCase(), {
+          field_name: fieldName,
+          requirement: normalizeRequirement(item?.requirement),
+          field_key: toFieldKey(fieldName),
+          api_field_key: toApiFieldKey(fieldName),
         })
+      })
 
-        const mergedRequirements = Array.from(mergedMap.values()).sort((a, b) => {
-          const leftPriority = REQUIREMENT_PRIORITY[a.requirement] ?? 99
-          const rightPriority = REQUIREMENT_PRIORITY[b.requirement] ?? 99
-          if (leftPriority !== rightPriority) return leftPriority - rightPriority
-          return a.field_name.localeCompare(b.field_name)
+      const mergedRequirements = Array.from(mergedMap.values()).sort((a, b) => {
+        const leftPriority = REQUIREMENT_PRIORITY[a.requirement] ?? 99
+        const rightPriority = REQUIREMENT_PRIORITY[b.requirement] ?? 99
+        if (leftPriority !== rightPriority) return leftPriority - rightPriority
+        return a.field_name.localeCompare(b.field_name)
+      })
+
+      setDynamicRequirements(mergedRequirements)
+      setDynamicValues((prev) => {
+        const next = {}
+        mergedRequirements.forEach((item) => {
+          next[item.field_key] = prev[item.field_key] ?? ''
         })
-
-        setDynamicRequirements(mergedRequirements)
-        setDynamicValues((prev) => {
-          const next = {}
-          mergedRequirements.forEach((item) => {
-            next[item.field_key] = prev[item.field_key] ?? ''
-          })
-          return next
-        })
-      } catch (err) {
-        if (!active) return
-        setDynamicRequirements([])
-        setDynamicValues({})
-        setRequirementsError(err.message || 'Failed to load field requirements.')
-      } finally {
-        if (active) setRequirementsLoading(false)
-      }
-    })()
-
-    return () => {
-      active = false
+        return next
+      })
+    } catch (err) {
+      setDynamicRequirements([])
+      setDynamicValues({})
+      setRequirementsError(err.message || 'Failed to load field requirements.')
+    } finally {
+      setRequirementsLoading(false)
     }
-  }, [formData.sub_category])
+  }, [selectedSubCategoryDetails])
 
   const visibleDynamicRequirements = useMemo(
     () => dynamicRequirements.filter((item) => item.requirement !== 'HIDDEN' && item.field_key),
@@ -175,10 +334,23 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
 
   const handleChange = (key, value) => {
     if (key === 'category') {
-      setFormData((prev) => ({ ...prev, category: value, sub_category: '' }))
+      setFormData((prev) => ({
+        ...prev,
+        category: value,
+        sub_category: '',
+        current_location: '',
+        project: '',
+        custodian: '',
+        default_useful_life_months: '',
+        default_residual_value: '',
+        depreciation_method: 'STRAIGHT_LINE',
+        depreciation_rate_annual: '',
+      }))
       setDynamicRequirements([])
       setDynamicValues({})
       setRequirementsError('')
+      setAssetUtilsError('')
+      setCategoryDefaultsError('')
       return
     }
 
@@ -194,7 +366,7 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
       if (rawValue === undefined || rawValue === null || rawValue === '') return
 
       const inputType = getDynamicInputType(item.field_name)
-      dynamicPayload[item.field_key] = inputType === 'text' ? String(rawValue).trim() : rawValue
+      dynamicPayload[item.api_field_key || item.field_key] = inputType === 'text' ? String(rawValue).trim() : rawValue
     })
 
     onSave({
@@ -203,12 +375,16 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
       category: Number(formData.category),
       sub_category: Number(formData.sub_category),
       ...dynamicPayload,
+      current_location: formData.current_location || undefined,
+      project: formData.project || undefined,
+      custodian: formData.custodian || undefined,
       purchase_date: formData.purchase_date || undefined,
       purchase_cost: formData.purchase_cost || undefined,
       warranty_end_date: formData.warranty_end_date || undefined,
-      useful_life_months: formData.useful_life_months === '' ? undefined : Number(formData.useful_life_months),
-      residual_value: formData.residual_value || undefined,
+      useful_life_months: formData.default_useful_life_months === '' ? undefined : Number(formData.default_useful_life_months),
+      residual_value: formData.default_residual_value || undefined,
       depreciation_method: formData.depreciation_method,
+      depreciation_rate_annual: formData.depreciation_rate_annual || undefined,
       insurance_policy_no: formData.insurance_policy_no.trim() || undefined,
       insurance_expiry: formData.insurance_expiry || undefined,
       insured_value: formData.insured_value || undefined,
@@ -226,10 +402,10 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {error && (
+          {modalErrorMessage && (
             <Alert variant="danger" className="mb-3">
               <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {error}
+              {modalErrorMessage}
             </Alert>
           )}
 
@@ -243,14 +419,11 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
 
             <Col md={12}>
               <Form.Group>
-                <Form.Label>
-                  Name <span className="text-danger">*</span>
-                </Form.Label>
+                <Form.Label>Name</Form.Label>
                 <Form.Control
                   value={formData.name}
                   onChange={(e) => handleChange('name', e.target.value)}
                   placeholder="e.g. Komatsu PC200 Excavator"
-                  required
                 />
               </Form.Group>
             </Col>
@@ -298,23 +471,64 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
               </Col>
             )}
 
+            {categoryDefaultsError && (
+              <Col md={12}>
+                <Alert variant="danger" className="mb-0">
+                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                  {categoryDefaultsError}
+                </Alert>
+              </Col>
+            )}
+
+            {assetUtilsError && (
+              <Col md={12}>
+                <Alert variant="danger" className="mb-0">
+                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                  {assetUtilsError}
+                </Alert>
+              </Col>
+            )}
+
+            {(categoryDefaultsLoading || assetUtilsLoading) && (
+              <Col md={12}>
+                <Alert variant="light" className="mb-0">
+                  <IconifyIcon icon="solar:refresh-broken" className="me-2" />
+                  Loading category defaults and asset options...
+                </Alert>
+              </Col>
+            )}
+
             {visibleDynamicRequirements.map((item) => {
               const inputType = getDynamicInputType(item.field_name)
               const isRequired = item.requirement === 'REQUIRED'
+              const isLandAreaUnitField = item.api_field_key === 'land_area_unit'
               return (
                 <Col md={6} key={item.field_key}>
-                  <Form.Group>
-                    <Form.Label>
-                      {item.field_name} {isRequired && <span className="text-danger">*</span>}
-                    </Form.Label>
-                    <Form.Control
-                      type={inputType}
+                  {isLandAreaUnitField ? (
+                    <UniversalSearchableDropdown
+                      label={item.field_name}
+                      required={isRequired}
+                      options={landAreaUnitDropdownOptions}
                       value={dynamicValues[item.field_key] || ''}
                       onChange={(e) => handleDynamicChange(item.field_key, e.target.value)}
-                      placeholder={getDynamicPlaceholder(item.field_name, inputType)}
-                      required={isRequired}
+                      placeholder="Select land area unit..."
+                      showIcon={false}
+                      disabled={assetUtilsLoading}
                     />
-                  </Form.Group>
+                  ) : (
+                    <Form.Group>
+                      <Form.Label>
+                        {item.field_name} {isRequired && <span className="text-danger">*</span>}
+                      </Form.Label>
+                      <Form.Control
+                        type={inputType}
+                        value={dynamicValues[item.field_key] || ''}
+                        onChange={(e) => handleDynamicChange(item.field_key, e.target.value)}
+                        placeholder={getDynamicPlaceholder(item.field_name, inputType)}
+                        required={isRequired}
+                      />
+                    </Form.Group>
+                  )}
                 </Col>
               )
             })}
@@ -348,28 +562,67 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
             </Col>
 
             <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Current Location"
+                options={locationOptions.map((item) => ({ value: String(item.id), label: item.location_name }))}
+                value={formData.current_location}
+                onChange={(e) => handleChange('current_location', e.target.value)}
+                placeholder="Select location..."
+                showIcon={false}
+                disabled={!formData.category || assetUtilsLoading}
+              />
+            </Col>
+
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Project"
+                options={projectOptions.map((item) => ({ value: String(item.code), label: `${item.name} (${item.code})` }))}
+                value={formData.project}
+                onChange={(e) => handleChange('project', e.target.value)}
+                placeholder="Select project..."
+                showIcon={false}
+                disabled={!formData.category || assetUtilsLoading}
+              />
+            </Col>
+
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Custodian"
+                options={employeeOptions.map((item) => ({
+                  value: String(item.employee_id),
+                  label: `${item.employee_full_name} (${item.employee_id})`,
+                }))}
+                value={formData.custodian}
+                onChange={(e) => handleChange('custodian', e.target.value)}
+                placeholder="Select employee..."
+                showIcon={false}
+                disabled={!formData.category || assetUtilsLoading}
+              />
+            </Col>
+
+            <Col md={6}>
               <Form.Group>
-                <Form.Label>Useful Life (months)</Form.Label>
+                <Form.Label>Default Useful Life (months)</Form.Label>
                 <Form.Control
                   type="number"
                   min="0"
-                  value={formData.useful_life_months}
-                  onChange={(e) => handleChange('useful_life_months', e.target.value)}
-                  placeholder="e.g. 120"
+                  value={formData.default_useful_life_months}
+                  onChange={(e) => handleChange('default_useful_life_months', e.target.value)}
+                  placeholder="e.g. 60"
                 />
               </Form.Group>
             </Col>
 
             <Col md={6}>
               <Form.Group>
-                <Form.Label>Residual Value</Form.Label>
+                <Form.Label>Default Residual Value</Form.Label>
                 <Form.Control
                   type="number"
                   step="0.01"
                   min="0"
-                  value={formData.residual_value}
-                  onChange={(e) => handleChange('residual_value', e.target.value)}
-                  placeholder="e.g. 25000.00"
+                  value={formData.default_residual_value}
+                  onChange={(e) => handleChange('default_residual_value', e.target.value)}
+                  placeholder="e.g. 5000.00"
                 />
               </Form.Group>
             </Col>
@@ -378,12 +631,26 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
               <Form.Group>
                 <Form.Label>Depreciation Method</Form.Label>
                 <Form.Select value={formData.depreciation_method} onChange={(e) => handleChange('depreciation_method', e.target.value)}>
-                  {DEPRECIATION_METHODS.map((item) => (
+                  {depreciationMethodDropdownOptions.map((item) => (
                     <option key={item.value} value={item.value}>
                       {item.label}
                     </option>
                   ))}
                 </Form.Select>
+              </Form.Group>
+            </Col>
+
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label>Depreciation Rate Annual</Form.Label>
+                <Form.Control
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.depreciation_rate_annual}
+                  onChange={(e) => handleChange('depreciation_rate_annual', e.target.value)}
+                  placeholder="e.g. 15.00"
+                />
               </Form.Group>
             </Col>
 
@@ -428,7 +695,15 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
           <Button
             variant="primary"
             type="submit"
-            disabled={submitting || requirementsLoading || (Boolean(formData.sub_category) && Boolean(requirementsError))}>
+            disabled={
+              submitting ||
+              assetUtilsLoading ||
+              categoryDefaultsLoading ||
+              requirementsLoading ||
+              (Boolean(formData.category) && Boolean(assetUtilsError)) ||
+              (Boolean(formData.category) && Boolean(categoryDefaultsError)) ||
+              (Boolean(formData.sub_category) && Boolean(requirementsError))
+            }>
             {submitting ? (
               <>
                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />

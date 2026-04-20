@@ -27,6 +27,18 @@ const handleApiError = async (response) => {
 }
 
 export const assetApi = {
+  getUtils: async (companyId, categoryId) => {
+    const params = new URLSearchParams()
+    if (companyId) params.set('company_id', companyId)
+    if (categoryId) params.set('category_id', categoryId)
+    const query = params.toString()
+
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset/utils${query ? `?${query}` : ''}`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
   get: async (companyId, pageSize, page = 1) => {
     const response = await fetch(`${API_BASE_URL}/api/asset-management/asset/${companyId}/list/?page_size=${pageSize}&page=${page}`, {
       headers: getHeaders(),
