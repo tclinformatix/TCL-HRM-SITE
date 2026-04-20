@@ -214,7 +214,14 @@ const AssetDetailsPage = () => {
       <Row className="mb-3">
         <Col xl={12}>
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
+            <div className="d-flex align-items-center gap-3 flex-wrap">
+              <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset')}>
+                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                Back
+              </Button>
+              <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
+            </div>
+
             <div className="d-flex flex-wrap align-items-center gap-2">
               <Form.Select
                 size="sm"
@@ -246,11 +253,6 @@ const AssetDetailsPage = () => {
                     Change Status
                   </>
                 )}
-              </Button>
-
-              <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset')}>
-                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                Back to Assets
               </Button>
             </div>
           </div>

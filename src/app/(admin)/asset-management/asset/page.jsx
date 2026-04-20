@@ -6,6 +6,9 @@ import { useRouter } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import { useModal } from '@/hooks/useModalView'
 import { assetCategoryApi } from '../asset-category/utils/assetCategoryApi'
 import { assetSubCategoryApi } from '../asset-sub-category/utils/assetSubCategoryApi'
 import { assetApi } from './utils/assetApi'
@@ -25,9 +28,14 @@ const AssetPage = () => {
     () => ({
       create: true,
       delete: true,
+      auditView: true,
+      auditViewModel: true,
     }),
     [],
   )
+
+  const historyModal = useModal()
+  const recordHistory = useModal()
 
   const [alert, setAlert] = useState({ show: false, message: '', type: '' })
   const [companies, setCompanies] = useState([])
@@ -242,8 +250,19 @@ const AssetPage = () => {
           setShowDeleteModal(true)
         },
       },
+      {
+        key: 'history',
+        label: 'View History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: can.auditView,
+        onClick: (asset) => {
+          setSelectedAsset(asset)
+          recordHistory.show()
+        },
+      },
     ],
-    [can.delete],
+    [can.auditView, can.delete, recordHistory],
   )
 
   if (initLoading) {
@@ -271,7 +290,9 @@ const AssetPage = () => {
             company={company}
             onCompanyChange={handleCompanyChange}
             canCreate={can.create}
+            canAuditViewModel={can.auditViewModel}
             onCreateAsset={() => setShowCreateModal(true)}
+            onOpenHistory={historyModal.show}
           />
 
           <AssetTableSection
@@ -318,6 +339,18 @@ const AssetPage = () => {
         itemName={selectedAsset?.name}
         submitting={deleting}
         error={deleteError}
+      />
+
+      <HistoryViewModal show={historyModal.open} fetchData={assetApi.getHistory} onHide={historyModal.hide} />
+
+      <RecordHistoryModal
+        show={recordHistory.open}
+        fetchData={() => assetApi.getHistory(selectedAsset?.id)}
+        onHide={() => {
+          recordHistory.hide()
+          setSelectedAsset(null)
+        }}
+        modelName="Asset"
       />
 
       <style jsx global>{`

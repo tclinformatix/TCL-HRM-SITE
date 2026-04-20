@@ -4,7 +4,15 @@ import { Button, Card, CardBody, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
-const AssetFilters = ({ companyOptions = [], company = '', onCompanyChange, canCreate = false, onCreateAsset }) => {
+const AssetFilters = ({
+  companyOptions = [],
+  company = '',
+  onCompanyChange,
+  canCreate = false,
+  canAuditViewModel = false,
+  onCreateAsset,
+  onOpenHistory,
+}) => {
   return (
     <Card className="mb-3">
       <CardBody className="py-2">
@@ -25,6 +33,12 @@ const AssetFilters = ({ companyOptions = [], company = '', onCompanyChange, canC
             {canCreate && (
               <Button variant="primary" size="sm" onClick={onCreateAsset} disabled={!company}>
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Asset
+              </Button>
+            )}
+
+            {canAuditViewModel && (
+              <Button variant="secondary" size="sm" onClick={onOpenHistory}>
+                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
               </Button>
             )}
           </Col>
