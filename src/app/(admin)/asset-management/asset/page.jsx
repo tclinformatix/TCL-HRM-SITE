@@ -213,8 +213,17 @@ const AssetPage = () => {
       },
       { key: 'category_name', label: 'Category' },
       { key: 'sub_category_name', label: 'Sub Category' },
-      { key: 'brand', label: 'Brand' },
-      { key: 'status_display', label: 'Status' },
+      {
+        key: 'status',
+        label: 'Status',
+        render: (value) => {
+          if (!value) return '—'
+          return String(value)
+            .replace(/_/g, ' ')
+            .toLowerCase()
+            .replace(/\b\w/g, (char) => char.toUpperCase())
+        },
+      },
     ],
     [],
   )
