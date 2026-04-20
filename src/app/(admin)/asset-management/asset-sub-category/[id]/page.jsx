@@ -50,7 +50,7 @@ const AssetSubCategoryDetailsPage = (props) => {
   const params = useParams()
   const router = useRouter()
   const subCategoryId = params?.id
-  
+
   // Accept company_id from parent map, explicit prop, or searchParams
   const parentCompanyId = props?.companyId || props?.company_id || props?.searchParams?.company_id || props?.searchParams?.companyId
 
@@ -198,7 +198,7 @@ const AssetSubCategoryDetailsPage = (props) => {
           const choices = normalizeChoices(utils)
           const levels = normalizeRequirementLevels(utils)
           const categories = Array.isArray(utils?.categories) ? utils.categories : []
-          
+
           if (Array.isArray(utils?.companies) && utils.companies.length > 0) {
             setDefaultCompanyId(utils.companies[0].id)
           }
@@ -283,10 +283,10 @@ const AssetSubCategoryDetailsPage = (props) => {
 
   const handleAddFieldRequirement = useCallback(
     async (data) => {
-      console.log("handleAddFieldRequirement called with data:", data);
+      console.log('handleAddFieldRequirement called with data:', data)
       const matchedCategory = categories.find((category) => String(category?.id) === String(subCategoryCategoryId || ''))
-      console.log("matchedCategory:", matchedCategory);
-      
+      console.log('matchedCategory:', matchedCategory)
+
       const companyIdCandidates = [
         parentCompanyId,
         subCategory?.company_id,
@@ -300,23 +300,23 @@ const AssetSubCategoryDetailsPage = (props) => {
         typeof matchedCategory?.company === 'object' ? matchedCategory?.company?.id : matchedCategory?.company,
         defaultCompanyId,
       ]
-      
+
       let companyId = companyIdCandidates.find((value) => value !== undefined && value !== null && value !== '') || null
       if (!companyId) {
         companyId = authManager.getUserField('company_id') || null
       }
-      console.log("Resolved companyId:", companyId);
+      console.log('Resolved companyId:', companyId)
 
       const payload = {
         field_name: data.field_name,
         requirement: data.requirement,
         company_id: companyId,
       }
-      
-      console.log("Making API call with payload:", payload);
+
+      console.log('Making API call with payload:', payload)
       const result = await assetSubCategoryApi.setFieldRequirement(subCategoryId, payload)
-      console.log("API call result:", result);
-      
+      console.log('API call result:', result)
+
       setRequirementsList((prev) => {
         const index = prev.findIndex((item) => item.id === result.id)
         if (index >= 0) {
@@ -332,24 +332,28 @@ const AssetSubCategoryDetailsPage = (props) => {
   )
 
   const handleAddRequirementInline = useCallback(async () => {
-    console.log("handleAddRequirementInline clicked!");
-    console.log("newRequirement:", newRequirement);
-    
+    console.log('handleAddRequirementInline clicked!')
+    console.log('newRequirement:', newRequirement)
+
     if (!newRequirement.field_name) {
-      console.log("Early return: !newRequirement.field_name");
+      console.log('Early return: !newRequirement.field_name')
       showAlert('Select a field first.', 'danger')
       return
     }
 
     const duplicate = [...requirementsList, ...inheritedRequirements].some((item) => {
-      const raw = String(item.field_name || item.field || item.asset_field || '').trim().toLowerCase()
-      const selected = String(newRequirement.field_name || '').trim().toLowerCase()
+      const raw = String(item.field_name || item.field || item.asset_field || '')
+        .trim()
+        .toLowerCase()
+      const selected = String(newRequirement.field_name || '')
+        .trim()
+        .toLowerCase()
       return raw === selected
     })
-    console.log("duplicate check result:", duplicate);
+    console.log('duplicate check result:', duplicate)
 
     if (duplicate) {
-      console.log("Early return: duplicate found");
+      console.log('Early return: duplicate found')
       showAlert('This field is already configured.', 'danger')
       return
     }
@@ -357,12 +361,12 @@ const AssetSubCategoryDetailsPage = (props) => {
     setAddingRequirement(true)
     try {
       await handleAddFieldRequirement(newRequirement)
-      console.log("handleAddFieldRequirement completed successfully");
+      console.log('handleAddFieldRequirement completed successfully')
       const [firstLevel] = Object.keys(requirementLevels)
       setNewRequirement({ field_name: '', requirement: firstLevel || 'OPTIONAL' })
       showAlert('Field requirement added.', 'success')
     } catch (err) {
-      console.error("Error in handleAddRequirementInline:", err);
+      console.error('Error in handleAddRequirementInline:', err)
       showAlert(err.message || 'Failed to add field requirement.', 'danger')
     } finally {
       setAddingRequirement(false)
@@ -390,23 +394,20 @@ const AssetSubCategoryDetailsPage = (props) => {
     [subCategoryId],
   )
 
-  const handleDeleteRequirementInline = useCallback(
-    async () => {
-      if (!itemToDelete) return
-      setDeletingRequirementId(itemToDelete.id)
-      try {
-        await handleDeleteFieldRequirement(itemToDelete.id)
-        showAlert('Field requirement deleted.', 'success')
-        setShowDeleteModal(false)
-        setItemToDelete(null)
-      } catch (err) {
-        showAlert(err.message || 'Failed to delete field requirement.', 'danger')
-      } finally {
-        setDeletingRequirementId(null)
-      }
-    },
-    [itemToDelete, handleDeleteFieldRequirement, showAlert],
-  )
+  const handleDeleteRequirementInline = useCallback(async () => {
+    if (!itemToDelete) return
+    setDeletingRequirementId(itemToDelete.id)
+    try {
+      await handleDeleteFieldRequirement(itemToDelete.id)
+      showAlert('Field requirement deleted.', 'success')
+      setShowDeleteModal(false)
+      setItemToDelete(null)
+    } catch (err) {
+      showAlert(err.message || 'Failed to delete field requirement.', 'danger')
+    } finally {
+      setDeletingRequirementId(null)
+    }
+  }, [itemToDelete, handleDeleteFieldRequirement, showAlert])
 
   const confirmDeleteRequirement = useCallback((item) => {
     setItemToDelete(item)
@@ -510,10 +511,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                     <Col md={6}>
                       <Form.Group>
                         <Form.Label>Category</Form.Label>
-                        <Form.Control
-                          value={parentCategoryForRequirements?.name || '-'}
-                          disabled
-                        />
+                        <Form.Control value={parentCategoryForRequirements?.name || '-'} disabled />
                       </Form.Group>
                     </Col>
                     <Col md={12}>
@@ -624,11 +622,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                           {can.update && (
                             <td>
                               <div className="d-flex align-items-center justify-content-center gap-1">
-                                <Button
-                                  variant="soft-secondary"
-                                  size="sm"
-                                  onClick={() => handleOpenHistory(item)}
-                                  title="View requirement history">
+                                <Button variant="soft-secondary" size="sm" onClick={() => handleOpenHistory(item)} title="View requirement history">
                                   <IconifyIcon icon="solar:history-broken" />
                                 </Button>
                                 <Button
@@ -694,7 +688,7 @@ const AssetSubCategoryDetailsPage = (props) => {
             </Card>
           </Col>
         </Row>
-        
+
         <DeleteConfirmModal
           show={showDeleteModal}
           onHide={() => {

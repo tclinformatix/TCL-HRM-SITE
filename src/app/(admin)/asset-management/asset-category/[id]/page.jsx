@@ -9,6 +9,7 @@ import LoadingComponent from '@/components/LoadingComponent'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { assetCategoryApi } from '../utils/assetCategoryApi'
 import { usePagePermissions } from '@/hooks/usePermissions'
 
@@ -37,6 +38,7 @@ const AssetCategoryDetailsPage = () => {
   const can = useMemo(
     () => ({
       update: hasPermission('update'),
+      auditView: hasPermission('audit-view'),
     }),
     [hasPermission],
   )
@@ -59,6 +61,8 @@ const AssetCategoryDetailsPage = () => {
   const [error, setError] = useState('')
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
+  const [showHistoryModal, setShowHistoryModal] = useState(false)
+  const [historyItem, setHistoryItem] = useState(null)
 
   const showAlert = useCallback((message, type) => {
     setAlert({ show: true, message, type })
@@ -269,6 +273,11 @@ const AssetCategoryDetailsPage = () => {
     setShowDeleteModal(true)
   }, [])
 
+  const handleOpenHistory = useCallback((item) => {
+    setHistoryItem(item)
+    setShowHistoryModal(true)
+  }, [])
+
   const requirementOptions = useMemo(() => {
     const levels = Object.keys(requirementLevels).length > 0 ? requirementLevels : DEFAULT_LEVELS
     return Object.entries(levels).map(([value, label]) => ({ value, label }))
@@ -471,7 +480,7 @@ const AssetCategoryDetailsPage = () => {
                       <tr>
                         <th>Field</th>
                         <th style={{ width: 260 }}>Requirement</th>
-                        {can.update && <th style={{ width: 140 }}>Action</th>}
+                        {(can.update || can.auditView) && <th style={{ width: 180 }}>Action</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -496,20 +505,34 @@ const AssetCategoryDetailsPage = () => {
                               </Badge>
                             )}
                           </td>
-                          {can.update && (
+                          {(can.update || can.auditView) && (
                             <td>
-                              <Button
-                                variant="soft-danger"
-                                size="sm"
-                                onClick={() => confirmDeleteRequirement(item)}
-                                disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
-                                title="Delete requirement">
-                                {deletingRequirementId === item.id ? (
-                                  <Spinner animation="border" size="sm" />
-                                ) : (
-                                  <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                              <div className="d-flex align-items-center gap-1">
+                                {can.auditView && (
+                                  <Button
+                                    variant="soft-secondary"
+                                    size="sm"
+                                    onClick={() => handleOpenHistory(item)}
+                                    disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
+                                    title="View requirement history">
+                                    <IconifyIcon icon="solar:history-broken" />
+                                  </Button>
                                 )}
-                              </Button>
+                                {can.update && (
+                                  <Button
+                                    variant="soft-danger"
+                                    size="sm"
+                                    onClick={() => confirmDeleteRequirement(item)}
+                                    disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
+                                    title="Delete requirement">
+                                    {deletingRequirementId === item.id ? (
+                                      <Spinner animation="border" size="sm" />
+                                    ) : (
+                                      <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                    )}
+                                  </Button>
+                                )}
+                              </div>
                             </td>
                           )}
                         </tr>
@@ -571,6 +594,16 @@ const AssetCategoryDetailsPage = () => {
           itemName={itemToDelete?.field_name || itemToDelete?.field || '-'}
           submitting={deletingRequirementId === itemToDelete?.id}
           error=""
+        />
+
+        <RecordHistoryModal
+          show={showHistoryModal}
+          fetchData={() => assetCategoryApi.getFieldRequirementHistory(categoryId, historyItem?.id)}
+          onHide={() => {
+            setShowHistoryModal(false)
+            setHistoryItem(null)
+          }}
+          modelName="Asset Category Field Requirement"
         />
       </>
     </PageAccessGuard>
