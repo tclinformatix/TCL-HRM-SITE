@@ -46,11 +46,26 @@ export const assetApi = {
     return handleApiError(response)
   },
 
+  getById: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset/${id}/detail/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
   create: async (data) => {
     const response = await fetch(`${API_BASE_URL}/api/asset-management/asset/create/`, {
       method: 'POST',
       headers: getHeaders(),
       body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
+
+  delete: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset/${id}/delete/`, {
+      method: 'DELETE',
+      headers: getHeaders(),
     })
     return handleApiError(response)
   },

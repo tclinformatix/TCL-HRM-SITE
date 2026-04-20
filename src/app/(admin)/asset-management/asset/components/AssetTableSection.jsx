@@ -7,6 +7,7 @@ import PaginationBar from '@/components/PaginationBar'
 const AssetTableSection = ({
   data = [],
   columns = [],
+  actions = [],
   pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
   tableLoading = false,
   pageSize = 20,
@@ -37,6 +38,7 @@ const AssetTableSection = ({
         <TableView
           data={data}
           columns={columns}
+          actions={actions}
           loading={tableLoading}
           emptyText={!company ? 'Select a company to load assets.' : 'No assets found. Create the first one.'}
           onRowClick={onRowClick}

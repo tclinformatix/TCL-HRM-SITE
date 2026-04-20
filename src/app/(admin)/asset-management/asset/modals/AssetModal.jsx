@@ -78,6 +78,34 @@ const getDynamicPlaceholder = (fieldName, inputType) => {
   return `Enter ${fieldName}`
 }
 
+const isValidIPv4 = (value) => {
+  const parts = String(value || '').split('.')
+  if (parts.length !== 4) return false
+
+  return parts.every((part) => {
+    if (!/^\d+$/.test(part)) return false
+    const n = Number(part)
+    return n >= 0 && n <= 255
+  })
+}
+
+const isValidIPv6 = (value) => {
+  const ip = String(value || '')
+  if (!ip.includes(':')) return false
+
+  try {
+    const parsed = new URL(`http://[${ip}]`)
+    return parsed.hostname === `[${ip}]`
+  } catch {
+    return false
+  }
+}
+
+const isValidIpAddress = (value) => {
+  if (!value) return true
+  return isValidIPv4(value) || isValidIPv6(value)
+}
+
 const toAlertErrorMessage = (value) => {
   if (!value) return ''
 
@@ -124,6 +152,7 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
   const [requirementsError, setRequirementsError] = useState('')
   const [assetUtilsLoading, setAssetUtilsLoading] = useState(false)
   const [assetUtilsError, setAssetUtilsError] = useState('')
+  const [clientValidationError, setClientValidationError] = useState('')
   const [assetUtilsSubCategories, setAssetUtilsSubCategories] = useState([])
   const [locationOptions, setLocationOptions] = useState([])
   const [projectOptions, setProjectOptions] = useState([])
@@ -142,6 +171,7 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
     setRequirementsError('')
     setAssetUtilsLoading(false)
     setAssetUtilsError('')
+    setClientValidationError('')
     setAssetUtilsSubCategories([])
     setLocationOptions([])
     setProjectOptions([])
@@ -359,6 +389,7 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
 
   const handleSubmit = (e) => {
     e.preventDefault()
+    setClientValidationError('')
 
     const dynamicPayload = {}
     visibleDynamicRequirements.forEach((item) => {
@@ -368,6 +399,11 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
       const inputType = getDynamicInputType(item.field_name)
       dynamicPayload[item.api_field_key || item.field_key] = inputType === 'text' ? String(rawValue).trim() : rawValue
     })
+
+    if (dynamicPayload.ip_address && !isValidIpAddress(dynamicPayload.ip_address)) {
+      setClientValidationError('ip_address: Enter a valid IPv4 or IPv6 address.')
+      return
+    }
 
     onSave({
       company,
@@ -406,6 +442,13 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
             <Alert variant="danger" className="mb-3">
               <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
               {modalErrorMessage}
+            </Alert>
+          )}
+
+          {clientValidationError && (
+            <Alert variant="danger" className="mb-3">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+              {clientValidationError}
             </Alert>
           )}
 

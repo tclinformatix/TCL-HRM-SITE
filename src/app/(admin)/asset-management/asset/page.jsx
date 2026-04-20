@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Badge, Col, Row } from 'react-bootstrap'
+import { useRouter } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { assetCategoryApi } from '../asset-category/utils/assetCategoryApi'
 import { assetSubCategoryApi } from '../asset-sub-category/utils/assetSubCategoryApi'
 import { assetApi } from './utils/assetApi'
@@ -17,9 +19,12 @@ const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nex
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: valFn(item), label: labelFn(item) }))
 
 const AssetPage = () => {
+  const router = useRouter()
+
   const can = useMemo(
     () => ({
       create: true,
+      delete: true,
     }),
     [],
   )
@@ -37,6 +42,10 @@ const AssetPage = () => {
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [selectedAsset, setSelectedAsset] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   const showAlert = useCallback((message, type) => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -158,6 +167,24 @@ const AssetPage = () => {
     [company, fetchAssets, pagination.currentPage, pageSize, showAlert],
   )
 
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!selectedAsset?.id) return
+
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      const result = await assetApi.delete(selectedAsset.id)
+      setShowDeleteModal(false)
+      setSelectedAsset(null)
+      showAlert(result?.message || 'Asset deleted successfully.', 'success')
+      await fetchAssets(company, pagination.currentPage, pageSize)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete asset.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [selectedAsset, showAlert, fetchAssets, company, pagination.currentPage, pageSize])
+
   const companyOptions = useMemo(
     () =>
       toOpt(
@@ -192,6 +219,24 @@ const AssetPage = () => {
     [],
   )
 
+  const actions = useMemo(
+    () => [
+      {
+        key: 'delete',
+        label: 'Delete',
+        icon: 'solar:trash-bin-minimalistic-broken',
+        variant: 'soft-danger',
+        visible: can.delete,
+        onClick: (asset) => {
+          setSelectedAsset(asset)
+          setDeleteError('')
+          setShowDeleteModal(true)
+        },
+      },
+    ],
+    [can.delete],
+  )
+
   if (initLoading) {
     return <LoadingComponent subName="Asset Management" title="Assets" message="Loading..." />
   }
@@ -223,12 +268,14 @@ const AssetPage = () => {
           <AssetTableSection
             data={assets}
             columns={columns}
+            actions={actions}
             pagination={pagination}
             tableLoading={tableLoading}
             pageSize={pageSize}
             onPageSizeChange={handlePageSizeChange}
             onPageChange={(page) => fetchAssets(company, page, pageSize)}
             company={company}
+            onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company_id=${company}`)}
             rowClassName={() => 'asset-list-row'}
           />
         </Col>
@@ -247,6 +294,21 @@ const AssetPage = () => {
         onSave={handleSave}
         submitting={submitting}
         error={modalError}
+      />
+
+      <DeleteConfirmModal
+        show={showDeleteModal}
+        onHide={() => {
+          setShowDeleteModal(false)
+          setSelectedAsset(null)
+          setDeleteError('')
+        }}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Asset"
+        message="Are you sure you want to delete this asset?"
+        itemName={selectedAsset?.name}
+        submitting={deleting}
+        error={deleteError}
       />
 
       <style jsx global>{`
