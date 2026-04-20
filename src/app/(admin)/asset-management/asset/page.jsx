@@ -18,14 +18,14 @@ import AssetModal from './modals/AssetModal'
 
 const DEFAULT_PAGE_SIZE = 20
 const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
-const FILTER_KEY_OPTIONS = [
-  { value: 'status', label: 'Status' },
-  { value: 'category_id', label: 'Category' },
-  { value: 'sub_category_id', label: 'Sub Category' },
-  { value: 'current_location_id', label: 'Current Location' },
-  { value: 'project_code', label: 'Project' },
-  { value: 'custodian_employee_id', label: 'Custodian' },
-]
+const EMPTY_FILTERS = {
+  status: '',
+  category_id: '',
+  sub_category_id: '',
+  current_location_id: '',
+  project_code: '',
+  custodian_employee_id: '',
+}
 
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: valFn(item), label: labelFn(item) }))
 const toStatusLabel = (value) =>
@@ -87,9 +87,8 @@ const AssetPage = () => {
   const [locationFilterOptions, setLocationFilterOptions] = useState([])
   const [projectFilterOptions, setProjectFilterOptions] = useState([])
   const [employeeFilterOptions, setEmployeeFilterOptions] = useState([])
-  const [filterKey, setFilterKey] = useState('')
-  const [filterValue, setFilterValue] = useState('')
-  const [appliedFilter, setAppliedFilter] = useState({})
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [appliedFilters, setAppliedFilters] = useState({})
   const [searchText, setSearchText] = useState('')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -208,9 +207,8 @@ const AssetPage = () => {
       setCompany(id)
       setAssets([])
       setPagination(EMPTY_PAGINATION)
-      setFilterKey('')
-      setFilterValue('')
-      setAppliedFilter({})
+      setFilters(EMPTY_FILTERS)
+      setAppliedFilters({})
       setSearchText('')
       await Promise.all([loadCreateOptions(id), fetchAssets(id, 1, pageSize, {})])
     },
@@ -221,76 +219,62 @@ const AssetPage = () => {
     const filters = {}
     const search = String(searchText || '').trim()
 
-    Object.assign(filters, appliedFilter)
+    Object.assign(filters, appliedFilters)
 
     if (search) {
       filters.search = search
     }
 
     return filters
-  }, [appliedFilter, searchText])
+  }, [appliedFilters, searchText])
 
-  const filterValueOptions = useMemo(() => {
-    if (!filterKey) return []
+  const filterCategoryOptions = useMemo(() => categoryOptions.map((item) => ({ value: String(item.id), label: item.name })), [categoryOptions])
 
-    switch (filterKey) {
-      case 'status':
-        return statusFilterOptions
-      case 'category_id':
-        return categoryOptions.map((item) => ({ value: String(item.id), label: item.name }))
-      case 'sub_category_id':
-        return subCategoryOptions.map((item) => ({ value: String(item.id), label: item.name }))
-      case 'current_location_id':
-        return locationFilterOptions
-      case 'project_code':
-        return projectFilterOptions
-      case 'custodian_employee_id':
-        return employeeFilterOptions
-      default:
-        return []
+  const filterSubCategoryOptions = useMemo(() => {
+    if (!filters.category_id) {
+      return subCategoryOptions.map((item) => ({ value: String(item.id), label: item.name }))
     }
-  }, [filterKey, statusFilterOptions, categoryOptions, subCategoryOptions, locationFilterOptions, projectFilterOptions, employeeFilterOptions])
 
-  const filterValueLabel = useMemo(() => {
-    const selected = FILTER_KEY_OPTIONS.find((item) => item.value === filterKey)
-    return selected ? selected.label : 'Filter Value'
-  }, [filterKey])
+    return subCategoryOptions
+      .filter((item) => String(item.category) === String(filters.category_id))
+      .map((item) => ({ value: String(item.id), label: item.name }))
+  }, [subCategoryOptions, filters.category_id])
 
   useEffect(() => {
-    if (!filterKey) {
-      setFilterValue('')
-      return
-    }
+    if (!filters.sub_category_id) return
 
-    const exists = filterValueOptions.some((item) => String(item.value) === String(filterValue))
+    const exists = filterSubCategoryOptions.some((item) => String(item.value) === String(filters.sub_category_id))
     if (!exists) {
-      setFilterValue('')
+      setFilters((prev) => ({ ...prev, sub_category_id: '' }))
     }
-  }, [filterKey, filterValue, filterValueOptions])
-
-  const handleApplyFilter = useCallback(async () => {
-    const nextAppliedFilter = filterKey && filterValue ? { [filterKey]: filterValue } : {}
-    setAppliedFilter(nextAppliedFilter)
-
-    const search = String(searchText || '').trim()
-    const nextFilters = { ...nextAppliedFilter }
-    if (search) nextFilters.search = search
-
-    await fetchAssets(company, 1, pageSize, nextFilters)
-  }, [fetchAssets, company, pageSize, filterKey, filterValue, searchText])
+  }, [filters.sub_category_id, filterSubCategoryOptions])
 
   const handleResetFilter = useCallback(async () => {
-    setFilterKey('')
-    setFilterValue('')
-    setAppliedFilter({})
+    setFilters(EMPTY_FILTERS)
+    setAppliedFilters({})
     setSearchText('')
     await fetchAssets(company, 1, pageSize, {})
   }, [fetchAssets, company, pageSize])
 
-  const handleFilterKeyChange = useCallback((nextKey) => {
-    setFilterKey(nextKey)
-    setFilterValue('')
+  const handleFilterChange = useCallback((key, value) => {
+    setFilters((prev) => {
+      if (key === 'category_id') {
+        return { ...prev, category_id: value, sub_category_id: '' }
+      }
+      return { ...prev, [key]: value }
+    })
   }, [])
+
+  const canResetFilter = useMemo(() => Object.values(filters).some(Boolean) || Boolean(String(searchText || '').trim()), [filters, searchText])
+
+  useEffect(() => {
+    const nextAppliedFilters = Object.entries(filters).reduce((acc, [key, value]) => {
+      if (!value) return acc
+      acc[key] = value
+      return acc
+    }, {})
+    setAppliedFilters(nextAppliedFilters)
+  }, [filters])
 
   useEffect(() => {
     if (!company) return
@@ -451,17 +435,18 @@ const AssetPage = () => {
             companyOptions={companyOptions}
             company={company}
             onCompanyChange={handleCompanyChange}
-            filterKeyOptions={FILTER_KEY_OPTIONS}
-            filterKey={filterKey}
-            onFilterKeyChange={handleFilterKeyChange}
-            filterValueOptions={filterValueOptions}
-            filterValue={filterValue}
-            onFilterValueChange={setFilterValue}
+            statusOptions={statusFilterOptions}
+            categoryOptions={filterCategoryOptions}
+            subCategoryOptions={filterSubCategoryOptions}
+            locationOptions={locationFilterOptions}
+            projectOptions={projectFilterOptions}
+            custodianOptions={employeeFilterOptions}
+            filters={filters}
+            onFilterChange={handleFilterChange}
             searchText={searchText}
             onSearchTextChange={setSearchText}
-            onApplyFilter={handleApplyFilter}
             onResetFilter={handleResetFilter}
-            filterValueLabel={filterValueLabel}
+            canResetFilter={canResetFilter}
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateAsset={() => setShowCreateModal(true)}
