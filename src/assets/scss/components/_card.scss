@@ -3,53 +3,52 @@
 //
 
 .card {
-    margin-bottom: $spacer * 1.25;
-    box-shadow: $box-shadow-sm;
+  margin-bottom: $spacer * 1.25;
+  box-shadow: $box-shadow-sm;
 }
 
-.card-link+.card-link {
-    margin-left: $card-spacer-x;
-    margin-right: 0;
+.card-link + .card-link {
+  margin-left: $card-spacer-x;
+  margin-right: 0;
 }
 
 .card-drop {
-    font-size: $h4-font-size;
-    line-height: 0;
-    color: inherit;
+  font-size: $h4-font-size;
+  line-height: 0;
+  color: inherit;
 }
 
 .card-height-100 {
-    height: calc(100% - #{$spacer});
+  height: calc(100% - #{$spacer});
 }
-
 
 // Card title / Card Header
 .card-title,
 .card-header {
-    margin-top: 0;
+  margin-top: 0;
 }
 
 // Keep semantic heading tags readable when header text color is set via utility classes.
 .card-header {
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6,
-    .card-title {
-        color: inherit;
-    }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .card-title {
+    color: inherit;
+  }
 }
 
 .card-title {
-    font-weight: $font-weight-semibold;
-    font-size: 1rem;
-    margin: 0;
+  font-weight: $font-weight-semibold;
+  font-size: 1rem;
+  margin: 0;
 }
 
 .sub-header {
-    font-size: $font-size-base;
-    margin-bottom: $spacer;
-    color: $text-muted;
+  font-size: $font-size-base;
+  margin-bottom: $spacer;
+  color: $text-muted;
 }
