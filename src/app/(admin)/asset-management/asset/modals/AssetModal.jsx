@@ -460,17 +460,6 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
               </Form.Group>
             </Col> */}
 
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>Name</Form.Label>
-                <Form.Control
-                  value={formData.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder="e.g. Komatsu PC200 Excavator"
-                />
-              </Form.Group>
-            </Col>
-
             <Col md={6}>
               <UniversalSearchableDropdown
                 label="Category"
@@ -494,6 +483,16 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
                 showIcon={false}
                 disabled={!formData.category}
               />
+            </Col>
+            <Col md={12}>
+              <Form.Group>
+                <Form.Label>Name</Form.Label>
+                <Form.Control
+                  value={formData.name}
+                  onChange={(e) => handleChange('name', e.target.value)}
+                  placeholder="e.g. Komatsu PC200 Excavator"
+                />
+              </Form.Group>
             </Col>
 
             {requirementsError && (

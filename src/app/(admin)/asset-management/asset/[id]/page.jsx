@@ -8,12 +8,6 @@ import LoadingComponent from '@/components/LoadingComponent'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { assetApi } from '../utils/assetApi'
 
-const requirementVariant = {
-  REQUIRED: 'danger',
-  OPTIONAL: 'warning',
-  HIDDEN: 'secondary',
-}
-
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
   return String(value)
@@ -149,15 +143,6 @@ const AssetDetailsPage = () => {
     [asset],
   )
 
-  const fieldRequirements = useMemo(() => {
-    if (!asset?.field_requirements || typeof asset.field_requirements !== 'object') return []
-
-    return Object.entries(asset.field_requirements).map(([field, level]) => ({
-      field,
-      level: String(level || '').toUpperCase(),
-    }))
-  }, [asset])
-
   const statusOptions = useMemo(() => {
     const baseOptions = [...STATUS_OPTIONS]
     const currentStatus = String(asset?.status || '').trim()
@@ -222,7 +207,7 @@ const AssetDetailsPage = () => {
               <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
             </div>
 
-            <div className="d-flex flex-wrap align-items-center gap-2">
+            <div className="d-flex align-items-center gap-2">
               <Form.Select
                 size="sm"
                 style={{ minWidth: 180 }}
@@ -240,6 +225,7 @@ const AssetDetailsPage = () => {
               <Button
                 size="sm"
                 variant="primary"
+                className="d-inline-flex align-items-center text-nowrap"
                 onClick={handleStatusUpdate}
                 disabled={statusUpdating || !statusValue || statusValue === String(asset?.status || '')}>
                 {statusUpdating ? (
@@ -249,7 +235,7 @@ const AssetDetailsPage = () => {
                   </>
                 ) : (
                   <>
-                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    <IconifyIcon icon="solar:pen-2-broken" size="xl" className="me-1" />
                     Change Status
                   </>
                 )}
@@ -260,7 +246,7 @@ const AssetDetailsPage = () => {
       </Row>
 
       <Row className="g-3">
-        <Col xl={6}>
+        <Col xl={6} className="d-grid gap-3 align-content-start">
           <Card>
             <CardHeader className="py-2">
               <h6 className="mb-0">Identity</h6>
@@ -295,29 +281,7 @@ const AssetDetailsPage = () => {
               )}
             </CardBody>
           </Card>
-        </Col>
 
-        <Col xl={6}>
-          <Card>
-            <CardHeader className="py-2">
-              <h6 className="mb-0">Specification</h6>
-            </CardHeader>
-            <CardBody>
-              <Table size="sm" responsive className="mb-0 align-middle">
-                <tbody>
-                  {specificationRows.map(([label, value]) => (
-                    <tr key={label}>
-                      <th style={{ width: '38%' }}>{label}</th>
-                      <td>{toText(value)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </CardBody>
-          </Card>
-        </Col>
-
-        <Col xl={6}>
           <Card>
             <CardHeader className="py-2">
               <h6 className="mb-0">Lifecycle & Finance</h6>
@@ -337,7 +301,25 @@ const AssetDetailsPage = () => {
           </Card>
         </Col>
 
-        <Col xl={6}>
+        <Col xl={6} className="d-grid gap-3 align-content-start">
+          <Card>
+            <CardHeader className="py-2">
+              <h6 className="mb-0">Specification</h6>
+            </CardHeader>
+            <CardBody>
+              <Table size="sm" responsive className="mb-0 align-middle">
+                <tbody>
+                  {specificationRows.map(([label, value]) => (
+                    <tr key={label}>
+                      <th style={{ width: '38%' }}>{label}</th>
+                      <td>{toText(value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </CardBody>
+          </Card>
+
           <Card>
             <CardHeader className="py-2">
               <h6 className="mb-0">Assignment & Audit</h6>
@@ -353,42 +335,6 @@ const AssetDetailsPage = () => {
                   ))}
                 </tbody>
               </Table>
-            </CardBody>
-          </Card>
-        </Col>
-
-        <Col xl={12}>
-          <Card>
-            <CardHeader className="py-2">
-              <h6 className="mb-0">Field Requirements</h6>
-            </CardHeader>
-            <CardBody>
-              {!fieldRequirements.length ? (
-                <div className="text-muted">No field requirement metadata found.</div>
-              ) : (
-                <div className="table-responsive">
-                  <Table size="sm" hover className="mb-0 align-middle">
-                    <thead>
-                      <tr>
-                        <th>Field</th>
-                        <th style={{ width: 180 }}>Requirement</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {fieldRequirements.map((item) => (
-                        <tr key={item.field}>
-                          <td className="text-break">{item.field}</td>
-                          <td>
-                            <Badge bg={requirementVariant[item.level] || 'secondary'} className="text-uppercase fw-normal">
-                              {item.level || 'UNKNOWN'}
-                            </Badge>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </div>
-              )}
             </CardBody>
           </Card>
         </Col>
