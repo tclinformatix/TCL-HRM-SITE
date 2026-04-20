@@ -478,7 +478,7 @@ const AssetCategoryDetailsPage = () => {
                   <Table responsive bordered className="align-middle mb-3">
                     <thead className="table-light">
                       <tr>
-                        <th>Field</th>
+                        <th>Field Name</th>
                         <th style={{ width: 260 }}>Requirement</th>
                         {(can.update || can.auditView) && <th style={{ width: 180 }}>Action</th>}
                       </tr>

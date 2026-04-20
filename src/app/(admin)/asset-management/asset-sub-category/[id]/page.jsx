@@ -567,7 +567,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                     <Table responsive bordered className="align-middle mb-0">
                       <thead className="table-light">
                         <tr>
-                          <th>Field</th>
+                          <th>Field Name</th>
                           <th style={{ width: 220 }}>Requirement</th>
                         </tr>
                       </thead>
@@ -593,7 +593,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                   <Table responsive bordered className="align-middle mb-0">
                     <thead className="table-light">
                       <tr>
-                        <th>Field</th>
+                        <th>Field Name</th>
                         <th style={{ width: 260 }}>Requirement</th>
                         {can.update && <th style={{ width: 140, textAlign: 'center' }}>Action</th>}
                       </tr>
