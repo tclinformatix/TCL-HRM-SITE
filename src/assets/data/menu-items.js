@@ -695,6 +695,12 @@ export const MENU_ITEMS = [
     icon: 'ri:archive-line',
     children: [
       {
+        key: 'asset',
+        label: 'Assets',
+        url: '/asset-management/asset',
+        parentKey: 'asset-management',
+      },
+      {
         key: 'asset-category',
         label: 'Asset Category',
         url: '/asset-management/asset-category',
