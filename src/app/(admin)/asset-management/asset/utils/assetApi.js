@@ -69,4 +69,13 @@ export const assetApi = {
     })
     return handleApiError(response)
   },
+
+  changeStatus: async (id, status) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset/${id}/change-status/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify({ status }),
+    })
+    return handleApiError(response)
+  },
 }

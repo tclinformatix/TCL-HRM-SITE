@@ -453,12 +453,12 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
           )}
 
           <Row className="g-3">
-            <Col md={12}>
+            {/* <Col md={12}>
               <Form.Group>
                 <Form.Label>Company</Form.Label>
                 <Form.Control value={companyName || company} disabled />
               </Form.Group>
-            </Col>
+            </Col> */}
 
             <Col md={12}>
               <Form.Group>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import { useParams, useRouter } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -26,6 +26,15 @@ const formatDateTime = (value) => {
   return date.toLocaleString()
 }
 
+const STATUS_OPTIONS = [
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'INACTIVE', label: 'Inactive' },
+  { value: 'MAINTENANCE', label: 'Maintenance' },
+  { value: 'RETIRED', label: 'Retired' },
+  { value: 'DISPOSED', label: 'Disposed' },
+]
+
 const AssetDetailsPage = () => {
   const params = useParams()
   const router = useRouter()
@@ -34,6 +43,10 @@ const AssetDetailsPage = () => {
   const [asset, setAsset] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
   const [error, setError] = useState('')
+  const [statusValue, setStatusValue] = useState('')
+  const [statusUpdating, setStatusUpdating] = useState(false)
+  const [statusError, setStatusError] = useState('')
+  const [statusSuccess, setStatusSuccess] = useState('')
 
   const loadAsset = useCallback(async () => {
     if (!assetId) return
@@ -43,12 +56,30 @@ const AssetDetailsPage = () => {
     try {
       const details = await assetApi.getById(assetId)
       setAsset(details)
+      setStatusValue(String(details?.status || ''))
     } catch (err) {
       setError(err.message || 'Failed to load asset details.')
     } finally {
       setPageLoading(false)
     }
   }, [assetId])
+
+  const handleStatusUpdate = useCallback(async () => {
+    if (!assetId || !statusValue) return
+
+    setStatusUpdating(true)
+    setStatusError('')
+    setStatusSuccess('')
+    try {
+      const result = await assetApi.changeStatus(assetId, statusValue)
+      setStatusSuccess(result?.message || 'Status updated successfully.')
+      await loadAsset()
+    } catch (err) {
+      setStatusError(err.message || 'Failed to update asset status.')
+    } finally {
+      setStatusUpdating(false)
+    }
+  }, [assetId, loadAsset, statusValue])
 
   useEffect(() => {
     loadAsset()
@@ -127,6 +158,18 @@ const AssetDetailsPage = () => {
     }))
   }, [asset])
 
+  const statusOptions = useMemo(() => {
+    const baseOptions = [...STATUS_OPTIONS]
+    const currentStatus = String(asset?.status || '').trim()
+    const exists = baseOptions.some((option) => option.value === currentStatus)
+
+    if (currentStatus && !exists) {
+      baseOptions.unshift({ value: currentStatus, label: currentStatus.replace(/_/g, ' ') })
+    }
+
+    return baseOptions
+  }, [asset?.status])
+
   if (pageLoading) {
     return <LoadingComponent subName="Asset Management" title="Asset Details" message="Loading..." />
   }
@@ -146,14 +189,70 @@ const AssetDetailsPage = () => {
         </Row>
       )}
 
+      {statusSuccess && (
+        <Row>
+          <Col xl={12}>
+            <Alert variant="success" dismissible onClose={() => setStatusSuccess('')}>
+              <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+              {statusSuccess}
+            </Alert>
+          </Col>
+        </Row>
+      )}
+
+      {statusError && (
+        <Row>
+          <Col xl={12}>
+            <Alert variant="danger" dismissible onClose={() => setStatusError('')}>
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+              {statusError}
+            </Alert>
+          </Col>
+        </Row>
+      )}
+
       <Row className="mb-3">
         <Col xl={12}>
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
-            <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset')}>
-              <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-              Back to Assets
-            </Button>
+            <div className="d-flex flex-wrap align-items-center gap-2">
+              <Form.Select
+                size="sm"
+                style={{ minWidth: 180 }}
+                value={statusValue}
+                onChange={(e) => setStatusValue(e.target.value)}
+                disabled={statusUpdating || !asset}>
+                <option value="">Select status</option>
+                {statusOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Form.Select>
+
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={handleStatusUpdate}
+                disabled={statusUpdating || !statusValue || statusValue === String(asset?.status || '')}>
+                {statusUpdating ? (
+                  <>
+                    <Spinner animation="border" size="sm" className="me-1" />
+                    Updating...
+                  </>
+                ) : (
+                  <>
+                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    Change Status
+                  </>
+                )}
+              </Button>
+
+              <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset')}>
+                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                Back to Assets
+              </Button>
+            </div>
           </div>
         </Col>
       </Row>
