@@ -545,16 +545,17 @@ const AssetSubCategoryDetailsPage = (props) => {
 
                 <div className="border rounded p-3 mb-3">
                   <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
-                    <small className="text-muted mb-0">Inherited From Category</small>
+                    <small className="text-muted mb-0">Inherited From Category:</small>
                     {parentCategoryForRequirements && (
                       <Button
+                        as="a"
                         variant="link"
                         size="sm"
                         className="p-0 text-decoration-none lh-sm"
-                        title={`Open category: ${parentCategoryForRequirements.name}`}
-                        onClick={() =>
-                          parentCategoryForRequirements.id && router.push(`/asset-management/asset-category/${parentCategoryForRequirements.id}`)
-                        }>
+                        href={parentCategoryForRequirements.id ? `/asset-management/asset-category/${parentCategoryForRequirements.id}` : undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Open category: ${parentCategoryForRequirements.name}`}>
                         {parentCategoryForRequirements.name}
                         <IconifyIcon icon="solar:arrow-right-up-linear" className="ms-1" />
                       </Button>
