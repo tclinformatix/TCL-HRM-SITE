@@ -4,15 +4,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { assetSubCategoryApi } from '../../asset-sub-category/utils/assetSubCategoryApi'
 
 const EMPTY_FORM = {
   name: '',
   category: '',
   sub_category: '',
-  brand: '',
-  engine_no: '',
-  ip_address: '',
-  registration_expiry: '',
   purchase_date: '',
   purchase_cost: '',
   warranty_end_date: '',
@@ -30,22 +27,49 @@ const DEPRECIATION_METHODS = [
   { value: 'STRAIGHT_LINE_PERCENT', label: 'Straight Line (rate of cost)' },
 ]
 
-const AssetModal = ({
-  show,
-  company,
-  companyName = '',
-  categoryOptions = [],
-  subCategoryOptions = [],
-  onHide,
-  onSave,
-  submitting,
-  error,
-}) => {
+const REQUIREMENT_PRIORITY = {
+  REQUIRED: 0,
+  OPTIONAL: 1,
+  HIDDEN: 2,
+}
+
+const normalizeRequirement = (value) =>
+  String(value || 'OPTIONAL')
+    .trim()
+    .toUpperCase()
+
+const toFieldKey = (value) =>
+  String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+
+const getDynamicInputType = (fieldName) => {
+  const normalized = String(fieldName || '').toLowerCase()
+  if (normalized.includes('date') || normalized.includes('expiry')) return 'date'
+  return 'text'
+}
+
+const getDynamicPlaceholder = (fieldName, inputType) => {
+  if (inputType === 'date') return ''
+  return `Enter ${fieldName}`
+}
+
+const AssetModal = ({ show, company, companyName = '', categoryOptions = [], subCategoryOptions = [], onHide, onSave, submitting, error }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
+  const [dynamicRequirements, setDynamicRequirements] = useState([])
+  const [dynamicValues, setDynamicValues] = useState({})
+  const [requirementsLoading, setRequirementsLoading] = useState(false)
+  const [requirementsError, setRequirementsError] = useState('')
 
   useEffect(() => {
     if (!show) return
     setFormData(EMPTY_FORM)
+    setDynamicRequirements([])
+    setDynamicValues({})
+    setRequirementsLoading(false)
+    setRequirementsError('')
   }, [show, company])
 
   const categoryValue = String(formData.category || '')
@@ -59,25 +83,126 @@ const AssetModal = ({
     const stillVisible = filteredSubCategoryOptions.some((item) => String(item.id) === String(formData.sub_category))
     if (!stillVisible) {
       setFormData((prev) => ({ ...prev, sub_category: '' }))
+      setDynamicRequirements([])
+      setDynamicValues({})
+      setRequirementsError('')
     }
   }, [filteredSubCategoryOptions, formData.sub_category])
 
+  useEffect(() => {
+    if (!formData.sub_category) {
+      setDynamicRequirements([])
+      setDynamicValues({})
+      setRequirementsLoading(false)
+      setRequirementsError('')
+      return
+    }
+
+    let active = true
+
+    ;(async () => {
+      setRequirementsLoading(true)
+      setRequirementsError('')
+      try {
+        const details = await assetSubCategoryApi.getById(formData.sub_category)
+        if (!active) return
+
+        const inheritedRequirements = Array.isArray(details?.inherited_field_requirements) ? details.inherited_field_requirements : []
+        const subCategoryRequirements = Array.isArray(details?.asset_sub_category_field_requirements)
+          ? details.asset_sub_category_field_requirements
+          : []
+
+        const mergedMap = new Map()
+
+        inheritedRequirements.forEach((item) => {
+          const fieldName = String(item?.field_name || '').trim()
+          if (!fieldName) return
+          mergedMap.set(fieldName.toLowerCase(), {
+            field_name: fieldName,
+            requirement: normalizeRequirement(item?.requirement),
+            field_key: toFieldKey(fieldName),
+          })
+        })
+
+        subCategoryRequirements.forEach((item) => {
+          const fieldName = String(item?.field_name || '').trim()
+          if (!fieldName) return
+          mergedMap.set(fieldName.toLowerCase(), {
+            field_name: fieldName,
+            requirement: normalizeRequirement(item?.requirement),
+            field_key: toFieldKey(fieldName),
+          })
+        })
+
+        const mergedRequirements = Array.from(mergedMap.values()).sort((a, b) => {
+          const leftPriority = REQUIREMENT_PRIORITY[a.requirement] ?? 99
+          const rightPriority = REQUIREMENT_PRIORITY[b.requirement] ?? 99
+          if (leftPriority !== rightPriority) return leftPriority - rightPriority
+          return a.field_name.localeCompare(b.field_name)
+        })
+
+        setDynamicRequirements(mergedRequirements)
+        setDynamicValues((prev) => {
+          const next = {}
+          mergedRequirements.forEach((item) => {
+            next[item.field_key] = prev[item.field_key] ?? ''
+          })
+          return next
+        })
+      } catch (err) {
+        if (!active) return
+        setDynamicRequirements([])
+        setDynamicValues({})
+        setRequirementsError(err.message || 'Failed to load field requirements.')
+      } finally {
+        if (active) setRequirementsLoading(false)
+      }
+    })()
+
+    return () => {
+      active = false
+    }
+  }, [formData.sub_category])
+
+  const visibleDynamicRequirements = useMemo(
+    () => dynamicRequirements.filter((item) => item.requirement !== 'HIDDEN' && item.field_key),
+    [dynamicRequirements],
+  )
+
+  const handleDynamicChange = (fieldKey, value) => {
+    setDynamicValues((prev) => ({ ...prev, [fieldKey]: value }))
+  }
+
   const handleChange = (key, value) => {
+    if (key === 'category') {
+      setFormData((prev) => ({ ...prev, category: value, sub_category: '' }))
+      setDynamicRequirements([])
+      setDynamicValues({})
+      setRequirementsError('')
+      return
+    }
+
     setFormData((prev) => ({ ...prev, [key]: value }))
   }
 
   const handleSubmit = (e) => {
     e.preventDefault()
 
+    const dynamicPayload = {}
+    visibleDynamicRequirements.forEach((item) => {
+      const rawValue = dynamicValues[item.field_key]
+      if (rawValue === undefined || rawValue === null || rawValue === '') return
+
+      const inputType = getDynamicInputType(item.field_name)
+      dynamicPayload[item.field_key] = inputType === 'text' ? String(rawValue).trim() : rawValue
+    })
+
     onSave({
       company,
       name: formData.name.trim(),
       category: Number(formData.category),
       sub_category: Number(formData.sub_category),
-      brand: formData.brand.trim(),
-      engine_no: formData.engine_no.trim(),
-      ip_address: formData.ip_address.trim(),
-      registration_expiry: formData.registration_expiry || undefined,
+      ...dynamicPayload,
       purchase_date: formData.purchase_date || undefined,
       purchase_cost: formData.purchase_cost || undefined,
       warranty_end_date: formData.warranty_end_date || undefined,
@@ -118,7 +243,9 @@ const AssetModal = ({
 
             <Col md={12}>
               <Form.Group>
-                <Form.Label>Name <span className="text-danger">*</span></Form.Label>
+                <Form.Label>
+                  Name <span className="text-danger">*</span>
+                </Form.Label>
                 <Form.Control
                   value={formData.name}
                   onChange={(e) => handleChange('name', e.target.value)}
@@ -137,7 +264,6 @@ const AssetModal = ({
                 onChange={(e) => handleChange('category', e.target.value)}
                 placeholder="Select category..."
                 showIcon={false}
-                renderInPortal={false}
               />
             </Col>
 
@@ -151,57 +277,47 @@ const AssetModal = ({
                 placeholder="Select sub category..."
                 showIcon={false}
                 disabled={!formData.category}
-                renderInPortal={false}
               />
             </Col>
 
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Brand <span className="text-danger">*</span></Form.Label>
-                <Form.Control
-                  value={formData.brand}
-                  onChange={(e) => handleChange('brand', e.target.value)}
-                  placeholder="e.g. Komatsu"
-                  required
-                />
-              </Form.Group>
-            </Col>
+            {requirementsError && (
+              <Col md={12}>
+                <Alert variant="danger" className="mb-0">
+                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                  {requirementsError}
+                </Alert>
+              </Col>
+            )}
 
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Engine No <span className="text-danger">*</span></Form.Label>
-                <Form.Control
-                  value={formData.engine_no}
-                  onChange={(e) => handleChange('engine_no', e.target.value)}
-                  placeholder="e.g. E123456789"
-                  required
-                />
-              </Form.Group>
-            </Col>
+            {requirementsLoading && (
+              <Col md={12}>
+                <Alert variant="light" className="mb-0">
+                  <IconifyIcon icon="solar:refresh-broken" className="me-2" />
+                  Loading field requirements...
+                </Alert>
+              </Col>
+            )}
 
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>IP Address <span className="text-danger">*</span></Form.Label>
-                <Form.Control
-                  value={formData.ip_address}
-                  onChange={(e) => handleChange('ip_address', e.target.value)}
-                  placeholder="e.g. 192.168.1.1"
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Registration Expiry <span className="text-danger">*</span></Form.Label>
-                <Form.Control
-                  type="date"
-                  value={formData.registration_expiry}
-                  onChange={(e) => handleChange('registration_expiry', e.target.value)}
-                  required
-                />
-              </Form.Group>
-            </Col>
+            {visibleDynamicRequirements.map((item) => {
+              const inputType = getDynamicInputType(item.field_name)
+              const isRequired = item.requirement === 'REQUIRED'
+              return (
+                <Col md={6} key={item.field_key}>
+                  <Form.Group>
+                    <Form.Label>
+                      {item.field_name} {isRequired && <span className="text-danger">*</span>}
+                    </Form.Label>
+                    <Form.Control
+                      type={inputType}
+                      value={dynamicValues[item.field_key] || ''}
+                      onChange={(e) => handleDynamicChange(item.field_key, e.target.value)}
+                      placeholder={getDynamicPlaceholder(item.field_name, inputType)}
+                      required={isRequired}
+                    />
+                  </Form.Group>
+                </Col>
+              )
+            })}
 
             <Col md={6}>
               <Form.Group>
@@ -227,11 +343,7 @@ const AssetModal = ({
             <Col md={6}>
               <Form.Group>
                 <Form.Label>Warranty End Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={formData.warranty_end_date}
-                  onChange={(e) => handleChange('warranty_end_date', e.target.value)}
-                />
+                <Form.Control type="date" value={formData.warranty_end_date} onChange={(e) => handleChange('warranty_end_date', e.target.value)} />
               </Form.Group>
             </Col>
 
@@ -313,7 +425,10 @@ const AssetModal = ({
           <Button variant="secondary" onClick={onHide} disabled={submitting}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
+          <Button
+            variant="primary"
+            type="submit"
+            disabled={submitting || requirementsLoading || (Boolean(formData.sub_category) && Boolean(requirementsError))}>
             {submitting ? (
               <>
                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
