@@ -226,7 +226,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                     <Col md={6} className="mb-4">
                         <Card className="h-100">
                             <CardHeader className="bg-primary text-white">
-                                <h6 className="mb-0">
+                                <h6 className="mb-0 text-white">
                                     <IconifyIcon icon="solar:document-text-broken" className="me-2" />
                                     Chart of Accounts Setup
                                 </h6>
@@ -260,7 +260,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                     <Col md={6} className="mb-4">
                         <Card className="h-100">
                             <CardHeader className="bg-info text-white">
-                                <h6 className="mb-0">
+                                <h6 className="mb-0 text-white">
                                     <IconifyIcon icon="solar:code-broken" className="me-2" />
                                     Code Generation Settings
                                 </h6>
@@ -291,8 +291,8 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                     {/* Account Settings Card */}
                     <Col md={6} className="mb-4">
                         <Card className="h-100">
-                            <CardHeader className="bg-warning text-dark">
-                                <h6 className="mb-0">
+                            <CardHeader className="bg-warning text-white">
+                                <h6 className="mb-0 text-white">
                                     <IconifyIcon icon="solar:bill-list-broken" className="me-2" />
                                     Account Settings
                                 </h6>
@@ -322,7 +322,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                     <Col md={6} className="mb-4">
                         <Card className="h-100">
                             <CardHeader className="bg-success text-white">
-                                <h6 className="mb-0">
+                                <h6 className="mb-0 text-white">
                                     <IconifyIcon icon="solar:calendar-broken" className="me-2" />
                                     Fiscal Year Settings
                                 </h6>
@@ -348,7 +348,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                     <Col md={12} className="mb-4">
                         <Card>
                             <CardHeader className="bg-secondary text-white">
-                                <h6 className="mb-0">
+                                <h6 className="mb-0 text-white">
                                     <IconifyIcon icon="solar:dollar-broken" className="me-2" />
                                     Currency Settings
                                 </h6>
@@ -386,7 +386,7 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                     <Col md={12} className="mb-4">
                         <Card>
                             <CardHeader className="bg-dark text-white">
-                                <h6 className="mb-0">
+                                <h6 className="mb-0 text-white">
                                     <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                                     System Information
                                 </h6>

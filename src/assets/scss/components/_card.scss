@@ -29,6 +29,19 @@
     margin-top: 0;
 }
 
+// Keep semantic heading tags readable when header text color is set via utility classes.
+.card-header {
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    .card-title {
+        color: inherit;
+    }
+}
+
 .card-title {
     font-weight: $font-weight-semibold;
     font-size: 1rem;
