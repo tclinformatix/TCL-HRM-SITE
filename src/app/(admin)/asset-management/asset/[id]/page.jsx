@@ -20,14 +20,130 @@ const formatDateTime = (value) => {
   return date.toLocaleString()
 }
 
-const STATUS_OPTIONS = [
-  { value: 'DRAFT', label: 'Draft' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
-  { value: 'MAINTENANCE', label: 'Maintenance' },
-  { value: 'RETIRED', label: 'Retired' },
-  { value: 'DISPOSED', label: 'Disposed' },
+const toStatusLabel = (value) =>
+  String(value || '')
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase())
+
+const toStatusOptionsFromUtils = (utils) => {
+  const raw = utils?.asset_status || utils?.asset_statuses || utils?.status || utils?.statuses || utils?.asset_status_options || utils?.status_options
+
+  if (!raw) return []
+
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        if (!item) return null
+        if (typeof item === 'string') return { value: item, label: toStatusLabel(item) }
+        if (typeof item === 'object' && item.value) return { value: String(item.value), label: item.label || toStatusLabel(item.value) }
+        return null
+      })
+      .filter(Boolean)
+  }
+
+  if (typeof raw === 'object') {
+    return Object.entries(raw).map(([value, label]) => ({ value: String(value), label: String(label || toStatusLabel(value)) }))
+  }
+
+  return []
+}
+
+const UPDATE_FIELDS = [
+  { key: 'name', label: 'Name', type: 'text', alwaysVisible: true },
+  { key: 'brand', label: 'Brand', type: 'text' },
+  { key: 'model', label: 'Model', type: 'text' },
+  { key: 'serial_no', label: 'Serial No', type: 'text' },
+  { key: 'engine_no', label: 'Engine No', type: 'text' },
+  { key: 'chassis_no', label: 'Chassis No', type: 'text' },
+  { key: 'registration_no', label: 'Registration No', type: 'text' },
+  { key: 'registration_expiry', label: 'Registration Expiry', type: 'date' },
+  { key: 'ip_address', label: 'IP Address', type: 'text' },
+  { key: 'mac_address', label: 'MAC Address', type: 'text' },
+  { key: 'hostname', label: 'Hostname', type: 'text' },
+  { key: 'os_version', label: 'OS Version', type: 'text' },
+  { key: 'purchase_date', label: 'Purchase Date', type: 'date' },
+  { key: 'purchase_cost', label: 'Purchase Cost', type: 'number', step: '0.01', min: '0' },
+  { key: 'warranty_end_date', label: 'Warranty End Date', type: 'date' },
+  { key: 'insurance_policy_no', label: 'Insurance Policy No', type: 'text' },
+  { key: 'insurance_expiry', label: 'Insurance Expiry', type: 'date' },
+  { key: 'insured_value', label: 'Insured Value', type: 'number', step: '0.01', min: '0' },
+  { key: 'useful_life_months', label: 'Useful Life (months)', type: 'number', min: '0' },
+  { key: 'residual_value', label: 'Residual Value', type: 'number', step: '0.01', min: '0' },
+  { key: 'depreciation_method', label: 'Depreciation Method', type: 'depreciation_method' },
+  { key: 'depreciation_rate_annual', label: 'Depreciation Rate Annual', type: 'number', step: '0.01', min: '0' },
 ]
+
+const DEPRECIATION_OPTIONS = [
+  { value: 'STRAIGHT_LINE', label: 'Straight Line' },
+  { value: 'DIMINISHING', label: 'Diminishing / Reducing Balance' },
+  { value: 'STRAIGHT_LINE_PERCENT', label: 'Straight Line (rate of cost)' },
+]
+
+const normalizeRequirement = (value) =>
+  String(value || 'OPTIONAL')
+    .trim()
+    .toUpperCase()
+
+const isValidIPv4 = (value) => {
+  const parts = String(value || '').split('.')
+  if (parts.length !== 4) return false
+
+  return parts.every((part) => {
+    if (!/^\d+$/.test(part)) return false
+    const n = Number(part)
+    return n >= 0 && n <= 255
+  })
+}
+
+const isValidIPv6 = (value) => {
+  const ip = String(value || '')
+  if (!ip.includes(':')) return false
+
+  try {
+    const parsed = new URL(`http://[${ip}]`)
+    return parsed.hostname === `[${ip}]`
+  } catch {
+    return false
+  }
+}
+
+const isValidIpAddress = (value) => {
+  if (!value) return true
+  return isValidIPv4(value) || isValidIPv6(value)
+}
+
+const toDateInputValue = (value) => {
+  if (!value) return ''
+  const raw = String(value)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw
+  return raw.slice(0, 10)
+}
+
+const toUpdateForm = (details) => ({
+  name: details?.name || '',
+  brand: details?.brand || '',
+  model: details?.model || '',
+  serial_no: details?.serial_no || '',
+  engine_no: details?.engine_no || '',
+  chassis_no: details?.chassis_no || '',
+  registration_no: details?.registration_no || '',
+  registration_expiry: toDateInputValue(details?.registration_expiry),
+  ip_address: details?.ip_address || '',
+  mac_address: details?.mac_address || '',
+  hostname: details?.hostname || '',
+  os_version: details?.os_version || '',
+  purchase_date: toDateInputValue(details?.purchase_date),
+  purchase_cost: details?.purchase_cost || '',
+  warranty_end_date: toDateInputValue(details?.warranty_end_date),
+  insurance_policy_no: details?.insurance_policy_no || '',
+  insurance_expiry: toDateInputValue(details?.insurance_expiry),
+  insured_value: details?.insured_value || '',
+  useful_life_months: details?.useful_life_months ?? '',
+  residual_value: details?.residual_value || '',
+  depreciation_method: details?.depreciation_method || 'STRAIGHT_LINE',
+  depreciation_rate_annual: details?.depreciation_rate_annual ?? '',
+})
 
 const AssetDetailsPage = () => {
   const params = useParams()
@@ -37,10 +153,16 @@ const AssetDetailsPage = () => {
   const [asset, setAsset] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
   const [error, setError] = useState('')
+  const [editMode, setEditMode] = useState(false)
   const [statusValue, setStatusValue] = useState('')
+  const [statusOptionsFromUtils, setStatusOptionsFromUtils] = useState([])
   const [statusUpdating, setStatusUpdating] = useState(false)
   const [statusError, setStatusError] = useState('')
   const [statusSuccess, setStatusSuccess] = useState('')
+  const [updateForm, setUpdateForm] = useState({})
+  const [updateError, setUpdateError] = useState('')
+  const [updateSuccess, setUpdateSuccess] = useState('')
+  const [updatingAsset, setUpdatingAsset] = useState(false)
 
   const loadAsset = useCallback(async () => {
     if (!assetId) return
@@ -50,6 +172,15 @@ const AssetDetailsPage = () => {
     try {
       const details = await assetApi.getById(assetId)
       setAsset(details)
+      setUpdateForm(toUpdateForm(details))
+      const companyId = details?.company
+      const categoryId = details?.category
+      if (companyId && categoryId) {
+        const utils = await assetApi.getUtils(companyId, categoryId)
+        setStatusOptionsFromUtils(toStatusOptionsFromUtils(utils))
+      } else {
+        setStatusOptionsFromUtils([])
+      }
       setStatusValue(String(details?.status || ''))
     } catch (err) {
       setError(err.message || 'Failed to load asset details.')
@@ -57,23 +188,6 @@ const AssetDetailsPage = () => {
       setPageLoading(false)
     }
   }, [assetId])
-
-  const handleStatusUpdate = useCallback(async () => {
-    if (!assetId || !statusValue) return
-
-    setStatusUpdating(true)
-    setStatusError('')
-    setStatusSuccess('')
-    try {
-      const result = await assetApi.changeStatus(assetId, statusValue)
-      setStatusSuccess(result?.message || 'Status updated successfully.')
-      await loadAsset()
-    } catch (err) {
-      setStatusError(err.message || 'Failed to update asset status.')
-    } finally {
-      setStatusUpdating(false)
-    }
-  }, [assetId, loadAsset, statusValue])
 
   useEffect(() => {
     loadAsset()
@@ -144,16 +258,143 @@ const AssetDetailsPage = () => {
   )
 
   const statusOptions = useMemo(() => {
-    const baseOptions = [...STATUS_OPTIONS]
     const currentStatus = String(asset?.status || '').trim()
-    const exists = baseOptions.some((option) => option.value === currentStatus)
-
+    const options = [...statusOptionsFromUtils]
+    const exists = options.some((option) => option.value === currentStatus)
     if (currentStatus && !exists) {
-      baseOptions.unshift({ value: currentStatus, label: currentStatus.replace(/_/g, ' ') })
+      options.unshift({ value: currentStatus, label: toStatusLabel(currentStatus) })
+    }
+    return options
+  }, [asset?.status, statusOptionsFromUtils])
+
+  const statusUpdateDisabled = useMemo(() => {
+    if (!asset || statusUpdating) return true
+    if (!statusValue) return true
+    return String(statusValue) === String(asset?.status || '')
+  }, [asset, statusValue, statusUpdating])
+
+  const fieldRequirements = useMemo(() => {
+    const raw = asset?.field_requirements
+    if (!raw || typeof raw !== 'object') return {}
+    return Object.entries(raw).reduce((acc, [key, value]) => {
+      acc[key] = normalizeRequirement(value)
+      return acc
+    }, {})
+  }, [asset?.field_requirements])
+
+  const editableFields = useMemo(
+    () =>
+      UPDATE_FIELDS.filter((field) => {
+        if (field.alwaysVisible) return true
+        return fieldRequirements[field.key] !== 'HIDDEN'
+      }),
+    [fieldRequirements],
+  )
+
+  const updateDisabled = useMemo(() => {
+    if (!asset) return true
+
+    return editableFields.every((field) => {
+      const formValue = updateForm[field.key] ?? ''
+      const assetValue = field.type === 'date' ? toDateInputValue(asset?.[field.key]) : String(asset?.[field.key] ?? '')
+      return String(formValue ?? '') === String(assetValue ?? '')
+    })
+  }, [asset, editableFields, updateForm])
+
+  const handleUpdateFormChange = useCallback((key, value) => {
+    setUpdateForm((prev) => ({ ...prev, [key]: value }))
+  }, [])
+
+  const handleStartEdit = useCallback(() => {
+    setUpdateError('')
+    setUpdateSuccess('')
+    setUpdateForm(toUpdateForm(asset))
+    setEditMode(true)
+  }, [asset])
+
+  const handleCancelEdit = useCallback(() => {
+    setEditMode(false)
+    setUpdateError('')
+    setUpdateSuccess('')
+    setUpdateForm(toUpdateForm(asset))
+  }, [asset])
+
+  const handleStatusUpdate = useCallback(async () => {
+    if (!assetId || !statusValue) return
+
+    setStatusError('')
+    setStatusSuccess('')
+    setStatusUpdating(true)
+
+    try {
+      const result = await assetApi.changeStatus(assetId, statusValue)
+      setStatusSuccess(result?.message || 'Status updated successfully.')
+      await loadAsset()
+    } catch (err) {
+      setStatusError(err.message || 'Failed to update status.')
+    } finally {
+      setStatusUpdating(false)
+    }
+  }, [assetId, statusValue, loadAsset])
+
+  const handleAssetUpdate = useCallback(async () => {
+    if (!assetId || !asset) return
+
+    setUpdateError('')
+    setUpdateSuccess('')
+
+    const missingRequired = editableFields.find((field) => {
+      const req = fieldRequirements[field.key]
+      if (req !== 'REQUIRED') return false
+      const value = String(updateForm[field.key] ?? '').trim()
+      return value === ''
+    })
+
+    if (missingRequired) {
+      setUpdateError(`${missingRequired.label} is required.`)
+      return
     }
 
-    return baseOptions
-  }, [asset?.status])
+    const ipValue = String(updateForm.ip_address ?? '').trim()
+    if (ipValue && !isValidIpAddress(ipValue)) {
+      setUpdateError('IP Address must be a valid IPv4 or IPv6 address.')
+      return
+    }
+
+    const payload = {}
+    editableFields.forEach((field) => {
+      const currentValue = updateForm[field.key]
+      const normalizedCurrent = field.type === 'date' ? toDateInputValue(currentValue) : String(currentValue ?? '').trim()
+      const normalizedOriginal = field.type === 'date' ? toDateInputValue(asset?.[field.key]) : String(asset?.[field.key] ?? '').trim()
+
+      if (normalizedCurrent === normalizedOriginal) return
+
+      if (normalizedCurrent === '') {
+        payload[field.key] = null
+        return
+      }
+
+      payload[field.key] = normalizedCurrent
+    })
+
+    if (Object.keys(payload).length === 0) {
+      setUpdateError('No changes to update.')
+      return
+    }
+
+    setUpdatingAsset(true)
+    try {
+      const result = await assetApi.update(assetId, payload)
+      setAsset(result)
+      setUpdateForm(toUpdateForm(result))
+      setUpdateSuccess('Asset updated successfully.')
+      setEditMode(false)
+    } catch (err) {
+      setUpdateError(err.message || 'Failed to update asset.')
+    } finally {
+      setUpdatingAsset(false)
+    }
+  }, [assetId, asset, editableFields, fieldRequirements, updateForm])
 
   if (pageLoading) {
     return <LoadingComponent subName="Asset Management" title="Asset Details" message="Loading..." />
@@ -169,6 +410,17 @@ const AssetDetailsPage = () => {
             <Alert variant="danger" className="d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:danger-triangle-broken" />
               {error}
+            </Alert>
+          </Col>
+        </Row>
+      )}
+
+      {updateSuccess && (
+        <Row>
+          <Col xl={12}>
+            <Alert variant="success" dismissible onClose={() => setUpdateSuccess('')}>
+              <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+              {updateSuccess}
             </Alert>
           </Col>
         </Row>
@@ -191,6 +443,17 @@ const AssetDetailsPage = () => {
             <Alert variant="danger" dismissible onClose={() => setStatusError('')}>
               <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
               {statusError}
+            </Alert>
+          </Col>
+        </Row>
+      )}
+
+      {updateError && (
+        <Row>
+          <Col xl={12}>
+            <Alert variant="danger" dismissible onClose={() => setUpdateError('')}>
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+              {updateError}
             </Alert>
           </Col>
         </Row>
@@ -223,11 +486,11 @@ const AssetDetailsPage = () => {
               </Form.Select>
 
               <Button
-                size="sm"
                 variant="primary"
+                size="sm"
                 className="d-inline-flex align-items-center text-nowrap"
                 onClick={handleStatusUpdate}
-                disabled={statusUpdating || !statusValue || statusValue === String(asset?.status || '')}>
+                disabled={statusUpdateDisabled}>
                 {statusUpdating ? (
                   <>
                     <Spinner animation="border" size="sm" className="me-1" />
@@ -235,110 +498,198 @@ const AssetDetailsPage = () => {
                   </>
                 ) : (
                   <>
-                    <IconifyIcon icon="solar:pen-2-broken" size="xl" className="me-1" />
+                    <IconifyIcon icon="solar:restart-broken" className="me-1" />
                     Change Status
                   </>
                 )}
               </Button>
+
+              {!editMode && (
+                <Button variant="warning" className="d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
+                  <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                  Update Asset
+                </Button>
+              )}
+
+              {editMode && (
+                <>
+                  <Button variant="light" onClick={handleCancelEdit} disabled={updatingAsset}>
+                    Cancel
+                  </Button>
+                  <Button variant="primary" onClick={handleAssetUpdate} disabled={updatingAsset || updateDisabled}>
+                    {updatingAsset ? (
+                      <>
+                        <Spinner animation="border" size="sm" className="me-1" />
+                        Updating...
+                      </>
+                    ) : (
+                      <>
+                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                        Save
+                      </>
+                    )}
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </Col>
       </Row>
 
-      <Row className="g-3">
-        <Col xl={6} className="d-grid gap-3 align-content-start">
-          <Card>
-            <CardHeader className="py-2">
-              <h6 className="mb-0">Identity</h6>
-            </CardHeader>
-            <CardBody>
-              {error && !asset ? (
-                <div className="text-center py-4">
-                  <Button variant="primary" onClick={loadAsset}>
-                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                    Retry
-                  </Button>
-                </div>
-              ) : (
+      {editMode ? (
+        <Row className="mb-3">
+          <Col xl={12}>
+            <Card>
+              <CardHeader className="py-2 d-flex align-items-center justify-content-between">
+                <h6 className="mb-0">Update Asset</h6>
+                <small className="text-muted">Company, Category, Sub Category and Asset Code are read-only.</small>
+              </CardHeader>
+              <CardBody>
+                <Row className="g-3">
+                  {editableFields.map((field) => {
+                    const requirement = fieldRequirements[field.key]
+                    const isRequired = requirement === 'REQUIRED'
+                    const value = updateForm[field.key] ?? ''
+
+                    if (field.type === 'depreciation_method') {
+                      return (
+                        <Col md={6} key={field.key}>
+                          <Form.Group>
+                            <Form.Label>
+                              {field.label} {isRequired && <span className="text-danger">*</span>}
+                            </Form.Label>
+                            <Form.Select value={value} onChange={(e) => handleUpdateFormChange(field.key, e.target.value)} disabled={updatingAsset}>
+                              {DEPRECIATION_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </Form.Select>
+                          </Form.Group>
+                        </Col>
+                      )
+                    }
+
+                    return (
+                      <Col md={6} key={field.key}>
+                        <Form.Group>
+                          <Form.Label>
+                            {field.label} {isRequired && <span className="text-danger">*</span>}
+                          </Form.Label>
+                          <Form.Control
+                            type={field.type}
+                            value={value}
+                            min={field.min}
+                            step={field.step}
+                            onChange={(e) => handleUpdateFormChange(field.key, e.target.value)}
+                            required={isRequired}
+                            disabled={updatingAsset}
+                          />
+                        </Form.Group>
+                      </Col>
+                    )
+                  })}
+                </Row>
+              </CardBody>
+            </Card>
+          </Col>
+        </Row>
+      ) : (
+        <Row className="g-3">
+          <Col xl={6} className="d-grid gap-3 align-content-start">
+            <Card>
+              <CardHeader className="py-2">
+                <h6 className="mb-0">Identity</h6>
+              </CardHeader>
+              <CardBody>
+                {error && !asset ? (
+                  <div className="text-center py-4">
+                    <Button variant="primary" onClick={loadAsset}>
+                      <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                      Retry
+                    </Button>
+                  </div>
+                ) : (
+                  <Table size="sm" responsive className="mb-0 align-middle">
+                    <tbody>
+                      {identityRows.map(([label, value]) => (
+                        <tr key={label}>
+                          <th style={{ width: '38%' }}>{label}</th>
+                          <td>
+                            {label === 'Status' ? (
+                              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                                {toText(value)}
+                              </Badge>
+                            ) : (
+                              toText(value)
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                )}
+              </CardBody>
+            </Card>
+
+            <Card>
+              <CardHeader className="py-2">
+                <h6 className="mb-0">Lifecycle & Finance</h6>
+              </CardHeader>
+              <CardBody>
                 <Table size="sm" responsive className="mb-0 align-middle">
                   <tbody>
-                    {identityRows.map(([label, value]) => (
+                    {lifecycleRows.map(([label, value]) => (
                       <tr key={label}>
                         <th style={{ width: '38%' }}>{label}</th>
-                        <td>
-                          {label === 'Status' ? (
-                            <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                              {toText(value)}
-                            </Badge>
-                          ) : (
-                            toText(value)
-                          )}
-                        </td>
+                        <td>{toText(value)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </Table>
-              )}
-            </CardBody>
-          </Card>
+              </CardBody>
+            </Card>
+          </Col>
 
-          <Card>
-            <CardHeader className="py-2">
-              <h6 className="mb-0">Lifecycle & Finance</h6>
-            </CardHeader>
-            <CardBody>
-              <Table size="sm" responsive className="mb-0 align-middle">
-                <tbody>
-                  {lifecycleRows.map(([label, value]) => (
-                    <tr key={label}>
-                      <th style={{ width: '38%' }}>{label}</th>
-                      <td>{toText(value)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </CardBody>
-          </Card>
-        </Col>
+          <Col xl={6} className="d-grid gap-3 align-content-start">
+            <Card>
+              <CardHeader className="py-2">
+                <h6 className="mb-0">Specification</h6>
+              </CardHeader>
+              <CardBody>
+                <Table size="sm" responsive className="mb-0 align-middle">
+                  <tbody>
+                    {specificationRows.map(([label, value]) => (
+                      <tr key={label}>
+                        <th style={{ width: '38%' }}>{label}</th>
+                        <td>{toText(value)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </CardBody>
+            </Card>
 
-        <Col xl={6} className="d-grid gap-3 align-content-start">
-          <Card>
-            <CardHeader className="py-2">
-              <h6 className="mb-0">Specification</h6>
-            </CardHeader>
-            <CardBody>
-              <Table size="sm" responsive className="mb-0 align-middle">
-                <tbody>
-                  {specificationRows.map(([label, value]) => (
-                    <tr key={label}>
-                      <th style={{ width: '38%' }}>{label}</th>
-                      <td>{toText(value)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader className="py-2">
-              <h6 className="mb-0">Assignment & Audit</h6>
-            </CardHeader>
-            <CardBody>
-              <Table size="sm" responsive className="mb-0 align-middle">
-                <tbody>
-                  {assignmentRows.map(([label, value]) => (
-                    <tr key={label}>
-                      <th style={{ width: '38%' }}>{label}</th>
-                      <td>{toText(value)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
+            <Card>
+              <CardHeader className="py-2">
+                <h6 className="mb-0">Assignment & Audit</h6>
+              </CardHeader>
+              <CardBody>
+                <Table size="sm" responsive className="mb-0 align-middle">
+                  <tbody>
+                    {assignmentRows.map(([label, value]) => (
+                      <tr key={label}>
+                        <th style={{ width: '38%' }}>{label}</th>
+                        <td>{toText(value)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </CardBody>
+            </Card>
+          </Col>
+        </Row>
+      )}
     </>
   )
 }

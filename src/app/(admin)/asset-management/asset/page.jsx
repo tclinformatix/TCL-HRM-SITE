@@ -18,8 +18,44 @@ import AssetModal from './modals/AssetModal'
 
 const DEFAULT_PAGE_SIZE = 20
 const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
+const FILTER_KEY_OPTIONS = [
+  { value: 'status', label: 'Status' },
+  { value: 'category_id', label: 'Category' },
+  { value: 'sub_category_id', label: 'Sub Category' },
+  { value: 'current_location_id', label: 'Current Location' },
+  { value: 'project_code', label: 'Project' },
+  { value: 'custodian_employee_id', label: 'Custodian' },
+]
 
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: valFn(item), label: labelFn(item) }))
+const toStatusLabel = (value) =>
+  String(value || '')
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase())
+
+const toStatusOptionsFromUtils = (utils) => {
+  const raw = utils?.asset_status || utils?.asset_statuses || utils?.status || utils?.statuses || utils?.asset_status_options || utils?.status_options
+
+  if (!raw) return []
+
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        if (!item) return null
+        if (typeof item === 'string') return { value: item, label: toStatusLabel(item) }
+        if (typeof item === 'object' && item.value) return { value: String(item.value), label: item.label || toStatusLabel(item.value) }
+        return null
+      })
+      .filter(Boolean)
+  }
+
+  if (typeof raw === 'object') {
+    return Object.entries(raw).map(([value, label]) => ({ value: String(value), label: String(label || toStatusLabel(value)) }))
+  }
+
+  return []
+}
 
 const AssetPage = () => {
   const router = useRouter()
@@ -47,6 +83,14 @@ const AssetPage = () => {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [categoryOptions, setCategoryOptions] = useState([])
   const [subCategoryOptions, setSubCategoryOptions] = useState([])
+  const [statusFilterOptions, setStatusFilterOptions] = useState([])
+  const [locationFilterOptions, setLocationFilterOptions] = useState([])
+  const [projectFilterOptions, setProjectFilterOptions] = useState([])
+  const [employeeFilterOptions, setEmployeeFilterOptions] = useState([])
+  const [filterKey, setFilterKey] = useState('')
+  const [filterValue, setFilterValue] = useState('')
+  const [appliedFilter, setAppliedFilter] = useState({})
+  const [searchText, setSearchText] = useState('')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
@@ -71,11 +115,11 @@ const AssetPage = () => {
   }, [companyName])
 
   const fetchAssets = useCallback(
-    async (companyId, page, size) => {
+    async (companyId, page, size, filters = {}) => {
       if (!companyId) return
       setTableLoading(true)
       try {
-        const data = await assetApi.get(companyId, size, page)
+        const data = await assetApi.get(companyId, size, page, filters)
         setAssets(data.results || [])
         setPagination({
           currentPage: data.current_page ?? 1,
@@ -98,20 +142,41 @@ const AssetPage = () => {
       if (!companyId) {
         setCategoryOptions([])
         setSubCategoryOptions([])
+        setStatusFilterOptions([])
+        setLocationFilterOptions([])
+        setProjectFilterOptions([])
+        setEmployeeFilterOptions([])
         return
       }
 
       try {
-        const [categoryData, subCategoryData] = await Promise.all([
+        const [categoryData, subCategoryData, utils] = await Promise.all([
           assetCategoryApi.get(companyId, 200, 1),
           assetSubCategoryApi.get(companyId, 200, 1),
+          assetApi.getUtils(companyId),
         ])
 
         setCategoryOptions(categoryData.results || [])
         setSubCategoryOptions(subCategoryData.results || [])
+        setStatusFilterOptions(toStatusOptionsFromUtils(utils))
+        setLocationFilterOptions(
+          Array.isArray(utils?.locations) ? utils.locations.map((item) => ({ value: String(item.id), label: item.location_name })) : [],
+        )
+        setProjectFilterOptions(
+          Array.isArray(utils?.projects) ? utils.projects.map((item) => ({ value: String(item.code), label: `${item.name} (${item.code})` })) : [],
+        )
+        setEmployeeFilterOptions(
+          Array.isArray(utils?.employees)
+            ? utils.employees.map((item) => ({ value: String(item.employee_id), label: `${item.employee_full_name} (${item.employee_id})` }))
+            : [],
+        )
       } catch (err) {
         setCategoryOptions([])
         setSubCategoryOptions([])
+        setStatusFilterOptions([])
+        setLocationFilterOptions([])
+        setProjectFilterOptions([])
+        setEmployeeFilterOptions([])
         showAlert(err.message || 'Failed to load asset options.', 'danger')
       }
     },
@@ -143,17 +208,106 @@ const AssetPage = () => {
       setCompany(id)
       setAssets([])
       setPagination(EMPTY_PAGINATION)
-      await Promise.all([loadCreateOptions(id), fetchAssets(id, 1, pageSize)])
+      setFilterKey('')
+      setFilterValue('')
+      setAppliedFilter({})
+      setSearchText('')
+      await Promise.all([loadCreateOptions(id), fetchAssets(id, 1, pageSize, {})])
     },
     [fetchAssets, loadCreateOptions, pageSize],
   )
 
+  const activeFilters = useMemo(() => {
+    const filters = {}
+    const search = String(searchText || '').trim()
+
+    Object.assign(filters, appliedFilter)
+
+    if (search) {
+      filters.search = search
+    }
+
+    return filters
+  }, [appliedFilter, searchText])
+
+  const filterValueOptions = useMemo(() => {
+    if (!filterKey) return []
+
+    switch (filterKey) {
+      case 'status':
+        return statusFilterOptions
+      case 'category_id':
+        return categoryOptions.map((item) => ({ value: String(item.id), label: item.name }))
+      case 'sub_category_id':
+        return subCategoryOptions.map((item) => ({ value: String(item.id), label: item.name }))
+      case 'current_location_id':
+        return locationFilterOptions
+      case 'project_code':
+        return projectFilterOptions
+      case 'custodian_employee_id':
+        return employeeFilterOptions
+      default:
+        return []
+    }
+  }, [filterKey, statusFilterOptions, categoryOptions, subCategoryOptions, locationFilterOptions, projectFilterOptions, employeeFilterOptions])
+
+  const filterValueLabel = useMemo(() => {
+    const selected = FILTER_KEY_OPTIONS.find((item) => item.value === filterKey)
+    return selected ? selected.label : 'Filter Value'
+  }, [filterKey])
+
+  useEffect(() => {
+    if (!filterKey) {
+      setFilterValue('')
+      return
+    }
+
+    const exists = filterValueOptions.some((item) => String(item.value) === String(filterValue))
+    if (!exists) {
+      setFilterValue('')
+    }
+  }, [filterKey, filterValue, filterValueOptions])
+
+  const handleApplyFilter = useCallback(async () => {
+    const nextAppliedFilter = filterKey && filterValue ? { [filterKey]: filterValue } : {}
+    setAppliedFilter(nextAppliedFilter)
+
+    const search = String(searchText || '').trim()
+    const nextFilters = { ...nextAppliedFilter }
+    if (search) nextFilters.search = search
+
+    await fetchAssets(company, 1, pageSize, nextFilters)
+  }, [fetchAssets, company, pageSize, filterKey, filterValue, searchText])
+
+  const handleResetFilter = useCallback(async () => {
+    setFilterKey('')
+    setFilterValue('')
+    setAppliedFilter({})
+    setSearchText('')
+    await fetchAssets(company, 1, pageSize, {})
+  }, [fetchAssets, company, pageSize])
+
+  const handleFilterKeyChange = useCallback((nextKey) => {
+    setFilterKey(nextKey)
+    setFilterValue('')
+  }, [])
+
+  useEffect(() => {
+    if (!company) return
+
+    const debounce = setTimeout(() => {
+      fetchAssets(company, 1, pageSize, activeFilters)
+    }, 350)
+
+    return () => clearTimeout(debounce)
+  }, [company, pageSize, activeFilters, fetchAssets])
+
   const handlePageSizeChange = useCallback(
     (size) => {
       setPageSize(size)
-      fetchAssets(company, 1, size)
+      fetchAssets(company, 1, size, activeFilters)
     },
-    [company, fetchAssets],
+    [company, fetchAssets, activeFilters],
   )
 
   const handleSave = useCallback(
@@ -162,17 +316,25 @@ const AssetPage = () => {
       setModalError('')
 
       try {
-        await assetApi.create(payload)
+        const created = await assetApi.create(payload)
+        const createdAssetId = created?.id ?? created?.asset?.id ?? created?.data?.id
+
         setShowCreateModal(false)
+
+        if (createdAssetId) {
+          router.push(`/asset-management/asset/${createdAssetId}?company_id=${company}`)
+          return
+        }
+
         showAlert('Asset created successfully.', 'success')
-        await fetchAssets(company, pagination.currentPage, pageSize)
+        await fetchAssets(company, pagination.currentPage, pageSize, activeFilters)
       } catch (err) {
         setModalError(err.message || 'Failed to create asset.')
       } finally {
         setSubmitting(false)
       }
     },
-    [company, fetchAssets, pagination.currentPage, pageSize, showAlert],
+    [company, fetchAssets, pagination.currentPage, pageSize, showAlert, activeFilters, router],
   )
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -185,13 +347,13 @@ const AssetPage = () => {
       setShowDeleteModal(false)
       setSelectedAsset(null)
       showAlert(result?.message || 'Asset deleted successfully.', 'success')
-      await fetchAssets(company, pagination.currentPage, pageSize)
+      await fetchAssets(company, pagination.currentPage, pageSize, activeFilters)
     } catch (err) {
       setDeleteError(err.message || 'Failed to delete asset.')
     } finally {
       setDeleting(false)
     }
-  }, [selectedAsset, showAlert, fetchAssets, company, pagination.currentPage, pageSize])
+  }, [selectedAsset, showAlert, fetchAssets, company, pagination.currentPage, pageSize, activeFilters])
 
   const companyOptions = useMemo(
     () =>
@@ -289,6 +451,17 @@ const AssetPage = () => {
             companyOptions={companyOptions}
             company={company}
             onCompanyChange={handleCompanyChange}
+            filterKeyOptions={FILTER_KEY_OPTIONS}
+            filterKey={filterKey}
+            onFilterKeyChange={handleFilterKeyChange}
+            filterValueOptions={filterValueOptions}
+            filterValue={filterValue}
+            onFilterValueChange={setFilterValue}
+            searchText={searchText}
+            onSearchTextChange={setSearchText}
+            onApplyFilter={handleApplyFilter}
+            onResetFilter={handleResetFilter}
+            filterValueLabel={filterValueLabel}
             canCreate={can.create}
             canAuditViewModel={can.auditViewModel}
             onCreateAsset={() => setShowCreateModal(true)}
@@ -303,7 +476,7 @@ const AssetPage = () => {
             tableLoading={tableLoading}
             pageSize={pageSize}
             onPageSizeChange={handlePageSizeChange}
-            onPageChange={(page) => fetchAssets(company, page, pageSize)}
+            onPageChange={(page) => fetchAssets(company, page, pageSize, activeFilters)}
             company={company}
             onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company_id=${company}`)}
             rowClassName={() => 'asset-list-row'}

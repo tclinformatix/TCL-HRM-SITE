@@ -39,8 +39,18 @@ export const assetApi = {
     return handleApiError(response)
   },
 
-  get: async (companyId, pageSize, page = 1) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset/${companyId}/list/?page_size=${pageSize}&page=${page}`, {
+  get: async (companyId, pageSize, page = 1, filters = {}) => {
+    const params = new URLSearchParams({
+      page_size: String(pageSize),
+      page: String(page),
+    })
+
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return
+      params.set(key, String(value))
+    })
+
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset/${companyId}/list/?${params.toString()}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
@@ -64,6 +74,15 @@ export const assetApi = {
   create: async (data) => {
     const response = await fetch(`${API_BASE_URL}/api/asset-management/asset/create/`, {
       method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
+
+  update: async (id, data) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset/${id}/update/`, {
+      method: 'PUT',
       headers: getHeaders(),
       body: JSON.stringify(data),
     })
