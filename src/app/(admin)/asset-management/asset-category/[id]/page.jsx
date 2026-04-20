@@ -472,7 +472,7 @@ const AssetCategoryDetailsPage = () => {
 
                 <div className="border rounded p-3">
                   <div className="d-flex justify-content-between align-items-center mb-3">
-                    <small className="text-muted">Asset Field Requirements</small>
+                    <small className="text-muted">Asset Field Requirements For: {category?.name || '-'}</small>
                   </div>
 
                   <Table responsive bordered className="align-middle mb-3">

@@ -588,7 +588,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                 </div>
 
                 <div className="border rounded p-3">
-                  <small className="text-muted d-block mb-2">Asset Sub Category Specific Requirements</small>
+                  <small className="text-muted d-block mb-2">Asset Sub Category Specific Requirements For: {subCategory?.name || '-'}</small>
 
                   <Table responsive bordered className="align-middle mb-0">
                     <thead className="table-light">
