@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -49,10 +49,17 @@ const normalizeRequirementLevels = (utils) => {
 const AssetSubCategoryDetailsPage = (props) => {
   const params = useParams()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const subCategoryId = params?.id
 
-  // Accept company_id from parent map, explicit prop, or searchParams
-  const parentCompanyId = props?.companyId || props?.company_id || props?.searchParams?.company_id || props?.searchParams?.companyId
+  // Prefer company id from URL query params to avoid inferring from detail payload.
+  const parentCompanyId =
+    searchParams?.get('company_id') ||
+    searchParams?.get('companyId') ||
+    props?.companyId ||
+    props?.company_id ||
+    props?.searchParams?.company_id ||
+    props?.searchParams?.companyId
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-sub-category', ['view', 'update'])
 
@@ -328,7 +335,7 @@ const AssetSubCategoryDetailsPage = (props) => {
       })
       return result
     },
-    [subCategory, subCategoryId, categories, subCategoryCategoryId, defaultCompanyId],
+    [parentCompanyId, subCategory, subCategoryId, categories, subCategoryCategoryId, defaultCompanyId],
   )
 
   const handleAddRequirementInline = useCallback(async () => {

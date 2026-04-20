@@ -355,7 +355,7 @@ const AssetSubCategoryPage = () => {
           })
           subCategoryModal.hide()
           setSelected(null)
-          router.push(`/asset-management/asset-sub-category/${newSubCategory.id}`)
+          router.push(`/asset-management/asset-sub-category/${newSubCategory.id}?company_id=${company}`)
           return
         } else {
           if (Object.keys(payload).length === 0) {
@@ -440,7 +440,9 @@ const AssetSubCategoryPage = () => {
       {
         key: 'category_name',
         label: 'Category',
-        render: (value, row) => <span>{row?.category_name || categoryMap[row.category] || categoryMap[value] || `#${row.category || value || ''}`}</span>,
+        render: (value, row) => (
+          <span>{row?.category_name || categoryMap[row.category] || categoryMap[value] || `#${row.category || value || ''}`}</span>
+        ),
       },
     ],
     [categoryMap],
@@ -528,7 +530,7 @@ const AssetSubCategoryPage = () => {
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchSubCategories(company, page, pageSizeRef.current, activeBackendSearch.current, selectedCategory)}
               company={company}
-              onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}`)}
+              onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${company}`)}
             />
           </Col>
         </Row>
