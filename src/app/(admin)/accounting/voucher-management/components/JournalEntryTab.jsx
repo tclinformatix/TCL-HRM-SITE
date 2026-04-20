@@ -310,15 +310,15 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
   const tableActions = useMemo(
     () =>
       [
-        {
-          key: 'edit',
-          label: 'Edit Entry',
-          icon: 'solar:pen-2-broken',
-          variant: 'soft-warning',
-          visible: uiPermissions.canUpdate,
-          visibleWhen: (r) => r.status === 'DRAFT',
-          onClick: (r) => openModal('edit', r),
-        },
+        // {
+        //   key: 'edit',
+        //   label: 'Edit Entry',
+        //   icon: 'solar:pen-2-broken',
+        //   variant: 'soft-warning',
+        //   visible: uiPermissions.canUpdate,
+        //   visibleWhen: (r) => r.status === 'DRAFT',
+        //   onClick: (r) => openModal('edit', r),
+        // },
         {
           key: 'submit',
           label: 'Submit Entry',

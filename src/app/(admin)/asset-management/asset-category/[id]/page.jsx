@@ -8,6 +8,7 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { assetCategoryApi } from '../utils/assetCategoryApi'
 import { usePagePermissions } from '@/hooks/usePermissions'
 
@@ -56,6 +57,8 @@ const AssetCategoryDetailsPage = () => {
   const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
   const [alert, setAlert] = useState({ show: false, message: '', type: '' })
   const [error, setError] = useState('')
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [itemToDelete, setItemToDelete] = useState(null)
 
   const showAlert = useCallback((message, type) => {
     setAlert({ show: true, message, type })
@@ -246,20 +249,25 @@ const AssetCategoryDetailsPage = () => {
     [handleUpdateFieldRequirement, showAlert],
   )
 
-  const handleDeleteRequirementInline = useCallback(
-    async (requirementId) => {
-      setDeletingRequirementId(requirementId)
-      try {
-        await handleDeleteFieldRequirement(requirementId)
-        showAlert('Field requirement deleted.', 'success')
-      } catch (err) {
-        showAlert(err.message || 'Failed to delete field requirement.', 'danger')
-      } finally {
-        setDeletingRequirementId(null)
-      }
-    },
-    [handleDeleteFieldRequirement, showAlert],
-  )
+  const handleDeleteRequirementInline = useCallback(async () => {
+    if (!itemToDelete) return
+    setDeletingRequirementId(itemToDelete.id)
+    try {
+      await handleDeleteFieldRequirement(itemToDelete.id)
+      showAlert('Field requirement deleted.', 'success')
+      setShowDeleteModal(false)
+      setItemToDelete(null)
+    } catch (err) {
+      showAlert(err.message || 'Failed to delete field requirement.', 'danger')
+    } finally {
+      setDeletingRequirementId(null)
+    }
+  }, [itemToDelete, handleDeleteFieldRequirement, showAlert])
+
+  const confirmDeleteRequirement = useCallback((item) => {
+    setItemToDelete(item)
+    setShowDeleteModal(true)
+  }, [])
 
   const requirementOptions = useMemo(() => {
     const levels = Object.keys(requirementLevels).length > 0 ? requirementLevels : DEFAULT_LEVELS
@@ -419,20 +427,24 @@ const AssetCategoryDetailsPage = () => {
                 ) : (
                   <div className="mb-4 pb-3 border-bottom">
                     <h3 className="fw-semibold text-dark mb-2">{category?.name || '-'}</h3>
-                    {category?.description && (
-                      <p className="text-muted fs-14 mb-4">{category.description}</p>
-                    )}
-                    
+                    {category?.description && <p className="text-muted fs-14 mb-4">{category.description}</p>}
+
                     <div className="bg-light-subtle rounded border p-3">
-                      <h6 className="mb-3 text-uppercase text-muted fw-semibold" style={{ fontSize: '11px', letterSpacing: '0.5px' }}>Depreciation Settings</h6>
+                      <h6 className="mb-3 text-uppercase text-muted fw-semibold" style={{ fontSize: '11px', letterSpacing: '0.5px' }}>
+                        Depreciation Settings
+                      </h6>
                       <Row className="g-3">
                         <Col sm={6} md={3}>
                           <span className="d-block text-muted small mb-1">Method</span>
-                          <span className="text-dark fw-medium">{depreciationMethods[category?.depreciation_method] || category?.depreciation_method || '-'}</span>
+                          <span className="text-dark fw-medium">
+                            {depreciationMethods[category?.depreciation_method] || category?.depreciation_method || '-'}
+                          </span>
                         </Col>
                         <Col sm={6} md={3}>
                           <span className="d-block text-muted small mb-1">Useful Life</span>
-                          <span className="text-dark fw-medium">{category?.default_useful_life_months ? `${category.default_useful_life_months} months` : '-'}</span>
+                          <span className="text-dark fw-medium">
+                            {category?.default_useful_life_months ? `${category.default_useful_life_months} months` : '-'}
+                          </span>
                         </Col>
                         <Col sm={6} md={3}>
                           <span className="d-block text-muted small mb-1">Residual Value</span>
@@ -440,7 +452,9 @@ const AssetCategoryDetailsPage = () => {
                         </Col>
                         <Col sm={6} md={3}>
                           <span className="d-block text-muted small mb-1">Annual Rate</span>
-                          <span className="text-dark fw-medium">{category?.depreciation_rate_annual ? `${category.depreciation_rate_annual} %` : '-'}</span>
+                          <span className="text-dark fw-medium">
+                            {category?.depreciation_rate_annual ? `${category.depreciation_rate_annual} %` : '-'}
+                          </span>
                         </Col>
                       </Row>
                     </div>
@@ -449,7 +463,7 @@ const AssetCategoryDetailsPage = () => {
 
                 <div className="border rounded p-3">
                   <div className="d-flex justify-content-between align-items-center mb-3">
-                    <small className="text-muted">Field Requirements</small>
+                    <small className="text-muted">Asset Field Requirements</small>
                   </div>
 
                   <Table responsive bordered className="align-middle mb-3">
@@ -487,7 +501,7 @@ const AssetCategoryDetailsPage = () => {
                               <Button
                                 variant="soft-danger"
                                 size="sm"
-                                onClick={() => handleDeleteRequirementInline(item.id)}
+                                onClick={() => confirmDeleteRequirement(item)}
                                 disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
                                 title="Delete requirement">
                                 {deletingRequirementId === item.id ? (
@@ -544,6 +558,20 @@ const AssetCategoryDetailsPage = () => {
             </Card>
           </Col>
         </Row>
+
+        <DeleteConfirmModal
+          show={showDeleteModal}
+          onHide={() => {
+            setShowDeleteModal(false)
+            setItemToDelete(null)
+          }}
+          onConfirm={handleDeleteRequirementInline}
+          title="Delete Field Requirement"
+          message="Are you sure you want to delete this field requirement?"
+          itemName={itemToDelete?.field_name || itemToDelete?.field || '-'}
+          submitting={deletingRequirementId === itemToDelete?.id}
+          error=""
+        />
       </>
     </PageAccessGuard>
   )
