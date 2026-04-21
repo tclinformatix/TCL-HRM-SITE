@@ -3,6 +3,10 @@
 import { memo } from 'react';
 import { Badge, Button, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { formatNumber } from '@/utils/numberFormatter';
+
+const formatQty = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 const formatUom = (name, symbol) => {
     if (!name && !symbol) return '—';
@@ -188,13 +192,13 @@ const BudgetItemsTable = ({
                                             </td>
                                             <td style={NAME_CELL}>{bi.name ?? '—'}</td>
                                             <td style={SUBCAT_CELL}>{bi.sub_category_name ?? '—'}</td>
-                                            <td className="text-end" style={NOWRAP_CELL}>{Number(item.planned_quantity).toFixed(3) ?? '—'}</td>
+                                            <td className="text-end" style={NOWRAP_CELL}>{formatQty(item.planned_quantity)}</td>
                                             <td style={NOWRAP_CELL}>{formatUom(bi.base_uom_name,     bi.base_uom_symbol)}</td>
                                             <td style={NOWRAP_CELL}>{formatUom(bi.purchase_uom_name, bi.purchase_uom_symbol)}</td>
                                             <td style={NOWRAP_CELL}>{formatUom(bi.sale_uom_name,     bi.sale_uom_symbol)}</td>
-                                            <td className="text-end" style={NOWRAP_CELL}>{Number(item.planned_rate ?? '—').toFixed(3)}</td>
-                                            <td className="text-end" style={NOWRAP_CELL}>{Number(item.planned_cost ?? '—').toFixed(3)}</td>
-                                            <td className="text-end" style={NOWRAP_CELL}>{Number(item.consumption ?? '—').toFixed(3)}</td>
+                                            <td className="text-end" style={NOWRAP_CELL}>{formatCost(item.planned_rate)}</td>
+                                            <td className="text-end" style={NOWRAP_CELL}>{formatCost(item.planned_cost)}</td>
+                                            <td className="text-end" style={NOWRAP_CELL}>{formatQty(item.consumption)}</td>
                                             {hasActions && (
                                                 <td
                                                     className="text-center"
@@ -227,7 +231,7 @@ const BudgetItemsTable = ({
                             Total Quantity
                         </td>
                         {/* Quantity total */}
-                        <td className="text-end text-dark">{Number(typeTotalQuantity).toFixed(3) ?? '—'}</td>
+                        <td className="text-end text-dark">{formatQty(typeTotalQuantity)}</td>
                         {/* Base, Purchase, Sale — empty,  Unit Price — empty*/}
                         <td 
                             colSpan={4}
@@ -237,7 +241,7 @@ const BudgetItemsTable = ({
                             Total Cost
                         </td>
                         {/* Total cost */}
-                        <td className="text-end text-primary">{Number(typeTotalCost).toFixed(3) ?? '—'}</td>
+                        <td className="text-end text-primary">{formatCost(typeTotalCost)}</td>
                         {/* Consumption — empty, Actions — empty */}
                         <td colSpan={hasActions ? 2 : 1}/>
                         

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Modal, Button, Form, Alert, Row, Col, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { boqBudgetingLineApi } from '@/utils/projectManagementApi';
+import { formatNumber } from '@/utils/numberFormatter';
 
 const EMPTY_FORM = {
     boq_item:         '',
@@ -66,8 +67,9 @@ const BudgetItemAllModal = ({
     const plannedCost = useMemo(() => {
         const qty  = parseFloat(formData.planned_quantity) || 0;
         const rate = parseFloat(formData.planned_rate)     || 0;
-        return (qty * rate).toFixed(2);
+        return qty * rate;
     }, [formData.planned_quantity, formData.planned_rate]);
+    const plannedCostText = formatNumber(plannedCost, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     const isEdit    = mode === 'edit';
     const isBlocked = isEdit && canUpdateCheck && canUpdateCheck.can_update === false;
@@ -593,7 +595,7 @@ const BudgetItemAllModal = ({
                                 <Form.Group>
                                     <Form.Label>Planned Cost</Form.Label>
                                     <Form.Control
-                                        type="number" value={plannedCost}
+                                        type="text" value={plannedCostText}
                                         readOnly tabIndex={-1} className="bg-light"
                                     />
                                 </Form.Group>

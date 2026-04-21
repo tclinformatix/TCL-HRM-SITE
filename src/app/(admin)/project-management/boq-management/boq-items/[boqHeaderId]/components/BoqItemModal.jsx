@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { formatNumber } from '@/utils/numberFormatter';
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqItemModal = ({
@@ -48,6 +49,7 @@ const BoqItemModal = ({
     const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
 
     const estimatedCost = (Number(formData.quantity) || 0) * (Number(formData.rate) || 0);
+    const estimatedCostText = formatNumber(estimatedCost, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -179,8 +181,8 @@ const BoqItemModal = ({
                             <Form.Group>
                                 <Form.Label>Estimated Cost</Form.Label>
                                 <Form.Control
-                                    type="number"
-                                    value={estimatedCost.toFixed(2)}
+                                    type="text"
+                                    value={estimatedCostText}
                                     readOnly
                                     className="bg-light"
                                 />

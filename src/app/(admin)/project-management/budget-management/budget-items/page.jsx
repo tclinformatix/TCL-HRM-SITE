@@ -14,10 +14,14 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
 import { boqBudgetingApi, boqBudgetingLineApi } from '@/utils/projectManagementApi';
+import { formatNumber } from '@/utils/numberFormatter';
 
 import BudgetItemsTable      from './[budgetHeaderId]/components/BudgetItemsTable';
 import BudgetingSignatoryCard from './[budgetHeaderId]/components/BudgetingSignatoryCard';
 import BudgetItemAllModal    from './components/BudgetItemAllModal';
+
+const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 const EMPTY_PAGINATION = {
     currentPage: 1, totalPage: 1,
@@ -686,8 +690,8 @@ const BudgetItemsAllPage = () => {
                                                         Grand Total
                                                     </span>
                                                     
-                                                    <span className="text-muted">Quantity: <strong className="text-dark">{Number(grandTotal.total_quantity).toFixed(3)}</strong></span>
-                                                    <span className="text-muted">Cost: <strong className="text-primary">{Number(grandTotal.total_cost).toFixed(3)}</strong></span>
+                                                    <span className="text-muted">Quantity: <strong className="text-dark">{formatQuantity(grandTotal.total_quantity)}</strong></span>
+                                                    <span className="text-muted">Cost: <strong className="text-primary">{formatCost(grandTotal.total_cost)}</strong></span>
                                                 </div>
                                             </Badge>
                                         )}
@@ -765,8 +769,8 @@ const BudgetItemsAllPage = () => {
                                         <small className="text-uppercase text-muted fw-semibold">
                                             Page {pagination.currentPage} Total
                                         </small>
-                                        <span className="text-muted">Quantity: <strong className="text-dark">{Number(pageTotal.total_quantity).toFixed(3)}</strong></span>
-                                        <span className="text-muted">Cost: <strong className="text-primary">{Number(pageTotal.total_cost).toFixed(3)}</strong></span>
+                                        <span className="text-muted">Quantity: <strong className="text-dark">{formatQuantity(pageTotal.total_quantity)}</strong></span>
+                                        <span className="text-muted">Cost: <strong className="text-primary">{formatCost(pageTotal.total_cost)}</strong></span>
                                     </div>
                                 )}
 

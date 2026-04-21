@@ -13,6 +13,10 @@ import BoqItemModal       from './BoqItemModal';
 import { useModal }       from '@/hooks/useModalView';
 import { boqLineItemApi, boqBudgetingApi } from '@/utils/projectManagementApi';
 import formatDateText     from '@/utils/formatDateText';
+import { formatNumber }   from '@/utils/numberFormatter';
+
+const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const formatAmount = (value) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const EMPTY_PAGINATION = {
     currentPage: 1, totalPage: 1,
@@ -286,11 +290,11 @@ const BoqItemsSection = ({
             ),
         },
         { key: 'unit',                label: 'Unit'           },
-        { key: 'quantity',            label: 'Quantity'       },
-        { key: 'rate',                label: 'Rate'           },
+        { key: 'quantity',            label: 'Quantity', render: (val) => formatQuantity(val) },
+        { key: 'rate',                label: 'Rate', render: (val) => formatQuantity(val) },
         {
             key: 'estimated_cost', label: 'Estimated Cost',
-            render: (_, row) => ((Number(row.quantity) || 0) * (Number(row.rate) || 0)).toFixed(2),
+            render: (_, row) => formatAmount((Number(row.quantity) || 0) * (Number(row.rate) || 0)),
         },
     ], []);
 

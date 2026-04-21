@@ -11,7 +11,7 @@ import TableView from '@/components/TableView'
 import { STATUS_COLORS } from '../utils/helper'
 import LoadingComponent from '@/components/LoadingComponent'
 import PaginationBar from '@/components/PaginationBar'
-import { toOpt } from '../utils/helper'
+import { fmt, toOpt } from '../utils/helper'
 import { useModal } from '@/hooks/useModalView'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useRouter } from 'next/navigation'
@@ -28,8 +28,8 @@ const COLUMNS = [
   { key: 'journal_name', label: 'Voucher Type', render: (v, r) => <small className="text-muted">{v || r.journal_code || '—'}</small> },
   { key: 'period_name', label: 'Period', render: (v) => <small className="text-muted">{v || '—'}</small> },
   { key: 'status', label: 'Status', render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v}</Badge> },
-  { key: 'total_debit', label: 'Debit', align: 'end', render: (v) => parseFloat(v || 0).toFixed(2) },
-  { key: 'total_credit', label: 'Credit', align: 'end', render: (v) => parseFloat(v || 0).toFixed(2) },
+  { key: 'total_debit', label: 'Debit', align: 'end', render: (v) => fmt(v) },
+  { key: 'total_credit', label: 'Credit', align: 'end', render: (v) => fmt(v) },
 ]
 
 const DEFAULT_FILTERS = { status: '', journal_id: '', start_date: '', end_date: '', search: '' }
