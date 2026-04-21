@@ -5,7 +5,9 @@ import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinn
 import { useParams, useRouter } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useModal } from '@/hooks/useModalView'
 import { assetApi } from '../utils/assetApi'
 
 const toText = (value) => {
@@ -149,6 +151,7 @@ const AssetDetailsPage = () => {
   const params = useParams()
   const router = useRouter()
   const assetId = params?.id
+  const recordHistory = useModal()
 
   const [asset, setAsset] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -470,42 +473,51 @@ const AssetDetailsPage = () => {
               <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
             </div>
 
-            <div className="d-flex align-items-center gap-2 flex-nowrap">
-              <Form.Select
-                size="sm"
-                style={{ minWidth: 180 }}
-                value={statusValue}
-                onChange={(e) => setStatusValue(e.target.value)}
-                disabled={statusUpdating || !asset}>
-                <option value="">Select status</option>
-                {statusOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Form.Select>
+            <div className="asset-details-actions d-flex flex-wrap align-items-center justify-content-end gap-2">
+              {!editMode && (
+                <>
+                  <Form.Select
+                    size="sm"
+                    className="status-select"
+                    value={statusValue}
+                    onChange={(e) => setStatusValue(e.target.value)}
+                    disabled={statusUpdating || !asset}>
+                    <option value="">Select status</option>
+                    {statusOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Form.Select>
 
-              <Button
-                variant="primary"
-                size="sm"
-                className="d-inline-flex align-items-center text-nowrap"
-                onClick={handleStatusUpdate}
-                disabled={statusUpdateDisabled}>
-                {statusUpdating ? (
-                  <>
-                    <Spinner animation="border" size="sm" className="me-1" />
-                    Updating...
-                  </>
-                ) : (
-                  <>
-                    <IconifyIcon icon="solar:restart-broken" className="me-1" />
-                    Change Status
-                  </>
-                )}
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="status-action-btn d-inline-flex align-items-center text-nowrap"
+                    onClick={handleStatusUpdate}
+                    disabled={statusUpdateDisabled}>
+                    {statusUpdating ? (
+                      <>
+                        <Spinner animation="border" size="sm" className="me-1" />
+                        Updating...
+                      </>
+                    ) : (
+                      <>
+                        <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                        Change Status
+                      </>
+                    )}
+                  </Button>
+                </>
+              )}
+
+              <Button variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                <IconifyIcon icon="solar:history-broken" className="me-1" />
+                History
               </Button>
 
               {!editMode && (
-                <Button variant="warning" className="d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
+                <Button variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
                   <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                   Update Asset
                 </Button>
@@ -513,10 +525,15 @@ const AssetDetailsPage = () => {
 
               {editMode && (
                 <>
-                  <Button variant="light" className="text-nowrap" onClick={handleCancelEdit} disabled={updatingAsset}>
+                  <Button variant="light" size="sm" className="action-btn text-nowrap" onClick={handleCancelEdit} disabled={updatingAsset}>
                     Cancel
                   </Button>
-                  <Button variant="primary" className="d-inline-flex align-items-center text-nowrap" onClick={handleAssetUpdate} disabled={updatingAsset || updateDisabled}>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="action-btn d-inline-flex align-items-center text-nowrap"
+                    onClick={handleAssetUpdate}
+                    disabled={updatingAsset || updateDisabled}>
                     {updatingAsset ? (
                       <>
                         <Spinner animation="border" size="sm" className="me-1" />
@@ -690,6 +707,31 @@ const AssetDetailsPage = () => {
           </Col>
         </Row>
       )}
+
+      <RecordHistoryModal show={recordHistory.open} fetchData={() => assetApi.getHistory(assetId)} onHide={recordHistory.hide} modelName="Asset" />
+
+      <style jsx global>{`
+        .asset-details-actions .status-select {
+          min-width: 180px;
+        }
+
+        @media (max-width: 575.98px) {
+          .asset-details-actions {
+            width: 100%;
+          }
+
+          .asset-details-actions .status-select,
+          .asset-details-actions .status-action-btn,
+          .asset-details-actions .action-btn {
+            width: 100%;
+          }
+
+          .asset-details-actions .status-action-btn,
+          .asset-details-actions .action-btn {
+            justify-content: center;
+          }
+        }
+      `}</style>
     </>
   )
 }
