@@ -745,7 +745,10 @@ const AssetDetailsPage = () => {
         @media (max-width: 575.98px) {
           .asset-details-actions {
             width: 100%;
-            flex-wrap: wrap;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            gap: 0.5rem;
             overflow-x: visible;
           }
 
@@ -755,9 +758,15 @@ const AssetDetailsPage = () => {
             width: 100%;
           }
 
+          .asset-details-actions .status-select {
+            min-width: 0;
+            flex: 0 0 auto;
+          }
+
           .asset-details-actions .status-action-btn,
           .asset-details-actions .action-btn {
             justify-content: center;
+            flex: 0 0 auto;
           }
         }
       `}</style>
