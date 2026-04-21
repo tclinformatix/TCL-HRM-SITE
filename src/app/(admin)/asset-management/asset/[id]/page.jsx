@@ -15,13 +15,7 @@ const toText = (value) => {
   return String(value)
 }
 
-const FINANCE_NUMBER_LABELS = new Set([
-  'Purchase Cost',
-  'Insured Value',
-  'Useful Life (months)',
-  'Residual Value',
-  'Depreciation Rate Annual',
-])
+const FINANCE_NUMBER_LABELS = new Set(['Purchase Cost', 'Insured Value', 'Useful Life (months)', 'Residual Value', 'Depreciation Rate Annual'])
 
 const formatCommaSeparatedNumber = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -751,7 +745,8 @@ const AssetDetailsPage = () => {
         @media (max-width: 575.98px) {
           .asset-details-actions {
             width: 100%;
-            overflow-x: auto;
+            flex-wrap: wrap;
+            overflow-x: visible;
           }
 
           .asset-details-actions .status-select,
