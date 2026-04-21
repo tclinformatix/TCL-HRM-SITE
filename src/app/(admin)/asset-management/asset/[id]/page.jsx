@@ -470,7 +470,7 @@ const AssetDetailsPage = () => {
               <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
             </div>
 
-            <div className="d-flex align-items-center gap-2">
+            <div className="d-flex align-items-center gap-2 flex-nowrap">
               <Form.Select
                 size="sm"
                 style={{ minWidth: 180 }}
@@ -513,10 +513,10 @@ const AssetDetailsPage = () => {
 
               {editMode && (
                 <>
-                  <Button variant="light" onClick={handleCancelEdit} disabled={updatingAsset}>
+                  <Button variant="light" className="text-nowrap" onClick={handleCancelEdit} disabled={updatingAsset}>
                     Cancel
                   </Button>
-                  <Button variant="primary" onClick={handleAssetUpdate} disabled={updatingAsset || updateDisabled}>
+                  <Button variant="primary" className="d-inline-flex align-items-center text-nowrap" onClick={handleAssetUpdate} disabled={updatingAsset || updateDisabled}>
                     {updatingAsset ? (
                       <>
                         <Spinner animation="border" size="sm" className="me-1" />
