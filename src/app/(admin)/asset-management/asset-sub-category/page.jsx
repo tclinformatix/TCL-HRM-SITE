@@ -8,7 +8,7 @@ import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 
@@ -21,11 +21,19 @@ import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
 const SEARCH_KEYS = ['name', 'code_prefix', 'category_name']
 const DEFAULT_PAGE_SIZE = 20
 const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
+const toPositiveInt = (value, fallback) => {
+  const parsed = Number.parseInt(value, 10)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+}
 
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: valFn(item), label: labelFn(item) }))
 
 const AssetSubCategoryPage = () => {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
+  const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
   const [company, setCompany] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('')
 
@@ -34,8 +42,8 @@ const AssetSubCategoryPage = () => {
   const activeBackendSearch = useRef('')
   const rowsRef = useRef([])
 
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
-  const pageSizeRef = useRef(DEFAULT_PAGE_SIZE)
+  const [pageSize, setPageSize] = useState(initialPageSizeRef.current)
+  const pageSizeRef = useRef(initialPageSizeRef.current)
 
   const [rows, setRows] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
@@ -90,6 +98,16 @@ const AssetSubCategoryPage = () => {
     setAlert({ show: true, message, type })
     setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
   }, [])
+
+  const updatePaginationQuery = useCallback(
+    (page, size) => {
+      const params = new URLSearchParams(window.location.search)
+      params.set('page', String(page))
+      params.set('page_size', String(size))
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+    },
+    [pathname, router],
+  )
 
   const [companies, setCompanies] = useState([])
   const [categories, setCategories] = useState([])
@@ -154,21 +172,23 @@ const AssetSubCategoryPage = () => {
       setTableLoading(true)
       try {
         const data = await assetSubCategoryApi.get(companyId, size, page, search || undefined, categoryId || undefined)
+        const resolvedPage = data.current_page ?? 1
         setRows(data.results || [])
         setPagination({
-          currentPage: data.current_page ?? 1,
+          currentPage: resolvedPage,
           totalPage: data.total_pages ?? 1,
           previousPage: data.previous,
           nextPage: data.next,
           totalRecords: data.count ?? 0,
         })
+        updatePaginationQuery(resolvedPage, size)
       } catch (err) {
         showAlert(err.message || 'Failed to fetch asset sub-categories.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [showAlert],
+    [showAlert, updatePaginationQuery],
   )
 
   const loadCategories = useCallback(
@@ -268,7 +288,10 @@ const AssetSubCategoryPage = () => {
         if (companyList.length > 0) {
           const firstCompanyId = companyList[0].id
           setCompany(firstCompanyId)
-          await Promise.all([loadCategories(firstCompanyId), fetchSubCategories(firstCompanyId, 1, DEFAULT_PAGE_SIZE, '')])
+          await Promise.all([
+            loadCategories(firstCompanyId),
+            fetchSubCategories(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, ''),
+          ])
         }
       } catch (err) {
         showAlert(err.message || 'Failed to load companies.', 'danger')

@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Badge, Col, Row } from 'react-bootstrap'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
@@ -28,6 +28,11 @@ const EMPTY_FILTERS = {
 }
 
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: valFn(item), label: labelFn(item) }))
+const toPositiveInt = (value, fallback) => {
+  const parsed = Number.parseInt(value, 10)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+}
+
 const toStatusLabel = (value) =>
   String(value || '')
     .replace(/_/g, ' ')
@@ -59,6 +64,10 @@ const toStatusOptionsFromUtils = (utils) => {
 
 const AssetPage = () => {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
+  const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
 
   const can = useMemo(
     () => ({
@@ -80,7 +89,7 @@ const AssetPage = () => {
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
   const [initLoading, setInitLoading] = useState(true)
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  const [pageSize, setPageSize] = useState(initialPageSizeRef.current)
   const [categoryOptions, setCategoryOptions] = useState([])
   const [subCategoryOptions, setSubCategoryOptions] = useState([])
   const [statusFilterOptions, setStatusFilterOptions] = useState([])
@@ -104,6 +113,16 @@ const AssetPage = () => {
     setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
   }, [])
 
+  const updatePaginationQuery = useCallback(
+    (page, size) => {
+      const params = new URLSearchParams(window.location.search)
+      params.set('page', String(page))
+      params.set('page_size', String(size))
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+    },
+    [pathname, router],
+  )
+
   const companyName = useMemo(() => companies.find((item) => item.id === company)?.company_name ?? '', [companies, company])
 
   useEffect(() => {
@@ -119,21 +138,23 @@ const AssetPage = () => {
       setTableLoading(true)
       try {
         const data = await assetApi.get(companyId, size, page, filters)
+        const resolvedPage = data.current_page ?? 1
         setAssets(data.results || [])
         setPagination({
-          currentPage: data.current_page ?? 1,
+          currentPage: resolvedPage,
           totalPage: data.total_pages ?? 1,
           previousPage: data.previous,
           nextPage: data.next,
           totalRecords: data.count ?? 0,
         })
+        updatePaginationQuery(resolvedPage, size)
       } catch (err) {
         showAlert(err.message || 'Failed to fetch assets.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [showAlert],
+    [showAlert, updatePaginationQuery],
   )
 
   const loadCreateOptions = useCallback(
@@ -192,7 +213,7 @@ const AssetPage = () => {
         if (companyList.length > 0) {
           const firstCompanyId = companyList[0].id
           setCompany(firstCompanyId)
-          await Promise.all([loadCreateOptions(firstCompanyId), fetchAssets(firstCompanyId, 1, DEFAULT_PAGE_SIZE)])
+          await Promise.all([loadCreateOptions(firstCompanyId), fetchAssets(firstCompanyId, initialPageRef.current, initialPageSizeRef.current)])
         }
       } catch (err) {
         showAlert(err.message || 'Failed to load companies.', 'danger')

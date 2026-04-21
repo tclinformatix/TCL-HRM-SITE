@@ -9,7 +9,7 @@ import LoadingComponent from '@/components/LoadingComponent'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -31,10 +31,18 @@ const toOpt = (arr, valFn, labelFn) => arr.map((i) => ({ value: valFn(i), label:
 const SEARCH_KEYS = ['name', 'code_prefix']
 const DEFAULT_PAGE_SIZE = 20
 const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
+const toPositiveInt = (value, fallback) => {
+  const parsed = Number.parseInt(value, 10)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 const AssetCategoryPage = () => {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
+  const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
   // ── Permissions ───────────────────────────────────────────────────────────
   const {
     loading: permissionsLoading,
@@ -63,6 +71,16 @@ const AssetCategoryPage = () => {
     setTimeout(() => setAlert((a) => ({ ...a, show: false })), 5000)
   }, [])
 
+  const updatePaginationQuery = useCallback(
+    (page, size) => {
+      const params = new URLSearchParams(window.location.search)
+      params.set('page', String(page))
+      params.set('page_size', String(size))
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+    },
+    [pathname, router],
+  )
+
   // ── Utils data ────────────────────────────────────────────────────────────
   const [companies, setCompanies] = useState([])
   const [depreciationMethods, setDepreciationMethods] = useState({})
@@ -79,8 +97,8 @@ const AssetCategoryPage = () => {
   const categoriesRef = useRef([])
 
   // ── Pagination ────────────────────────────────────────────────────────────
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
-  const pageSizeRef = useRef(DEFAULT_PAGE_SIZE)
+  const [pageSize, setPageSize] = useState(initialPageSizeRef.current)
+  const pageSizeRef = useRef(initialPageSizeRef.current)
 
   // ── Table ─────────────────────────────────────────────────────────────────
   const [categories, setCategories] = useState([])
@@ -152,21 +170,23 @@ const AssetCategoryPage = () => {
       setTableLoading(true)
       try {
         const data = await assetCategoryApi.get(companyId, size, page, search || undefined)
+        const resolvedPage = data.current_page ?? 1
         setCategories(data.results || [])
         setPagination({
-          currentPage: data.current_page ?? 1,
+          currentPage: resolvedPage,
           totalPage: data.total_pages ?? 1,
           previousPage: data.previous,
           nextPage: data.next,
           totalRecords: data.count ?? 0,
         })
+        updatePaginationQuery(resolvedPage, size)
       } catch (err) {
         showAlert(err.message || 'Failed to fetch asset categories.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [showAlert],
+    [showAlert, updatePaginationQuery],
   )
 
   // ── Load depreciation methods and field choices for a company ──────────────
@@ -191,7 +211,7 @@ const AssetCategoryPage = () => {
         if (list.length > 0) {
           setCompany(list[0].id)
           await loadDepreciationMethods(list[0].id)
-          await fetchCategories(list[0].id, 1, DEFAULT_PAGE_SIZE, '')
+          await fetchCategories(list[0].id, initialPageRef.current, initialPageSizeRef.current, '')
         }
       } catch (err) {
         showAlert(err.message || 'Failed to load companies.', 'danger')
