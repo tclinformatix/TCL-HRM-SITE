@@ -119,6 +119,7 @@ const AssetFilters = ({
             <Form.Group className="w-100 mb-0">
               <Form.Label>Search</Form.Label>
               <Form.Control
+                size="md"
                 value={searchText}
                 onChange={(e) => onSearchTextChange(e.target.value)}
                 placeholder="Search by status, category, sub category, asset code..."
