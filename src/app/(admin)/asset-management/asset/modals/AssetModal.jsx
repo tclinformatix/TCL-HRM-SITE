@@ -40,12 +40,49 @@ const REQUIREMENT_PRIORITY = {
 
 const FIELD_KEY_ALIASES = {
   brand: 'brand',
+  'model / model number': 'model',
+  model: 'model',
+  'serial number': 'serial_no',
+  'year of manufacture': 'year_of_manufacture',
+  'chassis number': 'chassis_no',
   'engine number': 'engine_no',
   'engine no': 'engine_no',
+  'registration / license plate': 'registration_no',
+  'physical address / location': 'address',
+  'land area': 'land_area',
   'ip address': 'ip_address',
+  'mac address': 'mac_address',
+  hostname: 'hostname',
+  'operating system / firmware': 'os_version',
+  'capacity / power rating': 'capacity',
+  'capacity unit': 'capacity_unit',
+  'purchase date': 'purchase_date',
+  'purchase cost': 'purchase_cost',
+  'warranty end date': 'warranty_end_date',
+  'insurance policy number': 'insurance_policy_no',
+  'insurance expiry date': 'insurance_expiry',
+  'insured / sum assured value': 'insured_value',
+  'useful life (months)': 'useful_life_months',
+  'residual / salvage value': 'residual_value',
+  'depreciation method': 'depreciation_method',
+  'depreciation rate (annual %)': 'depreciation_rate_annual',
+  'current location': 'current_location',
+  location: 'current_location',
+  project: 'project',
+  'current project': 'project',
+  custodian: 'custodian',
+  'responsible person': 'custodian',
+  'custodian / responsible person': 'custodian',
   'registration expiry date': 'registration_expiry',
   'registration expiry': 'registration_expiry',
   'land area unit': 'land_area_unit',
+}
+
+// Mirrors backend AssetField values/labels for assignment fields.
+const ASSIGNMENT_FIELD_KEYS = {
+  current_location: 'current_location',
+  project: 'project',
+  custodian: 'custodian',
 }
 
 const normalizeRequirement = (value) =>
@@ -67,6 +104,14 @@ const toApiFieldKey = (value) => {
   return FIELD_KEY_ALIASES[normalizedLabel] || toFieldKey(value)
 }
 
+const toCanonicalFieldKey = (value) => {
+  const normalized = String(value || '')
+    .trim()
+    .toLowerCase()
+
+  return FIELD_KEY_ALIASES[normalized] || toFieldKey(value)
+}
+
 const getDynamicInputType = (fieldName) => {
   const normalized = String(fieldName || '').toLowerCase()
   if (normalized.includes('date') || normalized.includes('expiry')) return 'date'
@@ -76,6 +121,16 @@ const getDynamicInputType = (fieldName) => {
 const getDynamicPlaceholder = (fieldName, inputType) => {
   if (inputType === 'date') return ''
   return `Enter ${fieldName}`
+}
+
+const getDynamicDropdownField = (item) => {
+  const keys = [item?.api_field_key, item?.field_key, item?.field_name].map((value) => toCanonicalFieldKey(value)).filter(Boolean)
+
+  if (keys.includes(ASSIGNMENT_FIELD_KEYS.current_location)) return ASSIGNMENT_FIELD_KEYS.current_location
+  if (keys.includes(ASSIGNMENT_FIELD_KEYS.project)) return ASSIGNMENT_FIELD_KEYS.project
+  if (keys.includes(ASSIGNMENT_FIELD_KEYS.custodian)) return ASSIGNMENT_FIELD_KEYS.custodian
+
+  return null
 }
 
 const isValidIPv4 = (value) => {
@@ -190,6 +245,47 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
   const landAreaUnitDropdownOptions = useMemo(
     () => Object.entries(landAreaUnitOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
     [landAreaUnitOptions],
+  )
+
+  const locationDropdownOptions = useMemo(
+    () =>
+      locationOptions
+        .map((item) => ({
+          value: String(item?.id || ''),
+          label: String(item?.location_name || item?.reference_id || item?.id || ''),
+        }))
+        .filter((item) => item.value),
+    [locationOptions],
+  )
+
+  const projectDropdownOptions = useMemo(
+    () =>
+      projectOptions
+        .map((item) => {
+          const code = String(item?.code || '').trim()
+          const name = String(item?.name || '').trim()
+          return {
+            value: code,
+            label: name && code ? `${name} (${code})` : name || code,
+          }
+        })
+        .filter((item) => item.value),
+    [projectOptions],
+  )
+
+  const employeeDropdownOptions = useMemo(
+    () =>
+      employeeOptions
+        .map((item) => {
+          const employeeId = String(item?.employee_id || '').trim()
+          const fullName = String(item?.employee_full_name || '').trim()
+          return {
+            value: employeeId,
+            label: fullName && employeeId ? `${fullName} (${employeeId})` : fullName || employeeId,
+          }
+        })
+        .filter((item) => item.value),
+    [employeeOptions],
   )
 
   const categoryValue = String(formData.category || '')
@@ -411,19 +507,19 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
       category: Number(formData.category),
       sub_category: Number(formData.sub_category),
       ...dynamicPayload,
-      current_location: formData.current_location || undefined,
-      project: formData.project || undefined,
-      custodian: formData.custodian || undefined,
-      purchase_date: formData.purchase_date || undefined,
-      purchase_cost: formData.purchase_cost || undefined,
-      warranty_end_date: formData.warranty_end_date || undefined,
+      current_location: formData.current_location || dynamicPayload.current_location || undefined,
+      project: formData.project || dynamicPayload.project || undefined,
+      custodian: formData.custodian || dynamicPayload.custodian || undefined,
+      purchase_date: formData.purchase_date || dynamicPayload.purchase_date || undefined,
+      purchase_cost: formData.purchase_cost || dynamicPayload.purchase_cost || undefined,
+      warranty_end_date: formData.warranty_end_date || dynamicPayload.warranty_end_date || undefined,
       useful_life_months: formData.default_useful_life_months === '' ? undefined : Number(formData.default_useful_life_months),
-      residual_value: formData.default_residual_value || undefined,
-      depreciation_method: formData.depreciation_method,
-      depreciation_rate_annual: formData.depreciation_rate_annual || undefined,
-      insurance_policy_no: formData.insurance_policy_no.trim() || undefined,
-      insurance_expiry: formData.insurance_expiry || undefined,
-      insured_value: formData.insured_value || undefined,
+      residual_value: formData.default_residual_value || dynamicPayload.residual_value || undefined,
+      depreciation_method: formData.depreciation_method || dynamicPayload.depreciation_method,
+      depreciation_rate_annual: formData.depreciation_rate_annual || dynamicPayload.depreciation_rate_annual || undefined,
+      insurance_policy_no: formData.insurance_policy_no.trim() || dynamicPayload.insurance_policy_no || undefined,
+      insurance_expiry: formData.insurance_expiry || dynamicPayload.insurance_expiry || undefined,
+      insured_value: formData.insured_value || dynamicPayload.insured_value || undefined,
     })
   }
 
@@ -598,6 +694,23 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
               const inputType = getDynamicInputType(item.field_name)
               const isRequired = item.requirement === 'REQUIRED'
               const isLandAreaUnitField = item.api_field_key === 'land_area_unit'
+              const dynamicDropdownField = getDynamicDropdownField(item)
+              const dynamicDropdownOptions =
+                dynamicDropdownField === 'current_location'
+                  ? locationDropdownOptions
+                  : dynamicDropdownField === 'project'
+                    ? projectDropdownOptions
+                    : dynamicDropdownField === 'custodian'
+                      ? employeeDropdownOptions
+                      : []
+              const dynamicDropdownPlaceholder =
+                dynamicDropdownField === 'current_location'
+                  ? 'Select current location...'
+                  : dynamicDropdownField === 'project'
+                    ? 'Select project...'
+                    : dynamicDropdownField === 'custodian'
+                      ? 'Select custodian...'
+                      : ''
               return (
                 <Col md={6} key={item.field_key}>
                   {isLandAreaUnitField ? (
@@ -608,6 +721,17 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
                       value={dynamicValues[item.field_key] || ''}
                       onChange={(e) => handleDynamicChange(item.field_key, e.target.value)}
                       placeholder="Select land area unit..."
+                      showIcon={false}
+                      disabled={assetUtilsLoading}
+                    />
+                  ) : dynamicDropdownField ? (
+                    <UniversalSearchableDropdown
+                      label={item.field_name}
+                      required={isRequired}
+                      options={dynamicDropdownOptions}
+                      value={dynamicValues[item.field_key] || ''}
+                      onChange={(e) => handleDynamicChange(item.field_key, e.target.value)}
+                      placeholder={dynamicDropdownPlaceholder}
                       showIcon={false}
                       disabled={assetUtilsLoading}
                     />
