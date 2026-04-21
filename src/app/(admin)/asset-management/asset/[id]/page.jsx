@@ -488,7 +488,7 @@ const AssetDetailsPage = () => {
       <Row className="mb-3">
         <Col xl={12}>
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div className="d-flex align-items-center gap-3 flex-wrap">
+            <div className="d-flex align-items-center gap-3 flex-nowrap">
               <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset')}>
                 <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                 Back
@@ -496,7 +496,7 @@ const AssetDetailsPage = () => {
               <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
             </div>
 
-            <div className="asset-details-actions d-flex flex-wrap align-items-center justify-content-end gap-2">
+            <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
               {!editMode && (
                 <>
                   <Form.Select
@@ -734,13 +734,24 @@ const AssetDetailsPage = () => {
       <RecordHistoryModal show={recordHistory.open} fetchData={() => assetApi.getHistory(assetId)} onHide={recordHistory.hide} modelName="Asset" />
 
       <style jsx global>{`
+        .asset-details-actions {
+          white-space: nowrap;
+        }
+
         .asset-details-actions .status-select {
           min-width: 180px;
+          flex: 0 0 180px;
+        }
+
+        .asset-details-actions .status-action-btn,
+        .asset-details-actions .action-btn {
+          flex: 0 0 auto;
         }
 
         @media (max-width: 575.98px) {
           .asset-details-actions {
             width: 100%;
+            overflow-x: auto;
           }
 
           .asset-details-actions .status-select,
