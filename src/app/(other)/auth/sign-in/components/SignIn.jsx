@@ -1,45 +1,40 @@
-'use client';
+'use client'
 
-import logoDark from '@/assets/images/logo-dark.png';
-import LogoLight from '@/assets/images/logo-light.png';
-import TextFormInput from '@/components/from/TextFormInput';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import Image from 'next/image';
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap';
-import useSignIn from './useSignIn';
-import { authUtils } from '@/utils/api';
+import logoDark from '@/assets/images/logo-dark.png'
+import LogoLight from '@/assets/images/logo-light.png'
+import TextFormInput from '@/components/from/TextFormInput'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import Image from 'next/image'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap'
+import useSignIn from './useSignIn'
+import { authUtils } from '@/utils/api'
 
 const SignIn = () => {
-  const router = useRouter();
-  const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter()
+  const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
-    document.body.classList.add('authentication-bg');
+    document.body.classList.add('authentication-bg')
 
     // Check if user is already authenticated - redirect if they are
     if (authUtils.isAuthenticated()) {
-      router.push('/dashboards/analytics');
-      return;
+      router.push('/dashboards/analytics')
+      return
     }
 
     return () => {
-      document.body.classList.remove('authentication-bg');
-    };
-  }, [router]);
+      document.body.classList.remove('authentication-bg')
+    }
+  }, [router])
 
-  const {
-    loading,
-    login,
-    control,
-    errors
-  } = useSignIn();
+  const { loading, login, control, errors } = useSignIn()
 
   const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword);
-  };
+    setShowPassword(!showPassword)
+  }
 
   return (
     <div className="account-pages pt-2 pt-sm-5 pb-4 pb-sm-5">
@@ -58,9 +53,7 @@ const SignIn = () => {
                 </div>
 
                 <h2 className="fw-bold text-uppercase text-center fs-18">Sign In</h2>
-                <p className="text-muted text-center mt-1 mb-4">
-                  Enter your Employee ID or email address and password to access the system.
-                </p>
+                <p className="text-muted text-center mt-1 mb-4">Enter your Employee ID or email address and password to access the system.</p>
 
                 <div className="px-4">
                   <form className="authentication-form" onSubmit={login}>
@@ -71,6 +64,10 @@ const SignIn = () => {
                         placeholder="Enter Employee ID or Email"
                         className="bg-light bg-opacity-50 border-light py-2"
                         label="Employee ID or Email"
+                        autoComplete="username"
+                        autoCapitalize="off"
+                        autoCorrect="off"
+                        spellCheck={false}
                         disabled={loading}
                       />
                     </div>
@@ -85,9 +82,8 @@ const SignIn = () => {
                             borderBottom: '1px dashed currentColor',
                             lineHeight: '1',
                             zIndex: 20,
-                            position: 'relative'
-                          }}
-                        >
+                            position: 'relative',
+                          }}>
                           Reset password?
                         </Link>
                       </div>
@@ -95,10 +91,14 @@ const SignIn = () => {
                         <TextFormInput
                           control={control}
                           name="password"
-                          type={showPassword ? "text" : "password"}
+                          type={showPassword ? 'text' : 'password'}
                           placeholder="Enter your password"
                           className="bg-light bg-opacity-50 border-light py-2 pe-5"
                           label=""
+                          autoComplete="current-password"
+                          autoCapitalize="off"
+                          autoCorrect="off"
+                          spellCheck={false}
                           disabled={loading}
                         />
                         <button
@@ -107,10 +107,9 @@ const SignIn = () => {
                           onClick={togglePasswordVisibility}
                           disabled={loading}
                           style={{ zIndex: 10 }}
-                          aria-label={showPassword ? "Hide password" : "Show password"}
-                        >
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}>
                           <IconifyIcon
-                            icon={showPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
+                            icon={showPassword ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone'}
                             className="text-muted"
                             style={{ fontSize: '16px' }}
                           />
@@ -119,12 +118,7 @@ const SignIn = () => {
                     </div>
 
                     <div className="mb-1 text-center d-grid">
-                      <Button
-                        variant="danger"
-                        type="submit"
-                        className="py-2 fw-medium"
-                        disabled={loading}
-                      >
+                      <Button variant="danger" type="submit" className="py-2 fw-medium" disabled={loading}>
                         {loading ? (
                           <>
                             <Spinner animation="border" size="sm" className="me-2" />
@@ -142,10 +136,7 @@ const SignIn = () => {
 
             <p className="mb-0 text-center">
               New here?{' '}
-              <Link
-                href="/auth/sign-up"
-                className="text-reset text-unline-dashed fw-bold ms-1"
-              >
+              <Link href="/auth/sign-up" className="text-reset text-unline-dashed fw-bold ms-1">
                 Sign Up
               </Link>
             </p>
@@ -153,7 +144,7 @@ const SignIn = () => {
         </Row>
       </Container>
     </div>
-  );
-};
+  )
+}
 
-export default SignIn;
+export default SignIn
