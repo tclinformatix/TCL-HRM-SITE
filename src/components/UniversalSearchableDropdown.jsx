@@ -33,6 +33,7 @@ const UniversalSearchableDropdown = ({
   const menuRef = useRef(null)
 
   const [menuStyle, setMenuStyle] = useState({})
+  const [openUpward, setOpenUpward] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [selected, setSelected] = useState(isMulti ? [] : null)
@@ -48,6 +49,7 @@ const UniversalSearchableDropdown = ({
     const rect = controlRef.current.getBoundingClientRect()
 
     if (!renderInPortal) {
+      setOpenUpward(false)
       setMenuStyle({
         position: 'absolute',
         top: '100%',
@@ -66,6 +68,7 @@ const UniversalSearchableDropdown = ({
     const spaceBelow = window.innerHeight - rect.bottom - viewportPadding
     const spaceAbove = rect.top - viewportPadding
     const openUpward = spaceBelow < minMenuHeight && spaceAbove > spaceBelow
+    setOpenUpward(openUpward)
 
     const maxAvailableHeight = Math.max(1, openUpward ? spaceAbove : spaceBelow)
     const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight)
@@ -74,7 +77,8 @@ const UniversalSearchableDropdown = ({
 
     setMenuStyle({
       position: 'fixed',
-      top: openUpward ? Math.max(viewportPadding, rect.top - computedMaxHeight) : rect.bottom,
+      top: openUpward ? 'auto' : rect.bottom,
+      bottom: openUpward ? window.innerHeight - rect.top : 'auto',
       left: computedLeft,
       width: rect.width,
       zIndex: 9999,
@@ -182,44 +186,39 @@ const UniversalSearchableDropdown = ({
 
   // ── Menu Content Component ────────────────────────────────────────────
 
-  const menuContent = (
+  const searchSection = (
     <div
-      ref={menuRef}
       style={{
-        ...menuStyle,
-        display: 'block',
-        backgroundColor: isDarkTheme ? '#111827' : '#fff',
-        border: isDarkTheme ? '1px solid #374151' : '1px solid rgba(0,0,0,.15)',
-        borderRadius: '0.375rem',
-        boxShadow: '0 0.5rem 1rem rgba(0,0,0,.175)',
-        overflowY: 'auto',
+        padding: '8px',
+        borderTop: openUpward ? (isDarkTheme ? '1px solid #374151' : '1px solid rgba(0,0,0,.1)') : 'none',
+        borderBottom: openUpward ? 'none' : isDarkTheme ? '1px solid #374151' : '1px solid rgba(0,0,0,.1)',
       }}>
-      {/* Search */}
-      <div style={{ padding: '8px' }}>
-        <input
-          type="text"
-          className={`form-control form-control-sm ${isDarkTheme ? 'bg-dark text-light border-secondary' : ''}`}
-          placeholder="Search..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          autoFocus
-          style={isDarkTheme ? { backgroundColor: '#1f2937', color: '#e5e7eb', borderColor: '#4b5563' } : {}}
-        />
-        {showAssignedToggle && (
-          <div className="d-flex justify-content-between mt-2">
-            {['all', 'assigned', 'unassigned'].map((filter) => (
-              <button
-                key={filter}
-                className={`btn btn-sm ${showAssigned === filter ? 'btn-primary' : 'btn-outline-primary'}`}
-                onClick={() => setShowAssigned(filter)}>
-                {filter.charAt(0).toUpperCase() + filter.slice(1)}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <input
+        type="text"
+        className={`form-control form-control-sm ${isDarkTheme ? 'bg-dark text-light border-secondary' : ''}`}
+        placeholder="Search..."
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+        autoFocus
+        style={isDarkTheme ? { backgroundColor: '#1f2937', color: '#e5e7eb', borderColor: '#4b5563' } : {}}
+      />
+      {showAssignedToggle && (
+        <div className="d-flex justify-content-between mt-2">
+          {['all', 'assigned', 'unassigned'].map((filter) => (
+            <button
+              key={filter}
+              className={`btn btn-sm ${showAssigned === filter ? 'btn-primary' : 'btn-outline-primary'}`}
+              onClick={() => setShowAssigned(filter)}>
+              {filter.charAt(0).toUpperCase() + filter.slice(1)}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 
-      {/* Options */}
+  const optionsSection = (
+    <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
       {filteredOptions.length === 0 ? (
         <div
           style={{
@@ -263,6 +262,33 @@ const UniversalSearchableDropdown = ({
             <div style={{ fontWeight: 500 }}>{getDisplayText(opt)}</div>
           </button>
         ))
+      )}
+    </div>
+  )
+
+  const menuContent = (
+    <div
+      ref={menuRef}
+      style={{
+        ...menuStyle,
+        display: 'flex',
+        flexDirection: 'column',
+        backgroundColor: isDarkTheme ? '#111827' : '#fff',
+        border: isDarkTheme ? '1px solid #374151' : '1px solid rgba(0,0,0,.15)',
+        borderRadius: '0.375rem',
+        boxShadow: '0 0.5rem 1rem rgba(0,0,0,.175)',
+        overflow: 'hidden',
+      }}>
+      {openUpward ? (
+        <>
+          {optionsSection}
+          {searchSection}
+        </>
+      ) : (
+        <>
+          {searchSection}
+          {optionsSection}
+        </>
       )}
     </div>
   )
