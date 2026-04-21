@@ -81,6 +81,7 @@ const AssetPage = () => {
 
   const historyModal = useModal()
   const recordHistory = useModal()
+  const alertTimeoutRef = useRef(null)
 
   const [alert, setAlert] = useState({ show: false, message: '', type: '' })
   const [companies, setCompanies] = useState([])
@@ -109,9 +110,26 @@ const AssetPage = () => {
 
   const showAlert = useCallback((message, type) => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
+
+    if (alertTimeoutRef.current) {
+      clearTimeout(alertTimeoutRef.current)
+    }
+
     setAlert({ show: true, message, type })
-    setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
+    alertTimeoutRef.current = setTimeout(() => {
+      setAlert((prev) => ({ ...prev, show: false }))
+      alertTimeoutRef.current = null
+    }, 5000)
   }, [])
+
+  useEffect(
+    () => () => {
+      if (alertTimeoutRef.current) {
+        clearTimeout(alertTimeoutRef.current)
+      }
+    },
+    [],
+  )
 
   const updatePaginationQuery = useCallback(
     (page, size) => {

@@ -221,6 +221,26 @@ const AssetDetailsPage = () => {
     }
   }, [asset?.name])
 
+  useEffect(() => {
+    if (!statusSuccess) return
+
+    const timeout = setTimeout(() => {
+      setStatusSuccess('')
+    }, 5000)
+
+    return () => clearTimeout(timeout)
+  }, [statusSuccess])
+
+  useEffect(() => {
+    if (!updateSuccess) return
+
+    const timeout = setTimeout(() => {
+      setUpdateSuccess('')
+    }, 5000)
+
+    return () => clearTimeout(timeout)
+  }, [updateSuccess])
+
   const identityRows = useMemo(
     () => [
       ['Asset Code', asset?.asset_code],
