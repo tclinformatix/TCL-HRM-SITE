@@ -40,7 +40,7 @@ export const assetCategoryApi = {
   },
 
   getById: async (categoryId) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${categoryId}/detail/`, {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${categoryId}/detail`, {
       headers: getHeaders(),
     })
     return handleApiError(response)

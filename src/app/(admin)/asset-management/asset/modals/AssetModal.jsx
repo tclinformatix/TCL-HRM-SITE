@@ -495,6 +495,60 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
               </Form.Group>
             </Col>
 
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label>Useful Life (months)</Form.Label>
+                <Form.Control
+                  type="number"
+                  min={1}
+                  value={formData.default_useful_life_months}
+                  onChange={(e) => handleChange('default_useful_life_months', e.target.value)}
+                  placeholder="e.g. 60"
+                />
+              </Form.Group>
+            </Col>
+
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label>Residual Value</Form.Label>
+                <Form.Control
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={formData.default_residual_value}
+                  onChange={(e) => handleChange('default_residual_value', e.target.value)}
+                  placeholder="e.g. 5000"
+                />
+              </Form.Group>
+            </Col>
+
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label>Depreciation Method</Form.Label>
+                <Form.Select value={formData.depreciation_method} onChange={(e) => handleChange('depreciation_method', e.target.value)}>
+                  {depreciationMethodDropdownOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+            </Col>
+
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label>Depreciation Rate Annual (%)</Form.Label>
+                <Form.Control
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={formData.depreciation_rate_annual}
+                  onChange={(e) => handleChange('depreciation_rate_annual', e.target.value)}
+                  placeholder="e.g. 10"
+                />
+              </Form.Group>
+            </Col>
+
             {requirementsError && (
               <Col md={12}>
                 <Alert variant="danger" className="mb-0">
@@ -574,159 +628,6 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
                 </Col>
               )
             })}
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Purchase Date</Form.Label>
-                <Form.Control type="date" value={formData.purchase_date} onChange={(e) => handleChange('purchase_date', e.target.value)} />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Purchase Cost</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formData.purchase_cost}
-                  onChange={(e) => handleChange('purchase_cost', e.target.value)}
-                  placeholder="e.g. 250000.00"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Warranty End Date</Form.Label>
-                <Form.Control type="date" value={formData.warranty_end_date} onChange={(e) => handleChange('warranty_end_date', e.target.value)} />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                label="Current Location"
-                options={locationOptions.map((item) => ({ value: String(item.id), label: item.location_name }))}
-                value={formData.current_location}
-                onChange={(e) => handleChange('current_location', e.target.value)}
-                placeholder="Select location..."
-                showIcon={false}
-                disabled={!formData.category || assetUtilsLoading}
-              />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                label="Project"
-                options={projectOptions.map((item) => ({ value: String(item.code), label: `${item.name} (${item.code})` }))}
-                value={formData.project}
-                onChange={(e) => handleChange('project', e.target.value)}
-                placeholder="Select project..."
-                showIcon={false}
-                disabled={!formData.category || assetUtilsLoading}
-              />
-            </Col>
-
-            <Col md={6}>
-              <UniversalSearchableDropdown
-                label="Custodian"
-                options={employeeOptions.map((item) => ({
-                  value: String(item.employee_id),
-                  label: `${item.employee_full_name} (${item.employee_id})`,
-                }))}
-                value={formData.custodian}
-                onChange={(e) => handleChange('custodian', e.target.value)}
-                placeholder="Select employee..."
-                showIcon={false}
-                disabled={!formData.category || assetUtilsLoading}
-              />
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Default Useful Life (months)</Form.Label>
-                <Form.Control
-                  type="number"
-                  min="0"
-                  value={formData.default_useful_life_months}
-                  onChange={(e) => handleChange('default_useful_life_months', e.target.value)}
-                  placeholder="e.g. 60"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Default Residual Value</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formData.default_residual_value}
-                  onChange={(e) => handleChange('default_residual_value', e.target.value)}
-                  placeholder="e.g. 5000.00"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Depreciation Method</Form.Label>
-                <Form.Select value={formData.depreciation_method} onChange={(e) => handleChange('depreciation_method', e.target.value)}>
-                  {depreciationMethodDropdownOptions.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Depreciation Rate Annual</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formData.depreciation_rate_annual}
-                  onChange={(e) => handleChange('depreciation_rate_annual', e.target.value)}
-                  placeholder="e.g. 15.00"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Insurance Policy No</Form.Label>
-                <Form.Control
-                  value={formData.insurance_policy_no}
-                  onChange={(e) => handleChange('insurance_policy_no', e.target.value)}
-                  placeholder="e.g. POL-2023-HEQ"
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Insurance Expiry</Form.Label>
-                <Form.Control type="date" value={formData.insurance_expiry} onChange={(e) => handleChange('insurance_expiry', e.target.value)} />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Insured Value</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formData.insured_value}
-                  onChange={(e) => handleChange('insured_value', e.target.value)}
-                  placeholder="e.g. 220000.00"
-                />
-              </Form.Group>
-            </Col>
           </Row>
         </Modal.Body>
 
