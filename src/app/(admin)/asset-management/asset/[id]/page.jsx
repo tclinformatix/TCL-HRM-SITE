@@ -15,6 +15,29 @@ const toText = (value) => {
   return String(value)
 }
 
+const FINANCE_NUMBER_LABELS = new Set([
+  'Purchase Cost',
+  'Insured Value',
+  'Useful Life (months)',
+  'Residual Value',
+  'Depreciation Rate Annual',
+])
+
+const formatCommaSeparatedNumber = (value) => {
+  if (value === null || value === undefined || value === '') return '—'
+
+  const raw = String(value).replace(/,/g, '').trim()
+  if (!/^-?\d+(\.\d+)?$/.test(raw)) return toText(value)
+
+  const [integerPart, decimalPart] = raw.split('.')
+  const sign = integerPart.startsWith('-') ? '-' : ''
+  const absoluteInteger = sign ? integerPart.slice(1) : integerPart
+  const groupedInteger = absoluteInteger.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+
+  if (decimalPart === undefined) return `${sign}${groupedInteger}`
+  return `${sign}${groupedInteger}.${decimalPart}`
+}
+
 const formatDateTime = (value) => {
   if (!value) return '—'
   const date = new Date(value)
@@ -511,17 +534,17 @@ const AssetDetailsPage = () => {
                 </>
               )}
 
-              <Button variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
-                <IconifyIcon icon="solar:history-broken" className="me-1" />
-                History
-              </Button>
-
               {!editMode && (
                 <Button variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
                   <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                   Update Asset
                 </Button>
               )}
+
+              <Button variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                <IconifyIcon icon="solar:history-broken" className="me-1" />
+                History
+              </Button>
 
               {editMode && (
                 <>
@@ -659,7 +682,7 @@ const AssetDetailsPage = () => {
                     {lifecycleRows.map(([label, value]) => (
                       <tr key={label}>
                         <th style={{ width: '38%' }}>{label}</th>
-                        <td>{toText(value)}</td>
+                        <td>{FINANCE_NUMBER_LABELS.has(label) ? formatCommaSeparatedNumber(value) : toText(value)}</td>
                       </tr>
                     ))}
                   </tbody>
