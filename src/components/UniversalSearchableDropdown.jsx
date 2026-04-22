@@ -139,7 +139,12 @@ const UniversalSearchableDropdown = ({
     if (isMulti) {
       setSelected(options.filter((opt) => value?.includes(opt[valueKey])))
     } else {
-      setSelected(options.find((opt) => opt[valueKey]?.toString() === value?.toString()) || null)
+      const hasSingleValue = value !== undefined && value !== null && value !== ''
+      if (!hasSingleValue) {
+        setSelected(null)
+      } else {
+        setSelected(options.find((opt) => opt[valueKey]?.toString() === value?.toString()) || null)
+      }
     }
   }, [value, options, isMulti, valueKey])
 

@@ -2811,7 +2811,7 @@ const EmployeeListPage = () => {
     )
   }
 
-  if ((loading && employeeData.length === 0) || dropdownLoading) {
+  if (loading && employeeData.length === 0) {
     return (
       <>
         <PageTitle subName="Employee Management" title="Employee List" />
