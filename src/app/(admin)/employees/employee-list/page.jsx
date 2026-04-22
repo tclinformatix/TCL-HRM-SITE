@@ -211,6 +211,7 @@ const EmployeeListPage = () => {
   const [departments, setDepartments] = useState([])
   const [designations, setDesignations] = useState([])
   const [locations, setLocations] = useState([])
+  const [statusOptions, setStatusOptions] = useState({})
   const [dropdownLoading, setDropdownLoading] = useState(false)
   const hasLoadedDropdownData = useRef(false)
   const hasMountedFilterReset = useRef(false)
@@ -454,52 +455,41 @@ const EmployeeListPage = () => {
     setTimeout(() => setDeleteError(''), 3000)
   }
 
-  const fetchDropdownData = useCallback(async () => {
-    try {
-      setDropdownLoading(true)
+  const fetchDropdownData = useCallback(
+    async ({ companyId = '', locationId = '', departmentId = '' } = {}) => {
+      try {
+        setDropdownLoading(true)
 
-      const headers = {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${API_TOKEN}`,
+        const params = new URLSearchParams()
+        if (companyId) params.append('company_id', companyId)
+        if (locationId) params.append('location_id', locationId)
+        if (departmentId) params.append('department_id', departmentId)
+
+        const response = await fetch(`${API_BASE_URL}/api/employee/employees/utils/?${params.toString()}`, {
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${API_TOKEN}`,
+          },
+        })
+
+        if (!response.ok) {
+          throw new Error('Failed to load employee utility filters')
+        }
+
+        const data = await response.json()
+        setCompanies(Array.isArray(data.companies) ? data.companies : [])
+        setLocations(Array.isArray(data.locations) ? data.locations : [])
+        setDepartments(Array.isArray(data.departments) ? data.departments : [])
+        setDesignations(Array.isArray(data.designations) ? data.designations : [])
+        setStatusOptions(data.status && typeof data.status === 'object' ? data.status : {})
+      } catch (error) {
+        // console.error('Error fetching dropdown data:', error);
+      } finally {
+        setDropdownLoading(false)
       }
-
-      // Fetch all dropdown data concurrently
-      const [companiesRes, departmentsRes, designationsRes, locationsRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
-        fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, { headers }),
-        fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers }),
-        fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers }),
-      ])
-
-      // Process companies
-      if (companiesRes.ok) {
-        const companiesData = await companiesRes.json()
-        setCompanies(Array.isArray(companiesData) ? companiesData : [])
-      }
-
-      // Process departments
-      if (departmentsRes.ok) {
-        const departmentsData = await departmentsRes.json()
-        setDepartments(Array.isArray(departmentsData) ? departmentsData : [])
-      }
-
-      // Process designations
-      if (designationsRes.ok) {
-        const designationsData = await designationsRes.json()
-        setDesignations(Array.isArray(designationsData) ? designationsData : [])
-      }
-
-      // Process locations
-      if (locationsRes.ok) {
-        const locationsData = await locationsRes.json()
-        setLocations(Array.isArray(locationsData) ? locationsData : [])
-      }
-    } catch (error) {
-      // console.error('Error fetching dropdown data:', error);
-    } finally {
-      setDropdownLoading(false)
-    }
-  }, [API_BASE_URL, API_TOKEN])
+    },
+    [API_BASE_URL, API_TOKEN],
+  )
 
   const fetchEmployees = useCallback(async () => {
     if (!companyFilter) {
@@ -628,13 +618,25 @@ const EmployeeListPage = () => {
     if (!permissionsLoading && uiPermissions.canView) {
       if (!hasLoadedDropdownData.current) {
         hasLoadedDropdownData.current = true
-        fetchDropdownData() // Add this line
+        fetchDropdownData()
       }
       fetchEmployees()
     } else if (!permissionsLoading && !uiPermissions.canView) {
       setLoading(false)
     }
   }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData])
+
+  useEffect(() => {
+    if (permissionsLoading || !uiPermissions.canView) {
+      return
+    }
+
+    fetchDropdownData({
+      companyId: companyFilter,
+      locationId: locationFilter,
+      departmentId: departmentFilter,
+    })
+  }, [permissionsLoading, uiPermissions.canView, companyFilter, locationFilter, departmentFilter, fetchDropdownData])
 
   useEffect(() => {
     if (!companies.length) {
@@ -2538,54 +2540,16 @@ const EmployeeListPage = () => {
   }
 
   // Get filtered dropdown options based on hierarchy
-  const filterOptions = useMemo(() => {
-    // Company options
-    const allCompanies = companies
-
-    // Filter locations based on selected company
-    const filteredLocations = companyFilter
-      ? locations.filter((location) => location.company && location.company.toString() === companyFilter)
-      : locations
-
-    // Filter departments based on selected company and location
-    const filteredDepartments = companyFilter
-      ? departments.filter((department) => department.company && department.company.toString() === companyFilter)
-      : departments
-
-    // Further filter departments by location if location is selected
-    const finalFilteredDepartments =
-      locationFilter && filteredLocations.length > 0
-        ? filteredDepartments.filter((department) => {
-            const selectedLocation = filteredLocations.find((loc) => loc.id.toString() === locationFilter)
-            return selectedLocation && department.location && department.location.toString() === selectedLocation.id.toString()
-          })
-        : filteredDepartments
-
-    // Filter designations based on selected company and department
-    const filteredDesignations = companyFilter
-      ? designations.filter((designation) => designation.company && designation.company.toString() === companyFilter)
-      : designations
-
-    // Further filter designations by department if department is selected
-    const finalFilteredDesignations =
-      departmentFilter && finalFilteredDepartments.length > 0
-        ? filteredDesignations.filter((designation) => {
-            const selectedDepartment = finalFilteredDepartments.find((dept) => dept.id.toString() === departmentFilter)
-            return selectedDepartment && designation.department && designation.department.toString() === selectedDepartment.id.toString()
-          })
-        : filteredDesignations
-
-    // Get unique statuses from employee data
-    const statuses = [...new Set(employeeData.map((emp) => emp.employee_status).filter(Boolean))]
-
-    return {
-      companies: allCompanies,
-      locations: filteredLocations,
-      departments: finalFilteredDepartments,
-      designations: finalFilteredDesignations,
-      statuses,
-    }
-  }, [companies, locations, departments, designations, employeeData, companyFilter, locationFilter, departmentFilter])
+  const filterOptions = useMemo(
+    () => ({
+      companies,
+      locations,
+      departments,
+      designations,
+      statuses: Object.values(statusOptions || {}),
+    }),
+    [companies, locations, departments, designations, statusOptions],
+  )
 
   const companyFilterOptions = useMemo(
     () =>
@@ -2601,7 +2565,7 @@ const EmployeeListPage = () => {
       { value: '', label: 'All Locations' },
       ...filterOptions.locations.map((location) => ({
         value: location.id.toString(),
-        label: `${location.name} - ${location.location_type}`,
+        label: location.location_type ? `${location.name} - ${location.location_type}` : location.name,
       })),
     ],
     [filterOptions.locations],
@@ -2883,24 +2847,24 @@ const EmployeeListPage = () => {
                   <CardTitle as={'h4'} className="mb-0">
                     All Employee List
                   </CardTitle>
-                  <div className="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
+                  <div className="d-flex flex-column flex-md-row gap-2 ms-md-auto">
                     {uiPermissions.canAnalyze && (
-                      <Button variant="info" size="sm" className="w-100 w-md-auto" onClick={handleNewcomerModalOpen}>
+                      <Button variant="info" size="sm" onClick={handleNewcomerModalOpen}>
                         <IconifyIcon icon="solar:chart-broken" className="me-1" />
                         Analytics
                       </Button>
                     )}
 
                     {uiPermissions.canExport && (
-                      <Button variant="success" size="sm" className="w-100 w-md-auto" onClick={handleExportModalOpen}>
+                      <Button variant="success" size="sm" onClick={handleExportModalOpen}>
                         <IconifyIcon icon="solar:export-broken" className="me-1" />
                         Export
                       </Button>
                     )}
 
                     {uiPermissions.canCreate && (
-                      <Dropdown className="w-100 w-md-auto">
-                        <Dropdown.Toggle variant="info" size="sm" className="w-100 w-md-auto" id="bulk-operations-dropdown">
+                      <Dropdown>
+                        <Dropdown.Toggle variant="info" size="sm" id="bulk-operations-dropdown">
                           <IconifyIcon icon="solar:upload-broken" className="me-1" />
                           Bulk Operations
                         </Dropdown.Toggle>
@@ -2926,8 +2890,8 @@ const EmployeeListPage = () => {
                     )}
 
                     {uiPermissions.canCreate && (
-                      <Link href="/employees/add-employee" className="w-100 w-md-auto">
-                        <Button variant="primary" size="sm" className="w-100 w-md-auto">
+                      <Link href="/employees/add-employee">
+                        <Button variant="primary" size="sm">
                           <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
                           Add Employee
                         </Button>
@@ -2942,7 +2906,14 @@ const EmployeeListPage = () => {
                     <UniversalSearchableDropdown
                       options={companyFilterOptions}
                       value={companyFilter}
-                      onChange={(e) => setCompanyFilter(e.target.value)}
+                      onChange={(e) => {
+                        const nextCompanyId = e.target.value
+                        setCompanyFilter(nextCompanyId)
+                        setLocationFilter('')
+                        setDepartmentFilter('')
+                        setDesignationFilter('')
+                        setCurrentPage(1)
+                      }}
                       name="companyFilter"
                       placeholder="Select Company"
                       labelKey="label"
@@ -2956,7 +2927,13 @@ const EmployeeListPage = () => {
                     <UniversalSearchableDropdown
                       options={locationFilterOptions}
                       value={locationFilter}
-                      onChange={(e) => setLocationFilter(e.target.value)}
+                      onChange={(e) => {
+                        const nextLocationId = e.target.value
+                        setLocationFilter(nextLocationId)
+                        setDepartmentFilter('')
+                        setDesignationFilter('')
+                        setCurrentPage(1)
+                      }}
                       name="locationFilter"
                       placeholder="All Locations"
                       labelKey="label"
@@ -2970,12 +2947,16 @@ const EmployeeListPage = () => {
                     <UniversalSearchableDropdown
                       options={departmentFilterOptions}
                       value={departmentFilter}
-                      onChange={(e) => setDepartmentFilter(e.target.value)}
+                      onChange={(e) => {
+                        setDepartmentFilter(e.target.value)
+                        setDesignationFilter('')
+                        setCurrentPage(1)
+                      }}
                       name="departmentFilter"
                       placeholder="All Departments"
                       labelKey="label"
                       valueKey="value"
-                      disabled={!companyFilter || dropdownLoading}
+                      disabled={!locationFilter || dropdownLoading}
                       showIcon={false}
                       renderInPortal
                     />
@@ -2989,7 +2970,7 @@ const EmployeeListPage = () => {
                       placeholder="All Designations"
                       labelKey="label"
                       valueKey="value"
-                      disabled={!companyFilter || dropdownLoading}
+                      disabled={!locationFilter || dropdownLoading}
                       showIcon={false}
                       renderInPortal
                     />
@@ -2997,9 +2978,9 @@ const EmployeeListPage = () => {
                   <Col md={1}>
                     <Form.Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                       <option value="">Status</option>
-                      {filterOptions.statuses.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
+                      {filterOptions.statuses.map((statusLabel) => (
+                        <option key={statusLabel} value={statusLabel}>
+                          {statusLabel}
                         </option>
                       ))}
                     </Form.Select>
@@ -3099,8 +3080,8 @@ const EmployeeListPage = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="table-responsive" style={{ overflowX: 'auto', overflowY: 'visible' }}>
-                    <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                  <div className="table-responsive-md">
+                    <table className="table align-middle table-hover table-centered mb-0">
                       <thead className="bg-light-subtle">
                         <tr>
                           <th style={{ width: 20 }}></th>
