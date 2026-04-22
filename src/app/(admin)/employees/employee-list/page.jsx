@@ -3162,7 +3162,7 @@ const EmployeeListPage = () => {
                                   const workingLocation = locations.find(
                                     (loc) => loc.id && loc.id.toString() === employee.employee_working_location.toString(),
                                   )
-                                  return workingLocation ? `${workingLocation.name} - ${workingLocation.location_type}` : 'Not Assigned'
+                                  return workingLocation ? workingLocation.name || workingLocation.location_name || 'Not Assigned' : 'Not Assigned'
                                 })()}
                               </span>
                             </td>
@@ -4365,7 +4365,7 @@ const EmployeeListPage = () => {
                         .filter((loc) => !exportConfig.company_id || loc.company?.toString() === exportConfig.company_id)
                         .map((location) => (
                           <option key={location.id} value={location.id}>
-                            {location.name} - {location.location_type}
+                            {location.name || location.location_name}
                           </option>
                         ))}
                     </Form.Select>
@@ -5778,7 +5778,7 @@ const EmployeeListPage = () => {
                         .filter((loc) => !newcomerFilters.company_id || loc.company?.toString() === newcomerFilters.company_id)
                         .map((location) => (
                           <option key={location.id} value={location.id}>
-                            {location.name} - {location.location_type}
+                            {location.name || location.location_name}
                           </option>
                         ))}
                     </Form.Select>
