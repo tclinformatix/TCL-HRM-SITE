@@ -156,7 +156,7 @@ const AssetPage = () => {
       params.set('page', String(page))
       params.set('page_size', String(size))
       if (compId) params.set('company_id', String(compId))
-      
+
       const filterKeys = ['search', 'status', 'category_id', 'sub_category_id', 'current_location_id', 'project_code', 'custodian_employee_id']
       filterKeys.forEach((k) => {
         if (filtersData[k]) params.set(k, filtersData[k])
@@ -262,7 +262,7 @@ const AssetPage = () => {
             firstCompanyId = urlCompany
           }
           setCompany(firstCompanyId)
-          
+
           const initialSearch = searchParams.get('search') || ''
           const initialFilterObj = {
             search: initialSearch,
@@ -273,8 +273,11 @@ const AssetPage = () => {
             project_code: searchParams.get('project_code') || '',
             custodian_employee_id: searchParams.get('custodian_employee_id') || '',
           }
-          
-          await Promise.all([loadCreateOptions(firstCompanyId), fetchAssets(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, initialFilterObj)])
+
+          await Promise.all([
+            loadCreateOptions(firstCompanyId),
+            fetchAssets(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, initialFilterObj),
+          ])
         }
       } catch (err) {
         showAlert(err.message || 'Failed to load companies.', 'danger')
@@ -325,11 +328,19 @@ const AssetPage = () => {
   useEffect(() => {
     if (!filters.sub_category_id) return
 
-    const exists = filterSubCategoryOptions.some((item) => String(item.value) === String(filters.sub_category_id))
-    if (!exists) {
+    // Wait until options are available to avoid clearing query-based defaults on first render.
+    if (subCategoryOptions.length === 0) return
+
+    const selectedSubCategory = subCategoryOptions.find((item) => String(item.id) === String(filters.sub_category_id))
+    if (!selectedSubCategory) {
+      setFilters((prev) => ({ ...prev, sub_category_id: '' }))
+      return
+    }
+
+    if (filters.category_id && String(selectedSubCategory.category) !== String(filters.category_id)) {
       setFilters((prev) => ({ ...prev, sub_category_id: '' }))
     }
-  }, [filters.sub_category_id, filterSubCategoryOptions])
+  }, [filters.sub_category_id, filters.category_id, subCategoryOptions])
 
   const handleResetFilter = useCallback(async () => {
     setFilters(EMPTY_FILTERS)
@@ -502,97 +513,97 @@ const AssetPage = () => {
       <>
         <PageTitle subName="Asset Management" title="Assets" />
 
-      {alert.show && (
+        {alert.show && (
+          <Row>
+            <Col xl={12}>
+              <Alert variant={alert.type} dismissible onClose={() => setAlert((prev) => ({ ...prev, show: false }))}>
+                {alert.message}
+              </Alert>
+            </Col>
+          </Row>
+        )}
+
         <Row>
           <Col xl={12}>
-            <Alert variant={alert.type} dismissible onClose={() => setAlert((prev) => ({ ...prev, show: false }))}>
-              {alert.message}
-            </Alert>
+            <AssetFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              statusOptions={statusFilterOptions}
+              categoryOptions={filterCategoryOptions}
+              subCategoryOptions={filterSubCategoryOptions}
+              locationOptions={locationFilterOptions}
+              projectOptions={projectFilterOptions}
+              custodianOptions={employeeFilterOptions}
+              filters={filters}
+              onFilterChange={handleFilterChange}
+              searchText={searchText}
+              onSearchTextChange={setSearchText}
+              onResetFilter={handleResetFilter}
+              canResetFilter={canResetFilter}
+              canCreate={can.create}
+              canAuditViewModel={can.auditViewModel}
+              onCreateAsset={() => setShowCreateModal(true)}
+              onOpenHistory={historyModal.show}
+            />
+
+            <AssetTableSection
+              data={assets}
+              columns={columns}
+              actions={actions}
+              pagination={pagination}
+              tableLoading={tableLoading}
+              pageSize={pageSize}
+              onPageSizeChange={handlePageSizeChange}
+              onPageChange={(page) => fetchAssets(company, page, pageSize, activeFilters)}
+              company={company}
+              onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company_id=${company}`)}
+              rowClassName={() => 'asset-list-row'}
+            />
           </Col>
         </Row>
-      )}
 
-      <Row>
-        <Col xl={12}>
-          <AssetFilters
-            companyOptions={companyOptions}
-            company={company}
-            onCompanyChange={handleCompanyChange}
-            statusOptions={statusFilterOptions}
-            categoryOptions={filterCategoryOptions}
-            subCategoryOptions={filterSubCategoryOptions}
-            locationOptions={locationFilterOptions}
-            projectOptions={projectFilterOptions}
-            custodianOptions={employeeFilterOptions}
-            filters={filters}
-            onFilterChange={handleFilterChange}
-            searchText={searchText}
-            onSearchTextChange={setSearchText}
-            onResetFilter={handleResetFilter}
-            canResetFilter={canResetFilter}
-            canCreate={can.create}
-            canAuditViewModel={can.auditViewModel}
-            onCreateAsset={() => setShowCreateModal(true)}
-            onOpenHistory={historyModal.show}
-          />
+        <AssetModal
+          show={showCreateModal}
+          company={company}
+          companyName={companyName}
+          categoryOptions={categoryOptions}
+          subCategoryOptions={subCategoryOptions}
+          onHide={() => {
+            setShowCreateModal(false)
+            setModalError('')
+          }}
+          onSave={handleSave}
+          submitting={submitting}
+          error={modalError}
+        />
 
-          <AssetTableSection
-            data={assets}
-            columns={columns}
-            actions={actions}
-            pagination={pagination}
-            tableLoading={tableLoading}
-            pageSize={pageSize}
-            onPageSizeChange={handlePageSizeChange}
-            onPageChange={(page) => fetchAssets(company, page, pageSize, activeFilters)}
-            company={company}
-            onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company_id=${company}`)}
-            rowClassName={() => 'asset-list-row'}
-          />
-        </Col>
-      </Row>
+        <DeleteConfirmModal
+          show={showDeleteModal}
+          onHide={() => {
+            setShowDeleteModal(false)
+            setSelectedAsset(null)
+            setDeleteError('')
+          }}
+          onConfirm={handleDeleteConfirm}
+          title="Delete Asset"
+          message="Are you sure you want to delete this asset?"
+          itemName={selectedAsset?.name}
+          submitting={deleting}
+          error={deleteError}
+        />
 
-      <AssetModal
-        show={showCreateModal}
-        company={company}
-        companyName={companyName}
-        categoryOptions={categoryOptions}
-        subCategoryOptions={subCategoryOptions}
-        onHide={() => {
-          setShowCreateModal(false)
-          setModalError('')
-        }}
-        onSave={handleSave}
-        submitting={submitting}
-        error={modalError}
-      />
+        <HistoryViewModal show={historyModal.open} fetchData={assetApi.getHistory} onHide={historyModal.hide} />
 
-      <DeleteConfirmModal
-        show={showDeleteModal}
-        onHide={() => {
-          setShowDeleteModal(false)
-          setSelectedAsset(null)
-          setDeleteError('')
-        }}
-        onConfirm={handleDeleteConfirm}
-        title="Delete Asset"
-        message="Are you sure you want to delete this asset?"
-        itemName={selectedAsset?.name}
-        submitting={deleting}
-        error={deleteError}
-      />
-
-      <HistoryViewModal show={historyModal.open} fetchData={assetApi.getHistory} onHide={historyModal.hide} />
-
-      <RecordHistoryModal
-        show={recordHistory.open}
-        fetchData={() => assetApi.getHistory(selectedAsset?.id)}
-        onHide={() => {
-          recordHistory.hide()
-          setSelectedAsset(null)
-        }}
-        modelName="Asset"
-      />
+        <RecordHistoryModal
+          show={recordHistory.open}
+          fetchData={() => assetApi.getHistory(selectedAsset?.id)}
+          onHide={() => {
+            recordHistory.hide()
+            setSelectedAsset(null)
+          }}
+          modelName="Asset"
+        />
 
         <style jsx global>{`
           .asset-list-row:hover .asset-name-link {
