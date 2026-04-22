@@ -3155,7 +3155,7 @@ const EmployeeListPage = () => {
 
                                 {/* ADD THIS NEW ATTENDANCE REPORT DROPDOWN */}
                                 {uiPermissions.canViewAttendance && (
-                                  <Dropdown align="end">
+                                  <Dropdown align="end" drop="up">
                                     <Dropdown.Toggle
                                       variant="soft-info"
                                       size="sm"
@@ -3163,7 +3163,7 @@ const EmployeeListPage = () => {
                                       disabled={attendanceReportLoading || attendanceExportLoading}>
                                       <IconifyIcon icon="solar:chart-broken" className="align-middle fs-18" />
                                     </Dropdown.Toggle>
-                                    <Dropdown.Menu align="end">
+                                    <Dropdown.Menu align="end" popperConfig={{ strategy: 'fixed' }}>
                                       <Dropdown.Header>Attendance Reports</Dropdown.Header>
                                       <Dropdown.Item onClick={() => handleAttendanceReportClick(employee)}>
                                         <IconifyIcon icon="solar:calendar-broken" className="me-2" />
