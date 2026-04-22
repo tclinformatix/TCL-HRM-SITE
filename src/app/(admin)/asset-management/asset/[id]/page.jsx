@@ -294,13 +294,16 @@ const AssetDetailsPage = () => {
     [assetFieldChoices],
   )
 
-  const getAssetFieldValue = useCallback((key) => {
-    if (key === 'current_location') return asset?.current_location_name || asset?.current_location
-    if (key === 'project') return asset?.project_name || asset?.project
-    if (key === 'custodian') return asset?.custodian_name || asset?.custodian
-    if (key === 'depreciation_method') return asset?.depreciation_method_display || asset?.depreciation_method
-    return asset?.[key]
-  }, [asset])
+  const getAssetFieldValue = useCallback(
+    (key) => {
+      if (key === 'current_location') return asset?.current_location_name || asset?.current_location
+      if (key === 'project') return asset?.project_name || asset?.project
+      if (key === 'custodian') return asset?.custodian_name || asset?.custodian
+      if (key === 'depreciation_method') return asset?.depreciation_method_display || asset?.depreciation_method
+      return asset?.[key]
+    },
+    [asset],
+  )
 
   const visibleDynamicRows = useMemo(
     () =>
@@ -316,10 +319,7 @@ const AssetDetailsPage = () => {
 
   const assignmentFieldKeys = useMemo(() => new Set(['current_location', 'project', 'custodian']), [])
 
-  const lifecycleFieldPrefixes = useMemo(
-    () => ['purchase_', 'warranty_', 'insurance_', 'useful_life_', 'residual_', 'depreciation_'],
-    [],
-  )
+  const lifecycleFieldPrefixes = useMemo(() => ['purchase_', 'warranty_', 'insurance_', 'useful_life_', 'residual_', 'depreciation_'], [])
 
   const identityRows = useMemo(
     () =>
@@ -337,11 +337,7 @@ const AssetDetailsPage = () => {
   const specificationRows = useMemo(
     () =>
       visibleDynamicRows
-        .filter(
-          (row) =>
-            !assignmentFieldKeys.has(row.fieldKey) &&
-            !lifecycleFieldPrefixes.some((prefix) => row.fieldKey.startsWith(prefix)),
-        )
+        .filter((row) => !assignmentFieldKeys.has(row.fieldKey) && !lifecycleFieldPrefixes.some((prefix) => row.fieldKey.startsWith(prefix)))
         .map((row) => [row.label, row.value]),
     [visibleDynamicRows, assignmentFieldKeys, lifecycleFieldPrefixes],
   )
@@ -355,10 +351,7 @@ const AssetDetailsPage = () => {
   )
 
   const assignmentRows = useMemo(
-    () =>
-      visibleDynamicRows
-        .filter((row) => assignmentFieldKeys.has(row.fieldKey))
-        .map((row) => [row.label, row.value]),
+    () => visibleDynamicRows.filter((row) => assignmentFieldKeys.has(row.fieldKey)).map((row) => [row.label, row.value]),
     [visibleDynamicRows, assignmentFieldKeys],
   )
 
@@ -494,11 +487,7 @@ const AssetDetailsPage = () => {
 
   if (permissionsLoading || pageLoading) {
     return (
-      <LoadingComponent
-        subName="Asset Management"
-        title="Asset Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
+      <LoadingComponent subName="Asset Management" title="Asset Details" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
     )
   }
 
@@ -507,308 +496,314 @@ const AssetDetailsPage = () => {
       <>
         <PageTitle subName="Asset Management" title="Asset Details" />
 
-      {error && (
-        <Row>
-          <Col xl={12}>
-            <Alert variant="danger" className="d-flex align-items-center gap-2">
-              <IconifyIcon icon="solar:danger-triangle-broken" />
-              {error}
-            </Alert>
-          </Col>
-        </Row>
-      )}
+        {error && (
+          <Row>
+            <Col xl={12}>
+              <Alert variant="danger" className="d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:danger-triangle-broken" />
+                {error}
+              </Alert>
+            </Col>
+          </Row>
+        )}
 
-      {updateSuccess && (
-        <Row>
-          <Col xl={12}>
-            <Alert variant="success" dismissible onClose={() => setUpdateSuccess('')}>
-              <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-              {updateSuccess}
-            </Alert>
-          </Col>
-        </Row>
-      )}
+        {updateSuccess && (
+          <Row>
+            <Col xl={12}>
+              <Alert variant="success" dismissible onClose={() => setUpdateSuccess('')}>
+                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                {updateSuccess}
+              </Alert>
+            </Col>
+          </Row>
+        )}
 
-      {statusSuccess && (
-        <Row>
-          <Col xl={12}>
-            <Alert variant="success" dismissible onClose={() => setStatusSuccess('')}>
-              <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-              {statusSuccess}
-            </Alert>
-          </Col>
-        </Row>
-      )}
+        {statusSuccess && (
+          <Row>
+            <Col xl={12}>
+              <Alert variant="success" dismissible onClose={() => setStatusSuccess('')}>
+                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                {statusSuccess}
+              </Alert>
+            </Col>
+          </Row>
+        )}
 
-      {statusError && (
-        <Row>
-          <Col xl={12}>
-            <Alert variant="danger" dismissible onClose={() => setStatusError('')}>
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {statusError}
-            </Alert>
-          </Col>
-        </Row>
-      )}
+        {statusError && (
+          <Row>
+            <Col xl={12}>
+              <Alert variant="danger" dismissible onClose={() => setStatusError('')}>
+                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                {statusError}
+              </Alert>
+            </Col>
+          </Row>
+        )}
 
-      {updateError && (
-        <Row>
-          <Col xl={12}>
-            <Alert variant="danger" dismissible onClose={() => setUpdateError('')}>
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {updateError}
-            </Alert>
-          </Col>
-        </Row>
-      )}
+        {updateError && (
+          <Row>
+            <Col xl={12}>
+              <Alert variant="danger" dismissible onClose={() => setUpdateError('')}>
+                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                {updateError}
+              </Alert>
+            </Col>
+          </Row>
+        )}
 
-      <Row className="mb-3">
-        <Col xl={12}>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div className="d-flex align-items-center gap-3 flex-nowrap">
-              <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset')}>
-                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                Back
-              </Button>
-              <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
-            </div>
-
-            <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
-              {can.update && !editMode && (
-                <>
-                  <Form.Select
-                    size="sm"
-                    className="status-select"
-                    value={statusValue}
-                    onChange={(e) => setStatusValue(e.target.value)}
-                    disabled={statusUpdating || !asset}>
-                    <option value="">Select status</option>
-                    {statusOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </Form.Select>
-
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="status-action-btn d-inline-flex align-items-center text-nowrap"
-                    onClick={handleStatusUpdate}
-                    disabled={statusUpdateDisabled}>
-                    {statusUpdating ? (
-                      <>
-                        <Spinner animation="border" size="sm" className="me-1" />
-                        Updating...
-                      </>
-                    ) : (
-                      <>
-                        <IconifyIcon icon="solar:restart-broken" className="me-1" />
-                        Change Status
-                      </>
-                    )}
-                  </Button>
-                </>
-              )}
-
-              {can.update && !editMode && (
-                <Button variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
-                  <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                  Update Asset
-                </Button>
-              )}
-
-              {can.auditView && (
-                <Button variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
-                  <IconifyIcon icon="solar:history-broken" className="me-1" />
-                  History
-                </Button>
-              )}
-
-              {can.update && editMode && (
-                <>
-                  <Button variant="light" size="sm" className="action-btn text-nowrap" onClick={handleCancelEdit} disabled={updatingAsset}>
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="action-btn d-inline-flex align-items-center text-nowrap"
-                    onClick={handleAssetUpdate}
-                    disabled={updatingAsset || updateDisabled}>
-                    {updatingAsset ? (
-                      <>
-                        <Spinner animation="border" size="sm" className="me-1" />
-                        Updating...
-                      </>
-                    ) : (
-                      <>
-                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                        Save
-                      </>
-                    )}
-                  </Button>
-                </>
-              )}
-            </div>
-          </div>
-        </Col>
-      </Row>
-
-      {editMode ? (
         <Row className="mb-3">
           <Col xl={12}>
-            <Card>
-              <CardHeader className="py-2 d-flex align-items-center justify-content-between">
-                <h6 className="mb-0">Update Asset</h6>
-                <small className="text-muted">Company, Category, Sub Category and Asset Code are read-only.</small>
-              </CardHeader>
-              <CardBody>
-                <Row className="g-3">
-                  {editableFields.map((field) => {
-                    const requirement = fieldRequirements[field.key]
-                    const isRequired = requirement === 'REQUIRED'
-                    const value = updateForm[field.key] ?? ''
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div className="d-flex align-items-center gap-3 flex-nowrap">
+                <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset')}>
+                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  Back
+                </Button>
+                <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
+              </div>
 
-                    if (field.type === 'depreciation_method') {
+              <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
+                {can.update && !editMode && (
+                  <>
+                    <Form.Select
+                      size="sm"
+                      className="status-select"
+                      value={statusValue}
+                      onChange={(e) => setStatusValue(e.target.value)}
+                      disabled={statusUpdating || !asset}>
+                      <option value="">Select status</option>
+                      {statusOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </Form.Select>
+
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="status-action-btn d-inline-flex align-items-center text-nowrap"
+                      onClick={handleStatusUpdate}
+                      disabled={statusUpdateDisabled}>
+                      {statusUpdating ? (
+                        <>
+                          <Spinner animation="border" size="sm" className="me-1" />
+                          Updating...
+                        </>
+                      ) : (
+                        <>
+                          <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                          Change Status
+                        </>
+                      )}
+                    </Button>
+                  </>
+                )}
+
+                {can.update && !editMode && (
+                  <Button variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
+                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    Update Asset
+                  </Button>
+                )}
+
+                {can.auditView && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="action-btn d-inline-flex align-items-center text-nowrap"
+                    onClick={recordHistory.show}>
+                    <IconifyIcon icon="solar:history-broken" className="me-1" />
+                    History
+                  </Button>
+                )}
+
+                {can.update && editMode && (
+                  <>
+                    <Button variant="light" size="sm" className="action-btn text-nowrap" onClick={handleCancelEdit} disabled={updatingAsset}>
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="action-btn d-inline-flex align-items-center text-nowrap"
+                      onClick={handleAssetUpdate}
+                      disabled={updatingAsset || updateDisabled}>
+                      {updatingAsset ? (
+                        <>
+                          <Spinner animation="border" size="sm" className="me-1" />
+                          Updating...
+                        </>
+                      ) : (
+                        <>
+                          <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                          Save
+                        </>
+                      )}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          </Col>
+        </Row>
+
+        {editMode ? (
+          <Row className="mb-3">
+            <Col xl={12}>
+              <Card>
+                <CardHeader className="py-2 d-flex align-items-center justify-content-between">
+                  <h6 className="mb-0">Update Asset</h6>
+                  <small className="text-muted">Company, Category, Sub Category and Asset Code are read-only.</small>
+                </CardHeader>
+                <CardBody>
+                  <Row className="g-3">
+                    {editableFields.map((field) => {
+                      const requirement = fieldRequirements[field.key]
+                      const isRequired = requirement === 'REQUIRED'
+                      const value = updateForm[field.key] ?? ''
+
+                      if (field.type === 'depreciation_method') {
+                        return (
+                          <Col md={6} key={field.key}>
+                            <Form.Group>
+                              <Form.Label>
+                                {field.label} {isRequired && <span className="text-danger">*</span>}
+                              </Form.Label>
+                              <Form.Select value={value} onChange={(e) => handleUpdateFormChange(field.key, e.target.value)} disabled={updatingAsset}>
+                                {DEPRECIATION_OPTIONS.map((option) => (
+                                  <option key={option.value} value={option.value}>
+                                    {option.label}
+                                  </option>
+                                ))}
+                              </Form.Select>
+                            </Form.Group>
+                          </Col>
+                        )
+                      }
+
                       return (
                         <Col md={6} key={field.key}>
                           <Form.Group>
                             <Form.Label>
                               {field.label} {isRequired && <span className="text-danger">*</span>}
                             </Form.Label>
-                            <Form.Select value={value} onChange={(e) => handleUpdateFormChange(field.key, e.target.value)} disabled={updatingAsset}>
-                              {DEPRECIATION_OPTIONS.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                  {option.label}
-                                </option>
-                              ))}
-                            </Form.Select>
+                            <Form.Control
+                              type={field.type}
+                              value={value}
+                              min={field.min}
+                              step={field.step}
+                              onChange={(e) => handleUpdateFormChange(field.key, e.target.value)}
+                              required={isRequired}
+                              disabled={updatingAsset}
+                            />
                           </Form.Group>
                         </Col>
                       )
-                    }
+                    })}
+                  </Row>
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
+        ) : (
+          <Row className="g-3">
+            <Col xl={6} className="d-grid gap-3 align-content-start">
+              <Card>
+                <CardHeader className="py-2">
+                  <h6 className="mb-0">Identity</h6>
+                </CardHeader>
+                <CardBody>
+                  {error && !asset ? (
+                    <div className="text-center py-4">
+                      <Button variant="primary" onClick={loadAsset}>
+                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                        Retry
+                      </Button>
+                    </div>
+                  ) : (
+                    <Table size="sm" responsive className="mb-0 align-middle">
+                      <tbody>
+                        {identityRows.map(([label, value]) => (
+                          <tr key={label}>
+                            <th style={{ width: '38%' }}>{label}</th>
+                            <td>
+                              {label === 'Status' ? (
+                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                                  {toText(value)}
+                                </Badge>
+                              ) : (
+                                toText(value)
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  )}
+                </CardBody>
+              </Card>
+              {lifecycleRows.length > 0 && (
+                <Card>
+                  <CardHeader className="py-2">
+                    <h6 className="mb-0">Lifecycle & Finance</h6>
+                  </CardHeader>
+                  <CardBody>
+                    <Table size="sm" responsive className="mb-0 align-middle">
+                      <tbody>
+                        {lifecycleRows.map(([label, value]) => (
+                          <tr key={label}>
+                            <th style={{ width: '38%' }}>{label}</th>
+                            <td>{FINANCE_NUMBER_LABELS.has(label) ? formatCommaSeparatedNumber(value) : toText(value)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </CardBody>
+                </Card>
+              )}
+            </Col>
 
-                    return (
-                      <Col md={6} key={field.key}>
-                        <Form.Group>
-                          <Form.Label>
-                            {field.label} {isRequired && <span className="text-danger">*</span>}
-                          </Form.Label>
-                          <Form.Control
-                            type={field.type}
-                            value={value}
-                            min={field.min}
-                            step={field.step}
-                            onChange={(e) => handleUpdateFormChange(field.key, e.target.value)}
-                            required={isRequired}
-                            disabled={updatingAsset}
-                          />
-                        </Form.Group>
-                      </Col>
-                    )
-                  })}
-                </Row>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-      ) : (
-        <Row className="g-3">
-          <Col xl={6} className="d-grid gap-3 align-content-start">
-            <Card>
-              <CardHeader className="py-2">
-                <h6 className="mb-0">Identity</h6>
-              </CardHeader>
-              <CardBody>
-                {error && !asset ? (
-                  <div className="text-center py-4">
-                    <Button variant="primary" onClick={loadAsset}>
-                      <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                      Retry
-                    </Button>
-                  </div>
-                ) : (
+            <Col xl={6} className="d-grid gap-3 align-content-start">
+              <Card>
+                <CardHeader className="py-2">
+                  <h6 className="mb-0">Specification</h6>
+                </CardHeader>
+                <CardBody>
                   <Table size="sm" responsive className="mb-0 align-middle">
                     <tbody>
-                      {identityRows.map(([label, value]) => (
+                      {specificationRows.map(([label, value]) => (
                         <tr key={label}>
                           <th style={{ width: '38%' }}>{label}</th>
-                          <td>
-                            {label === 'Status' ? (
-                              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                {toText(value)}
-                              </Badge>
-                            ) : (
-                              toText(value)
-                            )}
-                          </td>
+                          <td>{toText(value)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </Table>
-                )}
-              </CardBody>
-            </Card>
-
-            <Card>
-              <CardHeader className="py-2">
-                <h6 className="mb-0">Lifecycle & Finance</h6>
-              </CardHeader>
-              <CardBody>
-                <Table size="sm" responsive className="mb-0 align-middle">
-                  <tbody>
-                    {lifecycleRows.map(([label, value]) => (
-                      <tr key={label}>
-                        <th style={{ width: '38%' }}>{label}</th>
-                        <td>{FINANCE_NUMBER_LABELS.has(label) ? formatCommaSeparatedNumber(value) : toText(value)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </CardBody>
-            </Card>
-          </Col>
-
-          <Col xl={6} className="d-grid gap-3 align-content-start">
-            <Card>
-              <CardHeader className="py-2">
-                <h6 className="mb-0">Specification</h6>
-              </CardHeader>
-              <CardBody>
-                <Table size="sm" responsive className="mb-0 align-middle">
-                  <tbody>
-                    {specificationRows.map(([label, value]) => (
-                      <tr key={label}>
-                        <th style={{ width: '38%' }}>{label}</th>
-                        <td>{toText(value)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </CardBody>
-            </Card>
-
-            <Card>
-              <CardHeader className="py-2">
-                <h6 className="mb-0">Assignment & Audit</h6>
-              </CardHeader>
-              <CardBody>
-                <Table size="sm" responsive className="mb-0 align-middle">
-                  <tbody>
-                    {assignmentRows.map(([label, value]) => (
-                      <tr key={label}>
-                        <th style={{ width: '38%' }}>{label}</th>
-                        <td>{toText(value)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-      )}
+                </CardBody>
+              </Card>
+              {assignmentRows.length > 0 && (
+                <Card>
+                  <CardHeader className="py-2">
+                    <h6 className="mb-0">Assignment & Audit</h6>
+                  </CardHeader>
+                  <CardBody>
+                    <Table size="sm" responsive className="mb-0 align-middle">
+                      <tbody>
+                        {assignmentRows.map(([label, value]) => (
+                          <tr key={label}>
+                            <th style={{ width: '38%' }}>{label}</th>
+                            <td>{toText(value)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </CardBody>
+                </Card>
+              )}
+            </Col>
+          </Row>
+        )}
 
         <RecordHistoryModal show={recordHistory.open} fetchData={() => assetApi.getHistory(assetId)} onHide={recordHistory.hide} modelName="Asset" />
 
