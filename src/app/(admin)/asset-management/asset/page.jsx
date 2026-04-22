@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Badge, Col, Row } from 'react-bootstrap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { assetCategoryApi } from '../asset-category/utils/assetCategoryApi'
 import { assetSubCategoryApi } from '../asset-sub-category/utils/assetSubCategoryApi'
@@ -69,14 +71,24 @@ const AssetPage = () => {
   const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
   const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
 
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
+
   const can = useMemo(
     () => ({
-      create: true,
-      delete: true,
-      auditView: true,
-      auditViewModel: true,
+      create: hasPermission('create'),
+      update: hasPermission('update'),
+      delete: hasPermission('delete'),
+      auditView: hasPermission('audit-view'),
+      auditViewModel: hasPermission('audit-view-model'),
     }),
-    [],
+    [hasPermission],
   )
 
   const historyModal = useModal()
@@ -450,13 +462,14 @@ const AssetPage = () => {
     [can.auditView, can.delete, recordHistory],
   )
 
-  if (initLoading) {
-    return <LoadingComponent subName="Asset Management" title="Assets" message="Loading..." />
+  if (permissionsLoading || initLoading) {
+    return <LoadingComponent subName="Asset Management" title="Assets" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
   }
 
   return (
-    <>
-      <PageTitle subName="Asset Management" title="Assets" />
+    <PageAccessGuard featureName="asset" requiredAction="view">
+      <>
+        <PageTitle subName="Asset Management" title="Assets" />
 
       {alert.show && (
         <Row>
@@ -550,14 +563,15 @@ const AssetPage = () => {
         modelName="Asset"
       />
 
-      <style jsx global>{`
-        .asset-list-row:hover .asset-name-link {
-          text-decoration: underline;
-          text-decoration-thickness: 1px;
-          text-underline-offset: 2px;
-        }
-      `}</style>
-    </>
+        <style jsx global>{`
+          .asset-list-row:hover .asset-name-link {
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 2px;
+          }
+        `}</style>
+      </>
+    </PageAccessGuard>
   )
 }
 
