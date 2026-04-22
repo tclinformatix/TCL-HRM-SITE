@@ -26,6 +26,8 @@ const UniversalSearchableDropdown = ({
   renderInPortal = true,
   portalTarget = null,
   compact = false,
+  hideSelectedOption = false,
+  hidePlaceholderOption = false,
   style = {},
 }) => {
   const dropdownRef = useRef(null)
@@ -161,8 +163,29 @@ const UniversalSearchableDropdown = ({
     })
     if (showAssigned === 'assigned') filtered = filtered.filter((opt) => opt[assignedFilterKey])
     if (showAssigned === 'unassigned') filtered = filtered.filter((opt) => !opt[assignedFilterKey])
+
+    if (hidePlaceholderOption) {
+      filtered = filtered.filter((opt) => opt[valueKey] !== '' && opt[valueKey] !== null && opt[valueKey] !== undefined)
+    }
+
+    if (hideSelectedOption && !isMulti && selected) {
+      filtered = filtered.filter((opt) => opt[valueKey]?.toString() !== selected[valueKey]?.toString())
+    }
+
     return filtered
-  }, [options, searchTerm, showAssigned, searchByBothKeys, assignedFilterKey, labelKey, valueKey])
+  }, [
+    options,
+    searchTerm,
+    showAssigned,
+    searchByBothKeys,
+    assignedFilterKey,
+    labelKey,
+    valueKey,
+    isMulti,
+    selected,
+    hideSelectedOption,
+    hidePlaceholderOption,
+  ])
 
   // ── Handlers ───────────────────────────────────────────────────────────
 

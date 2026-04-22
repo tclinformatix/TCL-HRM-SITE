@@ -214,6 +214,7 @@ const EmployeeListPage = () => {
   const [statusOptions, setStatusOptions] = useState({})
   const [dropdownLoading, setDropdownLoading] = useState(false)
   const hasLoadedDropdownData = useRef(false)
+  const hasLoadedEmployeesOnce = useRef(false)
   const hasMountedFilterReset = useRef(false)
   const hasInitializedCompanySelection = useRef(false)
 
@@ -496,6 +497,7 @@ const EmployeeListPage = () => {
       setEmployeeData([])
       setTotalEmployees(0)
       setLoading(false)
+      hasLoadedEmployeesOnce.current = true
       return
     }
 
@@ -514,10 +516,12 @@ const EmployeeListPage = () => {
 
       setEmployeeData(Array.isArray(data.results) ? data.results : [])
       setTotalEmployees(typeof data.count === 'number' ? data.count : 0)
+      hasLoadedEmployeesOnce.current = true
     } catch (error) {
       // console.error('Error fetching employees:', error);
       setEmployeeData([])
       setTotalEmployees(0)
+      hasLoadedEmployeesOnce.current = true
     } finally {
       setLoading(false)
     }
@@ -618,25 +622,13 @@ const EmployeeListPage = () => {
     if (!permissionsLoading && uiPermissions.canView) {
       if (!hasLoadedDropdownData.current) {
         hasLoadedDropdownData.current = true
-        fetchDropdownData()
+        fetchDropdownData({ companyId: companyFilter })
       }
       fetchEmployees()
     } else if (!permissionsLoading && !uiPermissions.canView) {
       setLoading(false)
     }
-  }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData])
-
-  useEffect(() => {
-    if (permissionsLoading || !uiPermissions.canView) {
-      return
-    }
-
-    fetchDropdownData({
-      companyId: companyFilter,
-      locationId: locationFilter,
-      departmentId: departmentFilter,
-    })
-  }, [permissionsLoading, uiPermissions.canView, companyFilter, locationFilter, departmentFilter, fetchDropdownData])
+  }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData, companyFilter])
 
   useEffect(() => {
     if (!companies.length) {
@@ -654,6 +646,30 @@ const EmployeeListPage = () => {
 
     hasInitializedCompanySelection.current = true
   }, [companies, companyFilter])
+
+  useEffect(() => {
+    if (!companyFilter || !uiPermissions.canView) {
+      return
+    }
+
+    fetchDropdownData({ companyId: companyFilter })
+  }, [companyFilter, uiPermissions.canView, fetchDropdownData])
+
+  useEffect(() => {
+    if (!companyFilter || !locationFilter || !uiPermissions.canView) {
+      return
+    }
+
+    fetchDropdownData({ companyId: companyFilter, locationId: locationFilter })
+  }, [companyFilter, locationFilter, uiPermissions.canView, fetchDropdownData])
+
+  useEffect(() => {
+    if (!companyFilter || !locationFilter || !departmentFilter || !uiPermissions.canView) {
+      return
+    }
+
+    fetchDropdownData({ companyId: companyFilter, locationId: locationFilter, departmentId: departmentFilter })
+  }, [companyFilter, locationFilter, departmentFilter, uiPermissions.canView, fetchDropdownData])
 
   const handleAdministerEmployee = (employee) => {
     if (!uiPermissions.canCreateHRMUser) {
@@ -691,6 +707,7 @@ const EmployeeListPage = () => {
           company_id: createUserAccount.employee_company,
         }),
       })
+
       if (response.ok) {
         setShowCreateAccountModal(false)
         setCreateUserAccount(null)
@@ -2540,16 +2557,17 @@ const EmployeeListPage = () => {
   }
 
   // Get filtered dropdown options based on hierarchy
-  const filterOptions = useMemo(
-    () => ({
-      companies,
+  const filterOptions = useMemo(() => {
+    const allCompanies = companies
+
+    return {
+      companies: allCompanies,
       locations,
       departments,
       designations,
       statuses: Object.values(statusOptions || {}),
-    }),
-    [companies, locations, departments, designations, statusOptions],
-  )
+    }
+  }, [companies, locations, departments, designations, statusOptions])
 
   const companyFilterOptions = useMemo(
     () =>
@@ -2811,7 +2829,7 @@ const EmployeeListPage = () => {
     )
   }
 
-  if (loading && employeeData.length === 0) {
+  if (loading && employeeData.length === 0 && !hasLoadedEmployeesOnce.current) {
     return (
       <>
         <PageTitle subName="Employee Management" title="Employee List" />
@@ -2919,6 +2937,7 @@ const EmployeeListPage = () => {
                       labelKey="label"
                       valueKey="value"
                       disabled={dropdownLoading}
+                      hidePlaceholderOption
                       showIcon={false}
                       renderInPortal
                     />
@@ -2939,6 +2958,7 @@ const EmployeeListPage = () => {
                       labelKey="label"
                       valueKey="value"
                       disabled={!companyFilter || dropdownLoading}
+                      hidePlaceholderOption
                       showIcon={false}
                       renderInPortal
                     />
@@ -2957,6 +2977,7 @@ const EmployeeListPage = () => {
                       labelKey="label"
                       valueKey="value"
                       disabled={!locationFilter || dropdownLoading}
+                      hidePlaceholderOption
                       showIcon={false}
                       renderInPortal
                     />
@@ -2971,6 +2992,7 @@ const EmployeeListPage = () => {
                       labelKey="label"
                       valueKey="value"
                       disabled={!locationFilter || dropdownLoading}
+                      hidePlaceholderOption
                       showIcon={false}
                       renderInPortal
                     />
