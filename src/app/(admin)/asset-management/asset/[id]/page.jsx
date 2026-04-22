@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import { useParams, useRouter } from 'next/navigation'
+import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { assetApi } from '../utils/assetApi'
 
@@ -169,6 +171,23 @@ const AssetDetailsPage = () => {
   const router = useRouter()
   const assetId = params?.id
   const recordHistory = useModal()
+
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
+
+  const can = useMemo(
+    () => ({
+      update: hasPermission('update'),
+      auditView: hasPermission('audit-view'),
+    }),
+    [hasPermission],
+  )
 
   const [asset, setAsset] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -436,13 +455,20 @@ const AssetDetailsPage = () => {
     }
   }, [assetId, asset, editableFields, fieldRequirements, updateForm])
 
-  if (pageLoading) {
-    return <LoadingComponent subName="Asset Management" title="Asset Details" message="Loading..." />
+  if (permissionsLoading || pageLoading) {
+    return (
+      <LoadingComponent
+        subName="Asset Management"
+        title="Asset Details"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      />
+    )
   }
 
   return (
-    <>
-      <PageTitle subName="Asset Management" title="Asset Details" />
+    <PageAccessGuard featureName="asset" requiredAction="view">
+      <>
+        <PageTitle subName="Asset Management" title="Asset Details" />
 
       {error && (
         <Row>
@@ -511,7 +537,7 @@ const AssetDetailsPage = () => {
             </div>
 
             <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
-              {!editMode && (
+              {can.update && !editMode && (
                 <>
                   <Form.Select
                     size="sm"
@@ -548,19 +574,21 @@ const AssetDetailsPage = () => {
                 </>
               )}
 
-              {!editMode && (
+              {can.update && !editMode && (
                 <Button variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
                   <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                   Update Asset
                 </Button>
               )}
 
-              <Button variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
-                <IconifyIcon icon="solar:history-broken" className="me-1" />
-                History
-              </Button>
+              {can.auditView && (
+                <Button variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                  <IconifyIcon icon="solar:history-broken" className="me-1" />
+                  History
+                </Button>
+              )}
 
-              {editMode && (
+              {can.update && editMode && (
                 <>
                   <Button variant="light" size="sm" className="action-btn text-nowrap" onClick={handleCancelEdit} disabled={updatingAsset}>
                     Cancel
@@ -745,52 +773,53 @@ const AssetDetailsPage = () => {
         </Row>
       )}
 
-      <RecordHistoryModal show={recordHistory.open} fetchData={() => assetApi.getHistory(assetId)} onHide={recordHistory.hide} modelName="Asset" />
+        <RecordHistoryModal show={recordHistory.open} fetchData={() => assetApi.getHistory(assetId)} onHide={recordHistory.hide} modelName="Asset" />
 
-      <style jsx global>{`
-        .asset-details-actions {
-          white-space: nowrap;
-        }
-
-        .asset-details-actions .status-select {
-          min-width: 180px;
-          flex: 0 0 180px;
-        }
-
-        .asset-details-actions .status-action-btn,
-        .asset-details-actions .action-btn {
-          flex: 0 0 auto;
-        }
-
-        @media (max-width: 575.98px) {
+        <style jsx global>{`
           .asset-details-actions {
-            width: 100%;
-            flex-direction: column;
-            align-items: stretch;
-            justify-content: flex-start;
-            gap: 0.5rem;
-            overflow-x: visible;
-          }
-
-          .asset-details-actions .status-select,
-          .asset-details-actions .status-action-btn,
-          .asset-details-actions .action-btn {
-            width: 100%;
+            white-space: nowrap;
           }
 
           .asset-details-actions .status-select {
-            min-width: 0;
-            flex: 0 0 auto;
+            min-width: 180px;
+            flex: 0 0 180px;
           }
 
           .asset-details-actions .status-action-btn,
           .asset-details-actions .action-btn {
-            justify-content: center;
             flex: 0 0 auto;
           }
-        }
-      `}</style>
-    </>
+
+          @media (max-width: 575.98px) {
+            .asset-details-actions {
+              width: 100%;
+              flex-direction: column;
+              align-items: stretch;
+              justify-content: flex-start;
+              gap: 0.5rem;
+              overflow-x: visible;
+            }
+
+            .asset-details-actions .status-select,
+            .asset-details-actions .status-action-btn,
+            .asset-details-actions .action-btn {
+              width: 100%;
+            }
+
+            .asset-details-actions .status-select {
+              min-width: 0;
+              flex: 0 0 auto;
+            }
+
+            .asset-details-actions .status-action-btn,
+            .asset-details-actions .action-btn {
+              justify-content: center;
+              flex: 0 0 auto;
+            }
+          }
+        `}</style>
+      </>
+    </PageAccessGuard>
   )
 }
 

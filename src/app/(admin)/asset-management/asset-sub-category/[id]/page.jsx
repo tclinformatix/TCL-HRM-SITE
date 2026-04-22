@@ -61,11 +61,19 @@ const AssetSubCategoryDetailsPage = (props) => {
     props?.searchParams?.company_id ||
     props?.searchParams?.companyId
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-sub-category', ['view', 'update'])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-sub-category', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
 
   const can = useMemo(
     () => ({
       update: hasPermission('update'),
+      auditView: hasPermission('audit-view'),
     }),
     [hasPermission],
   )
@@ -602,7 +610,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                       <tr>
                         <th>Field Name</th>
                         <th style={{ width: 260 }}>Requirement</th>
-                        {can.update && <th style={{ width: 140, textAlign: 'center' }}>Action</th>}
+                        {(can.update || can.auditView) && <th style={{ width: 140, textAlign: 'center' }}>Action</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -627,24 +635,28 @@ const AssetSubCategoryDetailsPage = (props) => {
                               </Badge>
                             )}
                           </td>
-                          {can.update && (
+                          {(can.update || can.auditView) && (
                             <td>
                               <div className="d-flex align-items-center justify-content-center gap-1">
-                                <Button variant="soft-secondary" size="sm" onClick={() => handleOpenHistory(item)} title="View requirement history">
-                                  <IconifyIcon icon="solar:history-broken" />
-                                </Button>
-                                <Button
-                                  variant="soft-danger"
-                                  size="sm"
-                                  onClick={() => confirmDeleteRequirement(item)}
-                                  disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
-                                  title="Delete requirement">
-                                  {deletingRequirementId === item.id ? (
-                                    <Spinner animation="border" size="sm" />
-                                  ) : (
-                                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                  )}
-                                </Button>
+                                {can.auditView && (
+                                  <Button variant="soft-secondary" size="sm" onClick={() => handleOpenHistory(item)} title="View requirement history">
+                                    <IconifyIcon icon="solar:history-broken" />
+                                  </Button>
+                                )}
+                                {can.update && (
+                                  <Button
+                                    variant="soft-danger"
+                                    size="sm"
+                                    onClick={() => confirmDeleteRequirement(item)}
+                                    disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
+                                    title="Delete requirement">
+                                    {deletingRequirementId === item.id ? (
+                                      <Spinner animation="border" size="sm" />
+                                    ) : (
+                                      <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                    )}
+                                  </Button>
+                                )}
                               </div>
                             </td>
                           )}

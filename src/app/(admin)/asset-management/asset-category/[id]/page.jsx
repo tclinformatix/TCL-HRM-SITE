@@ -35,7 +35,14 @@ const AssetCategoryDetailsPage = () => {
   const categoryId = params?.id
   const parentCompanyId = searchParams?.get('company_id') || searchParams?.get('companyId')
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-category', ['view', 'update', 'audit-view'])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-category', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
 
   const can = useMemo(
     () => ({
