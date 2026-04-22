@@ -3048,7 +3048,7 @@ const EmployeeListPage = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="table-responsive">
+                  <div className="table-responsive" style={{ overflowX: 'auto', overflowY: 'visible' }}>
                     <table className="table align-middle text-nowrap table-hover table-centered mb-0">
                       <thead className="bg-light-subtle">
                         <tr>
@@ -3153,7 +3153,7 @@ const EmployeeListPage = () => {
 
                                 {/* ADD THIS NEW ATTENDANCE REPORT DROPDOWN */}
                                 {uiPermissions.canViewAttendance && (
-                                  <Dropdown>
+                                  <Dropdown align="end">
                                     <Dropdown.Toggle
                                       variant="soft-info"
                                       size="sm"
@@ -3161,7 +3161,7 @@ const EmployeeListPage = () => {
                                       disabled={attendanceReportLoading || attendanceExportLoading}>
                                       <IconifyIcon icon="solar:chart-broken" className="align-middle fs-18" />
                                     </Dropdown.Toggle>
-                                    <Dropdown.Menu>
+                                    <Dropdown.Menu align="end">
                                       <Dropdown.Header>Attendance Reports</Dropdown.Header>
                                       <Dropdown.Item onClick={() => handleAttendanceReportClick(employee)}>
                                         <IconifyIcon icon="solar:calendar-broken" className="me-2" />
