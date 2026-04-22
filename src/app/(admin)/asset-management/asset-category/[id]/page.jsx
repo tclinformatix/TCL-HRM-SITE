@@ -364,8 +364,10 @@ const AssetCategoryDetailsPage = () => {
                 </div>
               </CardHeader>
               <CardBody>
-                {editMode ? (
-                  <Row className="g-3 mb-4 pb-3 border-bottom">
+                <Row className="g-4">
+                  <Col lg={editMode ? 12 : 6}>
+                    {editMode ? (
+                      <Row className="g-3 mb-4 pb-3 border-bottom">
                     <Col md={6}>
                       <Form.Group>
                         <Form.Label>Name</Form.Label>
@@ -441,45 +443,47 @@ const AssetCategoryDetailsPage = () => {
                         />
                       </Form.Group>
                     </Col>
-                  </Row>
-                ) : (
-                  <div className="mb-4 pb-3 border-bottom">
-                    <h3 className="fw-semibold text-dark mb-2">{category?.name || '-'}</h3>
-                    {category?.description && <p className="text-muted fs-14 mb-4">{category.description}</p>}
-
-                    <div className="bg-light-subtle rounded border p-3">
-                      <h6 className="mb-3 text-uppercase text-muted fw-semibold" style={{ fontSize: '11px', letterSpacing: '0.5px' }}>
-                        Depreciation Settings
-                      </h6>
-                      <Row className="g-3">
-                        <Col sm={6} md={3}>
-                          <span className="d-block text-muted small mb-1">Method</span>
-                          <span className="text-dark fw-medium">
-                            {depreciationMethods[category?.depreciation_method] || category?.depreciation_method || '-'}
-                          </span>
-                        </Col>
-                        <Col sm={6} md={3}>
-                          <span className="d-block text-muted small mb-1">Useful Life</span>
-                          <span className="text-dark fw-medium">
-                            {category?.default_useful_life_months ? `${category.default_useful_life_months} months` : '-'}
-                          </span>
-                        </Col>
-                        <Col sm={6} md={3}>
-                          <span className="d-block text-muted small mb-1">Residual Value</span>
-                          <span className="text-dark fw-medium">{category?.default_residual_value ?? '-'}</span>
-                        </Col>
-                        <Col sm={6} md={3}>
-                          <span className="d-block text-muted small mb-1">Annual Rate</span>
-                          <span className="text-dark fw-medium">
-                            {category?.depreciation_rate_annual ? `${category.depreciation_rate_annual} %` : '-'}
-                          </span>
-                        </Col>
                       </Row>
-                    </div>
-                  </div>
-                )}
+                    ) : (
+                      <div className="h-100">
+                        <h3 className="fw-semibold text-dark mb-2">{category?.name || '-'}</h3>
+                        {category?.description && <p className="text-muted fs-14 mb-4">{category.description}</p>}
 
-                <div className="border rounded p-3">
+                        <div className="bg-light-subtle rounded border p-3">
+                          <h6 className="mb-3 text-uppercase text-muted fw-semibold" style={{ fontSize: '11px', letterSpacing: '0.5px' }}>
+                            Depreciation Settings
+                          </h6>
+                          <Row className="g-3">
+                            <Col sm={6}>
+                              <span className="d-block text-muted small mb-1">Method</span>
+                              <span className="text-dark fw-medium">
+                                {depreciationMethods[category?.depreciation_method] || category?.depreciation_method || '-'}
+                              </span>
+                            </Col>
+                            <Col sm={6}>
+                              <span className="d-block text-muted small mb-1">Useful Life</span>
+                              <span className="text-dark fw-medium">
+                                {category?.default_useful_life_months ? `${category.default_useful_life_months} months` : '-'}
+                              </span>
+                            </Col>
+                            <Col sm={6}>
+                              <span className="d-block text-muted small mb-1">Residual Value</span>
+                              <span className="text-dark fw-medium">{category?.default_residual_value ?? '-'}</span>
+                            </Col>
+                            <Col sm={6}>
+                              <span className="d-block text-muted small mb-1">Annual Rate</span>
+                              <span className="text-dark fw-medium">
+                                {category?.depreciation_rate_annual ? `${category.depreciation_rate_annual} %` : '-'}
+                              </span>
+                            </Col>
+                          </Row>
+                        </div>
+                      </div>
+                    )}
+                  </Col>
+
+                  <Col lg={editMode ? 12 : 6}>
+                    <div className={`border rounded p-3 ${!editMode ? 'h-100' : ''}`}>
                   <div className="d-flex justify-content-between align-items-center mb-3">
                     <small className="text-muted">Asset Field Requirements For: {category?.name || '-'}</small>
                   </div>
@@ -585,7 +589,9 @@ const AssetCategoryDetailsPage = () => {
                       )}
                     </tbody>
                   </Table>
-                </div>
+                    </div>
+                  </Col>
+                </Row>
               </CardBody>
             </Card>
           </Col>
