@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -10,8 +10,12 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import { assetCategoryApi } from '../utils/assetCategoryApi'
+import AssetSubCategoryTableSection from '../../asset-sub-category/components/AssetSubCategoryTableSection'
+import { assetSubCategoryApi } from '../../asset-sub-category/utils/assetSubCategoryApi'
+import AssetTableSection from '../../asset/components/AssetTableSection'
+import { assetApi } from '../../asset/utils/assetApi'
 import { usePagePermissions } from '@/hooks/usePermissions'
+import { assetCategoryApi } from '../utils/assetCategoryApi'
 
 const EMPTY_EDIT_FORM = {
   name: '',
@@ -77,6 +81,162 @@ const AssetCategoryDetailsPage = () => {
     setAlert({ show: true, message, type })
     setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
   }, [])
+
+  const [subCategoriesRows, setSubCategoriesRows] = useState([])
+  const [subCategoriesPagination, setSubCategoriesPagination] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 })
+  const [subCategoriesTableLoading, setSubCategoriesTableLoading] = useState(false)
+  const [subCategoriesSearchText, setSubCategoriesSearchText] = useState('')
+  const [subCategoriesPageSize, setSubCategoriesPageSize] = useState(20)
+  const subCategoriesSearchTimerRef = useRef(null)
+  const activeSubCategoriesSearch = useRef('')
+  const hasFetchedSubCategories = useRef(false)
+
+  const fetchSubCategories = useCallback(
+    async (page, size, search) => {
+      const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+      if (!companyId || !categoryId) return
+      setSubCategoriesTableLoading(true)
+      try {
+        const data = await assetSubCategoryApi.get(companyId, size, page, search || undefined, categoryId)
+        const resolvedPage = data.current_page ?? 1
+        setSubCategoriesRows(data.results || [])
+        setSubCategoriesPagination({
+          currentPage: resolvedPage,
+          totalPage: data.total_pages ?? 1,
+          previousPage: data.previous,
+          nextPage: data.next,
+          totalRecords: data.count ?? 0,
+        })
+      } catch (err) {
+        showAlert(err.message || 'Failed to fetch asset sub-categories.', 'danger')
+      } finally {
+        setSubCategoriesTableLoading(false)
+      }
+    },
+    [categoryId, parentCompanyId, category, showAlert],
+  )
+
+  useEffect(() => {
+    const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+    if (category && companyId && !hasFetchedSubCategories.current) {
+      hasFetchedSubCategories.current = true;
+      fetchSubCategories(1, subCategoriesPageSize, '');
+    }
+  }, [category, parentCompanyId, subCategoriesPageSize, fetchSubCategories])
+
+  useEffect(() => {
+    clearTimeout(subCategoriesSearchTimerRef.current)
+
+    if (!category) return;
+
+    if (!subCategoriesSearchText) {
+      if (activeSubCategoriesSearch.current !== '') {
+        activeSubCategoriesSearch.current = ''
+        fetchSubCategories(1, subCategoriesPageSize, '')
+      }
+      return
+    }
+
+    subCategoriesSearchTimerRef.current = setTimeout(() => {
+      activeSubCategoriesSearch.current = subCategoriesSearchText
+      fetchSubCategories(1, subCategoriesPageSize, subCategoriesSearchText)
+    }, 500)
+
+    return () => clearTimeout(subCategoriesSearchTimerRef.current)
+  }, [subCategoriesSearchText, fetchSubCategories, subCategoriesPageSize, category])
+
+  const [assetsRows, setAssetsRows] = useState([])
+  const [assetsPagination, setAssetsPagination] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 })
+  const [assetsTableLoading, setAssetsTableLoading] = useState(false)
+  const [assetsPageSize, setAssetsPageSize] = useState(20)
+  const hasFetchedAssets = useRef(false)
+
+  const fetchAssets = useCallback(
+    async (page, size) => {
+      const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+      if (!companyId || !categoryId) return
+      setAssetsTableLoading(true)
+      try {
+        const data = await assetApi.get(companyId, size, page, { category_id: categoryId })
+        const resolvedPage = data.current_page ?? 1
+        setAssetsRows(data.results || [])
+        setAssetsPagination({
+          currentPage: resolvedPage,
+          totalPage: data.total_pages ?? 1,
+          previousPage: data.previous,
+          nextPage: data.next,
+          totalRecords: data.count ?? 0,
+        })
+      } catch (err) {
+        showAlert(err.message || 'Failed to fetch assets.', 'danger')
+      } finally {
+        setAssetsTableLoading(false)
+      }
+    },
+    [categoryId, parentCompanyId, category, showAlert],
+  )
+
+  useEffect(() => {
+    const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+    if (category && companyId && !hasFetchedAssets.current) {
+      hasFetchedAssets.current = true;
+      fetchAssets(1, assetsPageSize);
+    }
+  }, [category, parentCompanyId, assetsPageSize, fetchAssets])
+
+  const subCategoryColumns = useMemo(
+    () => [
+      {
+        key: 'code_prefix',
+        label: 'Code',
+        render: (val) => (
+          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+            {val ?? '-'}
+          </Badge>
+        ),
+      },
+      { key: 'name', label: 'Name' },
+      {
+        key: 'category_name',
+        label: 'Category',
+        render: () => <span>{category?.name || '-'}</span>,
+      },
+    ],
+    [category],
+  )
+
+  const assetColumns = useMemo(
+    () => [
+      {
+        key: 'asset_code',
+        label: 'Code',
+        render: (value) => (
+          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+            {value ?? '—'}
+          </Badge>
+        ),
+      },
+      {
+        key: 'name',
+        label: 'Name',
+        render: (value) => <span className="asset-name-link fw-medium text-dark">{value ?? '—'}</span>,
+      },
+      { key: 'category_name', label: 'Category' },
+      { key: 'sub_category_name', label: 'Sub Category' },
+      {
+        key: 'status',
+        label: 'Status',
+        render: (value) => {
+          if (!value) return '—'
+          return String(value)
+            .replace(/_/g, ' ')
+            .toLowerCase()
+            .replace(/\b\w/g, (char) => char.toUpperCase())
+        },
+      },
+    ],
+    [],
+  )
 
   const loadCategory = useCallback(async () => {
     if (!categoryId) return
@@ -445,9 +605,11 @@ const AssetCategoryDetailsPage = () => {
                     </Col>
                       </Row>
                     ) : (
-                      <div className="h-100">
-                        <h3 className="fw-semibold text-dark mb-2">{category?.name || '-'}</h3>
-                        {category?.description && <p className="text-muted fs-14 mb-4">{category.description}</p>}
+                      <div className="border-bottom pb-3 mb-4 border-md-bottom-0 pb-md-0 mb-md-0 border-lg-bottom-0 pb-lg-0 mb-lg-0">
+                        <div>
+                          <h3 className="fw-semibold text-dark mb-2">{category?.name || '-'}</h3>
+                          {category?.description && <p className="text-muted fs-14 mb-4">{category.description}</p>}
+                        </div>
 
                         <div className="bg-light-subtle rounded border p-3">
                           <h6 className="mb-3 text-uppercase text-muted fw-semibold" style={{ fontSize: '11px', letterSpacing: '0.5px' }}>
@@ -483,13 +645,14 @@ const AssetCategoryDetailsPage = () => {
                   </Col>
 
                   <Col lg={editMode ? 12 : 6}>
-                    <div className={`border rounded p-3 ${!editMode ? 'h-100' : ''}`}>
+                    <div className={`border rounded p-3 d-flex flex-column ${!editMode ? 'h-100' : ''}`}>
                   <div className="d-flex justify-content-between align-items-center mb-3">
                     <small className="text-muted">Asset Field Requirements For: {category?.name || '-'}</small>
                   </div>
 
-                  <Table responsive bordered className="align-middle mb-3">
-                    <thead className="table-light">
+                  <div className="flex-grow-1 overflow-auto">
+                    <Table responsive bordered className="align-middle mb-3">
+                      <thead className="table-light">
                       <tr>
                         <th>Field Name</th>
                         <th style={{ width: 260 }}>Requirement</th>
@@ -589,11 +752,64 @@ const AssetCategoryDetailsPage = () => {
                       )}
                     </tbody>
                   </Table>
+                  </div>
                     </div>
                   </Col>
                 </Row>
               </CardBody>
             </Card>
+          </Col>
+        </Row>
+
+        <Row className="mt-4">
+          <Col xl={12}>
+            <h5 className="mb-3 fw-semibold">Sub categories of asset: {category?.name || '-'}</h5>
+            <AssetSubCategoryTableSection
+              data={subCategoriesRows}
+              columns={subCategoryColumns}
+              actions={[]}
+              pagination={subCategoriesPagination}
+              tableLoading={subCategoriesTableLoading}
+              searchText={subCategoriesSearchText}
+              onSearchChange={setSubCategoriesSearchText}
+              onClearSearch={() => setSubCategoriesSearchText('')}
+              pageSize={subCategoriesPageSize}
+              onPageSizeChange={(size) => {
+                setSubCategoriesPageSize(size)
+                fetchSubCategories(1, size, activeSubCategoriesSearch.current)
+              }}
+              onPageChange={(page) => fetchSubCategories(page, subCategoriesPageSize, activeSubCategoriesSearch.current)}
+              company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
+              onRowClick={(row) => {
+                const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+                router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${companyId}`)
+              }}
+            />
+          </Col>
+        </Row>
+
+        <Row className="mt-4">
+          <Col xl={12}>
+            <h5 className="mb-3 fw-semibold">Assets of category: {category?.name || '-'}</h5>
+            <AssetTableSection
+              data={assetsRows}
+              columns={assetColumns}
+              actions={[]}
+              pagination={assetsPagination}
+              tableLoading={assetsTableLoading}
+              pageSize={assetsPageSize}
+              onPageSizeChange={(size) => {
+                setAssetsPageSize(size)
+                fetchAssets(1, size)
+              }}
+              onPageChange={(page) => fetchAssets(page, assetsPageSize)}
+              company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
+              onRowClick={(row) => {
+                const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+                router.push(`/asset-management/asset/${row.id}?company_id=${companyId}`)
+              }}
+              rowClassName={() => 'asset-list-row'}
+            />
           </Col>
         </Row>
 
