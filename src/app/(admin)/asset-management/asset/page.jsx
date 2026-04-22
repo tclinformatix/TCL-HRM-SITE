@@ -109,9 +109,16 @@ const AssetPage = () => {
   const [locationFilterOptions, setLocationFilterOptions] = useState([])
   const [projectFilterOptions, setProjectFilterOptions] = useState([])
   const [employeeFilterOptions, setEmployeeFilterOptions] = useState([])
-  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [filters, setFilters] = useState({
+    status: searchParams.get('status') || '',
+    category_id: searchParams.get('category_id') || '',
+    sub_category_id: searchParams.get('sub_category_id') || '',
+    current_location_id: searchParams.get('current_location_id') || '',
+    project_code: searchParams.get('project_code') || '',
+    custodian_employee_id: searchParams.get('custodian_employee_id') || '',
+  })
   const [appliedFilters, setAppliedFilters] = useState({})
-  const [searchText, setSearchText] = useState('')
+  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
@@ -143,11 +150,19 @@ const AssetPage = () => {
     [],
   )
 
-  const updatePaginationQuery = useCallback(
-    (page, size) => {
+  const updateQuery = useCallback(
+    (page, size, filtersData, compId) => {
       const params = new URLSearchParams(window.location.search)
       params.set('page', String(page))
       params.set('page_size', String(size))
+      if (compId) params.set('company_id', String(compId))
+      
+      const filterKeys = ['search', 'status', 'category_id', 'sub_category_id', 'current_location_id', 'project_code', 'custodian_employee_id']
+      filterKeys.forEach((k) => {
+        if (filtersData[k]) params.set(k, filtersData[k])
+        else params.delete(k)
+      })
+
       router.replace(`${pathname}?${params.toString()}`, { scroll: false })
     },
     [pathname, router],
@@ -177,14 +192,14 @@ const AssetPage = () => {
           nextPage: data.next,
           totalRecords: data.count ?? 0,
         })
-        updatePaginationQuery(resolvedPage, size)
+        updateQuery(resolvedPage, size, filters, companyId)
       } catch (err) {
         showAlert(err.message || 'Failed to fetch assets.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [showAlert, updatePaginationQuery],
+    [showAlert, updateQuery],
   )
 
   const loadCreateOptions = useCallback(
@@ -241,9 +256,25 @@ const AssetPage = () => {
         setCompanies(companyList)
 
         if (companyList.length > 0) {
-          const firstCompanyId = companyList[0].id
+          const urlCompany = searchParams.get('company_id')
+          let firstCompanyId = companyList[0].id
+          if (urlCompany && companyList.some((c) => String(c.id) === String(urlCompany))) {
+            firstCompanyId = urlCompany
+          }
           setCompany(firstCompanyId)
-          await Promise.all([loadCreateOptions(firstCompanyId), fetchAssets(firstCompanyId, initialPageRef.current, initialPageSizeRef.current)])
+          
+          const initialSearch = searchParams.get('search') || ''
+          const initialFilterObj = {
+            search: initialSearch,
+            status: searchParams.get('status') || '',
+            category_id: searchParams.get('category_id') || '',
+            sub_category_id: searchParams.get('sub_category_id') || '',
+            current_location_id: searchParams.get('current_location_id') || '',
+            project_code: searchParams.get('project_code') || '',
+            custodian_employee_id: searchParams.get('custodian_employee_id') || '',
+          }
+          
+          await Promise.all([loadCreateOptions(firstCompanyId), fetchAssets(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, initialFilterObj)])
         }
       } catch (err) {
         showAlert(err.message || 'Failed to load companies.', 'danger')

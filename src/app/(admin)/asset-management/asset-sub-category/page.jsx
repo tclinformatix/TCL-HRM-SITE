@@ -35,9 +35,9 @@ const AssetSubCategoryPage = () => {
   const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
   const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
   const [company, setCompany] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category_id') || '')
 
-  const [searchText, setSearchText] = useState('')
+  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
   const searchTimerRef = useRef(null)
   const activeBackendSearch = useRef('')
   const rowsRef = useRef([])
@@ -99,11 +99,19 @@ const AssetSubCategoryPage = () => {
     setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
   }, [])
 
-  const updatePaginationQuery = useCallback(
-    (page, size) => {
+  const updateQuery = useCallback(
+    (page, size, search, categoryId, compId) => {
       const params = new URLSearchParams(window.location.search)
       params.set('page', String(page))
       params.set('page_size', String(size))
+      if (compId) params.set('company_id', String(compId))
+      
+      if (search) params.set('search', search)
+      else params.delete('search')
+
+      if (categoryId) params.set('category_id', String(categoryId))
+      else params.delete('category_id')
+
       router.replace(`${pathname}?${params.toString()}`, { scroll: false })
     },
     [pathname, router],
@@ -181,14 +189,14 @@ const AssetSubCategoryPage = () => {
           nextPage: data.next,
           totalRecords: data.count ?? 0,
         })
-        updatePaginationQuery(resolvedPage, size)
+        updateQuery(resolvedPage, size, search, categoryId, companyId)
       } catch (err) {
         showAlert(err.message || 'Failed to fetch asset sub-categories.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [showAlert, updatePaginationQuery],
+    [showAlert, updateQuery],
   )
 
   const loadCategories = useCallback(
@@ -286,11 +294,19 @@ const AssetSubCategoryPage = () => {
         setCompanies(companyList)
 
         if (companyList.length > 0) {
-          const firstCompanyId = companyList[0].id
+          const urlCompany = searchParams.get('company_id')
+          let firstCompanyId = companyList[0].id
+          if (urlCompany && companyList.some((c) => String(c.id) === String(urlCompany))) {
+            firstCompanyId = urlCompany
+          }
           setCompany(firstCompanyId)
+          
+          const initialSearch = searchParams.get('search') || ''
+          const initialCategory = searchParams.get('category_id') || ''
+          
           await Promise.all([
             loadCategories(firstCompanyId),
-            fetchSubCategories(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, ''),
+            fetchSubCategories(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, initialSearch, initialCategory),
           ])
         }
       } catch (err) {

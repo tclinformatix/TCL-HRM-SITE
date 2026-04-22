@@ -71,11 +71,16 @@ const AssetCategoryPage = () => {
     setTimeout(() => setAlert((a) => ({ ...a, show: false })), 5000)
   }, [])
 
-  const updatePaginationQuery = useCallback(
-    (page, size) => {
+  const updateQuery = useCallback(
+    (page, size, search, compId) => {
       const params = new URLSearchParams(window.location.search)
       params.set('page', String(page))
       params.set('page_size', String(size))
+      if (compId) params.set('company_id', String(compId))
+
+      if (search) params.set('search', search)
+      else params.delete('search')
+
       router.replace(`${pathname}?${params.toString()}`, { scroll: false })
     },
     [pathname, router],
@@ -91,7 +96,7 @@ const AssetCategoryPage = () => {
   const [company, setCompany] = useState('')
 
   // ── Search ────────────────────────────────────────────────────────────────
-  const [searchText, setSearchText] = useState('')
+  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
   const searchTimerRef = useRef(null)
   const activeBackendSearch = useRef('')
   const categoriesRef = useRef([])
@@ -179,14 +184,14 @@ const AssetCategoryPage = () => {
           nextPage: data.next,
           totalRecords: data.count ?? 0,
         })
-        updatePaginationQuery(resolvedPage, size)
+        updateQuery(resolvedPage, size, search, companyId)
       } catch (err) {
         showAlert(err.message || 'Failed to fetch asset categories.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [showAlert, updatePaginationQuery],
+    [showAlert, updateQuery],
   )
 
   // ── Load depreciation methods and field choices for a company ──────────────
@@ -209,9 +214,16 @@ const AssetCategoryPage = () => {
         const list = data.companies || []
         setCompanies(list)
         if (list.length > 0) {
-          setCompany(list[0].id)
-          await loadDepreciationMethods(list[0].id)
-          await fetchCategories(list[0].id, initialPageRef.current, initialPageSizeRef.current, '')
+          const urlCompany = searchParams.get('company_id')
+          let firstCompanyId = list[0].id
+          if (urlCompany && list.some((c) => String(c.id) === String(urlCompany))) {
+            firstCompanyId = urlCompany
+          }
+          setCompany(firstCompanyId)
+          await loadDepreciationMethods(firstCompanyId)
+          
+          const initialSearch = searchParams.get('search') || ''
+          await fetchCategories(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, initialSearch)
         }
       } catch (err) {
         showAlert(err.message || 'Failed to load companies.', 'danger')
