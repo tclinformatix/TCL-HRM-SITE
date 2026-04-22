@@ -449,15 +449,37 @@ const AssetCategoryPage = () => {
       {
         key: 'sub_category_counts',
         label: 'Sub Categories Count',
-        render: (val) => val ?? 0,
+        render: (val, row) => (
+          <span
+            className="text-primary fw-medium"
+            style={{ cursor: 'pointer', textDecoration: 'underline' }}
+            onClick={(e) => {
+               e.stopPropagation()
+               router.push(`/asset-management/asset-sub-category?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
+            }}
+          >
+            {val ?? 0}
+          </span>
+        ),
       },
       {
         key: 'asset_count',
         label: 'Assets Count',
-        render: (val) => val ?? 0,
+        render: (val, row) => (
+          <span
+            className="text-primary fw-medium"
+            style={{ cursor: 'pointer', textDecoration: 'underline' }}
+            onClick={(e) => {
+               e.stopPropagation()
+               router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
+            }}
+          >
+            {val ?? 0}
+          </span>
+        ),
       },
     ],
-    [depreciationMethods],
+    [depreciationMethods, company, router],
   )
 
   // ── Actions ───────────────────────────────────────────────────────────────
