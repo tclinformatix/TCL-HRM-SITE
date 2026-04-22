@@ -453,32 +453,44 @@ const AssetCategoryPage = () => {
       {
         key: 'sub_category_counts',
         label: 'Sub Categories Count',
-        render: (val, row) => (
-          <span
-            className="text-primary fw-medium"
-            style={{ cursor: 'pointer', textDecoration: 'underline' }}
-            onClick={(e) => {
-              e.stopPropagation()
-              router.push(`/asset-management/asset-sub-category?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
-            }}>
-            {val ?? 0}
-          </span>
-        ),
+        render: (val, row) => {
+          const count = Number(val ?? 0)
+          const isClickable = count > 0
+
+          return (
+            <span
+              className={isClickable ? 'text-primary fw-medium' : 'text-dark fw-medium'}
+              style={isClickable ? { cursor: 'pointer', textDecoration: 'underline' } : { cursor: 'default' }}
+              onClick={(e) => {
+                if (!isClickable) return
+                e.stopPropagation()
+                router.push(`/asset-management/asset-sub-category?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
+              }}>
+              {count}
+            </span>
+          )
+        },
       },
       {
         key: 'asset_count',
         label: 'Assets Count',
-        render: (val, row) => (
-          <span
-            className="text-primary fw-medium"
-            style={{ cursor: 'pointer', textDecoration: 'underline' }}
-            onClick={(e) => {
-              e.stopPropagation()
-              router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
-            }}>
-            {val ?? 0}
-          </span>
-        ),
+        render: (val, row) => {
+          const count = Number(val ?? 0)
+          const isClickable = count > 0
+
+          return (
+            <span
+              className={isClickable ? 'text-primary fw-medium' : 'text-dark fw-medium'}
+              style={isClickable ? { cursor: 'pointer', textDecoration: 'underline' } : { cursor: 'default' }}
+              onClick={(e) => {
+                if (!isClickable) return
+                e.stopPropagation()
+                router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
+              }}>
+              {count}
+            </span>
+          )
+        },
       },
     ],
     [depreciationMethods, company, router],

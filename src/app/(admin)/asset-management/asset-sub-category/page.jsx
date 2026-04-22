@@ -490,18 +490,24 @@ const AssetSubCategoryPage = () => {
       {
         key: 'asset_count',
         label: 'Assets Count',
-        render: (val, row) => (
-          <span
-            className="text-primary fw-medium"
-            style={{ cursor: 'pointer', textDecoration: 'underline' }}
-            onClick={(e) => {
-              e.stopPropagation()
-              const catId = row.category || row.category_id || ''
-              router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${catId}&sub_category_id=${row.id}`)
-            }}>
-            {val ?? 0}
-          </span>
-        ),
+        render: (val, row) => {
+          const count = Number(val ?? 0)
+          const isClickable = count > 0
+
+          return (
+            <span
+              className={isClickable ? 'text-primary fw-medium' : 'text-dark fw-medium'}
+              style={isClickable ? { cursor: 'pointer', textDecoration: 'underline' } : { cursor: 'default' }}
+              onClick={(e) => {
+                if (!isClickable) return
+                e.stopPropagation()
+                const catId = row.category || row.category_id || ''
+                router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${catId}&sub_category_id=${row.id}`)
+              }}>
+              {count}
+            </span>
+          )
+        },
       },
     ],
     [categoryMap, company, router],
