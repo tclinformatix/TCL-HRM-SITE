@@ -13,6 +13,7 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import BaseURL from '@/components/BaseURL'
 import * as XLSX from 'xlsx'
 import dynamic from 'next/dynamic'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -44,7 +45,24 @@ const sanitizeChartValue = (value, defaultValue = 0) => {
   return parseFloat(sanitized.toFixed(2))
 }
 
+const parsePositiveInt = (value, fallback) => {
+  const parsed = Number.parseInt(value ?? '', 10)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
+}
+
 const EmployeeListPage = () => {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  const initialPaginationRef = useRef(null)
+
+  if (!initialPaginationRef.current) {
+    initialPaginationRef.current = {
+      page: parsePositiveInt(searchParams?.get('page'), 1),
+      pageSize: parsePositiveInt(searchParams?.get('page_size'), 5),
+    }
+  }
+
   // ✅ PERMISSIONS: Hook for employee-list permissions
   const {
     permissions,
@@ -82,8 +100,8 @@ const EmployeeListPage = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [departmentFilter, setDepartmentFilter] = useState('')
-  const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(5)
+  const [currentPage, setCurrentPage] = useState(initialPaginationRef.current.page)
+  const [itemsPerPage, setItemsPerPage] = useState(initialPaginationRef.current.pageSize)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [employeeToDelete, setEmployeeToDelete] = useState(null)
   const [deleteError, setDeleteError] = useState('')
@@ -179,6 +197,7 @@ const EmployeeListPage = () => {
   const [locations, setLocations] = useState([])
   const [dropdownLoading, setDropdownLoading] = useState(false)
   const hasLoadedDropdownData = useRef(false)
+  const hasMountedFilterReset = useRef(false)
 
   const [showNewcomerModal, setShowNewcomerModal] = useState(false)
   const [newcomerLoading, setNewcomerLoading] = useState(false)
@@ -2526,6 +2545,7 @@ const EmployeeListPage = () => {
   }, [companies, locations, departments, designations, employeeData, companyFilter, locationFilter, departmentFilter])
 
   const handleItemsPerPageChange = (newItemsPerPage) => {
+    if (newItemsPerPage === itemsPerPage) return
     setItemsPerPage(newItemsPerPage)
     setCurrentPage(1)
   }
@@ -2566,8 +2586,34 @@ const EmployeeListPage = () => {
   const endIndex = startIndex + filteredEmployees.length
   const currentEmployees = filteredEmployees
 
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams?.toString() || '')
+    const queryPage = parsePositiveInt(params.get('page'), 1)
+    const queryPageSize = parsePositiveInt(params.get('page_size'), 5)
+
+    if (queryPage === currentPage && queryPageSize === itemsPerPage) {
+      return
+    }
+
+    params.set('page', currentPage.toString())
+    params.set('page_size', itemsPerPage.toString())
+
+    const query = params.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }, [currentPage, itemsPerPage, pathname, router, searchParams])
+
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages)
+    }
+  }, [currentPage, totalPages])
+
   // Reset to first page when filters change
   useEffect(() => {
+    if (!hasMountedFilterReset.current) {
+      hasMountedFilterReset.current = true
+      return
+    }
     setCurrentPage(1)
   }, [searchTerm, statusFilter, departmentFilter, companyFilter, locationFilter, designationFilter, itemsPerPage])
 
@@ -3148,7 +3194,7 @@ const EmployeeListPage = () => {
                               <Button
                                 className="page-link"
                                 variant="link"
-                                onClick={() => setCurrentPage(currentPage - 1)}
+                                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                                 disabled={currentPage === 1}>
                                 Previous
                               </Button>
@@ -3180,7 +3226,7 @@ const EmployeeListPage = () => {
                               <Button
                                 className="page-link"
                                 variant="link"
-                                onClick={() => setCurrentPage(currentPage + 1)}
+                                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                                 disabled={currentPage === totalPages}>
                                 Next
                               </Button>
