@@ -2895,19 +2895,7 @@ const EmployeeListPage = () => {
 
                 {/* Search and Filters */}
                 <Row className="g-3">
-                  <Col md={2}>
-                    <InputGroup>
-                      <InputGroup.Text>
-                        <IconifyIcon icon="solar:magnifer-broken" />
-                      </InputGroup.Text>
-                      <Form.Control
-                        type="text"
-                        placeholder="Search employees..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                      />
-                    </InputGroup>
-                  </Col>
+                  
                   <Col md={2}>
                     <Form.Select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)} disabled={dropdownLoading}>
                       {filterOptions.companies.map((company) => (
@@ -2966,6 +2954,19 @@ const EmployeeListPage = () => {
                       ))}
                     </Form.Select>
                   </Col>
+                    <Col md={2}>
+                    <InputGroup>
+                      <InputGroup.Text>
+                        <IconifyIcon icon="solar:magnifer-broken" />
+                      </InputGroup.Text>
+                      <Form.Control
+                        type="text"
+                        placeholder="Search employees..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                    </InputGroup>
+                  </Col>
                   <Col md={1}>
                     <Button
                       variant="outline-secondary"
@@ -2975,6 +2976,7 @@ const EmployeeListPage = () => {
                       <IconifyIcon icon="solar:refresh-broken" />
                     </Button>
                   </Col>
+                
                 </Row>
 
                 {/* Sort and Pagination Controls */}
