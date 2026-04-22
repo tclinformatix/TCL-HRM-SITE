@@ -2879,28 +2879,28 @@ const EmployeeListPage = () => {
           <Col xl={12}>
             <Card>
               <CardHeader className="border-bottom">
-                <div className="d-flex justify-content-between align-items-center mb-3">
+                <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
                   <CardTitle as={'h4'} className="mb-0">
                     All Employee List
                   </CardTitle>
-                  <div className="d-flex gap-2">
+                  <div className="d-flex flex-column flex-md-row gap-2 w-100 w-md-auto">
                     {uiPermissions.canAnalyze && (
-                      <Button variant="info" size="sm" onClick={handleNewcomerModalOpen}>
+                      <Button variant="info" size="sm" className="w-100 w-md-auto" onClick={handleNewcomerModalOpen}>
                         <IconifyIcon icon="solar:chart-broken" className="me-1" />
                         Analytics
                       </Button>
                     )}
 
                     {uiPermissions.canExport && (
-                      <Button variant="success" size="sm" onClick={handleExportModalOpen}>
+                      <Button variant="success" size="sm" className="w-100 w-md-auto" onClick={handleExportModalOpen}>
                         <IconifyIcon icon="solar:export-broken" className="me-1" />
                         Export
                       </Button>
                     )}
 
                     {uiPermissions.canCreate && (
-                      <Dropdown>
-                        <Dropdown.Toggle variant="info" size="sm" id="bulk-operations-dropdown">
+                      <Dropdown className="w-100 w-md-auto">
+                        <Dropdown.Toggle variant="info" size="sm" className="w-100 w-md-auto" id="bulk-operations-dropdown">
                           <IconifyIcon icon="solar:upload-broken" className="me-1" />
                           Bulk Operations
                         </Dropdown.Toggle>
@@ -2926,8 +2926,8 @@ const EmployeeListPage = () => {
                     )}
 
                     {uiPermissions.canCreate && (
-                      <Link href="/employees/add-employee">
-                        <Button variant="primary" size="sm">
+                      <Link href="/employees/add-employee" className="w-100 w-md-auto">
+                        <Button variant="primary" size="sm" className="w-100 w-md-auto">
                           <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
                           Add Employee
                         </Button>
