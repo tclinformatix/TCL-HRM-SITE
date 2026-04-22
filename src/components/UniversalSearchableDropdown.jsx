@@ -26,6 +26,8 @@ const UniversalSearchableDropdown = ({
   renderInPortal = true,
   portalTarget = null,
   compact = false,
+  hideSelectedOption = false,
+  hidePlaceholderOption = false,
   style = {},
 }) => {
   const dropdownRef = useRef(null)
@@ -41,6 +43,14 @@ const UniversalSearchableDropdown = ({
   const [theme, setTheme] = useState('light')
 
   const isDarkTheme = theme === 'dark'
+
+  const emitChange = useCallback(
+    (nextValue, selectedPayload) => {
+      if (typeof onChange !== 'function') return
+      onChange({ target: { name, value: nextValue } }, selectedPayload)
+    },
+    [onChange, name],
+  )
 
   // ── Position ───────────────────────────────────────────────────────────
 
@@ -131,7 +141,12 @@ const UniversalSearchableDropdown = ({
     if (isMulti) {
       setSelected(options.filter((opt) => value?.includes(opt[valueKey])))
     } else {
-      setSelected(options.find((opt) => opt[valueKey]?.toString() === value?.toString()) || null)
+      const hasSingleValue = value !== undefined && value !== null && value !== ''
+      if (!hasSingleValue) {
+        setSelected(null)
+      } else {
+        setSelected(options.find((opt) => opt[valueKey]?.toString() === value?.toString()) || null)
+      }
     }
   }, [value, options, isMulti, valueKey])
 
@@ -148,8 +163,29 @@ const UniversalSearchableDropdown = ({
     })
     if (showAssigned === 'assigned') filtered = filtered.filter((opt) => opt[assignedFilterKey])
     if (showAssigned === 'unassigned') filtered = filtered.filter((opt) => !opt[assignedFilterKey])
+
+    if (hidePlaceholderOption) {
+      filtered = filtered.filter((opt) => opt[valueKey] !== '' && opt[valueKey] !== null && opt[valueKey] !== undefined)
+    }
+
+    if (hideSelectedOption && !isMulti && selected) {
+      filtered = filtered.filter((opt) => opt[valueKey]?.toString() !== selected[valueKey]?.toString())
+    }
+
     return filtered
-  }, [options, searchTerm, showAssigned, searchByBothKeys, assignedFilterKey, labelKey, valueKey])
+  }, [
+    options,
+    searchTerm,
+    showAssigned,
+    searchByBothKeys,
+    assignedFilterKey,
+    labelKey,
+    valueKey,
+    isMulti,
+    selected,
+    hideSelectedOption,
+    hidePlaceholderOption,
+  ])
 
   // ── Handlers ───────────────────────────────────────────────────────────
 
@@ -158,10 +194,13 @@ const UniversalSearchableDropdown = ({
       const alreadySelected = selected.some((sel) => sel[valueKey] === item[valueKey])
       const newSelected = alreadySelected ? selected.filter((sel) => sel[valueKey] !== item[valueKey]) : [...selected, item]
       setSelected(newSelected)
-      onChange({ target: { name, value: newSelected.map((sel) => sel[valueKey]) } })
+      emitChange(
+        newSelected.map((sel) => sel[valueKey]),
+        newSelected,
+      )
     } else {
       setSelected(item)
-      onChange({ target: { name, value: item[valueKey] } })
+      emitChange(item[valueKey], item)
       setIsOpen(false)
     }
   }
@@ -170,10 +209,13 @@ const UniversalSearchableDropdown = ({
     if (isMulti) {
       const updated = selected.filter((sel) => sel[valueKey] !== item[valueKey])
       setSelected(updated)
-      onChange({ target: { name, value: updated.map((sel) => sel[valueKey]) } })
+      emitChange(
+        updated.map((sel) => sel[valueKey]),
+        updated,
+      )
     } else {
       setSelected(null)
-      onChange({ target: { name, value: null } })
+      emitChange('', null)
     }
   }
 

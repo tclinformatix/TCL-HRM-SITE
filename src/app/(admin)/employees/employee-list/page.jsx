@@ -11,6 +11,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import BaseURL from '@/components/BaseURL'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import * as XLSX from 'xlsx'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -210,8 +211,10 @@ const EmployeeListPage = () => {
   const [departments, setDepartments] = useState([])
   const [designations, setDesignations] = useState([])
   const [locations, setLocations] = useState([])
+  const [statusOptions, setStatusOptions] = useState({})
   const [dropdownLoading, setDropdownLoading] = useState(false)
   const hasLoadedDropdownData = useRef(false)
+  const hasLoadedEmployeesOnce = useRef(false)
   const hasMountedFilterReset = useRef(false)
   const hasInitializedCompanySelection = useRef(false)
 
@@ -453,58 +456,48 @@ const EmployeeListPage = () => {
     setTimeout(() => setDeleteError(''), 3000)
   }
 
-  const fetchDropdownData = useCallback(async () => {
-    try {
-      setDropdownLoading(true)
+  const fetchDropdownData = useCallback(
+    async ({ companyId = '', locationId = '', departmentId = '' } = {}) => {
+      try {
+        setDropdownLoading(true)
 
-      const headers = {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${API_TOKEN}`,
+        const params = new URLSearchParams()
+        if (companyId) params.append('company_id', companyId)
+        if (locationId) params.append('location_id', locationId)
+        if (departmentId) params.append('department_id', departmentId)
+
+        const response = await fetch(`${API_BASE_URL}/api/employee/employees/utils/?${params.toString()}`, {
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${API_TOKEN}`,
+          },
+        })
+
+        if (!response.ok) {
+          throw new Error('Failed to load employee utility filters')
+        }
+
+        const data = await response.json()
+        setCompanies(Array.isArray(data.companies) ? data.companies : [])
+        setLocations(Array.isArray(data.locations) ? data.locations : [])
+        setDepartments(Array.isArray(data.departments) ? data.departments : [])
+        setDesignations(Array.isArray(data.designations) ? data.designations : [])
+        setStatusOptions(data.status && typeof data.status === 'object' ? data.status : {})
+      } catch (error) {
+        // console.error('Error fetching dropdown data:', error);
+      } finally {
+        setDropdownLoading(false)
       }
-
-      // Fetch all dropdown data concurrently
-      const [companiesRes, departmentsRes, designationsRes, locationsRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
-        fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, { headers }),
-        fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers }),
-        fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers }),
-      ])
-
-      // Process companies
-      if (companiesRes.ok) {
-        const companiesData = await companiesRes.json()
-        setCompanies(Array.isArray(companiesData) ? companiesData : [])
-      }
-
-      // Process departments
-      if (departmentsRes.ok) {
-        const departmentsData = await departmentsRes.json()
-        setDepartments(Array.isArray(departmentsData) ? departmentsData : [])
-      }
-
-      // Process designations
-      if (designationsRes.ok) {
-        const designationsData = await designationsRes.json()
-        setDesignations(Array.isArray(designationsData) ? designationsData : [])
-      }
-
-      // Process locations
-      if (locationsRes.ok) {
-        const locationsData = await locationsRes.json()
-        setLocations(Array.isArray(locationsData) ? locationsData : [])
-      }
-    } catch (error) {
-      // console.error('Error fetching dropdown data:', error);
-    } finally {
-      setDropdownLoading(false)
-    }
-  }, [API_BASE_URL, API_TOKEN])
+    },
+    [API_BASE_URL, API_TOKEN],
+  )
 
   const fetchEmployees = useCallback(async () => {
     if (!companyFilter) {
       setEmployeeData([])
       setTotalEmployees(0)
       setLoading(false)
+      hasLoadedEmployeesOnce.current = true
       return
     }
 
@@ -523,10 +516,12 @@ const EmployeeListPage = () => {
 
       setEmployeeData(Array.isArray(data.results) ? data.results : [])
       setTotalEmployees(typeof data.count === 'number' ? data.count : 0)
+      hasLoadedEmployeesOnce.current = true
     } catch (error) {
       // console.error('Error fetching employees:', error);
       setEmployeeData([])
       setTotalEmployees(0)
+      hasLoadedEmployeesOnce.current = true
     } finally {
       setLoading(false)
     }
@@ -627,13 +622,13 @@ const EmployeeListPage = () => {
     if (!permissionsLoading && uiPermissions.canView) {
       if (!hasLoadedDropdownData.current) {
         hasLoadedDropdownData.current = true
-        fetchDropdownData() // Add this line
+        fetchDropdownData({ companyId: companyFilter })
       }
       fetchEmployees()
     } else if (!permissionsLoading && !uiPermissions.canView) {
       setLoading(false)
     }
-  }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData])
+  }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData, companyFilter])
 
   useEffect(() => {
     if (!companies.length) {
@@ -651,6 +646,30 @@ const EmployeeListPage = () => {
 
     hasInitializedCompanySelection.current = true
   }, [companies, companyFilter])
+
+  useEffect(() => {
+    if (!companyFilter || !uiPermissions.canView) {
+      return
+    }
+
+    fetchDropdownData({ companyId: companyFilter })
+  }, [companyFilter, uiPermissions.canView, fetchDropdownData])
+
+  useEffect(() => {
+    if (!companyFilter || !locationFilter || !uiPermissions.canView) {
+      return
+    }
+
+    fetchDropdownData({ companyId: companyFilter, locationId: locationFilter })
+  }, [companyFilter, locationFilter, uiPermissions.canView, fetchDropdownData])
+
+  useEffect(() => {
+    if (!companyFilter || !locationFilter || !departmentFilter || !uiPermissions.canView) {
+      return
+    }
+
+    fetchDropdownData({ companyId: companyFilter, locationId: locationFilter, departmentId: departmentFilter })
+  }, [companyFilter, locationFilter, departmentFilter, uiPermissions.canView, fetchDropdownData])
 
   const handleAdministerEmployee = (employee) => {
     if (!uiPermissions.canCreateHRMUser) {
@@ -688,6 +707,7 @@ const EmployeeListPage = () => {
           company_id: createUserAccount.employee_company,
         }),
       })
+
       if (response.ok) {
         setShowCreateAccountModal(false)
         setCreateUserAccount(null)
@@ -2538,53 +2558,58 @@ const EmployeeListPage = () => {
 
   // Get filtered dropdown options based on hierarchy
   const filterOptions = useMemo(() => {
-    // Company options
     const allCompanies = companies
-
-    // Filter locations based on selected company
-    const filteredLocations = companyFilter
-      ? locations.filter((location) => location.company && location.company.toString() === companyFilter)
-      : locations
-
-    // Filter departments based on selected company and location
-    const filteredDepartments = companyFilter
-      ? departments.filter((department) => department.company && department.company.toString() === companyFilter)
-      : departments
-
-    // Further filter departments by location if location is selected
-    const finalFilteredDepartments =
-      locationFilter && filteredLocations.length > 0
-        ? filteredDepartments.filter((department) => {
-            const selectedLocation = filteredLocations.find((loc) => loc.id.toString() === locationFilter)
-            return selectedLocation && department.location && department.location.toString() === selectedLocation.id.toString()
-          })
-        : filteredDepartments
-
-    // Filter designations based on selected company and department
-    const filteredDesignations = companyFilter
-      ? designations.filter((designation) => designation.company && designation.company.toString() === companyFilter)
-      : designations
-
-    // Further filter designations by department if department is selected
-    const finalFilteredDesignations =
-      departmentFilter && finalFilteredDepartments.length > 0
-        ? filteredDesignations.filter((designation) => {
-            const selectedDepartment = finalFilteredDepartments.find((dept) => dept.id.toString() === departmentFilter)
-            return selectedDepartment && designation.department && designation.department.toString() === selectedDepartment.id.toString()
-          })
-        : filteredDesignations
-
-    // Get unique statuses from employee data
-    const statuses = [...new Set(employeeData.map((emp) => emp.employee_status).filter(Boolean))]
 
     return {
       companies: allCompanies,
-      locations: filteredLocations,
-      departments: finalFilteredDepartments,
-      designations: finalFilteredDesignations,
-      statuses,
+      locations,
+      departments,
+      designations,
+      statuses: Object.values(statusOptions || {}),
     }
-  }, [companies, locations, departments, designations, employeeData, companyFilter, locationFilter, departmentFilter])
+  }, [companies, locations, departments, designations, statusOptions])
+
+  const companyFilterOptions = useMemo(
+    () =>
+      filterOptions.companies.map((company) => ({
+        value: company.id.toString(),
+        label: company.name,
+      })),
+    [filterOptions.companies],
+  )
+
+  const locationFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'All Locations' },
+      ...filterOptions.locations.map((location) => ({
+        value: location.id.toString(),
+        label: location.location_type ? `${location.name} - ${location.location_type}` : location.name,
+      })),
+    ],
+    [filterOptions.locations],
+  )
+
+  const departmentFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'All Departments' },
+      ...filterOptions.departments.map((department) => ({
+        value: department.id.toString(),
+        label: department.name,
+      })),
+    ],
+    [filterOptions.departments],
+  )
+
+  const designationFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'All Designations' },
+      ...filterOptions.designations.map((designation) => ({
+        value: designation.id.toString(),
+        label: designation.title,
+      })),
+    ],
+    [filterOptions.designations],
+  )
 
   const handleItemsPerPageChange = (newItemsPerPage) => {
     if (newItemsPerPage === itemsPerPage) return
@@ -2804,7 +2829,7 @@ const EmployeeListPage = () => {
     )
   }
 
-  if ((loading && employeeData.length === 0) || dropdownLoading) {
+  if (loading && employeeData.length === 0 && !hasLoadedEmployeesOnce.current) {
     return (
       <>
         <PageTitle subName="Employee Management" title="Employee List" />
@@ -2836,11 +2861,11 @@ const EmployeeListPage = () => {
           <Col xl={12}>
             <Card>
               <CardHeader className="border-bottom">
-                <div className="d-flex justify-content-between align-items-center mb-3">
+                <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
                   <CardTitle as={'h4'} className="mb-0">
                     All Employee List
                   </CardTitle>
-                  <div className="d-flex gap-2">
+                  <div className="d-flex flex-column flex-md-row gap-2 ms-md-auto">
                     {uiPermissions.canAnalyze && (
                       <Button variant="info" size="sm" onClick={handleNewcomerModalOpen}>
                         <IconifyIcon icon="solar:chart-broken" className="me-1" />
@@ -2895,66 +2920,94 @@ const EmployeeListPage = () => {
 
                 {/* Search and Filters */}
                 <Row className="g-3">
-                  
                   <Col md={2}>
-                    <Form.Select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)} disabled={dropdownLoading}>
-                      {filterOptions.companies.map((company) => (
-                        <option key={company.id} value={company.id}>
-                          {company.name}
-                        </option>
-                      ))}
-                    </Form.Select>
+                    <UniversalSearchableDropdown
+                      options={companyFilterOptions}
+                      value={companyFilter}
+                      onChange={(e) => {
+                        const nextCompanyId = e.target.value
+                        setCompanyFilter(nextCompanyId)
+                        setLocationFilter('')
+                        setDepartmentFilter('')
+                        setDesignationFilter('')
+                        setCurrentPage(1)
+                      }}
+                      name="companyFilter"
+                      placeholder="Select Company"
+                      labelKey="label"
+                      valueKey="value"
+                      disabled={dropdownLoading}
+                      hidePlaceholderOption
+                      showIcon={false}
+                      renderInPortal
+                    />
                   </Col>
                   <Col md={2}>
-                    <Form.Select
+                    <UniversalSearchableDropdown
+                      options={locationFilterOptions}
                       value={locationFilter}
-                      onChange={(e) => setLocationFilter(e.target.value)}
-                      disabled={!companyFilter || dropdownLoading}>
-                      <option value="">All Locations</option>
-                      {filterOptions.locations.map((location) => (
-                        <option key={location.id} value={location.id}>
-                          {location.name} - {location.location_type}
-                        </option>
-                      ))}
-                    </Form.Select>
+                      onChange={(e) => {
+                        const nextLocationId = e.target.value
+                        setLocationFilter(nextLocationId)
+                        setDepartmentFilter('')
+                        setDesignationFilter('')
+                        setCurrentPage(1)
+                      }}
+                      name="locationFilter"
+                      placeholder="All Locations"
+                      labelKey="label"
+                      valueKey="value"
+                      disabled={!companyFilter || dropdownLoading}
+                      hidePlaceholderOption
+                      showIcon={false}
+                      renderInPortal
+                    />
                   </Col>
                   <Col md={2}>
-                    <Form.Select
+                    <UniversalSearchableDropdown
+                      options={departmentFilterOptions}
                       value={departmentFilter}
-                      onChange={(e) => setDepartmentFilter(e.target.value)}
-                      disabled={!companyFilter || dropdownLoading}>
-                      <option value="">All Departments</option>
-                      {filterOptions.departments.map((dept) => (
-                        <option key={dept.id} value={dept.id}>
-                          {dept.name}
-                        </option>
-                      ))}
-                    </Form.Select>
+                      onChange={(e) => {
+                        setDepartmentFilter(e.target.value)
+                        setDesignationFilter('')
+                        setCurrentPage(1)
+                      }}
+                      name="departmentFilter"
+                      placeholder="All Departments"
+                      labelKey="label"
+                      valueKey="value"
+                      disabled={!locationFilter || dropdownLoading}
+                      hidePlaceholderOption
+                      showIcon={false}
+                      renderInPortal
+                    />
                   </Col>
                   <Col md={2}>
-                    <Form.Select
+                    <UniversalSearchableDropdown
+                      options={designationFilterOptions}
                       value={designationFilter}
                       onChange={(e) => setDesignationFilter(e.target.value)}
-                      disabled={!companyFilter || dropdownLoading}>
-                      <option value="">All Designations</option>
-                      {filterOptions.designations.map((designation) => (
-                        <option key={designation.id} value={designation.id}>
-                          {designation.title}
-                        </option>
-                      ))}
-                    </Form.Select>
+                      name="designationFilter"
+                      placeholder="All Designations"
+                      labelKey="label"
+                      valueKey="value"
+                      disabled={!locationFilter || dropdownLoading}
+                      hidePlaceholderOption
+                      showIcon={false}
+                      renderInPortal
+                    />
                   </Col>
                   <Col md={1}>
                     <Form.Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                       <option value="">Status</option>
-                      {filterOptions.statuses.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
+                      {filterOptions.statuses.map((statusLabel) => (
+                        <option key={statusLabel} value={statusLabel}>
+                          {statusLabel}
                         </option>
                       ))}
                     </Form.Select>
                   </Col>
-                    <Col md={2}>
+                  <Col md={2}>
                     <InputGroup>
                       <InputGroup.Text>
                         <IconifyIcon icon="solar:magnifer-broken" />
@@ -2976,14 +3029,13 @@ const EmployeeListPage = () => {
                       <IconifyIcon icon="solar:refresh-broken" />
                     </Button>
                   </Col>
-                
                 </Row>
 
                 {/* Sort and Pagination Controls */}
                 <div className="d-flex justify-content-between align-items-center mt-3">
                   <div className="text-muted">
-                    Showing {paginationMeta.startLabel} to {paginationMeta.endLabel} of{' '}
-                    {totalRowsForPagination} employee{totalRowsForPagination !== 1 ? 's' : ''}
+                    Showing {paginationMeta.startLabel} to {paginationMeta.endLabel} of {totalRowsForPagination} employee
+                    {totalRowsForPagination !== 1 ? 's' : ''}
                   </div>
                 </div>
 
@@ -3030,8 +3082,8 @@ const EmployeeListPage = () => {
                       {!companyFilter
                         ? 'Please select a company to view employee data'
                         : totalEmployees > 0
-                        ? 'Try adjusting your search or filter criteria'
-                        : 'Get started by adding your first employee'}
+                          ? 'Try adjusting your search or filter criteria'
+                          : 'Get started by adding your first employee'}
                     </p>
                     {!companyFilter ? null : totalEmployees > 0 ? (
                       <Button variant="outline-primary" onClick={clearFilters}>
@@ -3050,8 +3102,8 @@ const EmployeeListPage = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="table-responsive" style={{ overflowX: 'auto', overflowY: 'visible' }}>
-                    <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                  <div className="table-responsive-md">
+                    <table className="table align-middle table-hover table-centered mb-0">
                       <thead className="bg-light-subtle">
                         <tr>
                           <th style={{ width: 20 }}></th>
@@ -3110,7 +3162,7 @@ const EmployeeListPage = () => {
                                   const workingLocation = locations.find(
                                     (loc) => loc.id && loc.id.toString() === employee.employee_working_location.toString(),
                                   )
-                                  return workingLocation ? `${workingLocation.name} - ${workingLocation.location_type}` : 'Not Assigned'
+                                  return workingLocation ? workingLocation.name || workingLocation.location_name || 'Not Assigned' : 'Not Assigned'
                                 })()}
                               </span>
                             </td>
@@ -4313,7 +4365,7 @@ const EmployeeListPage = () => {
                         .filter((loc) => !exportConfig.company_id || loc.company?.toString() === exportConfig.company_id)
                         .map((location) => (
                           <option key={location.id} value={location.id}>
-                            {location.name} - {location.location_type}
+                            {location.name || location.location_name}
                           </option>
                         ))}
                     </Form.Select>
@@ -5726,7 +5778,7 @@ const EmployeeListPage = () => {
                         .filter((loc) => !newcomerFilters.company_id || loc.company?.toString() === newcomerFilters.company_id)
                         .map((location) => (
                           <option key={location.id} value={location.id}>
-                            {location.name} - {location.location_type}
+                            {location.name || location.location_name}
                           </option>
                         ))}
                     </Form.Select>
