@@ -27,6 +27,7 @@ import {
   PointElement,
 } from 'chart.js'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { getPaginationMeta, getPaginationPageNumbers } from '@/utils/pagination'
 
 // Register Chart.js components
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, ChartTooltip, Legend, ArcElement, RadialLinearScale, PointElement)
@@ -212,6 +213,7 @@ const EmployeeListPage = () => {
   const [dropdownLoading, setDropdownLoading] = useState(false)
   const hasLoadedDropdownData = useRef(false)
   const hasMountedFilterReset = useRef(false)
+  const hasInitializedCompanySelection = useRef(false)
 
   const [showNewcomerModal, setShowNewcomerModal] = useState(false)
   const [newcomerLoading, setNewcomerLoading] = useState(false)
@@ -499,13 +501,17 @@ const EmployeeListPage = () => {
   }, [API_BASE_URL, API_TOKEN])
 
   const fetchEmployees = useCallback(async () => {
+    if (!companyFilter) {
+      setEmployeeData([])
+      setTotalEmployees(0)
+      setLoading(false)
+      return
+    }
+
     try {
       setLoading(true)
-      const persistedCompanyId = typeof window !== 'undefined' ? localStorage.getItem('company_id') : null
-      const effectiveCompanyId = companyFilter || persistedCompanyId || '1'
-
       const data = await getPaginatedEmployees({
-        companyId: effectiveCompanyId,
+        companyId: companyFilter,
         locationId: locationFilter || null,
         departmentId: departmentFilter || null,
         designationId: designationFilter || null,
@@ -619,15 +625,32 @@ const EmployeeListPage = () => {
   useEffect(() => {
     // ✅ PERMISSIONS: Only fetch data if user has view permission
     if (!permissionsLoading && uiPermissions.canView) {
-      fetchEmployees()
       if (!hasLoadedDropdownData.current) {
         hasLoadedDropdownData.current = true
         fetchDropdownData() // Add this line
       }
+      fetchEmployees()
     } else if (!permissionsLoading && !uiPermissions.canView) {
       setLoading(false)
     }
   }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData])
+
+  useEffect(() => {
+    if (!companies.length) {
+      return
+    }
+
+    if (hasInitializedCompanySelection.current) {
+      return
+    }
+
+    const companyExistsInList = companies.some((company) => company.id?.toString() === companyFilter)
+    if (!companyFilter || !companyExistsInList) {
+      setCompanyFilter(companies[0].id.toString())
+    }
+
+    hasInitializedCompanySelection.current = true
+  }, [companies, companyFilter])
 
   const handleAdministerEmployee = (employee) => {
     if (!uiPermissions.canCreateHRMUser) {
@@ -2515,7 +2538,7 @@ const EmployeeListPage = () => {
 
   // Get filtered dropdown options based on hierarchy
   const filterOptions = useMemo(() => {
-    // All companies
+    // Company options
     const allCompanies = companies
 
     // Filter locations based on selected company
@@ -2571,9 +2594,14 @@ const EmployeeListPage = () => {
 
   // Pagination
   const totalRowsForPagination = totalEmployees
-  const totalPages = Math.ceil(totalRowsForPagination / itemsPerPage)
-  const startIndex = (currentPage - 1) * itemsPerPage
-  const endIndex = startIndex + employeeData.length
+  const paginationMeta = getPaginationMeta({
+    totalItems: totalRowsForPagination,
+    currentPage,
+    pageSize: itemsPerPage,
+    currentPageItems: employeeData.length,
+  })
+  const totalPages = paginationMeta.totalPages
+  const pageNumbers = getPaginationPageNumbers(currentPage, totalPages, 5)
   const currentEmployees = employeeData
 
   useEffect(() => {
@@ -2749,7 +2777,7 @@ const EmployeeListPage = () => {
     setSearchTerm('')
     setStatusFilter('')
     setDepartmentFilter('')
-    setCompanyFilter('')
+    setCompanyFilter(companies[0]?.id?.toString() || '')
     setLocationFilter('')
     setDesignationFilter('')
     setCurrentPage(1)
@@ -2882,7 +2910,6 @@ const EmployeeListPage = () => {
                   </Col>
                   <Col md={2}>
                     <Form.Select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)} disabled={dropdownLoading}>
-                      <option value="">All Companies</option>
                       {filterOptions.companies.map((company) => (
                         <option key={company.id} value={company.id}>
                           {company.name}
@@ -2953,31 +2980,15 @@ const EmployeeListPage = () => {
                 {/* Sort and Pagination Controls */}
                 <div className="d-flex justify-content-between align-items-center mt-3">
                   <div className="text-muted">
-                    Showing {totalRowsForPagination === 0 ? 0 : startIndex + 1} to {Math.min(endIndex, totalRowsForPagination)} of{' '}
+                    Showing {paginationMeta.startLabel} to {paginationMeta.endLabel} of{' '}
                     {totalRowsForPagination} employee{totalRowsForPagination !== 1 ? 's' : ''}
-                  </div>
-                  <div className="d-flex align-items-center gap-2">
-                    <span className="text-muted small">Show:</span>
-                    <Form.Select
-                      size="sm"
-                      style={{ width: 'auto' }}
-                      value={itemsPerPage}
-                      onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}>
-                      <option value={5}>5</option>
-                      <option value={10}>10</option>
-                      <option value={20}>20</option>
-                      <option value={50}>50</option>
-                      <option value={100}>100</option>
-                    </Form.Select>
-                    <span className="text-muted small">per page</span>
                   </div>
                 </div>
 
                 {/* Filter Summary */}
-                {(searchTerm || statusFilter || departmentFilter || companyFilter || locationFilter || designationFilter) && (
+                {(searchTerm || statusFilter || departmentFilter || locationFilter || designationFilter) && (
                   <div className="mt-3">
                     <small className="text-muted">
-                      Showing {currentEmployees.length} of {totalEmployees} employees
                       {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                       {companyFilter && (
                         <span className="ms-1">• Company: {filterOptions.companies.find((c) => c.id.toString() === companyFilter)?.name}</span>
@@ -3014,11 +3025,13 @@ const EmployeeListPage = () => {
                     <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-48 text-muted mb-3" />
                     <h5 className="text-muted">No Employees Found</h5>
                     <p className="text-muted mb-3">
-                      {totalEmployees > 0
+                      {!companyFilter
+                        ? 'Please select a company to view employee data'
+                        : totalEmployees > 0
                         ? 'Try adjusting your search or filter criteria'
                         : 'Get started by adding your first employee'}
                     </p>
-                    {totalEmployees > 0 ? (
+                    {!companyFilter ? null : totalEmployees > 0 ? (
                       <Button variant="outline-primary" onClick={clearFilters}>
                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                         Clear Filters
@@ -3254,26 +3267,13 @@ const EmployeeListPage = () => {
                             </li>
 
                             {/* Page numbers */}
-                            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                              let pageNum
-                              if (totalPages <= 5) {
-                                pageNum = i + 1
-                              } else if (currentPage <= 3) {
-                                pageNum = i + 1
-                              } else if (currentPage >= totalPages - 2) {
-                                pageNum = totalPages - 4 + i
-                              } else {
-                                pageNum = currentPage - 2 + i
-                              }
-
-                              return (
-                                <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                  <Button className="page-link" variant="link" onClick={() => setCurrentPage(pageNum)}>
-                                    {pageNum}
-                                  </Button>
-                                </li>
-                              )
-                            })}
+                            {pageNumbers.map((pageNum) => (
+                              <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                <Button className="page-link" variant="link" onClick={() => setCurrentPage(pageNum)}>
+                                  {pageNum}
+                                </Button>
+                              </li>
+                            ))}
 
                             <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
                               <Button
@@ -5703,7 +5703,7 @@ const EmployeeListPage = () => {
                       value={newcomerFilters.company_id}
                       onChange={(e) => handleNewcomerFiltersChange('company_id', e.target.value)}
                       disabled={newcomerLoading}>
-                      <option value="">All Companies</option>
+                      <option value="">Select Company</option>
                       {companies.map((company) => (
                         <option key={company.id} value={company.id}>
                           {company.name}
