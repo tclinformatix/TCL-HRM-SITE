@@ -83,7 +83,13 @@ const AssetCategoryDetailsPage = () => {
   }, [])
 
   const [subCategoriesRows, setSubCategoriesRows] = useState([])
-  const [subCategoriesPagination, setSubCategoriesPagination] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 })
+  const [subCategoriesPagination, setSubCategoriesPagination] = useState({
+    currentPage: 1,
+    totalPage: 1,
+    previousPage: null,
+    nextPage: null,
+    totalRecords: 0,
+  })
   const [subCategoriesTableLoading, setSubCategoriesTableLoading] = useState(false)
   const [subCategoriesSearchText, setSubCategoriesSearchText] = useState('')
   const [subCategoriesPageSize, setSubCategoriesPageSize] = useState(20)
@@ -93,7 +99,7 @@ const AssetCategoryDetailsPage = () => {
 
   const fetchSubCategories = useCallback(
     async (page, size, search) => {
-      const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+      const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
       if (!companyId || !categoryId) return
       setSubCategoriesTableLoading(true)
       try {
@@ -117,17 +123,17 @@ const AssetCategoryDetailsPage = () => {
   )
 
   useEffect(() => {
-    const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+    const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
     if (category && companyId && !hasFetchedSubCategories.current) {
-      hasFetchedSubCategories.current = true;
-      fetchSubCategories(1, subCategoriesPageSize, '');
+      hasFetchedSubCategories.current = true
+      fetchSubCategories(1, subCategoriesPageSize, '')
     }
   }, [category, parentCompanyId, subCategoriesPageSize, fetchSubCategories])
 
   useEffect(() => {
     clearTimeout(subCategoriesSearchTimerRef.current)
 
-    if (!category) return;
+    if (!category) return
 
     if (!subCategoriesSearchText) {
       if (activeSubCategoriesSearch.current !== '') {
@@ -156,7 +162,7 @@ const AssetCategoryDetailsPage = () => {
 
   const fetchAssets = useCallback(
     async (page, size, search) => {
-      const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+      const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
       if (!companyId || !categoryId) return
       setAssetsTableLoading(true)
       try {
@@ -180,17 +186,17 @@ const AssetCategoryDetailsPage = () => {
   )
 
   useEffect(() => {
-    const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+    const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
     if (category && companyId && !hasFetchedAssets.current) {
-      hasFetchedAssets.current = true;
-      fetchAssets(1, assetsPageSize, '');
+      hasFetchedAssets.current = true
+      fetchAssets(1, assetsPageSize, '')
     }
   }, [category, parentCompanyId, assetsPageSize, fetchAssets])
 
   useEffect(() => {
     clearTimeout(assetsSearchTimerRef.current)
 
-    if (!category) return;
+    if (!category) return
 
     if (!assetsSearchText) {
       if (activeAssetsSearch.current !== '') {
@@ -552,81 +558,81 @@ const AssetCategoryDetailsPage = () => {
                   <Col lg={editMode ? 12 : 6}>
                     {editMode ? (
                       <Row className="g-3 mb-4 pb-3 border-bottom">
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label>Name</Form.Label>
-                        <Form.Control
-                          value={editForm.name}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
-                          disabled={savingEdit}
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label>Depreciation Method</Form.Label>
-                        <Form.Select
-                          value={editForm.depreciation_method}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, depreciation_method: e.target.value }))}
-                          disabled={savingEdit}>
-                          {Object.entries(depreciationMethods).map(([key, label]) => (
-                            <option key={key} value={key}>
-                              {label}
-                            </option>
-                          ))}
-                        </Form.Select>
-                      </Form.Group>
-                    </Col>
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label>Default Useful Life (months)</Form.Label>
-                        <Form.Control
-                          type="number"
-                          min={1}
-                          value={editForm.default_useful_life_months}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, default_useful_life_months: e.target.value }))}
-                          disabled={savingEdit}
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label>Default Residual Value</Form.Label>
-                        <Form.Control
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={editForm.default_residual_value}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, default_residual_value: e.target.value }))}
-                          disabled={savingEdit}
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label>Depreciation Rate Annual (%)</Form.Label>
-                        <Form.Control
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={editForm.depreciation_rate_annual}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, depreciation_rate_annual: e.target.value }))}
-                          disabled={savingEdit}
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col md={12}>
-                      <Form.Group>
-                        <Form.Label>Description</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={3}
-                          value={editForm.description}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
-                          disabled={savingEdit}
-                        />
-                      </Form.Group>
-                    </Col>
+                        <Col md={6}>
+                          <Form.Group>
+                            <Form.Label>Name</Form.Label>
+                            <Form.Control
+                              value={editForm.name}
+                              onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+                              disabled={savingEdit}
+                            />
+                          </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                          <Form.Group>
+                            <Form.Label>Depreciation Method</Form.Label>
+                            <Form.Select
+                              value={editForm.depreciation_method}
+                              onChange={(e) => setEditForm((prev) => ({ ...prev, depreciation_method: e.target.value }))}
+                              disabled={savingEdit}>
+                              {Object.entries(depreciationMethods).map(([key, label]) => (
+                                <option key={key} value={key}>
+                                  {label}
+                                </option>
+                              ))}
+                            </Form.Select>
+                          </Form.Group>
+                        </Col>
+                        <Col md={4}>
+                          <Form.Group>
+                            <Form.Label>Default Useful Life (months)</Form.Label>
+                            <Form.Control
+                              type="number"
+                              min={1}
+                              value={editForm.default_useful_life_months}
+                              onChange={(e) => setEditForm((prev) => ({ ...prev, default_useful_life_months: e.target.value }))}
+                              disabled={savingEdit}
+                            />
+                          </Form.Group>
+                        </Col>
+                        <Col md={4}>
+                          <Form.Group>
+                            <Form.Label>Default Residual Value</Form.Label>
+                            <Form.Control
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={editForm.default_residual_value}
+                              onChange={(e) => setEditForm((prev) => ({ ...prev, default_residual_value: e.target.value }))}
+                              disabled={savingEdit}
+                            />
+                          </Form.Group>
+                        </Col>
+                        <Col md={4}>
+                          <Form.Group>
+                            <Form.Label>Depreciation Rate Annual (%)</Form.Label>
+                            <Form.Control
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={editForm.depreciation_rate_annual}
+                              onChange={(e) => setEditForm((prev) => ({ ...prev, depreciation_rate_annual: e.target.value }))}
+                              disabled={savingEdit}
+                            />
+                          </Form.Group>
+                        </Col>
+                        <Col md={12}>
+                          <Form.Group>
+                            <Form.Label>Description</Form.Label>
+                            <Form.Control
+                              as="textarea"
+                              rows={3}
+                              value={editForm.description}
+                              onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
+                              disabled={savingEdit}
+                            />
+                          </Form.Group>
+                        </Col>
                       </Row>
                     ) : (
                       <div className="border-bottom pb-3 mb-4 border-md-bottom-0 pb-md-0 mb-md-0 border-lg-bottom-0 pb-lg-0 mb-lg-0">
@@ -670,113 +676,113 @@ const AssetCategoryDetailsPage = () => {
 
                   <Col lg={editMode ? 12 : 6}>
                     <div className={`border rounded p-3 d-flex flex-column ${!editMode ? 'h-100' : ''}`}>
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <small className="text-muted">Asset Field Requirements For: {category?.name || '-'}</small>
-                  </div>
+                      <div className="d-flex justify-content-between align-items-center mb-3">
+                        <small className="text-muted">Asset Field Requirements For: {category?.name || '-'}</small>
+                      </div>
 
-                  <div className="flex-grow-1 overflow-auto">
-                    <Table responsive bordered className="align-middle mb-3">
-                      <thead className="table-light">
-                      <tr>
-                        <th>Field Name</th>
-                        <th style={{ width: 260 }}>Requirement</th>
-                        {(can.update || can.auditView) && <th style={{ width: 180 }}>Action</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {requirementsList.map((item) => (
-                        <tr key={item.id}>
-                          <td>{item.field_name || item.field || '-'}</td>
-                          <td>
-                            {can.update ? (
-                              <Form.Select
-                                value={item.requirement || 'OPTIONAL'}
-                                onChange={(e) => handleUpdateRequirementInline(item.id, e.target.value)}
-                                disabled={savingRequirementId === item.id || deletingRequirementId === item.id}>
-                                {requirementOptions.map((option) => (
-                                  <option key={option.value} value={option.value}>
-                                    {option.label}
-                                  </option>
-                                ))}
-                              </Form.Select>
-                            ) : (
-                              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                {item.requirement || 'OPTIONAL'}
-                              </Badge>
+                      <div className="flex-grow-1 overflow-auto">
+                        <Table responsive bordered className="align-middle mb-3">
+                          <thead className="table-light">
+                            <tr>
+                              <th>Field Name</th>
+                              <th style={{ width: 260 }}>Requirement</th>
+                              {(can.update || can.auditView) && <th style={{ width: 180 }}>Action</th>}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {requirementsList.map((item) => (
+                              <tr key={item.id}>
+                                <td>{item.field_name || item.field || '-'}</td>
+                                <td>
+                                  {can.update ? (
+                                    <Form.Select
+                                      value={item.requirement || 'OPTIONAL'}
+                                      onChange={(e) => handleUpdateRequirementInline(item.id, e.target.value)}
+                                      disabled={savingRequirementId === item.id || deletingRequirementId === item.id}>
+                                      {requirementOptions.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                          {option.label}
+                                        </option>
+                                      ))}
+                                    </Form.Select>
+                                  ) : (
+                                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                                      {item.requirement || 'OPTIONAL'}
+                                    </Badge>
+                                  )}
+                                </td>
+                                {(can.update || can.auditView) && (
+                                  <td>
+                                    <div className="d-flex align-items-center gap-1">
+                                      {can.auditView && (
+                                        <Button
+                                          variant="soft-secondary"
+                                          size="sm"
+                                          onClick={() => handleOpenHistory(item)}
+                                          disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
+                                          title="View requirement history">
+                                          <IconifyIcon icon="solar:history-broken" />
+                                        </Button>
+                                      )}
+                                      {can.update && (
+                                        <Button
+                                          variant="soft-danger"
+                                          size="sm"
+                                          onClick={() => confirmDeleteRequirement(item)}
+                                          disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
+                                          title="Delete requirement">
+                                          {deletingRequirementId === item.id ? (
+                                            <Spinner animation="border" size="sm" />
+                                          ) : (
+                                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                          )}
+                                        </Button>
+                                      )}
+                                    </div>
+                                  </td>
+                                )}
+                              </tr>
+                            ))}
+
+                            {can.update && (
+                              <tr>
+                                <td>
+                                  <UniversalSearchableDropdown
+                                    options={filteredRequirementFields}
+                                    value={newRequirement.field_name}
+                                    onChange={(e) => setNewRequirement((prev) => ({ ...prev, field_name: e.target.value }))}
+                                    placeholder="Select field..."
+                                    showIcon={false}
+                                    compact
+                                  />
+                                </td>
+                                <td>
+                                  <Form.Select
+                                    value={newRequirement.requirement}
+                                    onChange={(e) => setNewRequirement((prev) => ({ ...prev, requirement: e.target.value }))}
+                                    disabled={addingRequirement}>
+                                    {requirementOptions.map((option) => (
+                                      <option key={option.value} value={option.value}>
+                                        {option.label}
+                                      </option>
+                                    ))}
+                                  </Form.Select>
+                                </td>
+                                <td>
+                                  <Button
+                                    variant="soft-primary"
+                                    size="sm"
+                                    className="w-100"
+                                    onClick={handleAddRequirementInline}
+                                    disabled={addingRequirement || !newRequirement.field_name}>
+                                    {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                                  </Button>
+                                </td>
+                              </tr>
                             )}
-                          </td>
-                          {(can.update || can.auditView) && (
-                            <td>
-                              <div className="d-flex align-items-center gap-1">
-                                {can.auditView && (
-                                  <Button
-                                    variant="soft-secondary"
-                                    size="sm"
-                                    onClick={() => handleOpenHistory(item)}
-                                    disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
-                                    title="View requirement history">
-                                    <IconifyIcon icon="solar:history-broken" />
-                                  </Button>
-                                )}
-                                {can.update && (
-                                  <Button
-                                    variant="soft-danger"
-                                    size="sm"
-                                    onClick={() => confirmDeleteRequirement(item)}
-                                    disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
-                                    title="Delete requirement">
-                                    {deletingRequirementId === item.id ? (
-                                      <Spinner animation="border" size="sm" />
-                                    ) : (
-                                      <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                    )}
-                                  </Button>
-                                )}
-                              </div>
-                            </td>
-                          )}
-                        </tr>
-                      ))}
-
-                      {can.update && (
-                        <tr>
-                          <td>
-                            <UniversalSearchableDropdown
-                              options={filteredRequirementFields}
-                              value={newRequirement.field_name}
-                              onChange={(e) => setNewRequirement((prev) => ({ ...prev, field_name: e.target.value }))}
-                              placeholder="Select field..."
-                              showIcon={false}
-                              compact
-                            />
-                          </td>
-                          <td>
-                            <Form.Select
-                              value={newRequirement.requirement}
-                              onChange={(e) => setNewRequirement((prev) => ({ ...prev, requirement: e.target.value }))}
-                              disabled={addingRequirement}>
-                              {requirementOptions.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                  {option.label}
-                                </option>
-                              ))}
-                            </Form.Select>
-                          </td>
-                          <td>
-                            <Button
-                              variant="soft-primary"
-                              size="sm"
-                              className="w-100"
-                              onClick={handleAddRequirementInline}
-                              disabled={addingRequirement || !newRequirement.field_name}>
-                              {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                            </Button>
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </Table>
-                  </div>
+                          </tbody>
+                        </Table>
+                      </div>
                     </div>
                   </Col>
                 </Row>
@@ -787,7 +793,7 @@ const AssetCategoryDetailsPage = () => {
 
         <Row className="mt-4">
           <Col xl={12}>
-            <h5 className="mb-3 fw-semibold">Sub categories of asset: {category?.name || '-'}</h5>
+            <h5 className="mb-3 fw-semibold">Sub Categories Of Asset: {category?.name || '-'}</h5>
             <AssetSubCategoryTableSection
               data={subCategoriesRows}
               columns={subCategoryColumns}
@@ -805,7 +811,7 @@ const AssetCategoryDetailsPage = () => {
               onPageChange={(page) => fetchSubCategories(page, subCategoriesPageSize, activeSubCategoriesSearch.current)}
               company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
               onRowClick={(row) => {
-                const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+                const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
                 router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${companyId}`)
               }}
             />
@@ -814,7 +820,7 @@ const AssetCategoryDetailsPage = () => {
 
         <Row className="mt-4">
           <Col xl={12}>
-            <h5 className="mb-3 fw-semibold">Assets of category: {category?.name || '-'}</h5>
+            <h5 className="mb-3 fw-semibold">Assets Of Category: {category?.name || '-'}</h5>
             <AssetTableSection
               data={assetsRows}
               columns={assetColumns}
@@ -832,7 +838,7 @@ const AssetCategoryDetailsPage = () => {
               onPageChange={(page) => fetchAssets(page, assetsPageSize, activeAssetsSearch.current)}
               company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
               onRowClick={(row) => {
-                const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
+                const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
                 router.push(`/asset-management/asset/${row.id}?company_id=${companyId}`)
               }}
               rowClassName={() => 'asset-list-row'}
