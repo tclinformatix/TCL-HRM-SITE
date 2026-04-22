@@ -582,11 +582,12 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
             </Col>
             <Col md={12}>
               <Form.Group>
-                <Form.Label>Name</Form.Label>
+                <Form.Label>Name <span className="text-danger">*</span></Form.Label>
                 <Form.Control
                   value={formData.name}
                   onChange={(e) => handleChange('name', e.target.value)}
                   placeholder="e.g. Komatsu PC200 Excavator"
+                  required
                 />
               </Form.Group>
             </Col>
