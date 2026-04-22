@@ -1,6 +1,7 @@
 'use client'
 
-import { Card, CardBody, CardHeader } from 'react-bootstrap'
+import { Button, Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
 
@@ -10,6 +11,9 @@ const AssetTableSection = ({
   actions = [],
   pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
   tableLoading = false,
+  searchText = '',
+  onSearchChange = () => {},
+  onClearSearch = () => {},
   pageSize = 20,
   onPageSizeChange = () => {},
   onPageChange = () => {},
@@ -31,6 +35,26 @@ const AssetTableSection = ({
               </>
             )}
           </small>
+
+          <div style={{ maxWidth: 320, width: '100%' }}>
+            <InputGroup>
+              <InputGroup.Text className="bg-light border-end-0">
+                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+              </InputGroup.Text>
+              <Form.Control
+                className="border-start-0 bg-light"
+                placeholder="Name, code, status..."
+                value={searchText}
+                onChange={(e) => onSearchChange(e.target.value)}
+                disabled={!company}
+              />
+              {searchText && (
+                <Button variant="outline-secondary" onClick={onClearSearch}>
+                  <IconifyIcon icon="solar:close-circle-broken" />
+                </Button>
+              )}
+            </InputGroup>
+          </div>
         </div>
       </CardHeader>
 

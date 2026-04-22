@@ -149,15 +149,18 @@ const AssetCategoryDetailsPage = () => {
   const [assetsPagination, setAssetsPagination] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 })
   const [assetsTableLoading, setAssetsTableLoading] = useState(false)
   const [assetsPageSize, setAssetsPageSize] = useState(20)
+  const [assetsSearchText, setAssetsSearchText] = useState('')
+  const assetsSearchTimerRef = useRef(null)
+  const activeAssetsSearch = useRef('')
   const hasFetchedAssets = useRef(false)
 
   const fetchAssets = useCallback(
-    async (page, size) => {
+    async (page, size, search) => {
       const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
       if (!companyId || !categoryId) return
       setAssetsTableLoading(true)
       try {
-        const data = await assetApi.get(companyId, size, page, { category_id: categoryId })
+        const data = await assetApi.get(companyId, size, page, { category_id: categoryId, search: search || undefined })
         const resolvedPage = data.current_page ?? 1
         setAssetsRows(data.results || [])
         setAssetsPagination({
@@ -180,9 +183,30 @@ const AssetCategoryDetailsPage = () => {
     const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
     if (category && companyId && !hasFetchedAssets.current) {
       hasFetchedAssets.current = true;
-      fetchAssets(1, assetsPageSize);
+      fetchAssets(1, assetsPageSize, '');
     }
   }, [category, parentCompanyId, assetsPageSize, fetchAssets])
+
+  useEffect(() => {
+    clearTimeout(assetsSearchTimerRef.current)
+
+    if (!category) return;
+
+    if (!assetsSearchText) {
+      if (activeAssetsSearch.current !== '') {
+        activeAssetsSearch.current = ''
+        fetchAssets(1, assetsPageSize, '')
+      }
+      return
+    }
+
+    assetsSearchTimerRef.current = setTimeout(() => {
+      activeAssetsSearch.current = assetsSearchText
+      fetchAssets(1, assetsPageSize, assetsSearchText)
+    }, 500)
+
+    return () => clearTimeout(assetsSearchTimerRef.current)
+  }, [assetsSearchText, fetchAssets, assetsPageSize, category])
 
   const subCategoryColumns = useMemo(
     () => [
@@ -797,12 +821,15 @@ const AssetCategoryDetailsPage = () => {
               actions={[]}
               pagination={assetsPagination}
               tableLoading={assetsTableLoading}
+              searchText={assetsSearchText}
+              onSearchChange={setAssetsSearchText}
+              onClearSearch={() => setAssetsSearchText('')}
               pageSize={assetsPageSize}
               onPageSizeChange={(size) => {
                 setAssetsPageSize(size)
-                fetchAssets(1, size)
+                fetchAssets(1, size, activeAssetsSearch.current)
               }}
-              onPageChange={(page) => fetchAssets(page, assetsPageSize)}
+              onPageChange={(page) => fetchAssets(page, assetsPageSize, activeAssetsSearch.current)}
               company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
               onRowClick={(row) => {
                 const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null;
