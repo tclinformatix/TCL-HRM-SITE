@@ -610,7 +610,7 @@ const AssetSubCategoryDetailsPage = (props) => {
               </CardHeader>
               <CardBody>
                 <Row className="g-4">
-                  <Col lg={editMode ? 12 : 6}>
+                  <Col lg={editMode ? 12 : 4}>
                     {editMode ? (
                       <Row className="g-3 mb-4 pb-3 border-bottom">
                         <Col md={6}>
@@ -659,7 +659,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                     )}
                   </Col>
 
-                  <Col lg={editMode ? 12 : 6}>
+                  <Col lg={editMode ? 12 : 8}>
                     <div className={`border rounded p-3 d-flex flex-column ${!editMode ? 'h-100' : ''}`}>
                       <div className="border rounded p-3 mb-3">
                         <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
@@ -872,6 +872,14 @@ const AssetSubCategoryDetailsPage = (props) => {
           }}
           modelName="Asset Sub Category Field Requirement"
         />
+
+        <style jsx global>{`
+          .asset-list-row:hover .asset-name-link {
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 2px;
+          }
+        `}</style>
       </>
     </PageAccessGuard>
   )

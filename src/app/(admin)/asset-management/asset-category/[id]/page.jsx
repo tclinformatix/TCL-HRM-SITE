@@ -225,7 +225,11 @@ const AssetCategoryDetailsPage = () => {
           </Badge>
         ),
       },
-      { key: 'name', label: 'Name' },
+      {
+        key: 'name',
+        label: 'Name',
+        render: (value) => <span className="entity-name-link fw-medium text-dark">{value ?? '—'}</span>,
+      },
       {
         key: 'category_name',
         label: 'Category',
@@ -555,7 +559,7 @@ const AssetCategoryDetailsPage = () => {
               </CardHeader>
               <CardBody>
                 <Row className="g-4">
-                  <Col lg={editMode ? 12 : 6}>
+                  <Col lg={editMode ? 12 : 4}>
                     {editMode ? (
                       <Row className="g-3 mb-4 pb-3 border-bottom">
                         <Col md={6}>
@@ -674,7 +678,7 @@ const AssetCategoryDetailsPage = () => {
                     )}
                   </Col>
 
-                  <Col lg={editMode ? 12 : 6}>
+                  <Col lg={editMode ? 12 : 8}>
                     <div className={`border rounded p-3 d-flex flex-column ${!editMode ? 'h-100' : ''}`}>
                       <div className="d-flex justify-content-between align-items-center mb-3">
                         <small className="text-muted">Asset Field Requirements For: {category?.name || '-'}</small>
@@ -814,6 +818,7 @@ const AssetCategoryDetailsPage = () => {
                 const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
                 router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${companyId}`)
               }}
+              rowClassName={() => 'entity-list-row'}
             />
           </Col>
         </Row>
@@ -869,6 +874,15 @@ const AssetCategoryDetailsPage = () => {
           }}
           modelName="Asset Category Field Requirement"
         />
+
+        <style jsx global>{`
+          .entity-list-row:hover .entity-name-link,
+          .asset-list-row:hover .asset-name-link {
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 2px;
+          }
+        `}</style>
       </>
     </PageAccessGuard>
   )

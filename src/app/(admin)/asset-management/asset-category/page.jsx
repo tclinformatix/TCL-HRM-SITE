@@ -221,7 +221,7 @@ const AssetCategoryPage = () => {
           }
           setCompany(firstCompanyId)
           await loadDepreciationMethods(firstCompanyId)
-          
+
           const initialSearch = searchParams.get('search') || ''
           await fetchCategories(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, initialSearch)
         }
@@ -440,7 +440,11 @@ const AssetCategoryPage = () => {
           </Badge>
         ),
       },
-      { key: 'name', label: 'Name' },
+      {
+        key: 'name',
+        label: 'Name',
+        render: (value) => <span className="entity-name-link fw-medium text-dark">{value ?? '—'}</span>,
+      },
       {
         key: 'depreciation_method',
         label: 'Depreciation Method',
@@ -454,10 +458,9 @@ const AssetCategoryPage = () => {
             className="text-primary fw-medium"
             style={{ cursor: 'pointer', textDecoration: 'underline' }}
             onClick={(e) => {
-               e.stopPropagation()
-               router.push(`/asset-management/asset-sub-category?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
-            }}
-          >
+              e.stopPropagation()
+              router.push(`/asset-management/asset-sub-category?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
+            }}>
             {val ?? 0}
           </span>
         ),
@@ -470,10 +473,9 @@ const AssetCategoryPage = () => {
             className="text-primary fw-medium"
             style={{ cursor: 'pointer', textDecoration: 'underline' }}
             onClick={(e) => {
-               e.stopPropagation()
-               router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
-            }}
-          >
+              e.stopPropagation()
+              router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
+            }}>
             {val ?? 0}
           </span>
         ),
@@ -563,6 +565,7 @@ const AssetCategoryPage = () => {
               onPageChange={(page) => fetchCategories(company, page, pageSizeRef.current, activeBackendSearch.current)}
               company={company}
               onRowClick={(row) => router.push(`/asset-management/asset-category/${row.id}?company_id=${company}`)}
+              rowClassName={() => 'entity-list-row'}
             />
           </Col>
         </Row>
@@ -639,6 +642,14 @@ const AssetCategoryPage = () => {
           }}
           modelName="Asset Category"
         />
+
+        <style jsx global>{`
+          .entity-list-row:hover .entity-name-link {
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 2px;
+          }
+        `}</style>
       </>
     </PageAccessGuard>
   )

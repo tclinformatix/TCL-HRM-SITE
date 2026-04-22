@@ -19,6 +19,7 @@ const AssetSubCategoryTableSection = ({
   onPageChange = () => {},
   company = '',
   onRowClick = () => {},
+  rowClassName = null,
 }) => {
   return (
     <Card>
@@ -64,6 +65,7 @@ const AssetSubCategoryTableSection = ({
           loading={tableLoading}
           emptyText={!company ? 'Select a company to load asset sub-categories.' : 'No asset sub-categories found. Create the first one.'}
           onRowClick={onRowClick}
+          rowClassName={rowClassName}
         />
 
         {company && !tableLoading && (

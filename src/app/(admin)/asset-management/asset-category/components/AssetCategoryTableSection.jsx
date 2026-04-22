@@ -20,6 +20,7 @@ const AssetCategoryTableSection = ({
   onPageChange = () => {},
   company = '',
   onRowClick = () => {},
+  rowClassName = null,
 }) => {
   return (
     <Card>
@@ -63,6 +64,7 @@ const AssetCategoryTableSection = ({
           loading={tableLoading}
           emptyText={!company ? 'Select a company to load asset categories.' : 'No asset categories found. Create the first one.'}
           onRowClick={onRowClick}
+          rowClassName={rowClassName}
         />
 
         {company && !tableLoading && (

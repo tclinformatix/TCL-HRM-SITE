@@ -105,7 +105,7 @@ const AssetSubCategoryPage = () => {
       params.set('page', String(page))
       params.set('page_size', String(size))
       if (compId) params.set('company_id', String(compId))
-      
+
       if (search) params.set('search', search)
       else params.delete('search')
 
@@ -300,10 +300,10 @@ const AssetSubCategoryPage = () => {
             firstCompanyId = urlCompany
           }
           setCompany(firstCompanyId)
-          
+
           const initialSearch = searchParams.get('search') || ''
           const initialCategory = searchParams.get('category_id') || ''
-          
+
           await Promise.all([
             loadCategories(firstCompanyId),
             fetchSubCategories(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, initialSearch, initialCategory),
@@ -475,7 +475,11 @@ const AssetSubCategoryPage = () => {
           </Badge>
         ),
       },
-      { key: 'name', label: 'Name' },
+      {
+        key: 'name',
+        label: 'Name',
+        render: (value) => <span className="entity-name-link fw-medium text-dark">{value ?? '—'}</span>,
+      },
       {
         key: 'category_name',
         label: 'Category',
@@ -491,11 +495,10 @@ const AssetSubCategoryPage = () => {
             className="text-primary fw-medium"
             style={{ cursor: 'pointer', textDecoration: 'underline' }}
             onClick={(e) => {
-               e.stopPropagation()
-               const catId = row.category || row.category_id || ''
-               router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${catId}&sub_category_id=${row.id}`)
-            }}
-          >
+              e.stopPropagation()
+              const catId = row.category || row.category_id || ''
+              router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${catId}&sub_category_id=${row.id}`)
+            }}>
             {val ?? 0}
           </span>
         ),
@@ -587,6 +590,7 @@ const AssetSubCategoryPage = () => {
               onPageChange={(page) => fetchSubCategories(company, page, pageSizeRef.current, activeBackendSearch.current, selectedCategory)}
               company={company}
               onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${company}`)}
+              rowClassName={() => 'entity-list-row'}
             />
           </Col>
         </Row>
@@ -651,6 +655,14 @@ const AssetSubCategoryPage = () => {
           }}
           modelName="Asset Sub Category"
         />
+
+        <style jsx global>{`
+          .entity-list-row:hover .entity-name-link {
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 2px;
+          }
+        `}</style>
       </>
     </PageAccessGuard>
   )
