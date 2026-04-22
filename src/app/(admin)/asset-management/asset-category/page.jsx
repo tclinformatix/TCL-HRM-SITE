@@ -434,6 +434,16 @@ const AssetCategoryPage = () => {
         label: 'Depreciation Method',
         render: (val) => <span>{depreciationMethods[val] ?? val ?? '—'}</span>,
       },
+      {
+        key: 'sub_category_counts',
+        label: 'Sub Categories',
+        render: (val) => val ?? 0,
+      },
+      {
+        key: 'asset_count',
+        label: 'Assets',
+        render: (val) => val ?? 0,
+      },
     ],
     [depreciationMethods],
   )
