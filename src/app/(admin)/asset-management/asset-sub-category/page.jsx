@@ -483,8 +483,24 @@ const AssetSubCategoryPage = () => {
           <span>{row?.category_name || categoryMap[row.category] || categoryMap[value] || `#${row.category || value || ''}`}</span>
         ),
       },
+      {
+        key: 'asset_count',
+        label: 'Assets Count',
+        render: (val, row) => (
+          <span
+            className="text-primary fw-medium"
+            style={{ cursor: 'pointer', textDecoration: 'underline' }}
+            onClick={(e) => {
+               e.stopPropagation()
+               router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&sub_category_id=${row.id}`)
+            }}
+          >
+            {val ?? 0}
+          </span>
+        ),
+      },
     ],
-    [categoryMap],
+    [categoryMap, company, router],
   )
 
   const actions = useMemo(
