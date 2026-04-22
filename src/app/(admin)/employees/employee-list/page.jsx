@@ -215,6 +215,7 @@ const EmployeeListPage = () => {
   const [dropdownLoading, setDropdownLoading] = useState(false)
   const hasLoadedDropdownData = useRef(false)
   const hasLoadedEmployeesOnce = useRef(false)
+  const dropdownFetchRequestId = useRef(0)
   const hasMountedFilterReset = useRef(false)
   const hasInitializedCompanySelection = useRef(false)
 
@@ -458,6 +459,7 @@ const EmployeeListPage = () => {
 
   const fetchDropdownData = useCallback(
     async ({ companyId = '', locationId = '', departmentId = '' } = {}) => {
+      const requestId = ++dropdownFetchRequestId.current
       try {
         setDropdownLoading(true)
 
@@ -478,6 +480,10 @@ const EmployeeListPage = () => {
         }
 
         const data = await response.json()
+        if (requestId !== dropdownFetchRequestId.current) {
+          return
+        }
+
         setCompanies(Array.isArray(data.companies) ? data.companies : [])
         setLocations(Array.isArray(data.locations) ? data.locations : [])
         setDepartments(Array.isArray(data.departments) ? data.departments : [])
@@ -486,7 +492,9 @@ const EmployeeListPage = () => {
       } catch (error) {
         // console.error('Error fetching dropdown data:', error);
       } finally {
-        setDropdownLoading(false)
+        if (requestId === dropdownFetchRequestId.current) {
+          setDropdownLoading(false)
+        }
       }
     },
     [API_BASE_URL, API_TOKEN],
