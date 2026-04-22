@@ -195,6 +195,7 @@ const AssetDetailsPage = () => {
   const [editMode, setEditMode] = useState(false)
   const [statusValue, setStatusValue] = useState('')
   const [statusOptionsFromUtils, setStatusOptionsFromUtils] = useState([])
+  const [assetFieldChoices, setAssetFieldChoices] = useState({})
   const [statusUpdating, setStatusUpdating] = useState(false)
   const [statusError, setStatusError] = useState('')
   const [statusSuccess, setStatusSuccess] = useState('')
@@ -217,8 +218,10 @@ const AssetDetailsPage = () => {
       if (companyId && categoryId) {
         const utils = await assetApi.getUtils(companyId, categoryId)
         setStatusOptionsFromUtils(toStatusOptionsFromUtils(utils))
+        setAssetFieldChoices(utils?.asset_field_choices && typeof utils.asset_field_choices === 'object' ? utils.asset_field_choices : {})
       } else {
         setStatusOptionsFromUtils([])
+        setAssetFieldChoices({})
       }
       setStatusValue(String(details?.status || ''))
     } catch (err) {
@@ -260,60 +263,103 @@ const AssetDetailsPage = () => {
     return () => clearTimeout(timeout)
   }, [updateSuccess])
 
+  const fieldRequirements = useMemo(() => {
+    const raw = asset?.field_requirements
+    if (!raw || typeof raw !== 'object') return {}
+    return Object.entries(raw).reduce((acc, [key, value]) => {
+      acc[key] = normalizeRequirement(value)
+      return acc
+    }, {})
+  }, [asset?.field_requirements])
+
+  const filterHiddenRows = useCallback(
+    (rows) =>
+      rows
+        .filter((row) => {
+          if (!row?.fieldKey || row?.alwaysVisible) return true
+          return fieldRequirements[row.fieldKey] !== 'HIDDEN'
+        })
+        .map((row) => [row.label, row.value]),
+    [fieldRequirements],
+  )
+
+  const toFieldLabel = useCallback(
+    (key) => {
+      const fromUtils = assetFieldChoices?.[key]
+      if (fromUtils) return String(fromUtils)
+      return String(key || '')
+        .replace(/_/g, ' ')
+        .replace(/\b\w/g, (char) => char.toUpperCase())
+    },
+    [assetFieldChoices],
+  )
+
+  const getAssetFieldValue = useCallback((key) => {
+    if (key === 'current_location') return asset?.current_location_name || asset?.current_location
+    if (key === 'project') return asset?.project_name || asset?.project
+    if (key === 'custodian') return asset?.custodian_name || asset?.custodian
+    if (key === 'depreciation_method') return asset?.depreciation_method_display || asset?.depreciation_method
+    return asset?.[key]
+  }, [asset])
+
+  const visibleDynamicRows = useMemo(
+    () =>
+      Object.entries(fieldRequirements)
+        .filter(([, requirement]) => requirement !== 'HIDDEN')
+        .map(([fieldKey]) => ({
+          fieldKey,
+          label: toFieldLabel(fieldKey),
+          value: getAssetFieldValue(fieldKey),
+        })),
+    [fieldRequirements, toFieldLabel, getAssetFieldValue],
+  )
+
+  const assignmentFieldKeys = useMemo(() => new Set(['current_location', 'project', 'custodian']), [])
+
+  const lifecycleFieldPrefixes = useMemo(
+    () => ['purchase_', 'warranty_', 'insurance_', 'useful_life_', 'residual_', 'depreciation_'],
+    [],
+  )
+
   const identityRows = useMemo(
-    () => [
-      ['Asset Code', asset?.asset_code],
-      ['Name', asset?.name],
-      ['Company', asset?.company_name],
-      ['Category', asset?.category_name],
-      ['Sub Category', asset?.sub_category_name],
-      ['Status', asset?.status_display],
-    ],
-    [asset],
+    () =>
+      filterHiddenRows([
+        { label: 'Asset Code', value: asset?.asset_code, alwaysVisible: true },
+        { label: 'Name', value: asset?.name, alwaysVisible: true },
+        { label: 'Company', value: asset?.company_name, alwaysVisible: true },
+        { label: 'Category', value: asset?.category_name, alwaysVisible: true },
+        { label: 'Sub Category', value: asset?.sub_category_name, alwaysVisible: true },
+        { label: 'Status', value: asset?.status_display, alwaysVisible: true },
+      ]),
+    [asset, filterHiddenRows],
   )
 
   const specificationRows = useMemo(
-    () => [
-      ['Brand', asset?.brand],
-      ['Model', asset?.model],
-      ['Serial No', asset?.serial_no],
-      ['Engine No', asset?.engine_no],
-      ['Chassis No', asset?.chassis_no],
-      ['Registration No', asset?.registration_no],
-      ['Registration Expiry', asset?.registration_expiry],
-      ['IP Address', asset?.ip_address],
-      ['MAC Address', asset?.mac_address],
-      ['Hostname', asset?.hostname],
-      ['OS Version', asset?.os_version],
-    ],
-    [asset],
+    () =>
+      visibleDynamicRows
+        .filter(
+          (row) =>
+            !assignmentFieldKeys.has(row.fieldKey) &&
+            !lifecycleFieldPrefixes.some((prefix) => row.fieldKey.startsWith(prefix)),
+        )
+        .map((row) => [row.label, row.value]),
+    [visibleDynamicRows, assignmentFieldKeys, lifecycleFieldPrefixes],
   )
 
   const lifecycleRows = useMemo(
-    () => [
-      ['Purchase Date', asset?.purchase_date],
-      ['Purchase Cost', asset?.purchase_cost],
-      ['Warranty End Date', asset?.warranty_end_date],
-      ['Insurance Policy No', asset?.insurance_policy_no],
-      ['Insurance Expiry', asset?.insurance_expiry],
-      ['Insured Value', asset?.insured_value],
-      ['Useful Life (months)', asset?.useful_life_months],
-      ['Residual Value', asset?.residual_value],
-      ['Depreciation Method', asset?.depreciation_method_display || asset?.depreciation_method],
-      ['Depreciation Rate Annual', asset?.depreciation_rate_annual],
-    ],
-    [asset],
+    () =>
+      visibleDynamicRows
+        .filter((row) => !assignmentFieldKeys.has(row.fieldKey) && lifecycleFieldPrefixes.some((prefix) => row.fieldKey.startsWith(prefix)))
+        .map((row) => [row.label, row.value]),
+    [visibleDynamicRows, assignmentFieldKeys, lifecycleFieldPrefixes],
   )
 
   const assignmentRows = useMemo(
-    () => [
-      ['Current Location', asset?.current_location_name || asset?.current_location],
-      ['Project', asset?.project_name || asset?.project],
-      ['Custodian', asset?.custodian_name || asset?.custodian],
-      ['Created At', formatDateTime(asset?.created_at)],
-      ['Updated At', formatDateTime(asset?.updated_at)],
-    ],
-    [asset],
+    () =>
+      visibleDynamicRows
+        .filter((row) => assignmentFieldKeys.has(row.fieldKey))
+        .map((row) => [row.label, row.value]),
+    [visibleDynamicRows, assignmentFieldKeys],
   )
 
   const statusOptions = useMemo(() => {
@@ -331,15 +377,6 @@ const AssetDetailsPage = () => {
     if (!statusValue) return true
     return String(statusValue) === String(asset?.status || '')
   }, [asset, statusValue, statusUpdating])
-
-  const fieldRequirements = useMemo(() => {
-    const raw = asset?.field_requirements
-    if (!raw || typeof raw !== 'object') return {}
-    return Object.entries(raw).reduce((acc, [key, value]) => {
-      acc[key] = normalizeRequirement(value)
-      return acc
-    }, {})
-  }, [asset?.field_requirements])
 
   const editableFields = useMemo(
     () =>
