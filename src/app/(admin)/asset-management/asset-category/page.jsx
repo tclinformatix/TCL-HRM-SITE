@@ -448,12 +448,12 @@ const AssetCategoryPage = () => {
       },
       {
         key: 'sub_category_counts',
-        label: 'Sub Categories',
+        label: 'Sub Categories Count',
         render: (val) => val ?? 0,
       },
       {
         key: 'asset_count',
-        label: 'Assets',
+        label: 'Assets Count',
         render: (val) => val ?? 0,
       },
     ],
