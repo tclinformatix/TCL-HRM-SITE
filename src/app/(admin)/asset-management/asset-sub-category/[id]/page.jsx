@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -12,6 +12,8 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import { assetSubCategoryApi } from '../utils/assetSubCategoryApi'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import AssetTableSection from '../../asset/components/AssetTableSection'
+import { assetApi } from '../../asset/utils/assetApi'
 
 const EMPTY_EDIT_FORM = {
   name: '',
@@ -100,6 +102,78 @@ const AssetSubCategoryDetailsPage = (props) => {
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [historyItem, setHistoryItem] = useState(null)
+
+  const [assetsRows, setAssetsRows] = useState([])
+  const [assetsPagination, setAssetsPagination] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 })
+  const [assetsTableLoading, setAssetsTableLoading] = useState(false)
+  const [assetsPageSize, setAssetsPageSize] = useState(20)
+  const hasFetchedAssets = useRef(false)
+
+  const fetchAssets = useCallback(
+    async (page, size) => {
+      const companyId = parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null;
+      if (!companyId || !subCategoryId) return
+      setAssetsTableLoading(true)
+      try {
+        const data = await assetApi.get(companyId, size, page, { sub_category_id: subCategoryId })
+        const resolvedPage = data.current_page ?? 1
+        setAssetsRows(data.results || [])
+        setAssetsPagination({
+          currentPage: resolvedPage,
+          totalPage: data.total_pages ?? 1,
+          previousPage: data.previous,
+          nextPage: data.next,
+          totalRecords: data.count ?? 0,
+        })
+      } catch (err) {
+        setAlert({ show: true, message: err.message || 'Failed to fetch assets.', type: 'danger' })
+      } finally {
+        setAssetsTableLoading(false)
+      }
+    },
+    [subCategoryId, parentCompanyId, subCategory, defaultCompanyId],
+  )
+
+  useEffect(() => {
+    const companyId = parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null;
+    if (subCategory && companyId && !hasFetchedAssets.current) {
+      hasFetchedAssets.current = true;
+      fetchAssets(1, assetsPageSize);
+    }
+  }, [subCategory, parentCompanyId, defaultCompanyId, assetsPageSize, fetchAssets])
+
+  const assetColumns = useMemo(
+    () => [
+      {
+        key: 'asset_code',
+        label: 'Code',
+        render: (value) => (
+          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+            {value ?? '—'}
+          </Badge>
+        ),
+      },
+      {
+        key: 'name',
+        label: 'Name',
+        render: (value) => <span className="asset-name-link fw-medium text-dark">{value ?? '—'}</span>,
+      },
+      { key: 'category_name', label: 'Category' },
+      { key: 'sub_category_name', label: 'Sub Category' },
+      {
+        key: 'status',
+        label: 'Status',
+        render: (value) => {
+          if (!value) return '—'
+          return String(value)
+            .replace(/_/g, ' ')
+            .toLowerCase()
+            .replace(/\b\w/g, (char) => char.toUpperCase())
+        },
+      },
+    ],
+    [],
+  )
 
   const categoryMap = useMemo(() => {
     const map = {}
@@ -706,6 +780,31 @@ const AssetSubCategoryDetailsPage = (props) => {
                 </div>
               </CardBody>
             </Card>
+          </Col>
+        </Row>
+
+        <Row className="mt-4">
+          <Col xl={12}>
+            <h5 className="mb-3 fw-semibold">Assets of sub category: {subCategory?.name || '-'}</h5>
+            <AssetTableSection
+              data={assetsRows}
+              columns={assetColumns}
+              actions={[]}
+              pagination={assetsPagination}
+              tableLoading={assetsTableLoading}
+              pageSize={assetsPageSize}
+              onPageSizeChange={(size) => {
+                setAssetsPageSize(size)
+                fetchAssets(1, size)
+              }}
+              onPageChange={(page) => fetchAssets(page, assetsPageSize)}
+              company={parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null}
+              onRowClick={(row) => {
+                const companyId = parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null;
+                router.push(`/asset-management/asset/${row.id}?company_id=${companyId}`)
+              }}
+              rowClassName={() => 'asset-list-row'}
+            />
           </Col>
         </Row>
 
