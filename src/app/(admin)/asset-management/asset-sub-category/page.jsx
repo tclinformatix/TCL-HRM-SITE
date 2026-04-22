@@ -26,7 +26,7 @@ const toPositiveInt = (value, fallback) => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
 }
 
-const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: valFn(item), label: labelFn(item) }))
+const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
 
 const AssetSubCategoryPage = () => {
   const router = useRouter()
@@ -492,7 +492,8 @@ const AssetSubCategoryPage = () => {
             style={{ cursor: 'pointer', textDecoration: 'underline' }}
             onClick={(e) => {
                e.stopPropagation()
-               router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&sub_category_id=${row.id}`)
+               const catId = row.category || row.category_id || ''
+               router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${catId}&sub_category_id=${row.id}`)
             }}
           >
             {val ?? 0}

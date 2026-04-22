@@ -144,8 +144,9 @@ const TableView = ({
                 key={record.id ?? idx}
                 className={typeof rowClassName === "function" ? rowClassName(record) : ""}
                 style={{ verticalAlign: "middle", cursor: onRowClick ? "pointer" : "default" }}
+                onClick={(e) => onRowClick?.(record, e)}
             >
-                <td className="text-muted" style={{ width: 40 }} onClick={(e) => onRowClick?.(record, e)}>{idx + srStartsFrom + 1}</td>
+                <td className="text-muted" style={{ width: 40 }}>{idx + srStartsFrom + 1}</td>
 
                 {columns.map((col) => {
                     const value = col.key != null ? record[col.key] : undefined;
@@ -157,10 +158,6 @@ const TableView = ({
                                 textAlign:     col.align ?? "start",
                                 whiteSpace:    "nowrap",
                                 verticalAlign: "middle",
-                            }}
-                            onClick={(e)=>{
-                                if (e.target.tagName.toLowerCase() === 'span' && e.target.style.cursor === 'pointer') return;
-                                onRowClick?.(record, e);
                             }}
                         >
                             {typeof col.render === "function"

@@ -26,7 +26,7 @@ import { useModal } from '@/hooks/useModalView'
 import { assetCategoryApi } from './utils/assetCategoryApi'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const toOpt = (arr, valFn, labelFn) => arr.map((i) => ({ value: valFn(i), label: labelFn(i) }))
+const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
 
 const SEARCH_KEYS = ['name', 'code_prefix']
 const DEFAULT_PAGE_SIZE = 20
