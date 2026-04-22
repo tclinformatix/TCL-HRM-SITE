@@ -11,6 +11,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import BaseURL from '@/components/BaseURL'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import * as XLSX from 'xlsx'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -2586,6 +2587,48 @@ const EmployeeListPage = () => {
     }
   }, [companies, locations, departments, designations, employeeData, companyFilter, locationFilter, departmentFilter])
 
+  const companyFilterOptions = useMemo(
+    () =>
+      filterOptions.companies.map((company) => ({
+        value: company.id.toString(),
+        label: company.name,
+      })),
+    [filterOptions.companies],
+  )
+
+  const locationFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'All Locations' },
+      ...filterOptions.locations.map((location) => ({
+        value: location.id.toString(),
+        label: `${location.name} - ${location.location_type}`,
+      })),
+    ],
+    [filterOptions.locations],
+  )
+
+  const departmentFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'All Departments' },
+      ...filterOptions.departments.map((department) => ({
+        value: department.id.toString(),
+        label: department.name,
+      })),
+    ],
+    [filterOptions.departments],
+  )
+
+  const designationFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'All Designations' },
+      ...filterOptions.designations.map((designation) => ({
+        value: designation.id.toString(),
+        label: designation.title,
+      })),
+    ],
+    [filterOptions.designations],
+  )
+
   const handleItemsPerPageChange = (newItemsPerPage) => {
     if (newItemsPerPage === itemsPerPage) return
     setItemsPerPage(newItemsPerPage)
@@ -2895,54 +2938,61 @@ const EmployeeListPage = () => {
 
                 {/* Search and Filters */}
                 <Row className="g-3">
-                  
                   <Col md={2}>
-                    <Form.Select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)} disabled={dropdownLoading}>
-                      {filterOptions.companies.map((company) => (
-                        <option key={company.id} value={company.id}>
-                          {company.name}
-                        </option>
-                      ))}
-                    </Form.Select>
+                    <UniversalSearchableDropdown
+                      options={companyFilterOptions}
+                      value={companyFilter}
+                      onChange={(e) => setCompanyFilter(e.target.value)}
+                      name="companyFilter"
+                      placeholder="Select Company"
+                      labelKey="label"
+                      valueKey="value"
+                      disabled={dropdownLoading}
+                      showIcon={false}
+                      renderInPortal
+                    />
                   </Col>
                   <Col md={2}>
-                    <Form.Select
+                    <UniversalSearchableDropdown
+                      options={locationFilterOptions}
                       value={locationFilter}
                       onChange={(e) => setLocationFilter(e.target.value)}
-                      disabled={!companyFilter || dropdownLoading}>
-                      <option value="">All Locations</option>
-                      {filterOptions.locations.map((location) => (
-                        <option key={location.id} value={location.id}>
-                          {location.name} - {location.location_type}
-                        </option>
-                      ))}
-                    </Form.Select>
+                      name="locationFilter"
+                      placeholder="All Locations"
+                      labelKey="label"
+                      valueKey="value"
+                      disabled={!companyFilter || dropdownLoading}
+                      showIcon={false}
+                      renderInPortal
+                    />
                   </Col>
                   <Col md={2}>
-                    <Form.Select
+                    <UniversalSearchableDropdown
+                      options={departmentFilterOptions}
                       value={departmentFilter}
                       onChange={(e) => setDepartmentFilter(e.target.value)}
-                      disabled={!companyFilter || dropdownLoading}>
-                      <option value="">All Departments</option>
-                      {filterOptions.departments.map((dept) => (
-                        <option key={dept.id} value={dept.id}>
-                          {dept.name}
-                        </option>
-                      ))}
-                    </Form.Select>
+                      name="departmentFilter"
+                      placeholder="All Departments"
+                      labelKey="label"
+                      valueKey="value"
+                      disabled={!companyFilter || dropdownLoading}
+                      showIcon={false}
+                      renderInPortal
+                    />
                   </Col>
                   <Col md={2}>
-                    <Form.Select
+                    <UniversalSearchableDropdown
+                      options={designationFilterOptions}
                       value={designationFilter}
                       onChange={(e) => setDesignationFilter(e.target.value)}
-                      disabled={!companyFilter || dropdownLoading}>
-                      <option value="">All Designations</option>
-                      {filterOptions.designations.map((designation) => (
-                        <option key={designation.id} value={designation.id}>
-                          {designation.title}
-                        </option>
-                      ))}
-                    </Form.Select>
+                      name="designationFilter"
+                      placeholder="All Designations"
+                      labelKey="label"
+                      valueKey="value"
+                      disabled={!companyFilter || dropdownLoading}
+                      showIcon={false}
+                      renderInPortal
+                    />
                   </Col>
                   <Col md={1}>
                     <Form.Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
@@ -2954,7 +3004,7 @@ const EmployeeListPage = () => {
                       ))}
                     </Form.Select>
                   </Col>
-                    <Col md={2}>
+                  <Col md={2}>
                     <InputGroup>
                       <InputGroup.Text>
                         <IconifyIcon icon="solar:magnifer-broken" />
@@ -2976,14 +3026,13 @@ const EmployeeListPage = () => {
                       <IconifyIcon icon="solar:refresh-broken" />
                     </Button>
                   </Col>
-                
                 </Row>
 
                 {/* Sort and Pagination Controls */}
                 <div className="d-flex justify-content-between align-items-center mt-3">
                   <div className="text-muted">
-                    Showing {paginationMeta.startLabel} to {paginationMeta.endLabel} of{' '}
-                    {totalRowsForPagination} employee{totalRowsForPagination !== 1 ? 's' : ''}
+                    Showing {paginationMeta.startLabel} to {paginationMeta.endLabel} of {totalRowsForPagination} employee
+                    {totalRowsForPagination !== 1 ? 's' : ''}
                   </div>
                 </div>
 
@@ -3030,8 +3079,8 @@ const EmployeeListPage = () => {
                       {!companyFilter
                         ? 'Please select a company to view employee data'
                         : totalEmployees > 0
-                        ? 'Try adjusting your search or filter criteria'
-                        : 'Get started by adding your first employee'}
+                          ? 'Try adjusting your search or filter criteria'
+                          : 'Get started by adding your first employee'}
                     </p>
                     {!companyFilter ? null : totalEmployees > 0 ? (
                       <Button variant="outline-primary" onClick={clearFilters}>
