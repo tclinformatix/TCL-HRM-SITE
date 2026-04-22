@@ -1085,11 +1085,25 @@ export const deleteEmployeeEmergencyContact = async (contactId) => {
  * Fetch employees with server-side pagination
  * @param {Object} options - Query options
  * @param {string|number|null} options.companyId - Company ID for filtering
+ * @param {string|number|null} options.locationId - Location ID for filtering
+ * @param {string|number|null} options.departmentId - Department ID for filtering
+ * @param {string|number|null} options.designationId - Designation ID for filtering
+ * @param {string|null} options.status - Employee status filter
+ * @param {string|null} options.search - Search keyword
  * @param {number} options.page - Page number (1-based)
  * @param {number} options.pageSize - Number of rows per page
  * @returns {Promise<{results: Array, count: number, next: string|null, previous: string|null}>}
  */
-export const getPaginatedEmployees = async ({ companyId = null, page = 1, pageSize = 5 } = {}) => {
+export const getPaginatedEmployees = async ({
+  companyId = null,
+  locationId = null,
+  departmentId = null,
+  designationId = null,
+  status = null,
+  search = null,
+  page = 1,
+  pageSize = 5,
+} = {}) => {
   try {
     const normalizeResponse = (payload) => {
       if (Array.isArray(payload)) {
@@ -1136,6 +1150,21 @@ export const getPaginatedEmployees = async ({ companyId = null, page = 1, pageSi
       const qp = new URLSearchParams()
       if (companyId !== null && companyId !== undefined && companyId !== '') {
         qp.append('company_id', companyId.toString())
+      }
+      if (locationId !== null && locationId !== undefined && locationId !== '') {
+        qp.append('location_id', locationId.toString())
+      }
+      if (departmentId !== null && departmentId !== undefined && departmentId !== '') {
+        qp.append('department_id', departmentId.toString())
+      }
+      if (designationId !== null && designationId !== undefined && designationId !== '') {
+        qp.append('designation_id', designationId.toString())
+      }
+      if (status !== null && status !== undefined && status !== '') {
+        qp.append('status', status.toString())
+      }
+      if (search !== null && search !== undefined && search !== '') {
+        qp.append('search', search.toString())
       }
       qp.append('page', page.toString())
       qp.append('page_size', pageSize.toString())

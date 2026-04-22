@@ -50,16 +50,30 @@ const parsePositiveInt = (value, fallback) => {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
 }
 
+const parseStringParam = (value) => (typeof value === 'string' ? value : '')
+
 const EmployeeListPage = () => {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
   const initialPaginationRef = useRef(null)
+  const initialFiltersRef = useRef(null)
 
   if (!initialPaginationRef.current) {
     initialPaginationRef.current = {
       page: parsePositiveInt(searchParams?.get('page'), 1),
       pageSize: parsePositiveInt(searchParams?.get('page_size'), 5),
+    }
+  }
+
+  if (!initialFiltersRef.current) {
+    initialFiltersRef.current = {
+      search: parseStringParam(searchParams?.get('search')),
+      status: parseStringParam(searchParams?.get('status')),
+      companyId: parseStringParam(searchParams?.get('company_id')),
+      locationId: parseStringParam(searchParams?.get('location_id')),
+      departmentId: parseStringParam(searchParams?.get('department_id')),
+      designationId: parseStringParam(searchParams?.get('designation_id')),
     }
   }
 
@@ -97,9 +111,9 @@ const EmployeeListPage = () => {
   const [employeeData, setEmployeeData] = useState([])
   const [totalEmployees, setTotalEmployees] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
-  const [departmentFilter, setDepartmentFilter] = useState('')
+  const [searchTerm, setSearchTerm] = useState(initialFiltersRef.current.search)
+  const [statusFilter, setStatusFilter] = useState(initialFiltersRef.current.status)
+  const [departmentFilter, setDepartmentFilter] = useState(initialFiltersRef.current.departmentId)
   const [currentPage, setCurrentPage] = useState(initialPaginationRef.current.page)
   const [itemsPerPage, setItemsPerPage] = useState(initialPaginationRef.current.pageSize)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -127,9 +141,9 @@ const EmployeeListPage = () => {
   const [payrollRunsLoading, setPayrollRunsLoading] = useState(false)
   const [payrollRunsError, setPayrollRunsError] = useState('')
 
-  const [companyFilter, setCompanyFilter] = useState('')
-  const [locationFilter, setLocationFilter] = useState('')
-  const [designationFilter, setDesignationFilter] = useState('')
+  const [companyFilter, setCompanyFilter] = useState(initialFiltersRef.current.companyId)
+  const [locationFilter, setLocationFilter] = useState(initialFiltersRef.current.locationId)
+  const [designationFilter, setDesignationFilter] = useState(initialFiltersRef.current.designationId)
 
   const [showBulkModal, setShowBulkModal] = useState(false)
   const [selectedCompany, setSelectedCompany] = useState('')
@@ -492,6 +506,11 @@ const EmployeeListPage = () => {
 
       const data = await getPaginatedEmployees({
         companyId: effectiveCompanyId,
+        locationId: locationFilter || null,
+        departmentId: departmentFilter || null,
+        designationId: designationFilter || null,
+        status: statusFilter || null,
+        search: searchTerm.trim() || null,
         page: currentPage,
         pageSize: itemsPerPage,
       })
@@ -505,7 +524,7 @@ const EmployeeListPage = () => {
     } finally {
       setLoading(false)
     }
-  }, [companyFilter, currentPage, itemsPerPage])
+  }, [companyFilter, locationFilter, departmentFilter, designationFilter, statusFilter, searchTerm, currentPage, itemsPerPage])
 
   // Fetch document templates
   const fetchTemplates = useCallback(async () => {
@@ -2550,57 +2569,91 @@ const EmployeeListPage = () => {
     setCurrentPage(1)
   }
 
-  // Filter and search employees
-  const filteredEmployees = useMemo(() => {
-    return employeeData.filter((employee) => {
-      const matchesSearch =
-        searchTerm === '' ||
-        employee.employee_full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        employee.employee_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        employee.employee_department_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        employee.employee_designation_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        employee.contact_information?.employee_personal_email?.toLowerCase().includes(searchTerm.toLowerCase())
-
-      const matchesStatus = statusFilter === '' || employee.employee_status === statusFilter
-
-      const matchesCompany = companyFilter === '' || (employee.employee_company && employee.employee_company.toString() === companyFilter)
-
-      const matchesLocation =
-        locationFilter === '' || (employee.employee_working_location && employee.employee_working_location.toString() === locationFilter)
-
-      const matchesDepartment =
-        departmentFilter === '' || (employee.employee_department && employee.employee_department.toString() === departmentFilter)
-
-      const matchesDesignation =
-        designationFilter === '' || (employee.employee_designation && employee.employee_designation.toString() === designationFilter)
-
-      return matchesSearch && matchesStatus && matchesDepartment && matchesCompany && matchesLocation && matchesDesignation
-    })
-  }, [employeeData, searchTerm, statusFilter, departmentFilter, companyFilter, locationFilter, designationFilter])
-
   // Pagination
-  const isClientFilterActive = !!(searchTerm || statusFilter || departmentFilter || locationFilter || designationFilter)
-  const totalRowsForPagination = isClientFilterActive ? filteredEmployees.length : totalEmployees
+  const totalRowsForPagination = totalEmployees
   const totalPages = Math.ceil(totalRowsForPagination / itemsPerPage)
   const startIndex = (currentPage - 1) * itemsPerPage
-  const endIndex = startIndex + filteredEmployees.length
-  const currentEmployees = filteredEmployees
+  const endIndex = startIndex + employeeData.length
+  const currentEmployees = employeeData
 
   useEffect(() => {
     const params = new URLSearchParams(searchParams?.toString() || '')
     const queryPage = parsePositiveInt(params.get('page'), 1)
     const queryPageSize = parsePositiveInt(params.get('page_size'), 5)
+    const querySearch = parseStringParam(params.get('search'))
+    const queryStatus = parseStringParam(params.get('status'))
+    const queryCompany = parseStringParam(params.get('company_id'))
+    const queryLocation = parseStringParam(params.get('location_id'))
+    const queryDepartment = parseStringParam(params.get('department_id'))
+    const queryDesignation = parseStringParam(params.get('designation_id'))
 
-    if (queryPage === currentPage && queryPageSize === itemsPerPage) {
+    if (
+      queryPage === currentPage &&
+      queryPageSize === itemsPerPage &&
+      querySearch === searchTerm &&
+      queryStatus === statusFilter &&
+      queryCompany === companyFilter &&
+      queryLocation === locationFilter &&
+      queryDepartment === departmentFilter &&
+      queryDesignation === designationFilter
+    ) {
       return
     }
 
     params.set('page', currentPage.toString())
     params.set('page_size', itemsPerPage.toString())
 
+    if (searchTerm) {
+      params.set('search', searchTerm)
+    } else {
+      params.delete('search')
+    }
+
+    if (statusFilter) {
+      params.set('status', statusFilter)
+    } else {
+      params.delete('status')
+    }
+
+    if (companyFilter) {
+      params.set('company_id', companyFilter)
+    } else {
+      params.delete('company_id')
+    }
+
+    if (locationFilter) {
+      params.set('location_id', locationFilter)
+    } else {
+      params.delete('location_id')
+    }
+
+    if (departmentFilter) {
+      params.set('department_id', departmentFilter)
+    } else {
+      params.delete('department_id')
+    }
+
+    if (designationFilter) {
+      params.set('designation_id', designationFilter)
+    } else {
+      params.delete('designation_id')
+    }
+
     const query = params.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
-  }, [currentPage, itemsPerPage, pathname, router, searchParams])
+  }, [
+    currentPage,
+    itemsPerPage,
+    searchTerm,
+    statusFilter,
+    companyFilter,
+    locationFilter,
+    departmentFilter,
+    designationFilter,
+    pathname,
+    router,
+    searchParams,
+  ])
 
   useEffect(() => {
     if (totalPages > 0 && currentPage > totalPages) {
@@ -2924,7 +2977,7 @@ const EmployeeListPage = () => {
                 {(searchTerm || statusFilter || departmentFilter || companyFilter || locationFilter || designationFilter) && (
                   <div className="mt-3">
                     <small className="text-muted">
-                      Showing {filteredEmployees.length} of {totalEmployees} employees
+                      Showing {currentEmployees.length} of {totalEmployees} employees
                       {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                       {companyFilter && (
                         <span className="ms-1">• Company: {filterOptions.companies.find((c) => c.id.toString() === companyFilter)?.name}</span>
@@ -2961,11 +3014,11 @@ const EmployeeListPage = () => {
                     <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-48 text-muted mb-3" />
                     <h5 className="text-muted">No Employees Found</h5>
                     <p className="text-muted mb-3">
-                      {filteredEmployees.length === 0 && employeeData.length > 0
+                      {totalEmployees > 0
                         ? 'Try adjusting your search or filter criteria'
                         : 'Get started by adding your first employee'}
                     </p>
-                    {filteredEmployees.length === 0 && employeeData.length > 0 ? (
+                    {totalEmployees > 0 ? (
                       <Button variant="outline-primary" onClick={clearFilters}>
                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                         Clear Filters
