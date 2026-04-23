@@ -745,17 +745,6 @@ const AssetDetailsPage = () => {
                   </Button>
                 )}
 
-                {can.auditView && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="action-btn d-inline-flex align-items-center text-nowrap"
-                    onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    History
-                  </Button>
-                )}
-
                 {can.update && editMode && (
                   <>
                     <Button variant="light" size="sm" className="action-btn text-nowrap" onClick={handleCancelEdit} disabled={updatingAsset}>
@@ -780,6 +769,16 @@ const AssetDetailsPage = () => {
                       )}
                     </Button>
                   </>
+                )}
+                {can.auditView && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="action-btn d-inline-flex align-items-center text-nowrap"
+                    onClick={recordHistory.show}>
+                    <IconifyIcon icon="solar:history-broken" className="me-1" />
+                    History
+                  </Button>
                 )}
               </div>
             </div>
