@@ -598,7 +598,9 @@ const AssetModal = ({
             </Col>
             <Col md={12}>
               <Form.Group>
-                <Form.Label>Name <span className="text-danger">*</span></Form.Label>
+                <Form.Label>
+                  Name <span className="text-danger">*</span>
+                </Form.Label>
                 <Form.Control
                   value={formData.name}
                   onChange={(e) => handleChange('name', e.target.value)}
