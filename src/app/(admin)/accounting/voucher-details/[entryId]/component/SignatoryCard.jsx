@@ -39,7 +39,7 @@ const normalizeEmployeeGroup = (group) => {
 
 // ─── Employee Row ─────────────────────────────────────────────────────────────
 
-const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiPermissions, onAction, actionLoading }) => {
+const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isVoucherRejected, uiPermissions, onAction, actionLoading }) => {
   const approver = emp.sequence_approver_informtion ?? {}
   const empStatus = emp.status
   const isLayerPending = layerStatus === 'Pending'
@@ -112,7 +112,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
                   Override Approve
                 </Button>
               )}
-              {layerStatus !== 'Rejected' && (
+              {!isVoucherRejected && layerStatus !== 'Rejected' && (
                 <Button
                   size="sm"
                   variant="danger"
@@ -162,7 +162,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
 
 // ─── Layer Card ───────────────────────────────────────────────────────────────
 
-const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions, onAction, actionLoading }) => {
+const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isVoucherRejected, uiPermissions, onAction, actionLoading }) => {
   const employeeList = normalizeEmployeeGroup(employees)
   // layer_final_status is consistent across all employees in a layer — use it directly
   const layerStatus = employeeList.find((emp) => emp.layer_final_status === emp.status)?.status ?? 'Pending'
@@ -197,6 +197,7 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions
             canAct={actionablePkMap.has(emp.pk)}
             actionMessage={actionablePkMap.get(emp.pk) ?? ''}
             canOverride={canOverride.has(emp.pk)}
+            isVoucherRejected={isVoucherRejected}
             uiPermissions={uiPermissions}
             onAction={onAction}
             actionLoading={actionLoading}
@@ -239,6 +240,14 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
       })
     return set
   }, [signatory_details])
+
+  const isVoucherRejected = useMemo(
+    () =>
+      Object.values(signatory_details)
+        .flat()
+        .some((emp) => emp.layer_final_status === 'Rejected' || emp.status === 'Rejected'),
+    [signatory_details],
+  )
 
   const [activeModal, setActiveModal] = useState(null)
   const [selectedPk, setSelectedPk] = useState(null)
@@ -322,6 +331,7 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
                 employees={employees}
                 actionablePkMap={actionablePkMap}
                 canOverride={canOverride}
+                isVoucherRejected={isVoucherRejected}
                 uiPermissions={uiPermissions}
                 onAction={handleOpenModal}
                 actionLoading={actionLoading}
