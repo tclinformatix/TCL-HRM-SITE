@@ -23,14 +23,13 @@ const ENTRY_ACTIONS = {
   reverse: { icon: 'solar:arrow-to-down-left-broken', actionName: 'Reverse', variant: 'info', label: 'reversed' },
 }
 
-const TABLE_COLS = [
+const BASE_TABLE_COLS = [
   //["#","center"],
   ['Account', 'start'],
   ['Cost Center', 'start'],
   ['Description', 'start'],
   ['Debit', 'end'],
   ['Credit', 'end'],
-  ['Actions', 'center'],
 ]
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -130,6 +129,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   // ── Line CRUD ──────────────────────────────────────────────────────────
 
   const startEdit = (line) => {
+    if (!uiPermissions.canUpdate) {
+      showAlert('You do not have permission to edit voucher lines.', 'danger')
+      return
+    }
+
     setEditingLineId(line.id)
     setEditingData({
       account: String(line.account ?? ''),
@@ -145,6 +149,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   }
 
   const handleAddLine = async () => {
+    if (!uiPermissions.canUpdate) {
+      showAlert('You do not have permission to add voucher lines.', 'danger')
+      return
+    }
+
     setLoad('adding', true)
     try {
       await journalLineApi.create({
@@ -166,6 +175,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   }
 
   const handleSaveLine = async (line) => {
+    if (!uiPermissions.canUpdate) {
+      showAlert('You do not have permission to edit voucher lines.', 'danger')
+      return
+    }
+
     const d = { ...editingData, debit: editingData.debit || '0', credit: editingData.credit || '0' }
     if (Number(d.debit) === 0 && Number(d.credit) === 0) {
       showAlert('Either Debit or Credit must be greater than zero', 'warning')
@@ -191,6 +205,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   }
 
   const handleDeleteLine = async () => {
+    if (!uiPermissions.canDelete) {
+      showAlert('You do not have permission to delete voucher lines.', 'danger')
+      return
+    }
+
     setLineOp((p) => ({ ...p, deleting: lineToDelete.id }))
     try {
       await journalLineApi.delete(lineToDelete.id)
@@ -210,6 +229,18 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
 
   const handleEntryAction = useCallback(
     async (action) => {
+      const canPerformAction = {
+        submit: uiPermissions.canSubmit,
+        resubmit: uiPermissions.canResubmit,
+        reverse: uiPermissions.canOverride,
+      }
+
+      if (!canPerformAction[action]) {
+        showAlert(`You do not have permission to ${action} this voucher.`, 'danger')
+        closeModal()
+        return
+      }
+
       if (action === 'reverse' && !reversalReason.trim()) {
         setModalError('Reversal reason is required.')
         return
@@ -234,7 +265,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         setLoad('action', false)
       }
     },
-    [entry, reversalReason, showAlert, loadEntry],
+    [entry, reversalReason, showAlert, loadEntry, uiPermissions],
   )
 
   const handleExport = async () => {
@@ -279,6 +310,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
 
   const isBalanced = totals.debit.toFixed(2) === totals.credit.toFixed(2)
   const isDraft = entry?.status === 'DRAFT'
+  const canEditLines = uiPermissions.canUpdate && isDraft
+  const canDeleteLines = uiPermissions.canDelete && isDraft
+  const canShowLineActions = canEditLines || canDeleteLines
+  const tableCols = canShowLineActions ? [...BASE_TABLE_COLS, ['Actions', 'center']] : BASE_TABLE_COLS
   const isEntryModal = activeModal && activeModal in ENTRY_ACTIONS
   const isDeleteModal = activeModal === 'deleteLine'
 
@@ -350,7 +385,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                   <Table className="align-middle mb-0 table-hover table-bordered">
                     <thead className="bg-light-subtle">
                       <tr>
-                        {TABLE_COLS.map(([h, align]) => (
+                        {tableCols.map(([h, align]) => (
                           <th key={h} className="small fw-semibold text-muted py-2" style={{ whiteSpace: 'nowrap', textAlign: align }}>
                             {h}
                           </th>
@@ -359,7 +394,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                     </thead>
                     <tbody>
                       {filteredLines.map((line) =>
-                        editingLineId === line.id && uiPermissions.canUpdate ? (
+                        editingLineId === line.id && canEditLines ? (
                           <LineRow
                             key={line.id}
                             mode="edit"
@@ -379,16 +414,19 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                             entryStatus={entry.status}
                             onEdit={startEdit}
                             onDelete={(l) => {
+                              if (!canDeleteLines) return
                               setLineToDelete(l)
                               setActiveModal('deleteLine')
                             }}
+                            canEdit={canEditLines}
+                            canDelete={canDeleteLines}
                             isSaving={lineOp.saving === line.id}
                             isDeleting={lineOp.deleting === line.id}
                           />
                         ),
                       )}
 
-                      {uiPermissions.canCreate && isDraft && (
+                      {canEditLines && (
                         <LineRow
                           mode="new"
                           formData={newLine}
@@ -406,7 +444,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                         </td>
                         <td className="text-end text-success">{fmt(totals.debit)}</td>
                         <td className="text-end text-danger">{fmt(totals.credit)}</td>
-                        <td />
+                        {canShowLineActions && <td />}
                       </tr>
                     </tbody>
                   </Table>
@@ -433,17 +471,17 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                     )}
                   </Button>
                 )}
-                {!resubmitable && isDraft && uiPermissions.canUpdate && (
+                {!resubmitable && isDraft && uiPermissions.canSubmit && (
                   <Button variant="success" disabled={loading.action || !isBalanced || editingEntry} onClick={() => setActiveModal('submit')}>
                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit
                   </Button>
                 )}
-                {resubmitable && uiPermissions.canUpdate && (
+                {resubmitable && isDraft && uiPermissions.canResubmit && (
                   <Button variant="primary" disabled={loading.action} onClick={() => setActiveModal('resubmit')}>
                     <IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit
                   </Button>
                 )}
-                {entry.status === 'POSTED' && (
+                {entry.status === 'POSTED' && uiPermissions.canOverride && (
                   <Button variant="info" disabled={loading.action} onClick={() => setActiveModal('reverse')}>
                     <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse
                   </Button>

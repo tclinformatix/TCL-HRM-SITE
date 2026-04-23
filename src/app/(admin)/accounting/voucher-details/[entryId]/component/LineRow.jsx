@@ -1,7 +1,7 @@
-import { Button, Form, Spinner } from "react-bootstrap";
-import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import { fmt } from "../../../voucher-management/utils/helper";
-import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
+import { Button, Form, Spinner } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { fmt } from '../../../voucher-management/utils/helper'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
 /**
  * Single table row — three display modes:
@@ -12,138 +12,171 @@ import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdow
  * Enter key submits in edit/new mode (Shift+Enter on textarea inserts a newline).
  */
 
-const isLineValid = (d) => !!d.account && !!d.cost_center;
+const isLineValid = (d) => !!d.account && !!d.cost_center
 
 // Reusable props for small square icon-only buttons
-const ICON_BTN = { style: { width: 30, height: 30, padding: 0 }, className: "d-inline-flex align-items-center justify-content-center" };
+const ICON_BTN = { style: { width: 30, height: 30, padding: 0 }, className: 'd-inline-flex align-items-center justify-content-center' }
 
 const LineRow = ({
-    mode = "read",
+  mode = 'read',
 
-    // ── read mode ──────────────────────────────────────────────────────────
-    entryStatus,
-    line,
-    onEdit,
-    onDelete,
-    isSaving   = false,   // shows spinner on Edit button while save is in-flight
-    isDeleting = false,   // shows spinner on Delete button while delete is in-flight
+  // ── read mode ──────────────────────────────────────────────────────────
+  entryStatus,
+  line,
+  onEdit,
+  onDelete,
+  canEdit = true,
+  canDelete = true,
+  isSaving = false, // shows spinner on Edit button while save is in-flight
+  isDeleting = false, // shows spinner on Delete button while delete is in-flight
 
-    // ── edit / new mode ────────────────────────────────────────────────────
-    formData,
-    onChange,
-    onSubmit,
-    onCancel,
-    accountOptions    = [],
-    costCenterOptions = [],
-    actionLoading     = false,  // disables / shows spinner on the submit button
+  // ── edit / new mode ────────────────────────────────────────────────────
+  formData,
+  onChange,
+  onSubmit,
+  onCancel,
+  accountOptions = [],
+  costCenterOptions = [],
+  actionLoading = false, // disables / shows spinner on the submit button
 }) => {
-
-    // ── Read mode ─────────────────────────────────────────────────────────
-    if (mode === "read") {
-        const busy = isSaving || isDeleting;
-        return (
-            <tr>
-                {/* <td className="text-muted text-center" style={{ width: 36 }}>{line.line_no}</td> */}
-                <td style={{ whiteSpace: "nowrap" }}>
-                    <div className="fw-medium">{line.account_name}</div>
-                    <code className="text-primary small">Code: {line.account_code}</code>
-                </td>
-                <td><span className="text-muted small">{line.cost_center_name || "—"}</span></td>
-                <td style={{ minWidth: 200, width: "45%" }}>
-                    <span className="text-muted small">{line.description || "—"}</span>
-                </td>
-                <td className="text-end text-success fw-medium" style={{ whiteSpace: "nowrap", width: 90 }}>{fmt(line.debit)}</td>
-                <td className="text-end text-danger  fw-medium" style={{ whiteSpace: "nowrap", width: 90 }}>{fmt(line.credit)}</td>
-                <td style={{ width: 72 }}>
-                    <div className="d-flex gap-1 justify-content-center">
-                        <Button variant="soft-warning" size="sm" title="Edit" onClick={() => onEdit(line)} disabled={entryStatus !== "DRAFT" || busy} {...ICON_BTN}>
-                            {isSaving   ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />}
-                        </Button>
-                        <Button variant="soft-danger"  size="sm" title="Delete" onClick={() => onDelete(line)} disabled={entryStatus !== "DRAFT" || busy} {...ICON_BTN}>
-                            {isDeleting ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />}
-                        </Button>
-                    </div>
-                </td>
-            </tr>
-        );
-    }
-
-    // ── Shared form (edit + new) ──────────────────────────────────────────
-    const isNew   = mode === "new";
-    const isValid = isLineValid(formData);
-
-    // Submit on Enter — called from every field's onKeyDown
-    const onEnter = (e) => { if (e.key === "Enter") { e.preventDefault(); if (isValid && !actionLoading) onSubmit(); } };
-
-    const selectField = (field, options, placeholder) => (
-        <UniversalSearchableDropdown
-            options={options}
-            value={formData[field] ?? ""}
-            onChange={e => onChange(field, e.target.value || "")}
-            placeholder={placeholder}
-            name={field}
-            showIcon={false}
-            required
-        />
-    );
-
+  // ── Read mode ─────────────────────────────────────────────────────────
+  if (mode === 'read') {
+    const busy = isSaving || isDeleting
+    const showActionCell = canEdit || canDelete
     return (
-        <tr className={isNew ? "table-light" : "table-warning"}>
-            {/* <td style={{ width: 20 }} /> */}
-            <td style={{ minWidth: 180, padding: "6px 8px" }}>{selectField("account",      accountOptions,    "-- Account")}</td>
-            <td style={{ minWidth: 160, padding: "6px 8px" }}>{selectField("cost_center",  costCenterOptions, "-- Cost Center")}</td>
-            <td style={{ width: "40%", padding: "6px 8px" }}>
-                <Form.Control
-                    size="sm"
-                    value={formData.description}
-                    onChange={e => onChange("description", e.target.value)}
-                    onKeyDown={onEnter}
-                    placeholder="Description"
-                />
-            </td>
+      <tr>
+        {/* <td className="text-muted text-center" style={{ width: 36 }}>{line.line_no}</td> */}
+        <td style={{ whiteSpace: 'nowrap' }}>
+          <div className="fw-medium">{line.account_name}</div>
+          <code className="text-primary small">Code: {line.account_code}</code>
+        </td>
+        <td>
+          <span className="text-muted small">{line.cost_center_name || '—'}</span>
+        </td>
+        <td style={{ minWidth: 200, width: '45%' }}>
+          <span className="text-muted small">{line.description || '—'}</span>
+        </td>
+        <td className="text-end text-success fw-medium" style={{ whiteSpace: 'nowrap', width: 90 }}>
+          {fmt(line.debit)}
+        </td>
+        <td className="text-end text-danger  fw-medium" style={{ whiteSpace: 'nowrap', width: 90 }}>
+          {fmt(line.credit)}
+        </td>
+        {showActionCell && (
+          <td style={{ width: 72 }}>
+            <div className="d-flex gap-1 justify-content-center">
+              {canEdit && (
+                <Button
+                  variant="soft-warning"
+                  size="sm"
+                  title="Edit"
+                  onClick={() => onEdit(line)}
+                  disabled={entryStatus !== 'DRAFT' || busy}
+                  {...ICON_BTN}>
+                  {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />}
+                </Button>
+              )}
+              {canDelete && (
+                <Button
+                  variant="soft-danger"
+                  size="sm"
+                  title="Delete"
+                  onClick={() => onDelete(line)}
+                  disabled={entryStatus !== 'DRAFT' || busy}
+                  {...ICON_BTN}>
+                  {isDeleting ? (
+                    <Spinner animation="border" size="sm" />
+                  ) : (
+                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
+                  )}
+                </Button>
+              )}
+            </div>
+          </td>
+        )}
+      </tr>
+    )
+  }
 
-            {["debit", "credit"].map(field => (
-                <td key={field} style={{ width: 100, padding: "4px 6px" }}>
-                    <Form.Control
-                        size="sm"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={formData[field]}
-                        onChange={e => onChange(field, e.target.value || "0")}
-                        onKeyDown={onEnter}
-                        onWheel={e => e.preventDefault()}
-                        className="text-end"
-                    />
-                </td>
-            ))}
+  // ── Shared form (edit + new) ──────────────────────────────────────────
+  const isNew = mode === 'new'
+  const isValid = isLineValid(formData)
 
-            <td className="text-center" style={{ width: 90, padding: "4px 6px" }}>
-                {actionLoading
-                    ? <Spinner animation="border" variant="primary" size="sm" />
-                    : (
-                        <div className="d-flex gap-1 justify-content-center">
-                            <Button
-                                variant={isNew ? "soft-success" : "soft-primary"}
-                                size="sm"
-                                onClick={onSubmit}
-                                disabled={!isValid || actionLoading}
-                                title={isNew ? "Add Line" : "Save Changes"}
-                                {...ICON_BTN}
-                            >
-                                <IconifyIcon icon={isNew ? "material-symbols:add-2" : "solar:check-circle-broken"} className="fs-16" />
-                            </Button>
-                            {!isNew && (
-                                <Button variant="soft-secondary" size="sm" onClick={onCancel} title="Cancel" {...ICON_BTN}>
-                                    <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                                </Button>
-                            )}
-                        </div>
-                    )
-                }
-            </td>
-        </tr>
-    );
-};
+  // Submit on Enter — called from every field's onKeyDown
+  const onEnter = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (isValid && !actionLoading) onSubmit()
+    }
+  }
 
-export default LineRow;
+  const selectField = (field, options, placeholder) => (
+    <UniversalSearchableDropdown
+      options={options}
+      value={formData[field] ?? ''}
+      onChange={(e) => onChange(field, e.target.value || '')}
+      placeholder={placeholder}
+      name={field}
+      showIcon={false}
+      required
+    />
+  )
+
+  return (
+    <tr className={isNew ? 'table-light' : 'table-warning'}>
+      {/* <td style={{ width: 20 }} /> */}
+      <td style={{ minWidth: 180, padding: '6px 8px' }}>{selectField('account', accountOptions, '-- Account')}</td>
+      <td style={{ minWidth: 160, padding: '6px 8px' }}>{selectField('cost_center', costCenterOptions, '-- Cost Center')}</td>
+      <td style={{ width: '40%', padding: '6px 8px' }}>
+        <Form.Control
+          size="sm"
+          value={formData.description}
+          onChange={(e) => onChange('description', e.target.value)}
+          onKeyDown={onEnter}
+          placeholder="Description"
+        />
+      </td>
+
+      {['debit', 'credit'].map((field) => (
+        <td key={field} style={{ width: 100, padding: '4px 6px' }}>
+          <Form.Control
+            size="sm"
+            type="number"
+            min="0"
+            step="0.01"
+            value={formData[field]}
+            onChange={(e) => onChange(field, e.target.value || '0')}
+            onKeyDown={onEnter}
+            onWheel={(e) => e.preventDefault()}
+            className="text-end"
+          />
+        </td>
+      ))}
+
+      <td className="text-center" style={{ width: 90, padding: '4px 6px' }}>
+        {actionLoading ? (
+          <Spinner animation="border" variant="primary" size="sm" />
+        ) : (
+          <div className="d-flex gap-1 justify-content-center">
+            <Button
+              variant={isNew ? 'soft-success' : 'soft-primary'}
+              size="sm"
+              onClick={onSubmit}
+              disabled={!isValid || actionLoading}
+              title={isNew ? 'Add Line' : 'Save Changes'}
+              {...ICON_BTN}>
+              <IconifyIcon icon={isNew ? 'material-symbols:add-2' : 'solar:check-circle-broken'} className="fs-16" />
+            </Button>
+            {!isNew && (
+              <Button variant="soft-secondary" size="sm" onClick={onCancel} title="Cancel" {...ICON_BTN}>
+                <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+              </Button>
+            )}
+          </div>
+        )}
+      </td>
+    </tr>
+  )
+}
+
+export default LineRow
