@@ -7,6 +7,7 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
@@ -95,11 +96,11 @@ const UPDATE_FIELDS = [
   { key: 'depreciation_rate_annual', label: 'Depreciation Rate Annual', type: 'number', step: '0.01', min: '0' },
 ]
 
-const DEPRECIATION_OPTIONS = [
-  { value: 'STRAIGHT_LINE', label: 'Straight Line' },
-  { value: 'DIMINISHING', label: 'Diminishing / Reducing Balance' },
-  { value: 'STRAIGHT_LINE_PERCENT', label: 'Straight Line (rate of cost)' },
-]
+const DEFAULT_DEPRECIATION_METHODS = {
+  STRAIGHT_LINE: 'Straight Line',
+  DIMINISHING: 'Diminishing / Reducing Balance',
+  STRAIGHT_LINE_PERCENT: 'Straight Line (rate of cost)',
+}
 
 const normalizeRequirement = (value) =>
   String(value || 'OPTIONAL')
@@ -140,6 +141,40 @@ const toDateInputValue = (value) => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw
   return raw.slice(0, 10)
 }
+
+const isDateLikeField = (fieldKey) => {
+  const key = String(fieldKey || '').toLowerCase()
+  return key.includes('date') || key.includes('expiry')
+}
+
+const NUMBER_FIELD_CONFIGS = {
+  purchase_cost: { step: '0.01', min: '0' },
+  insured_value: { step: '0.01', min: '0' },
+  useful_life_months: { min: '0' },
+  residual_value: { step: '0.01', min: '0' },
+  depreciation_rate_annual: { step: '0.01', min: '0' },
+  land_area: { step: '0.01', min: '0' },
+  year_of_manufacture: { min: '0' },
+}
+
+const toRequirementUpdateForm = (details) => {
+  const next = {}
+  const requirements = details?.field_requirements
+  if (!requirements || typeof requirements !== 'object') return next
+
+  Object.entries(requirements).forEach(([fieldKey, requirement]) => {
+    if (!fieldKey || normalizeRequirement(requirement) === 'HIDDEN') return
+    const rawValue = details?.[fieldKey]
+    next[fieldKey] = isDateLikeField(fieldKey) ? toDateInputValue(rawValue) : (rawValue ?? '')
+  })
+
+  return next
+}
+
+const toFullUpdateForm = (details) => ({
+  ...toUpdateForm(details),
+  ...toRequirementUpdateForm(details),
+})
 
 const toUpdateForm = (details) => ({
   name: details?.name || '',
@@ -196,6 +231,11 @@ const AssetDetailsPage = () => {
   const [statusValue, setStatusValue] = useState('')
   const [statusOptionsFromUtils, setStatusOptionsFromUtils] = useState([])
   const [assetFieldChoices, setAssetFieldChoices] = useState({})
+  const [locationOptions, setLocationOptions] = useState([])
+  const [projectOptions, setProjectOptions] = useState([])
+  const [employeeOptions, setEmployeeOptions] = useState([])
+  const [depreciationMethodOptions, setDepreciationMethodOptions] = useState(DEFAULT_DEPRECIATION_METHODS)
+  const [landAreaUnitOptions, setLandAreaUnitOptions] = useState({})
   const [statusUpdating, setStatusUpdating] = useState(false)
   const [statusError, setStatusError] = useState('')
   const [statusSuccess, setStatusSuccess] = useState('')
@@ -212,24 +252,94 @@ const AssetDetailsPage = () => {
     try {
       const details = await assetApi.getById(assetId)
       setAsset(details)
-      setUpdateForm(toUpdateForm(details))
+      setUpdateForm(toFullUpdateForm(details))
       const companyId = details?.company
       const categoryId = details?.category
       if (companyId && categoryId) {
         const utils = await assetApi.getUtils(companyId, categoryId)
         setStatusOptionsFromUtils(toStatusOptionsFromUtils(utils))
         setAssetFieldChoices(utils?.asset_field_choices && typeof utils.asset_field_choices === 'object' ? utils.asset_field_choices : {})
+        setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
+        setProjectOptions(Array.isArray(utils?.projects) ? utils.projects : [])
+        setEmployeeOptions(Array.isArray(utils?.employees) ? utils.employees : [])
+        setDepreciationMethodOptions(
+          utils && typeof utils?.depreciation_method === 'object' && utils.depreciation_method !== null
+            ? utils.depreciation_method
+            : DEFAULT_DEPRECIATION_METHODS,
+        )
+        setLandAreaUnitOptions(utils && typeof utils?.land_area_units === 'object' && utils.land_area_units !== null ? utils.land_area_units : {})
       } else {
         setStatusOptionsFromUtils([])
         setAssetFieldChoices({})
+        setLocationOptions([])
+        setProjectOptions([])
+        setEmployeeOptions([])
+        setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
+        setLandAreaUnitOptions({})
       }
       setStatusValue(String(details?.status || ''))
     } catch (err) {
       setError(err.message || 'Failed to load asset details.')
+      setLocationOptions([])
+      setProjectOptions([])
+      setEmployeeOptions([])
+      setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
+      setLandAreaUnitOptions({})
     } finally {
       setPageLoading(false)
     }
   }, [assetId])
+
+  const depreciationMethodDropdownOptions = useMemo(
+    () => Object.entries(depreciationMethodOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
+    [depreciationMethodOptions],
+  )
+
+  const landAreaUnitDropdownOptions = useMemo(
+    () => Object.entries(landAreaUnitOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
+    [landAreaUnitOptions],
+  )
+
+  const locationDropdownOptions = useMemo(
+    () =>
+      locationOptions
+        .map((item) => ({
+          value: String(item?.id || ''),
+          label: String(item?.location_name || item?.reference_id || item?.id || ''),
+        }))
+        .filter((item) => item.value),
+    [locationOptions],
+  )
+
+  const projectDropdownOptions = useMemo(
+    () =>
+      projectOptions
+        .map((item) => {
+          const code = String(item?.code || '').trim()
+          const name = String(item?.name || '').trim()
+          return {
+            value: code,
+            label: name && code ? `${name} (${code})` : name || code,
+          }
+        })
+        .filter((item) => item.value),
+    [projectOptions],
+  )
+
+  const employeeDropdownOptions = useMemo(
+    () =>
+      employeeOptions
+        .map((item) => {
+          const employeeId = String(item?.employee_id || '').trim()
+          const fullName = String(item?.employee_full_name || '').trim()
+          return {
+            value: employeeId,
+            label: fullName && employeeId ? `${fullName} (${employeeId})` : fullName || employeeId,
+          }
+        })
+        .filter((item) => item.value),
+    [employeeOptions],
+  )
 
   useEffect(() => {
     loadAsset()
@@ -371,14 +481,30 @@ const AssetDetailsPage = () => {
     return String(statusValue) === String(asset?.status || '')
   }, [asset, statusValue, statusUpdating])
 
-  const editableFields = useMemo(
-    () =>
-      UPDATE_FIELDS.filter((field) => {
-        if (field.alwaysVisible) return true
-        return fieldRequirements[field.key] !== 'HIDDEN'
-      }),
-    [fieldRequirements],
-  )
+  const editableFields = useMemo(() => {
+    const baseFields = UPDATE_FIELDS.filter((field) => {
+      if (field.alwaysVisible) return true
+      return fieldRequirements[field.key] !== 'HIDDEN'
+    })
+
+    const baseFieldKeys = new Set(baseFields.map((field) => field.key))
+
+    const requirementFields = Object.entries(fieldRequirements)
+      .filter(([fieldKey, requirement]) => requirement !== 'HIDDEN' && !baseFieldKeys.has(fieldKey))
+      .map(([fieldKey]) => {
+        const numberConfig = NUMBER_FIELD_CONFIGS[fieldKey]
+        const type = isDateLikeField(fieldKey) ? 'date' : numberConfig ? 'number' : 'text'
+
+        return {
+          key: fieldKey,
+          label: toFieldLabel(fieldKey),
+          type,
+          ...(numberConfig || {}),
+        }
+      })
+
+    return [...baseFields, ...requirementFields]
+  }, [fieldRequirements, toFieldLabel])
 
   const updateDisabled = useMemo(() => {
     if (!asset) return true
@@ -397,7 +523,7 @@ const AssetDetailsPage = () => {
   const handleStartEdit = useCallback(() => {
     setUpdateError('')
     setUpdateSuccess('')
-    setUpdateForm(toUpdateForm(asset))
+    setUpdateForm(toFullUpdateForm(asset))
     setEditMode(true)
   }, [asset])
 
@@ -405,8 +531,20 @@ const AssetDetailsPage = () => {
     setEditMode(false)
     setUpdateError('')
     setUpdateSuccess('')
-    setUpdateForm(toUpdateForm(asset))
+    setUpdateForm(toFullUpdateForm(asset))
   }, [asset])
+
+  const getFieldDropdownOptions = useCallback(
+    (fieldKey) => {
+      if (fieldKey === 'depreciation_method') return depreciationMethodDropdownOptions
+      if (fieldKey === 'current_location') return locationDropdownOptions
+      if (fieldKey === 'project') return projectDropdownOptions
+      if (fieldKey === 'custodian') return employeeDropdownOptions
+      if (fieldKey === 'land_area_unit') return landAreaUnitDropdownOptions
+      return []
+    },
+    [depreciationMethodDropdownOptions, locationDropdownOptions, projectDropdownOptions, employeeDropdownOptions, landAreaUnitDropdownOptions],
+  )
 
   const handleStatusUpdate = useCallback(async () => {
     if (!assetId || !statusValue) return
@@ -475,7 +613,7 @@ const AssetDetailsPage = () => {
     try {
       const result = await assetApi.update(assetId, payload)
       setAsset(result)
-      setUpdateForm(toUpdateForm(result))
+      setUpdateForm(toFullUpdateForm(result))
       setUpdateSuccess('Asset updated successfully.')
       setEditMode(false)
     } catch (err) {
@@ -663,21 +801,20 @@ const AssetDetailsPage = () => {
                       const isRequired = requirement === 'REQUIRED'
                       const value = updateForm[field.key] ?? ''
 
-                      if (field.type === 'depreciation_method') {
+                      const dropdownOptions = getFieldDropdownOptions(field.key)
+                      if (dropdownOptions.length > 0) {
                         return (
                           <Col md={6} key={field.key}>
-                            <Form.Group>
-                              <Form.Label>
-                                {field.label} {isRequired && <span className="text-danger">*</span>}
-                              </Form.Label>
-                              <Form.Select value={value} onChange={(e) => handleUpdateFormChange(field.key, e.target.value)} disabled={updatingAsset}>
-                                {DEPRECIATION_OPTIONS.map((option) => (
-                                  <option key={option.value} value={option.value}>
-                                    {option.label}
-                                  </option>
-                                ))}
-                              </Form.Select>
-                            </Form.Group>
+                            <UniversalSearchableDropdown
+                              label={field.label}
+                              required={isRequired}
+                              options={dropdownOptions}
+                              value={String(value)}
+                              onChange={(e) => handleUpdateFormChange(field.key, e.target.value)}
+                              placeholder={`Select ${field.label.toLowerCase()}...`}
+                              showIcon={false}
+                              disabled={updatingAsset}
+                            />
                           </Col>
                         )
                       }
