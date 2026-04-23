@@ -64,7 +64,7 @@ const AssetTableSection = ({
           columns={columns}
           actions={actions}
           loading={tableLoading}
-          emptyText={!company ? 'Select a company to load assets.' : 'No assets found. Create the first one.'}
+          emptyText={!company ? 'Select A Company To Load Assets.' : 'No Assets Found. Create The First One.'}
           onRowClick={onRowClick}
           rowClassName={rowClassName}
         />

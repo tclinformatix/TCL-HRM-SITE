@@ -63,7 +63,7 @@ const AssetSubCategoryTableSection = ({
           columns={columns}
           actions={actions}
           loading={tableLoading}
-          emptyText={!company ? 'Select a company to load asset sub-categories.' : 'No asset sub-categories found. Create the first one.'}
+          emptyText={!company ? 'Select A Company To Load Asset Sub-Categories.' : 'No Asset Sub-Categories Found. Create The First One.'}
           onRowClick={onRowClick}
           rowClassName={rowClassName}
         />
