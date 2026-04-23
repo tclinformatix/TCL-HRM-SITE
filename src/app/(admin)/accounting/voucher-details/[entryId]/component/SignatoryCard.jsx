@@ -245,7 +245,7 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
     () =>
       Object.values(signatory_details)
         .flat()
-        .some((emp) => emp.layer_final_status === 'Rejected' || emp.status === 'Rejected'),
+        .some((emp) => emp.status === 'Rejected'),
     [signatory_details],
   )
 
