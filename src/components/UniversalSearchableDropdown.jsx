@@ -41,6 +41,7 @@ const UniversalSearchableDropdown = ({
   const [selected, setSelected] = useState(isMulti ? [] : null)
   const [showAssigned, setShowAssigned] = useState('all')
   const [theme, setTheme] = useState('light')
+  const [resolvedPortalTarget, setResolvedPortalTarget] = useState(null)
 
   const isDarkTheme = theme === 'dark'
 
@@ -134,6 +135,23 @@ const UniversalSearchableDropdown = ({
       window.removeEventListener('resize', updateMenuPosition)
     }
   }, [isOpen, updateMenuPosition])
+
+  // Keep portal content inside Bootstrap modal when dropdown is used there,
+  // otherwise search input focus can be trapped by the modal.
+  useEffect(() => {
+    if (!renderInPortal || typeof document === 'undefined') {
+      setResolvedPortalTarget(null)
+      return
+    }
+
+    if (portalTarget) {
+      setResolvedPortalTarget(portalTarget)
+      return
+    }
+
+    const modalRoot = controlRef.current?.closest('.modal')
+    setResolvedPortalTarget(modalRoot || document.body)
+  }, [renderInPortal, portalTarget, isOpen])
 
   // ── Sync external value ────────────────────────────────────────────────
 
@@ -241,6 +259,7 @@ const UniversalSearchableDropdown = ({
         placeholder="Search..."
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
+        onKeyDown={(e) => e.stopPropagation()}
         autoFocus
         style={isDarkTheme ? { backgroundColor: '#1f2937', color: '#e5e7eb', borderColor: '#4b5563' } : {}}
       />
@@ -249,6 +268,7 @@ const UniversalSearchableDropdown = ({
           {['all', 'assigned', 'unassigned'].map((filter) => (
             <button
               key={filter}
+              type="button"
               className={`btn btn-sm ${showAssigned === filter ? 'btn-primary' : 'btn-outline-primary'}`}
               onClick={() => setShowAssigned(filter)}>
               {filter.charAt(0).toUpperCase() + filter.slice(1)}
@@ -406,7 +426,7 @@ const UniversalSearchableDropdown = ({
       {isOpen &&
         !disabled &&
         (renderInPortal ? (
-          createPortal(menuContent, portalTarget || document.body)
+          createPortal(menuContent, resolvedPortalTarget || document.body)
         ) : (
           <div style={{ position: 'absolute', top: '100%', left: 0, width: '100%', zIndex: 'auto' }}>{menuContent}</div>
         ))}
