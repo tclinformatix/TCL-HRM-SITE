@@ -471,12 +471,12 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                     )}
                   </Button>
                 )}
-                {!resubmitable && uiPermissions.canSubmit && (
+                {!resubmitable && uiPermissions.canSubmit && isDraft && (
                   <Button variant="success" disabled={loading.action || !isBalanced || editingEntry} onClick={() => setActiveModal('submit')}>
                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit
                   </Button>
                 )}
-                {resubmitable && uiPermissions.canResubmit && (
+                {resubmitable && uiPermissions.canResubmit && isDraft && (
                   <Button variant="primary" disabled={loading.action} onClick={() => setActiveModal('resubmit')}>
                     <IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit
                   </Button>
