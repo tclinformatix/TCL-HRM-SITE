@@ -27,6 +27,7 @@ const LineRow = ({
   onDelete,
   canEdit = true,
   canDelete = true,
+  showActionCell,
   isSaving = false, // shows spinner on Edit button while save is in-flight
   isDeleting = false, // shows spinner on Delete button while delete is in-flight
 
@@ -42,7 +43,7 @@ const LineRow = ({
   // ── Read mode ─────────────────────────────────────────────────────────
   if (mode === 'read') {
     const busy = isSaving || isDeleting
-    const showActionCell = canEdit || canDelete
+    const shouldShowActionCell = typeof showActionCell === 'boolean' ? showActionCell : canEdit || canDelete
     return (
       <tr>
         {/* <td className="text-muted text-center" style={{ width: 36 }}>{line.line_no}</td> */}
@@ -62,7 +63,7 @@ const LineRow = ({
         <td className="text-end text-danger  fw-medium" style={{ whiteSpace: 'nowrap', width: 90 }}>
           {fmt(line.credit)}
         </td>
-        {showActionCell && (
+        {shouldShowActionCell && (
           <td style={{ width: 72 }}>
             <div className="d-flex gap-1 justify-content-center">
               {canEdit && (

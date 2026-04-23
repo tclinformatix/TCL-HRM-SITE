@@ -149,7 +149,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   }
 
   const handleAddLine = async () => {
-    if (!uiPermissions.canUpdate) {
+    if (!uiPermissions.canCreate) {
       showAlert('You do not have permission to add voucher lines.', 'danger')
       return
     }
@@ -310,9 +310,12 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
 
   const isBalanced = totals.debit.toFixed(2) === totals.credit.toFixed(2)
   const isDraft = entry?.status === 'DRAFT'
-  const canEditLines = uiPermissions.canUpdate && isDraft
-  const canDeleteLines = uiPermissions.canDelete && isDraft
-  const canShowLineActions = canEditLines || canDeleteLines
+  const canCreateLines = uiPermissions.canCreate && isDraft
+  const canRenderEditLines = uiPermissions.canUpdate
+  const canRenderDeleteLines = uiPermissions.canDelete
+  const canEditLines = canRenderEditLines && isDraft
+  const canDeleteLines = canRenderDeleteLines && isDraft
+  const canShowLineActions = canCreateLines || canRenderEditLines || canRenderDeleteLines
   const tableCols = canShowLineActions ? [...BASE_TABLE_COLS, ['Actions', 'center']] : BASE_TABLE_COLS
   const isEntryModal = activeModal && activeModal in ENTRY_ACTIONS
   const isDeleteModal = activeModal === 'deleteLine'
@@ -418,15 +421,16 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                               setLineToDelete(l)
                               setActiveModal('deleteLine')
                             }}
-                            canEdit={canEditLines}
-                            canDelete={canDeleteLines}
+                            canEdit={canRenderEditLines}
+                            canDelete={canRenderDeleteLines}
+                            showActionCell={canShowLineActions}
                             isSaving={lineOp.saving === line.id}
                             isDeleting={lineOp.deleting === line.id}
                           />
                         ),
                       )}
 
-                      {canEditLines && (
+                      {canCreateLines && (
                         <LineRow
                           mode="new"
                           formData={newLine}
