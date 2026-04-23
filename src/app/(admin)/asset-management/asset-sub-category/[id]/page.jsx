@@ -846,6 +846,28 @@ const AssetSubCategoryDetailsPage = (props) => {
                 router.push(`/asset-management/asset/${row.id}?company_id=${companyId}`)
               }}
               rowClassName={() => 'asset-list-row'}
+              emptyAction={{
+                label: 'Create Asset',
+                icon: 'solar:add-circle-broken',
+                variant: 'primary',
+                onClick: () => {
+                  const companyId =
+                    parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || ''
+
+                  const params = new URLSearchParams()
+                  if (companyId) params.set('company_id', String(companyId))
+                  if (subCategoryId) {
+                    params.set('sub_category_id', String(subCategoryId))
+                    params.set('create_sub_category_id', String(subCategoryId))
+                  }
+                  if (subCategoryCategoryId) {
+                    params.set('category_id', String(subCategoryCategoryId))
+                    params.set('create_category_id', String(subCategoryCategoryId))
+                  }
+                  params.set('open_create', '1')
+                  router.push(`/asset-management/asset?${params.toString()}`)
+                },
+              }}
             />
           </Col>
         </Row>

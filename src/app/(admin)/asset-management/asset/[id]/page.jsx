@@ -951,7 +951,7 @@ const AssetDetailsPage = () => {
           </Row>
         )}
 
-        <Row>
+        <Row className="mb-3">
           {assetCustodianHistoryRows.length > 0 && (
             <Col xl={6} className="mb-3">
               <Card>

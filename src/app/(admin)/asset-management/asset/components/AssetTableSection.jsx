@@ -20,6 +20,7 @@ const AssetTableSection = ({
   company = '',
   onRowClick = () => {},
   rowClassName = null,
+  emptyAction = null,
 }) => {
   return (
     <Card>
@@ -65,6 +66,7 @@ const AssetTableSection = ({
           actions={actions}
           loading={tableLoading}
           emptyText={!company ? 'Select A Company To Load Assets.' : 'No Assets Found. Create The First One.'}
+          emptyAction={company && !tableLoading ? emptyAction : null}
           onRowClick={onRowClick}
           rowClassName={rowClassName}
         />

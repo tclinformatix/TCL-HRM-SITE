@@ -34,8 +34,10 @@ const AssetSubCategoryPage = () => {
   const searchParams = useSearchParams()
   const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
   const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
+  const autoOpenCreateHandledRef = useRef(false)
   const [company, setCompany] = useState('')
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category_id') || '')
+  const [createPrefillCategoryId, setCreatePrefillCategoryId] = useState(searchParams.get('category_id') || '')
 
   const [searchText, setSearchText] = useState(searchParams.get('search') || '')
   const searchTimerRef = useRef(null)
@@ -318,6 +320,24 @@ const AssetSubCategoryPage = () => {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    const shouldOpenCreate = searchParams.get('open_create') === '1'
+    if (!shouldOpenCreate || autoOpenCreateHandledRef.current) return
+    if (!can.create || permissionsLoading || initLoading) return
+
+    const categoryId = searchParams.get('category_id') || ''
+    setCreatePrefillCategoryId(categoryId)
+    setModalMode('create')
+    setSelected(null)
+    setModalError('')
+    autoOpenCreateHandledRef.current = true
+    subCategoryModal.show()
+
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('open_create')
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+  }, [can.create, initLoading, pathname, permissionsLoading, router, searchParams, subCategoryModal])
+
+  useEffect(() => {
     clearTimeout(searchTimerRef.current)
 
     if (!searchText) {
@@ -435,13 +455,14 @@ const AssetSubCategoryPage = () => {
   }, [selected, company, selectedCategory, pagination.currentPage, deleteModal, fetchSubCategories, showAlert])
 
   const openModal = useCallback(
-    (mode, item = null) => {
+    (mode, item = null, prefill = {}) => {
       setModalMode(mode)
       setSelected(item)
       setModalError('')
+      setCreatePrefillCategoryId(String(prefill?.categoryId || selectedCategory || ''))
       subCategoryModal.show()
     },
-    [subCategoryModal],
+    [subCategoryModal, selectedCategory],
   )
 
   const companyOptions = useMemo(
@@ -575,7 +596,7 @@ const AssetSubCategoryPage = () => {
               onCompanyChange={handleCompanyChange}
               canCreate={can.create}
               canAuditViewModel={can.auditViewModel}
-              onCreateSubCategory={() => openModal('create')}
+              onCreateSubCategory={() => openModal('create', null, { categoryId: selectedCategory })}
               onOpenHistory={historyModal.show}
               categoryOptions={categoryOptions}
               category={selectedCategory}
@@ -597,6 +618,16 @@ const AssetSubCategoryPage = () => {
               company={company}
               onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${company}`)}
               rowClassName={() => 'entity-list-row'}
+              emptyAction={
+                can.create
+                  ? {
+                      label: 'Create Asset Sub Category',
+                      icon: 'solar:add-circle-broken',
+                      variant: 'primary',
+                      onClick: () => openModal('create', null, { categoryId: selectedCategory }),
+                    }
+                  : null
+              }
             />
           </Col>
         </Row>
@@ -606,6 +637,7 @@ const AssetSubCategoryPage = () => {
           mode={modalMode}
           item={selected}
           categories={categories}
+          initialCategoryId={createPrefillCategoryId}
           onHide={() => {
             subCategoryModal.hide()
             setSelected(null)

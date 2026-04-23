@@ -70,6 +70,7 @@ const AssetPage = () => {
   const searchParams = useSearchParams()
   const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
   const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
+  const autoOpenCreateHandledRef = useRef(false)
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset', [
     'view',
@@ -126,6 +127,9 @@ const AssetPage = () => {
   const [selectedAsset, setSelectedAsset] = useState(null)
   const [deleteError, setDeleteError] = useState('')
   const [deleting, setDeleting] = useState(false)
+
+  const createModalCategoryId = searchParams.get('create_category_id') || searchParams.get('category_id') || ''
+  const createModalSubCategoryId = searchParams.get('create_sub_category_id') || searchParams.get('sub_category_id') || ''
 
   const showAlert = useCallback((message, type) => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -286,6 +290,21 @@ const AssetPage = () => {
       }
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const shouldOpenCreate = searchParams.get('open_create') === '1'
+    if (!shouldOpenCreate || autoOpenCreateHandledRef.current) return
+    if (!can.create || permissionsLoading || initLoading) return
+
+    autoOpenCreateHandledRef.current = true
+    setShowCreateModal(true)
+
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('open_create')
+    params.delete('create_category_id')
+    params.delete('create_sub_category_id')
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+  }, [can.create, permissionsLoading, initLoading, pathname, router, searchParams])
 
   const handleCompanyChange = useCallback(
     async (id) => {
@@ -559,6 +578,16 @@ const AssetPage = () => {
               company={company}
               onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company_id=${company}`)}
               rowClassName={() => 'asset-list-row'}
+              emptyAction={
+                can.create
+                  ? {
+                      label: 'Create Asset',
+                      icon: 'solar:add-circle-broken',
+                      variant: 'primary',
+                      onClick: () => setShowCreateModal(true),
+                    }
+                  : null
+              }
             />
           </Col>
         </Row>
@@ -569,6 +598,8 @@ const AssetPage = () => {
           companyName={companyName}
           categoryOptions={categoryOptions}
           subCategoryOptions={subCategoryOptions}
+          initialCategoryId={createModalCategoryId}
+          initialSubCategoryId={createModalSubCategoryId}
           onHide={() => {
             setShowCreateModal(false)
             setModalError('')

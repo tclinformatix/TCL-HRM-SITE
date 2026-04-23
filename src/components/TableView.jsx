@@ -89,6 +89,7 @@ const TableView = ({
     actions   = [],
     loading   = false,
     emptyText = "No records found.",
+    emptyAction = null,
     striped   = false,
     bordered  = false,
     onRowClick = null,
@@ -133,7 +134,18 @@ const TableView = ({
                             className="text-muted d-block mx-auto mb-1"
                             style={{ fontSize: 38 }}
                         />
-                        <span className="text-muted">{emptyText}</span>
+                        <span className="text-muted d-block">{emptyText}</span>
+                        {emptyAction?.onClick && (
+                            <Button
+                                variant={emptyAction.variant || "primary"}
+                                size="sm"
+                                className="mt-3"
+                                onClick={emptyAction.onClick}
+                            >
+                                {emptyAction.icon && <IconifyIcon icon={emptyAction.icon} className="me-1" />}
+                                {emptyAction.label || "Create"}
+                            </Button>
+                        )}
                     </td>
                 </tr>
             );

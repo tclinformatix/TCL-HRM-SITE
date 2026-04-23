@@ -199,7 +199,19 @@ const toAlertErrorMessage = (value) => {
   return String(value)
 }
 
-const AssetModal = ({ show, company, companyName = '', categoryOptions = [], subCategoryOptions = [], onHide, onSave, submitting, error }) => {
+const AssetModal = ({
+  show,
+  company,
+  companyName = '',
+  categoryOptions = [],
+  subCategoryOptions = [],
+  initialCategoryId = '',
+  initialSubCategoryId = '',
+  onHide,
+  onSave,
+  submitting,
+  error,
+}) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [dynamicRequirements, setDynamicRequirements] = useState([])
   const [dynamicValues, setDynamicValues] = useState({})
@@ -219,7 +231,11 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
 
   useEffect(() => {
     if (!show) return
-    setFormData(EMPTY_FORM)
+    setFormData({
+      ...EMPTY_FORM,
+      category: String(initialCategoryId || ''),
+      sub_category: String(initialSubCategoryId || ''),
+    })
     setDynamicRequirements([])
     setDynamicValues({})
     setRequirementsLoading(false)
@@ -235,7 +251,7 @@ const AssetModal = ({ show, company, companyName = '', categoryOptions = [], sub
     setLandAreaUnitOptions({})
     setCategoryDefaultsLoading(false)
     setCategoryDefaultsError('')
-  }, [show, company])
+  }, [show, company, initialCategoryId, initialSubCategoryId])
 
   const depreciationMethodDropdownOptions = useMemo(
     () => Object.entries(depreciationMethodOptions || {}).map(([value, label]) => ({ value, label: String(label) })),

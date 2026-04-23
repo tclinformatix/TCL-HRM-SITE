@@ -12,7 +12,7 @@ const EMPTY_FORM = {
   description: '',
 }
 
-const AssetSubCategoryModal = ({ show, mode, item, categories = [], onHide, onSave, submitting, error }) => {
+const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCategoryId = '', onHide, onSave, submitting, error }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [loading, setLoading] = useState(false)
 
@@ -23,7 +23,10 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], onHide, onSa
     }
 
     if (mode === 'create') {
-      setFormData(EMPTY_FORM)
+      setFormData({
+        ...EMPTY_FORM,
+        category: String(initialCategoryId || ''),
+      })
       return
     }
 
@@ -50,7 +53,7 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], onHide, onSa
         }
       })()
     }
-  }, [show, mode, item])
+  }, [show, mode, item, initialCategoryId])
 
   const titleMap = {
     create: { icon: 'solar:add-circle-broken', label: 'Create Asset Sub Category' },

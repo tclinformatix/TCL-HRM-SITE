@@ -819,6 +819,19 @@ const AssetCategoryDetailsPage = () => {
                 router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${companyId}`)
               }}
               rowClassName={() => 'entity-list-row'}
+              emptyAction={{
+                label: 'Create Asset Sub Category',
+                icon: 'solar:add-circle-broken',
+                variant: 'primary',
+                onClick: () => {
+                  const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
+                  const params = new URLSearchParams()
+                  if (companyId) params.set('company_id', String(companyId))
+                  if (categoryId) params.set('category_id', String(categoryId))
+                  params.set('open_create', '1')
+                  router.push(`/asset-management/asset-sub-category?${params.toString()}`)
+                },
+              }}
             />
           </Col>
         </Row>
@@ -847,6 +860,22 @@ const AssetCategoryDetailsPage = () => {
                 router.push(`/asset-management/asset/${row.id}?company_id=${companyId}`)
               }}
               rowClassName={() => 'asset-list-row'}
+              emptyAction={{
+                label: 'Create Asset',
+                icon: 'solar:add-circle-broken',
+                variant: 'primary',
+                onClick: () => {
+                  const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
+                  const params = new URLSearchParams()
+                  if (companyId) params.set('company_id', String(companyId))
+                  if (categoryId) {
+                    params.set('category_id', String(categoryId))
+                    params.set('create_category_id', String(categoryId))
+                  }
+                  params.set('open_create', '1')
+                  router.push(`/asset-management/asset?${params.toString()}`)
+                },
+              }}
             />
           </Col>
         </Row>
