@@ -465,6 +465,16 @@ const AssetDetailsPage = () => {
     [visibleDynamicRows, assignmentFieldKeys],
   )
 
+  const assetCustodianHistoryRows = useMemo(
+    () => (Array.isArray(asset?.asset_custodian_history) ? asset.asset_custodian_history : []),
+    [asset?.asset_custodian_history],
+  )
+
+  const assetStatusHistoryRows = useMemo(
+    () => (Array.isArray(asset?.asset_status_history) ? asset.asset_status_history : []),
+    [asset?.asset_status_history],
+  )
+
   const statusOptions = useMemo(() => {
     const currentStatus = String(asset?.status || '').trim()
     const options = [...statusOptionsFromUtils]
@@ -940,6 +950,70 @@ const AssetDetailsPage = () => {
             </Col>
           </Row>
         )}
+
+        <Row>
+          {assetCustodianHistoryRows.length > 0 && (
+            <Col xl={6} className="mb-3">
+              <Card>
+                <CardHeader className="py-2">
+                  <h6 className="mb-0">Custodian History</h6>
+                </CardHeader>
+                <CardBody>
+                  <Table size="sm" responsive className="mb-0 align-middle">
+                    <thead>
+                      <tr>
+                        <th>Custodian</th>
+                        <th>Assigned From</th>
+                        <th>Assigned To</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {assetCustodianHistoryRows.map((historyItem, idx) => (
+                        <tr key={`${historyItem?.custodian || 'custodian'}-${historyItem?.assigned_from || 'from'}-${idx}`}>
+                          <td>{toText(historyItem?.custodian_information?.employee_full_name || historyItem?.custodian)}</td>
+                          <td>{toText(historyItem?.assigned_from)}</td>
+                          <td>{toText(historyItem?.assigned_to)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </CardBody>
+              </Card>
+            </Col>
+          )}
+
+          {assetStatusHistoryRows.length > 0 && (
+            <Col xl={6} className="mb-3">
+              <Card>
+                <CardHeader className="py-2">
+                  <h6 className="mb-0">Status History</h6>
+                </CardHeader>
+                <CardBody>
+                  <Table size="sm" responsive className="mb-0 align-middle">
+                    <thead>
+                      <tr>
+                        <th>Status</th>
+                        <th>Changed At</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {assetStatusHistoryRows.map((historyItem, idx) => (
+                        <tr key={`${historyItem?.current_status || 'status'}-${historyItem?.created_at || 'created'}-${idx}`}>
+                          <td>
+                            <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                              {toText(historyItem?.current_status)}
+                            </Badge>
+                          </td>
+                          <td>{toText(historyItem?.created_at)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </CardBody>
+              </Card>
+            </Col>
+          )}
+        </Row>
 
         <RecordHistoryModal show={recordHistory.open} fetchData={() => assetApi.getHistory(assetId)} onHide={recordHistory.hide} modelName="Asset" />
 
