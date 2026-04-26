@@ -183,10 +183,13 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
 
                         <Col xs={12}>
                             <Form.Label className="small mb-1">Voucher <Req /></Form.Label>
-                            <Form.Select name="journal" value={formData.journal} onChange={handleChange} required disabled={busy}>
-                                <option value="">{ph("Journal")}</option>
-                                {journals.map(j => <option key={j.id} value={j.id}>{j.code} – {j.name}</option>)}
-                            </Form.Select>
+                            {/* Voucher type cannot be changed after creation */}
+                            <Form.Control 
+                                type="text"
+                                value={`${entry.journal_code} – ${entry.journal_name}`}
+                                disabled
+                                readOnly
+                            />
                         </Col>
 
                         <Col xs={6}>
@@ -206,12 +209,14 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                         <Col xs={12}>
                             <Form.Label className="small mb-1">
                                 Currency <Req />
-                                <span className="text-muted fw-normal ms-1 small">(auto-set from journal)</span>
                             </Form.Label>
-                            <Form.Select name="currency" value={formData.currency} onChange={handleChange} required disabled={busy}>
-                                <option value="">{ph("Currency")}</option>
-                                {currencies.map(c => <option key={c.id} value={c.id}>{c.code} – {c.name}</option>)}
-                            </Form.Select>
+                            {/* Currency cannot be changed after creation */}
+                            <Form.Control 
+                                type="text"
+                                value={currencies.find(c => c.id === formData.currency)?.code}
+                                disabled
+                                readOnly
+                            />
                         </Col>
 
                         <Col xs={12}>
