@@ -129,4 +129,20 @@ export const assetSubCategoryApi = {
     )
     return handleApiError(response)
   },
+  getAssetsBySubCategory: async (companyId, subCategoryId, { pageSize, page, filters }) => {
+    const params = new URLSearchParams({
+      page_size: String(pageSize),
+      page: String(page),
+    })
+
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return
+      params.set(key, String(value))
+    })
+    const response = await fetch(
+      `${API_BASE_URL}/api/asset-management/sub-category/${subCategoryId}/list-asset?${companyId ? `company_id=${companyId}&` : ''}${params.toString()}`,
+      { headers: getHeaders() },
+    )
+    return handleApiError(response)
+  },
 }

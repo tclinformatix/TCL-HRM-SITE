@@ -118,7 +118,7 @@ const AssetSubCategoryDetailsPage = (props) => {
       if (!companyId || !subCategoryId) return
       setAssetsTableLoading(true)
       try {
-        const data = await assetApi.get(companyId, size, page, { sub_category_id: subCategoryId, search: search || undefined })
+        const data = await assetSubCategoryApi.getAssetsBySubCategory(companyId, subCategoryId, { pageSize: size, page: page, filters: { search } })
         const resolvedPage = data.current_page ?? 1
         setAssetsRows(data.results || [])
         setAssetsPagination({
