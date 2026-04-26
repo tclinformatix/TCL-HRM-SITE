@@ -125,4 +125,38 @@ export const assetCategoryApi = {
     const response = await fetch(`${API_BASE_URL}/api/asset-management/category/${categoryId}/asset-fields/`, { headers: getHeaders() })
     return handleApiError(response)
   },
+
+  getSubCategoriesByCategory: async (companyId, categoryId, { pageSize, page, filters }) => {
+    const params = new URLSearchParams({
+      page_size: String(pageSize),
+      page: String(page),
+    })
+
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return
+      params.set(key, String(value))
+    })
+    const response = await fetch(
+      `${API_BASE_URL}/api/asset-management/category/${categoryId}/list-sub-categories?${companyId ? `company_id=${companyId}&` : ''}${params.toString()}`,
+      { headers: getHeaders() },
+    )
+    return handleApiError(response)
+  },
+
+  getAssetsByCategory: async (companyId, categoryId, { pageSize, page, filters }) => {
+    const params = new URLSearchParams({
+      page_size: String(pageSize),
+      page: String(page),
+    })
+
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return
+      params.set(key, String(value))
+    })
+    const response = await fetch(
+      `${API_BASE_URL}/api/asset-management/category/${categoryId}/list-asset?${companyId ? `company_id=${companyId}&` : ''}${params.toString()}`,
+      { headers: getHeaders() },
+    )
+    return handleApiError(response)
+  },
 }

@@ -103,7 +103,7 @@ const AssetCategoryDetailsPage = () => {
       if (!companyId || !categoryId) return
       setSubCategoriesTableLoading(true)
       try {
-        const data = await assetSubCategoryApi.get(companyId, size, page, search || undefined, categoryId)
+        const data = await assetCategoryApi.getSubCategoriesByCategory(companyId, categoryId, { pageSize: size, page: page, filters: { search } })
         const resolvedPage = data.current_page ?? 1
         setSubCategoriesRows(data.results || [])
         setSubCategoriesPagination({
@@ -166,7 +166,7 @@ const AssetCategoryDetailsPage = () => {
       if (!companyId || !categoryId) return
       setAssetsTableLoading(true)
       try {
-        const data = await assetApi.get(companyId, size, page, { category_id: categoryId, search: search || undefined })
+        const data = await assetCategoryApi.getAssetsByCategory(companyId, categoryId, { pageSize: size, page: page, filters: { search } })
         const resolvedPage = data.current_page ?? 1
         setAssetsRows(data.results || [])
         setAssetsPagination({
