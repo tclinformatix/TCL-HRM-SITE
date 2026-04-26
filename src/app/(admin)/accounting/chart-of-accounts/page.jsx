@@ -829,6 +829,7 @@ const ChartOfAccountsPage = () => {
                                                                                                     onAddChild={(acc) => handleShowModal('create', null, acc)}
                                                                                                     onEdit={(acc) => handleShowModal('edit', acc)}
                                                                                                     onView={(acc) => handleShowModal('view', acc)}
+                                                                                                    onViewHistory={(acc) => handleShowRecordHistoryModal(acc)}
                                                                                                     onDelete={handleShowDeleteModal}
                                                                                                     accountTypeColors={accountTypeColors}
                                                                                                     expandAll={expandAll}
@@ -883,6 +884,7 @@ const ChartOfAccountsPage = () => {
                                                                 onAddChild={(acc) => handleShowModal('create', null, acc)}
                                                                 onEdit={(acc) => handleShowModal('edit', acc)}
                                                                 onView={(acc) => handleShowModal('view', acc)}
+                                                                onViewHistory={(acc) => handleShowRecordHistoryModal(acc)}
                                                                 onDelete={handleShowDeleteModal}
                                                                 accountTypeColors={accountTypeColors}
                                                                 expandAll={expandAll}

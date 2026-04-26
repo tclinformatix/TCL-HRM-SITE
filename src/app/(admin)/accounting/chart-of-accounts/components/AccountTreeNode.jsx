@@ -155,6 +155,7 @@ const AccountTreeNode = ({
                     onAddChild={onAddChild}
                     onEdit={onEdit}
                     onView={onView}
+                    onViewHistory={onViewHistory}
                     onDelete={onDelete}
                     accountTypeColors={accountTypeColors}
                     expandAll={expandAll}
