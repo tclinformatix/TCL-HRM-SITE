@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Modal, Button, Alert, Spinner, Badge, Collapse, Table } from "react-bootstrap";
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatTime from "@/utils/formatTime";
@@ -145,9 +145,22 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
         });
     };
 
-    const expandAll   = () => setExpandedIds(new Set(historyData.history.map(r => r.id)));
+    const expandAll   = () => {
+        const list = Array.isArray(historyData) ? historyData : (historyData?.history || []);
+        setExpandedIds(new Set(list.map(r => r.id)));
+    };
     const collapseAll = () => setExpandedIds(new Set());
-    const records = historyData?.history ?? [];
+    
+    // Robustly determine records list - handles both direct array and { history: [] } object
+    const records = useMemo(() => {
+        console.log(JSON.stringify(historyData))
+        if (Array.isArray(historyData)) return historyData;
+        if (Array.isArray(historyData?.history)) return historyData.history;
+        return [];
+    }, [historyData]);
+
+    // Determine total changes count
+    const totalChanges = historyData?.total_changes ?? (Array.isArray(historyData) ? historyData.length : 0);
 
     return (
         <Modal show={show} onHide={onHide} size="xl" centered scrollable>
@@ -166,7 +179,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
                             <div className=" text-muted">
                                 <Badge bg="secondary">
                                     <IconifyIcon icon="solar:database-bold" className="me-1" />
-                                    {historyData.total_changes ?? 0} total changes
+                                    {totalChanges} total changes
                                 </Badge>
                             </div>
                             {/* <div className="d-flex gap-2 flex-wrap">

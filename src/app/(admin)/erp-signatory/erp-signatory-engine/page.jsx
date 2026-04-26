@@ -167,10 +167,12 @@ const SignatoryEngine = () => {
         }
     };
 
-    const fetchRecordDetails = async (id) => {
-        try {
+    const fetchRecordDetails = async (id, companyId = null) => {
+        try { 
             setDataLoading(true);
-            const response = await signatoryEngineApi.getData(null, id);
+            // Use provided companyId, or fallback to current filter
+            const targetCompanyId = companyId || companyFilter;
+            const response = await signatoryEngineApi.getData(targetCompanyId, id);
             setSelectedEngine(response);
         } catch (error) {
             showMessage(`Failed to fetch record details. ${error.message}`, 'danger');
@@ -243,7 +245,7 @@ const SignatoryEngine = () => {
             showMessage('You do not have permission to view history', 'warning');
             return;
         }
-        fetchRecordDetails(engine.id);
+        fetchRecordDetails(engine.id, engine.company);
         setShowRecordHistoryModal(true);
     }
 
@@ -282,7 +284,7 @@ const SignatoryEngine = () => {
             icon:    "solar:eye-broken",
             variant: "soft-info",
             visible: uiPermissions.canView,
-            onClick: (record) => { fetchRecordDetails(record.id); setModalMode("view"); setShowModal(true); },
+            onClick: (record) => { fetchRecordDetails(record.id, record.company); setModalMode("view"); setShowModal(true); },
         },
         {
             key:     "edit",
@@ -290,7 +292,7 @@ const SignatoryEngine = () => {
             icon:    "solar:pen-2-broken",
             variant: "soft-primary",
             visible: uiPermissions.canUpdate,
-            onClick: (record) => { fetchRecordDetails(record.id); setModalMode("edit"); setShowModal(true); },
+            onClick: (record) => { fetchRecordDetails(record.id, record.company); setModalMode("edit"); setShowModal(true); },
         },
         {
             key:     "delete",
@@ -298,7 +300,7 @@ const SignatoryEngine = () => {
             icon:    "solar:trash-bin-minimalistic-2-broken",
             variant: "soft-danger",
             visible: uiPermissions.canDelete,
-            onClick: (record) => { fetchRecordDetails(record.id); setShowDeleteModal(true); },
+            onClick: (record) => { fetchRecordDetails(record.id, record.company); setShowDeleteModal(true); },
         },
         {
             key:     "audit",
@@ -492,7 +494,7 @@ const SignatoryEngine = () => {
     
                 <RecordHistoryModal
                     show={showRecordHistoryModal}
-                    fetchData = {() => fetchHistory(selectedEngine.id)}
+                    fetchData = {() => fetchHistory(selectedEngine?.id)}
                     onHide={() => {
                         setShowRecordHistoryModal(false);
                         setSelectedEngine(null);
