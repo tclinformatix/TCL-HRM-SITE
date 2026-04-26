@@ -404,7 +404,7 @@ const AccountModal = ({
                                     value={formData.account_type?.toUpperCase()}
                                     onChange={(e) => handleChange('account_type', e.target.value)}
                                     isInvalid={!!validationErrors.account_type}
-                                    disabled={isReadOnly || (parentAccount && parentAccount.account_type)}
+                                    disabled={isReadOnly || mode === 'edit' || (parentAccount && parentAccount.account_type)}
                                     required
                                 >
                                     <option value="">Select Type</option>
