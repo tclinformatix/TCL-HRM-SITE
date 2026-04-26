@@ -595,6 +595,7 @@ const SignatoryLayersPage = () => {
                 />
 
                 <RecordHistoryModal
+                    key={selectedLayer?.id}
                     show={showRecordHistory}
                     fetchData={() => fetchHistory(selectedLayer?.id)}
                     onHide={() => { setShowRecordHistory(false); setSelectedLayer(null); }}

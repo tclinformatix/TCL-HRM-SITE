@@ -240,12 +240,12 @@ const SignatoryEngine = () => {
 
     // ____Handle Modal View_______________________________________________________
 
-    const handleShowRecordHistoryModal = (engine = null) => {
+    const handleShowRecordHistoryModal = async (engine = null) => {
         if(!uiPermissions.canAuditView){
             showMessage('You do not have permission to view history', 'warning');
             return;
         }
-        fetchRecordDetails(engine.id, engine.company);
+        await fetchRecordDetails(engine.id, engine.company);
         setShowRecordHistoryModal(true);
     }
 
@@ -493,6 +493,7 @@ const SignatoryEngine = () => {
                 />
     
                 <RecordHistoryModal
+                    key={selectedEngine?.id}
                     show={showRecordHistoryModal}
                     fetchData = {() => fetchHistory(selectedEngine?.id)}
                     onHide={() => {
