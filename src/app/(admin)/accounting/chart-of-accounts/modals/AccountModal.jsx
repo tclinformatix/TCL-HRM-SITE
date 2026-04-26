@@ -401,7 +401,7 @@ const AccountModal = ({
                                     Account Type <span className="text-danger">*</span>
                                 </Form.Label>
                                 <Form.Select
-                                    value={formData.account_type.charAt(0).toUpperCase() + formData.account_type.slice(1).toLowerCase()}
+                                    value={formData.account_type}
                                     onChange={(e) => handleChange('account_type', e.target.value)}
                                     isInvalid={!!validationErrors.account_type}
                                     disabled={isReadOnly || (parentAccount && parentAccount.account_type)}
