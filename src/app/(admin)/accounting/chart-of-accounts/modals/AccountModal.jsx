@@ -401,18 +401,22 @@ const AccountModal = ({
                                     Account Type <span className="text-danger">*</span>
                                 </Form.Label>
                                 <Form.Select
-                                    value={formData.account_type}
+                                    value={formData.account_type?.toUpperCase()}
                                     onChange={(e) => handleChange('account_type', e.target.value)}
                                     isInvalid={!!validationErrors.account_type}
                                     disabled={isReadOnly || (parentAccount && parentAccount.account_type)}
                                     required
                                 >
                                     <option value="">Select Type</option>
-                                    {utilityData?.account_types?.map((type) => (
-                                        <option key={type} value={type}>
-                                            {type}
-                                        </option>
-                                    ))}
+                                    {utilityData?.account_types?.map((type) => {
+                                        const optionValue = type.toUpperCase();
+                                        const isCurrent = mode === 'edit' && optionValue === account?.account_type?.toUpperCase();
+                                        return (
+                                            <option key={type} value={optionValue} disabled={isCurrent}>
+                                                {type} {isCurrent ? '(Current)' : ''}
+                                            </option>
+                                        );
+                                    })}
                                 </Form.Select>
                                 <Form.Control.Feedback type="invalid">
                                     {validationErrors.account_type}
