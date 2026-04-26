@@ -14,7 +14,7 @@ import PaginationBar from '@/components/PaginationBar'
 import { fmt, toOpt } from '../utils/helper'
 import { useModal } from '@/hooks/useModalView'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -51,6 +51,8 @@ const useDebounce = (value, delay = 500) => {
 
 const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
 
   // ── State ─────────────────────────────────────────────────────────────────
   const [entries, setEntries] = useState([])
@@ -105,11 +107,33 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     try {
       const data = await utilsApi.getJournalUtils()
       setStatuses(data.journal_entry_statuses || [])
-      setCompanies(data.companies || [])
-      if (data && data.companies) handleCompanyChange(data.companies[0].id)
+      const list = data.companies || []
+      setCompanies(list)
+      
+      // URL as source of truth
+      const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
+      let targetCompanyId = urlCompanyId
+
+      if (!targetCompanyId || !list.some(c => String(c.id) === String(targetCompanyId))) {
+        if (list.length > 0) {
+          targetCompanyId = list[0].id.toString()
+        }
+      }
+
+      if (targetCompanyId) {
+        setCompany(targetCompanyId)
+        loadJournals(targetCompanyId)
+        fetchEntries(targetCompanyId, 1, filters)
+
+        // Sync URL
+        if (!urlCompanyId) {
+          const params = new URLSearchParams(searchParams.toString())
+          params.set('company', targetCompanyId)
+          router.replace(`${pathname}?${params.toString()}`)
+        }
+      }
     } catch (error) {
       console.error(error)
-      // ✅ Extract .message from the error
       showAlert(error?.message || 'Failed to load filter options', 'danger')
     } finally {
       setUtilsLoading(false)
@@ -173,6 +197,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     } else {
       setEntries([])
     }
+
+    // Update URL
+    const params = new URLSearchParams()
+    if (id) params.set('company', id)
+    router.replace(`${pathname}?${params.toString()}`)
   }
 
   const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value }))

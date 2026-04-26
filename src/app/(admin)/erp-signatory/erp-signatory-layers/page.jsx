@@ -134,12 +134,14 @@ const SignatoryLayersPage = () => {
                 const fetchedCompanies = res.companies;
                 setCompanies(fetchedCompanies);
 
-                // Auto-select logic
-                const companyIdFromUrl = searchParams.get('company');
-                let targetCompanyId = companyIdFromUrl;
+                // URL as source of truth
+                const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+                let targetCompanyId = urlCompanyId;
 
-                if (!targetCompanyId && fetchedCompanies.length > 0) {
-                    targetCompanyId = fetchedCompanies[0].id.toString();
+                if (!targetCompanyId || !fetchedCompanies.some((c) => String(c.id) === String(targetCompanyId))) {
+                    if (fetchedCompanies.length > 0) {
+                        targetCompanyId = fetchedCompanies[0].id.toString();
+                    }
                 }
 
                 if (targetCompanyId) {
@@ -149,7 +151,7 @@ const SignatoryLayersPage = () => {
                         fetchEngines(targetCompanyId);
                         
                         // Sync URL
-                        if (!companyIdFromUrl) {
+                        if (!urlCompanyId) {
                             const params = new URLSearchParams(searchParams.toString());
                             params.set('company', targetCompanyId);
                             router.replace(`${pathname}?${params.toString()}`);
@@ -201,11 +203,8 @@ const SignatoryLayersPage = () => {
         setEngines([]);
         setLayers([]);
         if (found) fetchEngines(companyId);
-
-        // Update URL
-        const params = new URLSearchParams(searchParams.toString());
+        const params = new URLSearchParams();
         if (companyId) params.set('company', companyId);
-        else params.delete('company');
         router.replace(`${pathname}?${params.toString()}`);
     };
 

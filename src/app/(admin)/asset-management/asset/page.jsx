@@ -156,15 +156,14 @@ const AssetPage = () => {
 
   const updateQuery = useCallback(
     (page, size, filtersData, compId) => {
-      const params = new URLSearchParams(window.location.search)
+      const params = new URLSearchParams()
       params.set('page', String(page))
       params.set('page_size', String(size))
-      if (compId) params.set('company_id', String(compId))
+      if (compId) params.set('company', String(compId))
 
       const filterKeys = ['search', 'status', 'category_id', 'sub_category_id', 'current_location_id', 'project_code', 'custodian_employee_id']
       filterKeys.forEach((k) => {
         if (filtersData[k]) params.set(k, filtersData[k])
-        else params.delete(k)
       })
 
       router.replace(`${pathname}?${params.toString()}`, { scroll: false })
@@ -260,12 +259,15 @@ const AssetPage = () => {
         setCompanies(companyList)
 
         if (companyList.length > 0) {
-          const urlCompany = searchParams.get('company_id')
-          let firstCompanyId = companyList[0].id
-          if (urlCompany && companyList.some((c) => String(c.id) === String(urlCompany))) {
-            firstCompanyId = urlCompany
+          // URL as source of truth
+          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
+          let targetCompanyId = urlCompanyId
+          
+          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
+            targetCompanyId = companyList[0].id.toString()
           }
-          setCompany(firstCompanyId)
+
+          setCompany(targetCompanyId)
 
           const initialSearch = searchParams.get('search') || ''
           const initialFilterObj = {
@@ -279,9 +281,16 @@ const AssetPage = () => {
           }
 
           await Promise.all([
-            loadCreateOptions(firstCompanyId),
-            fetchAssets(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, initialFilterObj),
+            loadCreateOptions(targetCompanyId),
+            fetchAssets(targetCompanyId, initialPageRef.current, initialPageSizeRef.current, initialFilterObj),
           ])
+
+          // Sync URL if needed
+          if (!urlCompanyId) {
+            const params = new URLSearchParams(searchParams.toString())
+            params.set('company', targetCompanyId)
+            router.replace(`${pathname}?${params.toString()}`)
+          }
         }
       } catch (err) {
         showAlert(err.message || 'Failed to load companies.', 'danger')
@@ -418,7 +427,7 @@ const AssetPage = () => {
         setShowCreateModal(false)
 
         if (createdAssetId) {
-          router.push(`/asset-management/asset/${createdAssetId}?company_id=${company}`)
+          router.push(`/asset-management/asset/${createdAssetId}?company=${company}`)
           return
         }
 
@@ -576,7 +585,7 @@ const AssetPage = () => {
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchAssets(company, page, pageSize, activeFilters)}
               company={company}
-              onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company_id=${company}`)}
+              onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company=${company}`)}
               rowClassName={() => 'asset-list-row'}
               emptyAction={
                 can.create

@@ -116,28 +116,26 @@ const SignatoryEngine = () => {
                 const fetchedCompanies = utilsRes.value.companies;
                 setCompanies(fetchedCompanies);
 
-                // Auto-select logic
-                const companyIdFromUrl = searchParams.get('company');
-                let targetCompanyId = companyIdFromUrl;
+                // URL as source of truth
+                const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+                let targetCompanyId = urlCompanyId;
 
-                // If no company in URL, pick first one
-                if (!targetCompanyId && fetchedCompanies.length > 0) {
-                    targetCompanyId = fetchedCompanies[0].id.toString();
+                // If no valid company in URL, pick first one
+                if (!targetCompanyId || !fetchedCompanies.some(c => String(c.id) === String(targetCompanyId))) {
+                    if (fetchedCompanies.length > 0) {
+                        targetCompanyId = fetchedCompanies[0].id.toString();
+                    }
                 }
 
                 if (targetCompanyId) {
-                    // Check if selected company exists in list
-                    const exists = fetchedCompanies.some(c => String(c.id) === String(targetCompanyId));
-                    if (exists) {
-                        setCompanyFilter(targetCompanyId);
-                        fetchDatas(targetCompanyId);
-                        
-                        // Sync URL if it was auto-selected (not from URL originally)
-                        if (!companyIdFromUrl) {
-                            const params = new URLSearchParams(searchParams.toString());
-                            params.set('company', targetCompanyId);
-                            router.replace(`${pathname}?${params.toString()}`);
-                        }
+                    setCompanyFilter(targetCompanyId);
+                    fetchDatas(targetCompanyId);
+                    
+                    // Sync URL if it was auto-selected (not from URL originally)
+                    if (!urlCompanyId) {
+                        const params = new URLSearchParams(searchParams.toString());
+                        params.set('company', targetCompanyId);
+                        router.replace(`${pathname}?${params.toString()}`);
                     }
                 }
             }
@@ -214,11 +212,8 @@ const SignatoryEngine = () => {
     const handleCompanySelection = (id) => {
         setCompanyFilter(id);
         fetchDatas(id);
-
-        // Update URL
-        const params = new URLSearchParams(searchParams.toString());
+        const params = new URLSearchParams();
         if (id) params.set('company', id);
-        else params.delete('company');
         router.replace(`${pathname}?${params.toString()}`);
     }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, InputGroup, Modal, Row } from 'react-bootstrap';
 import IconifyIcon        from '@/components/wrappers/IconifyIcon';
 import PageTitle          from '@/components/PageTitle';
@@ -27,6 +27,8 @@ const EMPTY_PAGINATION = {
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqItemsAllPage = () => {
     const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permLoading, hasPermission, isSuperUser } =
@@ -161,8 +163,27 @@ const BoqItemsAllPage = () => {
                 const data = await boqLineItemApi.getUtils({});
                 const list = data.companies || [];
                 setCompanies(list);
-                if (list.length > 0) {
-                    setSelectedCompanyId(list[0].id);
+                
+                // Auto-select logic
+                const companyIdFromUrl = searchParams.get('company');
+                let targetCompanyId = companyIdFromUrl;
+
+                if (!targetCompanyId && list.length > 0) {
+                    targetCompanyId = list[0].id.toString();
+                }
+
+                if (targetCompanyId) {
+                    const exists = list.some(c => String(c.id) === String(targetCompanyId));
+                    if (exists) {
+                        setSelectedCompanyId(targetCompanyId);
+
+                        // Sync URL
+                        if (!companyIdFromUrl) {
+                            const params = new URLSearchParams(searchParams.toString());
+                            params.set('company', targetCompanyId);
+                            router.replace(`${pathname}?${params.toString()}`);
+                        }
+                    }
                 }
             } catch (err) {
                 showAlert(err.message || 'Failed to load companies.', 'danger');
@@ -285,6 +306,12 @@ const BoqItemsAllPage = () => {
         setSelectedWorkBreakdownId('');
         setProjects([]);
         setFilterBoqHeaders([]);
+
+        // Update URL
+        const params = new URLSearchParams(searchParams.toString());
+        if (companyId) params.set('company', companyId);
+        else params.delete('company');
+        router.replace(`${pathname}?${params.toString()}`);
     };
 
     const handleProjectChange = (projectCode) => {

@@ -20,7 +20,7 @@ import ProjectModal       from './components/ProjectModal';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
 import { projectApi }         from '@/utils/projectManagementApi';
-import { useRouter } from 'next/navigation';
+import { useSearchParams, usePathname, useRouter } from 'next/navigation';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const toOpt = (arr, valFn, labelFn) => arr.map(i => ({ value: valFn(i), label: labelFn(i) }));
@@ -37,6 +37,8 @@ const STATUS_MAP = {
 const ProjectPage = () => {
 
     const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
 
     const { loading: permissionsLoading, hasPermission, isSuperUser } =
         usePagePermissions('project', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
@@ -170,10 +172,24 @@ const ProjectPage = () => {
                 const data = await projectApi.getUtils({});
                 const list = data.companies || [];
                 setCompanies(list);
-                if (list.length > 0) {
-                    setCompany(list[0].id);
-                    await loadCompanyUtils(list[0].id);
-                    await fetchProjects(list[0].id, filters);
+                
+                // URL as source of truth
+                const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+
+                if (urlCompanyId) {
+                    setCompany(urlCompanyId);
+                    await loadCompanyUtils(urlCompanyId);
+                    await fetchProjects(urlCompanyId, filters);
+                } else if (list.length > 0) {
+                    const firstCompanyId = list[0].id.toString();
+                    setCompany(firstCompanyId);
+                    await loadCompanyUtils(firstCompanyId);
+                    await fetchProjects(firstCompanyId, filters);
+
+                    // Sync URL
+                    const params = new URLSearchParams(searchParams.toString());
+                    params.set('company', firstCompanyId);
+                    router.replace(`${pathname}?${params.toString()}`);
                 }
             } catch (err) {
                 showAlert(err.message || 'Failed to load companies.', 'danger');
@@ -201,7 +217,12 @@ const ProjectPage = () => {
         setFilters({ location: '', projectType: '', manager: '', search: '' });
         setProjects([]); setPagination(EMPTY_PAGINATION);
         await loadCompanyUtils(id);
-    }, [loadCompanyUtils]);
+
+        // Update URL
+        const params = new URLSearchParams();
+        if (id) params.set('company', id);
+        router.replace(`${pathname}?${params.toString()}`);
+    }, [loadCompanyUtils, pathname, router]);
 
     const handleLocationChange = useCallback(async (id) => {
         setFilter('location', id);

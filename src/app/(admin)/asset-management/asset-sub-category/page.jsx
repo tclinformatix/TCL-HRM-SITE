@@ -106,7 +106,8 @@ const AssetSubCategoryPage = () => {
       const params = new URLSearchParams(window.location.search)
       params.set('page', String(page))
       params.set('page_size', String(size))
-      if (compId) params.set('company_id', String(compId))
+      if (compId) params.set('company', String(compId))
+      else params.delete('company')
 
       if (search) params.set('search', search)
       else params.delete('search')
@@ -296,20 +297,30 @@ const AssetSubCategoryPage = () => {
         setCompanies(companyList)
 
         if (companyList.length > 0) {
-          const urlCompany = searchParams.get('company_id')
-          let firstCompanyId = companyList[0].id
-          if (urlCompany && companyList.some((c) => String(c.id) === String(urlCompany))) {
-            firstCompanyId = urlCompany
+          // URL as source of truth
+          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
+          let targetCompanyId = urlCompanyId
+          
+          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
+            targetCompanyId = companyList[0].id.toString()
           }
-          setCompany(firstCompanyId)
+
+          setCompany(targetCompanyId)
 
           const initialSearch = searchParams.get('search') || ''
           const initialCategory = searchParams.get('category_id') || ''
 
           await Promise.all([
-            loadCategories(firstCompanyId),
-            fetchSubCategories(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, initialSearch, initialCategory),
+            loadCategories(targetCompanyId),
+            fetchSubCategories(targetCompanyId, initialPageRef.current, initialPageSizeRef.current, initialSearch, initialCategory),
           ])
+
+          // Sync URL if needed
+          if (!urlCompanyId) {
+            const params = new URLSearchParams(searchParams.toString())
+            params.set('company', targetCompanyId)
+            router.replace(`${pathname}?${params.toString()}`)
+          }
         }
       } catch (err) {
         showAlert(err.message || 'Failed to load companies.', 'danger')
@@ -414,7 +425,7 @@ const AssetSubCategoryPage = () => {
           })
           subCategoryModal.hide()
           setSelected(null)
-          router.push(`/asset-management/asset-sub-category/${newSubCategory.id}?company_id=${company}`)
+          router.push(`/asset-management/asset-sub-category/${newSubCategory.id}?company=${company}`)
           return
         } else {
           if (Object.keys(payload).length === 0) {
@@ -523,7 +534,7 @@ const AssetSubCategoryPage = () => {
                 if (!isClickable) return
                 e.stopPropagation()
                 const catId = row.category || row.category_id || ''
-                router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${catId}&sub_category_id=${row.id}`)
+                router.push(`/asset-management/asset?page=1&page_size=20&company=${company}&category_id=${catId}&sub_category_id=${row.id}`)
               }}>
               {count}
             </span>
@@ -616,7 +627,7 @@ const AssetSubCategoryPage = () => {
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchSubCategories(company, page, pageSizeRef.current, activeBackendSearch.current, selectedCategory)}
               company={company}
-              onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${company}`)}
+              onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}?company=${company}`)}
               rowClassName={() => 'entity-list-row'}
               emptyAction={
                 can.create

@@ -6,6 +6,7 @@ import {
     Card, CardBody, CardHeader, Col, Row, Alert, Spinner, Form, Button, InputGroup, Table, Badge, ButtonGroup, Accordion
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { accountApi } from './utils/accountApi';
@@ -16,6 +17,9 @@ import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
 
 const ChartOfAccountsPage = () => {
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
     // Permissions
     const {
         permissions,
@@ -100,9 +104,19 @@ const ChartOfAccountsPage = () => {
             const data = await accountApi.getUtils();
             setCompanies(data.companies || []);
 
-            // Auto-select first company if available
-            if (data.companies && data.companies.length > 0) {
-                setSelectedCompany(data.companies[0].id.toString());
+            // URL as source of truth
+            const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+
+            if (urlCompanyId) {
+                setSelectedCompany(urlCompanyId);
+            } else if (data.companies && data.companies.length > 0) {
+                const firstCompanyId = data.companies[0].id.toString();
+                setSelectedCompany(firstCompanyId);
+
+                // Sync URL
+                const params = new URLSearchParams(searchParams.toString());
+                params.set('company', firstCompanyId);
+                router.replace(`${pathname}?${params.toString()}`);
             }
         } catch (error) {
             showAlert(`Failed to load companies: ${error.message}`, 'danger');
@@ -508,7 +522,16 @@ const ChartOfAccountsPage = () => {
                                             </Form.Label>
                                             <Form.Select
                                                 value={selectedCompany}
-                                                onChange={(e) => setSelectedCompany(e.target.value)}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    setSelectedCompany(value);
+                                                    
+                                                    // Sync URL
+                                                    const params = new URLSearchParams(searchParams.toString());
+                                                    if (value) params.set('company', value);
+                                                    else params.delete('company');
+                                                    router.replace(`${pathname}?${params.toString()}`);
+                                                }}
                                                 disabled={loadingUtils}
                                             >
                                                 <option value="">Choose a company...</option>

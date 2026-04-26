@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { Button, Table, Badge, InputGroup, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { voucherTypeApi, utilsApi } from '../utils/voucherTypeApi';
@@ -19,6 +20,9 @@ const useModal = () => {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const JournalTab = ({ uiPermissions, showAlert }) => {
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
 
     // ── Data ──────────────────────────────────────────────────────────────────
     const [journals,          setJournals]          = useState([]);
@@ -55,7 +59,22 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         try {
             const data = await utilsApi.getJournalUtils();
             setCompanies(data.companies || []);
-            if( data.companies.length > 0 ) handleCompanySelection( data.companies[0].id );
+            
+            // URL as source of truth
+            const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+
+            if (urlCompanyId) {
+                handleCompanySelection(urlCompanyId);
+            } else if (data.companies && data.companies.length > 0) {
+                const firstCompanyId = data.companies[0].id;
+                handleCompanySelection(firstCompanyId);
+
+                // Sync URL
+                const params = new URLSearchParams(searchParams.toString());
+                params.set('company', firstCompanyId);
+                router.replace(`${pathname}?${params.toString()}`);
+            }
+
             setJournalCategories(data.journal_categories || ['General', 'Sales', 'Purchase', 'Cash', 'Bank', 'Payroll']);
         } catch (err) {
             showAlert(err.message || 'Failed to load filter options', 'danger');
@@ -176,7 +195,17 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                             required
                             options={companyOptions}
                             value={selectedCompany}
-                            onChange={e => { handleCompanySelection(e.target.value); setSearchInput(''); }}
+                            onChange={e => { 
+                                const value = e.target.value;
+                                handleCompanySelection(value); 
+                                setSearchInput(''); 
+                                
+                                // Sync URL
+                                const params = new URLSearchParams(searchParams.toString());
+                                if (value) params.set('company', value);
+                                else params.delete('company');
+                                router.replace(`${pathname}?${params.toString()}`);
+                            }}
                             placeholder="Select Company…"
                             showIcon={false}
                         />

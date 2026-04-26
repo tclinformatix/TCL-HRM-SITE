@@ -25,6 +25,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
 import { projectTypeApi }     from '@/utils/projectManagementApi';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Page
@@ -32,6 +33,9 @@ import { projectTypeApi }     from '@/utils/projectManagementApi';
 const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 };
 
 const ProjectTypesPage = () => {
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const {
@@ -110,7 +114,21 @@ const ProjectTypesPage = () => {
             const data = await projectTypeApi.getUtils();
             const list = data.companies || [];
             setCompanies(list);
-            if (list.length > 0) handleCompanySelection(list[0].id, 1);
+
+            // URL as source of truth
+            const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+
+            if (urlCompanyId) {
+                handleCompanySelection(urlCompanyId, 1);
+            } else if (list.length > 0) {
+                const firstCompanyId = list[0].id.toString();
+                handleCompanySelection(firstCompanyId, 1);
+
+                // Sync URL
+                const params = new URLSearchParams(searchParams.toString());
+                params.set('company', firstCompanyId);
+                router.replace(`${pathname}?${params.toString()}`);
+            }
         } catch (err) {
             showAlert(err.message || 'Failed to load filter options', 'danger');
         } finally {
@@ -146,7 +164,12 @@ const ProjectTypesPage = () => {
         setSearchInput('');
         setPaginationInfo(EMPTY_PAGINATION);
         fetchProjectTypes(id, page);
-    }, [fetchProjectTypes]);
+
+        // Update URL
+        const params = new URLSearchParams();
+        if (id) params.set('company', id);
+        router.replace(`${pathname}?${params.toString()}`);
+    }, [fetchProjectTypes, pathname, router]);
 
     const handlePageChange = useCallback((page) => {
         fetchProjectTypes(selectedCompany, page);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter }    from 'next/navigation';
+import { useRouter, useSearchParams, usePathname }    from 'next/navigation';
 import PageTitle        from '@/components/PageTitle';
 import IconifyIcon      from '@/components/wrappers/IconifyIcon';
 import {
@@ -38,6 +38,8 @@ const STATUS_BADGE = {
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqManagementPage = () => {
     const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, hasPermission, isSuperUser } =
@@ -186,10 +188,29 @@ const BoqManagementPage = () => {
                 const list = data.companies || [];
                 setCompanies(list);
                 setStatuses(data.boq_header_statuses || []);
-                if (list.length > 0) {
-                    setCompany(list[0].id);
-                    await loadCompanyUtils(list[0].id);
-                    await fetchBoqHeaders(list[0].id, filters);
+                
+                // URL as source of truth
+                const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+                let targetCompanyId = urlCompanyId;
+
+                if (!targetCompanyId && list.length > 0) {
+                    targetCompanyId = list[0].id.toString();
+                }
+
+                if (targetCompanyId) {
+                    const exists = list.some(c => String(c.id) === String(targetCompanyId));
+                    if (exists) {
+                        setCompany(targetCompanyId);
+                        await loadCompanyUtils(targetCompanyId);
+                        await fetchBoqHeaders(targetCompanyId, filters);
+
+                        // Sync URL
+                        if (!urlCompanyId) {
+                            const params = new URLSearchParams(searchParams.toString());
+                            params.set('company', targetCompanyId);
+                            router.replace(`${pathname}?${params.toString()}`);
+                        }
+                    }
                 }
             } catch (err) {
                 showAlert(err.message || 'Failed to load companies.', 'danger');
@@ -241,7 +262,12 @@ const BoqManagementPage = () => {
         setBoqHeaders([]); setPagination(EMPTY_PAGINATION);
         setProjects([]); setProjectWorks([]);
         await loadCompanyUtils(id);
-    }, [loadCompanyUtils]);
+
+        // Update URL
+        const params = new URLSearchParams();
+        if (id) params.set('company', id);
+        router.replace(`${pathname}?${params.toString()}`);
+    }, [loadCompanyUtils, pathname, router]);
 
     const handleProjectFilterChange = useCallback(async (projectCode) => {
         setFilter('project', projectCode);

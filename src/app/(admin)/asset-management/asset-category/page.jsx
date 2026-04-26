@@ -76,7 +76,8 @@ const AssetCategoryPage = () => {
       const params = new URLSearchParams(window.location.search)
       params.set('page', String(page))
       params.set('page_size', String(size))
-      if (compId) params.set('company_id', String(compId))
+      if (compId) params.set('company', String(compId))
+      else params.delete('company')
 
       if (search) params.set('search', search)
       else params.delete('search')
@@ -214,16 +215,26 @@ const AssetCategoryPage = () => {
         const list = data.companies || []
         setCompanies(list)
         if (list.length > 0) {
-          const urlCompany = searchParams.get('company_id')
-          let firstCompanyId = list[0].id
-          if (urlCompany && list.some((c) => String(c.id) === String(urlCompany))) {
-            firstCompanyId = urlCompany
+          // URL as source of truth
+          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
+          let targetCompanyId = urlCompanyId
+          
+          if (!targetCompanyId || !list.some((c) => String(c.id) === String(targetCompanyId))) {
+            targetCompanyId = list[0].id.toString()
           }
-          setCompany(firstCompanyId)
-          await loadDepreciationMethods(firstCompanyId)
+
+          setCompany(targetCompanyId)
+          await loadDepreciationMethods(targetCompanyId)
 
           const initialSearch = searchParams.get('search') || ''
-          await fetchCategories(firstCompanyId, initialPageRef.current, initialPageSizeRef.current, initialSearch)
+          await fetchCategories(targetCompanyId, initialPageRef.current, initialPageSizeRef.current, initialSearch)
+
+          // Sync URL if needed
+          if (!urlCompanyId) {
+            const params = new URLSearchParams(searchParams.toString())
+            params.set('company', targetCompanyId)
+            router.replace(`${pathname}?${params.toString()}`)
+          }
         }
       } catch (err) {
         showAlert(err.message || 'Failed to load companies.', 'danger')
@@ -359,7 +370,7 @@ const AssetCategoryPage = () => {
           const newCategory = await assetCategoryApi.create(data)
           categoryModal.hide()
           setSelected(null)
-          router.push(`/asset-management/asset-category/${newCategory.id}?company_id=${company}`)
+          router.push(`/asset-management/asset-category/${newCategory.id}?company=${company}`)
           return
         } else {
           await assetCategoryApi.update(selected.id, data)
@@ -464,7 +475,7 @@ const AssetCategoryPage = () => {
               onClick={(e) => {
                 if (!isClickable) return
                 e.stopPropagation()
-                router.push(`/asset-management/asset-sub-category?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
+                router.push(`/asset-management/asset-sub-category?page=1&page_size=20&company=${company}&category_id=${row.id}`)
               }}>
               {count}
             </span>
@@ -485,7 +496,7 @@ const AssetCategoryPage = () => {
               onClick={(e) => {
                 if (!isClickable) return
                 e.stopPropagation()
-                router.push(`/asset-management/asset?page=1&page_size=20&company_id=${company}&category_id=${row.id}`)
+                router.push(`/asset-management/asset?page=1&page_size=20&company=${company}&category_id=${row.id}`)
               }}>
               {count}
             </span>
@@ -576,7 +587,7 @@ const AssetCategoryPage = () => {
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchCategories(company, page, pageSizeRef.current, activeBackendSearch.current)}
               company={company}
-              onRowClick={(row) => router.push(`/asset-management/asset-category/${row.id}?company_id=${company}`)}
+              onRowClick={(row) => router.push(`/asset-management/asset-category/${row.id}?company=${company}`)}
               rowClassName={() => 'entity-list-row'}
             />
           </Col>

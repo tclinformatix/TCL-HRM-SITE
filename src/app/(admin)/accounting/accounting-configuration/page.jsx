@@ -6,6 +6,7 @@ import {
     Card, CardBody, CardHeader, Col, Row, Alert, Nav, Spinner, Form
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { accountingUtilityApi } from './utils/accountingConfigApi';
@@ -18,6 +19,9 @@ import FiscalYearTab from './components/FiscalYearTab';
 import FiscalPeriodTab from './components/FiscalPeriodTab';
 
 const AccountingConfigPage = () => {
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
     // Permissions
     const {
         permissions,
@@ -56,9 +60,19 @@ const AccountingConfigPage = () => {
             const data = await accountingUtilityApi.getUtils();
             setCompanies(data.companies || []);
 
-            // Auto-select first company if available
-            if (data.companies && data.companies.length > 0) {
-                setSelectedCompany(data.companies[0].id.toString());
+            // URL as source of truth
+            const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+
+            if (urlCompanyId) {
+                setSelectedCompany(urlCompanyId);
+            } else if (data.companies && data.companies.length > 0) {
+                const firstCompanyId = data.companies[0].id.toString();
+                setSelectedCompany(firstCompanyId);
+
+                // Sync URL
+                const params = new URLSearchParams(searchParams.toString());
+                params.set('company', firstCompanyId);
+                router.replace(`${pathname}?${params.toString()}`);
             }
         } catch (error) {
             showAlert(`Failed to load companies: ${error.message}`, 'danger');
@@ -149,7 +163,16 @@ const AccountingConfigPage = () => {
                                     <Col md={6}>
                                         <Form.Select
                                             value={selectedCompany}
-                                            onChange={(e) => setSelectedCompany(e.target.value)}
+                                            onChange={(e) => {
+                                                const value = e.target.value;
+                                                setSelectedCompany(value);
+
+                                                // Sync URL
+                                                const params = new URLSearchParams(searchParams.toString());
+                                                if (value) params.set('company', value);
+                                                else params.delete('company');
+                                                router.replace(`${pathname}?${params.toString()}`);
+                                            }}
                                             className="form-select-lg"
                                         >
                                             <option value="">-- Select a Company --</option>
