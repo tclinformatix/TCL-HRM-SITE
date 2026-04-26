@@ -3,6 +3,7 @@
 import { usePagePermissions } from "@/hooks/usePermissions";
 import { signatoryLayerApi } from "@/utils/erpSignatoryApi";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import PageAccessGuard from "@/components/PageAccessGuard";
 import PageTitle from "@/components/PageTitle";
 import LoadingComponent from "@/components/LoadingComponent";
@@ -42,6 +43,9 @@ const LAYER_COLUMNS = [
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 const SignatoryLayersPage = () => {
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
 
     const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
         "erp-signatory-layers",
@@ -126,7 +130,33 @@ const SignatoryLayersPage = () => {
         try {
             setLoading(true);
             const res = await signatoryLayerApi.getUtils();
-            if (res?.companies) setCompanies(res.companies);
+            if (res?.companies) {
+                const fetchedCompanies = res.companies;
+                setCompanies(fetchedCompanies);
+
+                // Auto-select logic
+                const companyIdFromUrl = searchParams.get('company');
+                let targetCompanyId = companyIdFromUrl;
+
+                if (!targetCompanyId && fetchedCompanies.length > 0) {
+                    targetCompanyId = fetchedCompanies[0].id.toString();
+                }
+
+                if (targetCompanyId) {
+                    const found = fetchedCompanies.find((c) => String(c.id) === String(targetCompanyId));
+                    if (found) {
+                        setSelectedCompany(found);
+                        fetchEngines(targetCompanyId);
+                        
+                        // Sync URL
+                        if (!companyIdFromUrl) {
+                            const params = new URLSearchParams(searchParams.toString());
+                            params.set('company', targetCompanyId);
+                            router.replace(`${pathname}?${params.toString()}`);
+                        }
+                    }
+                }
+            }
             else throw new Error("Unexpected response");
         } catch (e) {
             showAlert(`Failed to load companies. ${e.message}`, "danger");
@@ -171,6 +201,12 @@ const SignatoryLayersPage = () => {
         setEngines([]);
         setLayers([]);
         if (found) fetchEngines(companyId);
+
+        // Update URL
+        const params = new URLSearchParams(searchParams.toString());
+        if (companyId) params.set('company', companyId);
+        else params.delete('company');
+        router.replace(`${pathname}?${params.toString()}`);
     };
 
     const handleEngineSelect = (engineId) => {

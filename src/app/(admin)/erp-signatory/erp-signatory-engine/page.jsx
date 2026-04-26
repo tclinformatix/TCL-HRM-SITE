@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { usePagePermissions } from "@/hooks/usePermissions";
 import PageAccessGuard from "@/components/PageAccessGuard";
 import PageTitle from "@/components/PageTitle";
@@ -50,6 +51,9 @@ const ENGINE_COLUMNS = [
 // SignatoryEngine
 // ─────────────────────────────────────────────────────────────────────────────
 const SignatoryEngine = () => {
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const {
@@ -108,7 +112,35 @@ const SignatoryEngine = () => {
                 signatoryEngineApi.getUtils(),
             ]);
 
-            if (utilsRes.value && Array.isArray(utilsRes.value.companies)) setCompanies(utilsRes.value.companies);
+            if (utilsRes.value && Array.isArray(utilsRes.value.companies)) {
+                const fetchedCompanies = utilsRes.value.companies;
+                setCompanies(fetchedCompanies);
+
+                // Auto-select logic
+                const companyIdFromUrl = searchParams.get('company');
+                let targetCompanyId = companyIdFromUrl;
+
+                // If no company in URL, pick first one
+                if (!targetCompanyId && fetchedCompanies.length > 0) {
+                    targetCompanyId = fetchedCompanies[0].id.toString();
+                }
+
+                if (targetCompanyId) {
+                    // Check if selected company exists in list
+                    const exists = fetchedCompanies.some(c => String(c.id) === String(targetCompanyId));
+                    if (exists) {
+                        setCompanyFilter(targetCompanyId);
+                        fetchDatas(targetCompanyId);
+                        
+                        // Sync URL if it was auto-selected (not from URL originally)
+                        if (!companyIdFromUrl) {
+                            const params = new URLSearchParams(searchParams.toString());
+                            params.set('company', targetCompanyId);
+                            router.replace(`${pathname}?${params.toString()}`);
+                        }
+                    }
+                }
+            }
             if (utilsRes.value && Array.isArray(utilsRes.value.contents))  setContents(utilsRes.value.contents);
 
         }catch (error) {
@@ -180,6 +212,12 @@ const SignatoryEngine = () => {
     const handleCompanySelection = (id) => {
         setCompanyFilter(id);
         fetchDatas(id);
+
+        // Update URL
+        const params = new URLSearchParams(searchParams.toString());
+        if (id) params.set('company', id);
+        else params.delete('company');
+        router.replace(`${pathname}?${params.toString()}`);
     }
 
     const handleDelete = async () => {
