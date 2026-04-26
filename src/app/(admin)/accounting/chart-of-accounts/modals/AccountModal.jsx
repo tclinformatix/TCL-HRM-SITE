@@ -400,30 +400,40 @@ const AccountModal = ({
                                 <Form.Label>
                                     Account Type <span className="text-danger">*</span>
                                 </Form.Label>
-                                <Form.Select
-                                    value={formData.account_type?.toUpperCase()}
-                                    onChange={(e) => handleChange('account_type', e.target.value)}
-                                    isInvalid={!!validationErrors.account_type}
-                                    disabled={isReadOnly || mode === 'edit' || (parentAccount && parentAccount.account_type)}
-                                    required
-                                >
-                                    <option value="">Select Type</option>
-                                    {utilityData?.account_types?.map((type) => {
-                                        const optionValue = type.toUpperCase();
-                                        const isCurrent = mode === 'edit' && optionValue === account?.account_type?.toUpperCase();
-                                        return (
-                                            <option key={type} value={optionValue} disabled={isCurrent}>
-                                                {type} {isCurrent ? '(Current)' : ''}
+                                {mode === 'edit' || isReadOnly || (parentAccount && parentAccount.account_type) ? (
+                                    <Form.Control
+                                        type="text"
+                                        value={formData.account_type?.toUpperCase() || ''}
+                                        disabled
+                                        readOnly
+                                    />
+                                ) : (
+                                    <Form.Select
+                                        value={formData.account_type?.toUpperCase() || ''}
+                                        onChange={(e) => handleChange('account_type', e.target.value)}
+                                        isInvalid={!!validationErrors.account_type}
+                                        required
+                                    >
+                                        <option value="">Select Type</option>
+                                        {utilityData?.account_types?.map((type) => (
+                                            <option key={type} value={type.toUpperCase()}>
+                                                {type}
                                             </option>
-                                        );
-                                    })}
-                                </Form.Select>
+                                        ))}
+                                    </Form.Select>
+                                )}
                                 <Form.Control.Feedback type="invalid">
                                     {validationErrors.account_type}
                                 </Form.Control.Feedback>
                                 {parentAccount && parentAccount.account_type && (
                                     <Form.Text className="text-muted">
                                         Inherited from parent account (cannot be changed)
+                                    </Form.Text>
+                                )}
+                                {mode === 'edit' && (
+                                    <Form.Text className="text-warning">
+                                        <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="me-1" />
+                                        You don&apos;t have permission to edit account type
                                     </Form.Text>
                                 )}
                             </Form.Group>
