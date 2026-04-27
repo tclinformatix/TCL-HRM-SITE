@@ -49,13 +49,16 @@ function page() {
     setRequestType('')
 
     const params = new URLSearchParams(searchParams.toString())
-    params.set('company', value)
-    params.set('category', '')
-    params.set('sub_category', '')
-    params.set('project_code', '')
-    params.set('status', '')
-    params.set('duration_type', '')
-    params.set('request_type', '')
+    if (value) params.set('company', value)
+    else params.delete('company')
+    
+    params.delete('category')
+    params.delete('sub_category')
+    params.delete('project_code')
+    params.delete('status')
+    params.delete('duration_type')
+    params.delete('request_type')
+    
     router.replace(`${pathname}?${params.toString()}`)
     loadUtils(value)
   }
@@ -63,28 +66,32 @@ function page() {
   const handleSubCategoryChange = (value) => {
     setSubCategory(value)
     const params = new URLSearchParams(searchParams.toString())
-    params.set('sub_category', value)
+    if (value) params.set('sub_category', value)
+    else params.delete('sub_category')
     router.replace(`${pathname}?${params.toString()}`)
   }
 
   const handleProjectCodeChange = (value) => {
     setProjectCode(value)
     const params = new URLSearchParams(searchParams.toString())
-    params.set('project_code', value)
+    if (value) params.set('project_code', value)
+    else params.delete('project_code')
     router.replace(`${pathname}?${params.toString()}`)
   }
 
   const handleStatusChange = (value) => {
     setStatus(value)
     const params = new URLSearchParams(searchParams.toString())
-    params.set('status', value)
+    if (value) params.set('status', value)
+    else params.delete('status')
     router.replace(`${pathname}?${params.toString()}`)
   }
 
   const handleDurationTypeChange = (value) => {
     setDurationType(value)
     const params = new URLSearchParams(searchParams.toString())
-    params.set('duration_type', value)
+    if (value) params.set('duration_type', value)
+    else params.delete('duration_type')
     router.replace(`${pathname}?${params.toString()}`)
   }
 
@@ -107,10 +114,11 @@ function page() {
     loadUtils(company)
   }
 
-  const handleRequestTypeChange = (value)=>{
+  const handleRequestTypeChange = (value) => {
     setRequestType(value)
     const params = new URLSearchParams(searchParams.toString())
-    params.set('request_type', value)
+    if (value) params.set('request_type', value)
+    else params.delete('request_type')
     router.replace(`${pathname}?${params.toString()}`)
   }
 
@@ -118,8 +126,9 @@ function page() {
     setCategory(value)
     setSubCategory('')
     const params = new URLSearchParams(searchParams.toString())
-    params.set('category', value)
-    params.set('sub_category', '')
+    if (value) params.set('category', value)
+    else params.delete('category')
+    params.delete('sub_category')
     router.replace(`${pathname}?${params.toString()}`)
     loadUtils(company, value)
   }
