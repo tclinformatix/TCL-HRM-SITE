@@ -81,6 +81,7 @@ function AssetRequestFilters({
               onChange={(e) => onProjectCodeChange(e.target.value)}
               placeholder="Select project code..."
               showIcon={false}
+              disabled={!company}
             />
           </Col>
           
@@ -96,6 +97,7 @@ function AssetRequestFilters({
               onChange={(e) => onRequestTypeChange(e.target.value)}
               placeholder="Select request type..."
               showIcon={false}
+              disabled={!company}
             />
           </Col>
            <Col xs={12} sm={6} md={3}>
@@ -106,6 +108,7 @@ function AssetRequestFilters({
               onChange={(e) => onStatusChange(e.target.value)}
               placeholder="Status..."
               showIcon={false}
+              disabled={!company}
               isClearable
             />
           </Col>

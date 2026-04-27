@@ -39,13 +39,25 @@ function page() {
 
   const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
 
-  const handleCompanyChange = (value)=>{
+  const handleCompanyChange = (value) => {
     setCompany(value)
     setCategory('')
+    setSubCategory('')
+    setProjectCode('')
+    setStatus('')
+    setDurationType('')
+    setRequestType('')
+
     const params = new URLSearchParams(searchParams.toString())
     params.set('company', value)
     params.set('category', '')
+    params.set('sub_category', '')
+    params.set('project_code', '')
+    params.set('status', '')
+    params.set('duration_type', '')
+    params.set('request_type', '')
     router.replace(`${pathname}?${params.toString()}`)
+    loadUtils(value)
   }
 
   const handleSubCategoryChange = (value) => {
