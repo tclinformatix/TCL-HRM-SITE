@@ -706,13 +706,6 @@ const AssetSubCategoryPage = () => {
           modelName="Asset Sub Category"
         />
 
-        <style jsx global>{`
-          .entity-list-row:hover .entity-name-link {
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 2px;
-          }
-        `}</style>
       </>
     </PageAccessGuard>
   )

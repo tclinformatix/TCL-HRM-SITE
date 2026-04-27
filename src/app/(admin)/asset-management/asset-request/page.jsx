@@ -28,6 +28,11 @@ function page() {
   const [durationType, setDurationType] = useState('')
   const [initLoading, setInitLoading] = useState(true)
   const [requestType, setRequestType] = useState('')
+  const [requests, setRequests] = useState([])
+  const [tableLoading, setTableLoading] = useState(false)
+  const [pageSize, setPageSize] = useState(20)
+  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [searchInput, setSearchInput] = useState('')
 
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -133,6 +138,41 @@ function page() {
     setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
   }, [])
 
+  const fetchRequests = useCallback(
+    async (compId, page, size, filters) => {
+      if (!compId) return
+      setTableLoading(true)
+      try {
+        const data = await assetRequestApi.get(compId, size, page, filters)
+        setRequests(data.results || [])
+        setPagination({
+          currentPage: data.current_page || 1,
+          totalPage: data.total_pages || 1,
+          totalRecords: data.count || 0,
+          next: data.next,
+          previous: data.previous,
+        })
+
+        // Sync URL
+        const params = new URLSearchParams(searchParams.toString())
+        params.set('company', String(compId))
+        params.set('page_size', String(size))
+        params.set('page', String(page))
+
+        Object.entries(filters).forEach(([key, value]) => {
+          if (value) params.set(key, String(value))
+          else params.delete(key)
+        })
+        router.replace(`${pathname}?${params.toString()}`)
+      } catch (err) {
+        showAlert(err.message || 'Failed to fetch asset requests.', 'danger')
+      } finally {
+        setTableLoading(false)
+      }
+    },
+    [router, pathname, searchParams, showAlert],
+  )
+
   useEffect(() => {
     ;(async () => {
       try {
@@ -163,6 +203,9 @@ function page() {
 
           await Promise.all([loadUtils(targetCompanyId), loadRequestTypes()])
 
+          setPageSize(Number(searchParams.get('page_size')) || 20)
+          setSearchInput(searchParams.get('search') || '')
+
           // Sync URL if needed
           if (!urlCompanyId) {
             const params = new URLSearchParams(searchParams.toString())
@@ -177,6 +220,46 @@ function page() {
       }
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [filtersVersion, setFiltersVersion] = useState(0)
+
+  useEffect(() => {
+    if (!company || initLoading) return
+
+    fetchRequests(company, pagination.currentPage, pageSize, {
+      category_id: category,
+      sub_category_id: subCategory,
+      project_code: projectCode,
+      status: status,
+      duration_type: durationType,
+      request_type: requestType,
+      search: searchInput,
+    })
+  }, [
+    company,
+    pagination.currentPage,
+    pageSize,
+    category,
+    subCategory,
+    projectCode,
+    status,
+    durationType,
+    requestType,
+    filtersVersion,
+    initLoading,
+    fetchRequests,
+  ])
+
+  const searchTimerRef = useRef(null)
+  useEffect(() => {
+    if (initLoading) return
+    clearTimeout(searchTimerRef.current)
+    searchTimerRef.current = setTimeout(() => {
+      setFiltersVersion((v) => v + 1)
+      setPagination((p) => ({ ...p, currentPage: 1 }))
+    }, 500)
+    return () => clearTimeout(searchTimerRef.current)
+  }, [searchInput, initLoading])
 
   const loadUtils = useCallback(
     async (companyId, catId = null) => {
@@ -320,6 +403,96 @@ function page() {
     [durationTypes],
   )
 
+  const getStatusBadge = (status) => {
+    const lower = String(status).toLowerCase()
+    if (['approved', 'issued', 'allocated', 'returned'].includes(lower)) return 'success'
+    if (['pending approval', 'submitted', 'return requested', 'modification required'].includes(lower)) return 'warning'
+    if (['rejected', 'damaged', 'lost'].includes(lower)) return 'danger'
+    return 'secondary'
+  }
+
+  const columns = useMemo(
+    () => [
+      {
+        key: 'id',
+        label: 'ID',
+        render: (val) => <span className="fw-semibold text-primary">#{val}</span>,
+      },
+      {
+        key: 'requester',
+        label: 'Requester',
+        render: (val) => (
+          <div>
+            <div className="entity-name-link fw-medium text-dark">{val?.employee_name || 'N/A'}</div>
+            <div className="small text-muted">{val?.employee_id}</div>
+          </div>
+        ),
+      },
+      {
+        key: 'request_type',
+        label: 'Type',
+        render: (val) => (
+          <Badge bg="info" className="bg-opacity-10 text-info fw-normal fs-12">
+            {val}
+          </Badge>
+        ),
+      },
+      {
+        key: 'project',
+        label: 'Project',
+        render: (val) => val || <span className="text-muted small">N/A</span>,
+      },
+      {
+        key: 'sub_category',
+        label: 'Sub Category',
+        render: (val) => <div className="fw-medium text-dark">{val || 'N/A'}</div>,
+      },
+      {
+        key: 'description',
+        label: 'Description',
+        render: (val) => (
+          <div className="small text-muted text-truncate" style={{ maxWidth: '200px' }} title={val}>
+            {val || '—'}
+          </div>
+        ),
+      },
+      {
+        key: 'quantity',
+        label: 'Qty',
+        align: 'center',
+        render: (val) => <span className="badge bg-light text-dark border">{val}</span>,
+      },
+      {
+        key: 'required_date',
+        label: 'Required Date',
+        render: (val) => <div className="fs-13">{val ? new Date(val).toLocaleDateString() : 'N/A'}</div>,
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        render: (val) => (
+          <Badge bg={getStatusBadge(val)} className="px-2 py-1">
+            {val}
+          </Badge>
+        ),
+      },
+    ],
+    [],
+  )
+
+  const actions = useMemo(
+    () => [
+      {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-primary',
+        onClick: (item) => router.push(`/asset-management/asset-request/${item.id}?company=${company}`),
+      },
+    ],
+    [company, router],
+  )
+
   if (permissionsLoading || initLoading) {
     return <LoadingComponent subName="Asset Request" title="Asset Request" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
   }
@@ -369,7 +542,24 @@ function page() {
               onResetFilter={handleResetFilter}
             />
 
-            <AssetRequestTableSection />
+            <AssetRequestTableSection
+              data={requests}
+              columns={columns}
+              actions={actions}
+              loading={tableLoading}
+              pagination={pagination}
+              onPageChange={(page) => setPagination((p) => ({ ...p, currentPage: page }))}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size)
+                setPagination((p) => ({ ...p, currentPage: 1 }))
+              }}
+              searchInput={searchInput}
+              onSearchChange={setSearchInput}
+              company={company}
+              onRowClick={(row) => router.push(`/asset-management/asset-request/${row.id}?company=${company}`)}
+              rowClassName={() => 'entity-list-row'}
+            />
           </Col>
         </Row>
       </>
