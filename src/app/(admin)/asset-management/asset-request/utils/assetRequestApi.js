@@ -56,4 +56,20 @@ export const assetRequestApi = {
 
     return handleApiError(response)
   },
+
+  delete: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-request/${id}/delete/`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  getHistory: async (id = null) => {
+    const url = id
+      ? `${API_BASE_URL}/api/asset-management/asset-request/${id}/get-asset-request-history`
+      : `${API_BASE_URL}/api/asset-management/asset-request/get-asset-request-model-history`
+    const response = await fetch(url, { headers: getHeaders() })
+    return handleApiError(response)
+  },
 }
