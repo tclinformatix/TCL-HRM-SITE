@@ -75,7 +75,6 @@ function AssetRequestFilters({
           <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Project Code"
-              required
               options={projectCodeOptions}
               value={projectCode}
               onChange={(e) => onProjectCodeChange(e.target.value)}
@@ -91,7 +90,6 @@ function AssetRequestFilters({
           <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Request Type"
-              required
               options={requestTypeOptions}
               value={requestType}
               onChange={(e) => onRequestTypeChange(e.target.value)}

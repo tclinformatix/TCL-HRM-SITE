@@ -181,25 +181,13 @@ function page() {
           next: data.next,
           previous: data.previous,
         })
-
-        // Sync URL
-        const params = new URLSearchParams(searchParams.toString())
-        params.set('company', String(compId))
-        params.set('page_size', String(size))
-        params.set('page', String(page))
-
-        Object.entries(filters).forEach(([key, value]) => {
-          if (value) params.set(key, String(value))
-          else params.delete(key)
-        })
-        router.replace(`${pathname}?${params.toString()}`)
       } catch (err) {
         showAlert(err.message || 'Failed to fetch asset requests.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [router, pathname, searchParams, showAlert],
+    [showAlert],
   )
 
   useEffect(() => {
@@ -625,11 +613,20 @@ function page() {
               actions={actions}
               loading={tableLoading}
               pagination={pagination}
-              onPageChange={(page) => setPagination((p) => ({ ...p, currentPage: page }))}
+              onPageChange={(page) => {
+                setPagination((p) => ({ ...p, currentPage: page }))
+                const params = new URLSearchParams(searchParams.toString())
+                params.set('page', String(page))
+                router.replace(`${pathname}?${params.toString()}`)
+              }}
               pageSize={pageSize}
               onPageSizeChange={(size) => {
                 setPageSize(size)
                 setPagination((p) => ({ ...p, currentPage: 1 }))
+                const params = new URLSearchParams(searchParams.toString())
+                params.set('page_size', String(size))
+                params.set('page', '1')
+                router.replace(`${pathname}?${params.toString()}`)
               }}
               searchInput={searchInput}
               onSearchChange={setSearchInput}
