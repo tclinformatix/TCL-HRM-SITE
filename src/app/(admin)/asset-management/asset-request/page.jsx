@@ -10,6 +10,10 @@ import AssetRequestTableSection from './components/AssetRequestTableSection'
 import AssetRequestFilters from './components/AssetRequestFilters'
 import { assetRequestApi } from './utils/assetRequestApi'
 import LoadingComponent from '@/components/LoadingComponent'
+import { useModal } from '@/hooks/useModalView'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
 function page() {
   const [companies, setCompanies] = useState([])
@@ -98,7 +102,32 @@ function page() {
 
   const handleCreateAssetRequest = () => {}
 
-  const handleOpenHistory = () => {}
+  const handleOpenHistory = () => {
+    historyModal.show()
+  }
+
+  const handleDeleteConfirm = async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await assetRequestApi.delete(selected.id)
+      showAlert('Asset request deleted successfully.', 'success')
+      deleteConfirmModal.hide()
+      fetchRequests(company, pagination.currentPage, pageSize, {
+        category_id: category,
+        sub_category_id: subCategory,
+        project_code: projectCode,
+        status: status,
+        duration_type: durationType,
+        request_type: requestType,
+        search: searchInput,
+      })
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete asset request.')
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   const handleResetFilter = () => {
     setCategory('')
@@ -331,6 +360,18 @@ function page() {
     [hasPermission],
   )
 
+  const [modalMode, setModalMode] = useState('view')
+  const [modalError, setModalError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [selected, setSelected] = useState(null)
+
+  const assetRequestModal = useModal()
+  const deleteConfirmModal = useModal()
+  const historyModal = useModal()
+  const recordHistoryModal = useModal()
+
   const [alert, setAlert] = useState({ show: false, message: '', type: '' })
 
   const companyOptions = useMemo(
@@ -489,8 +530,44 @@ function page() {
         variant: 'soft-primary',
         onClick: (item) => router.push(`/asset-management/asset-request/${item.id}?company=${company}`),
       },
+      {
+        key: 'edit',
+        label: 'Edit',
+        icon: 'solar:pen-2-broken',
+        variant: 'soft-info',
+        visible: can.update,
+        onClick: (item) => {
+          setSelected(item)
+          setModalMode('edit')
+          setModalError('')
+          assetRequestModal.show()
+        },
+      },
+      {
+        key: 'delete',
+        label: 'Delete',
+        icon: 'solar:trash-bin-minimalistic-broken',
+        variant: 'soft-danger',
+        visible: can.delete,
+        onClick: (item) => {
+          setSelected(item)
+          setDeleteError('')
+          deleteConfirmModal.show()
+        },
+      },
+      {
+        key: 'history',
+        label: 'History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: can.auditView,
+        onClick: (item) => {
+          setSelected(item)
+          recordHistoryModal.show()
+        },
+      },
     ],
-    [company, router],
+    [company, router, can, assetRequestModal, deleteConfirmModal, recordHistoryModal],
   )
 
   if (permissionsLoading || initLoading) {
@@ -562,6 +639,30 @@ function page() {
             />
           </Col>
         </Row>
+
+        <DeleteConfirmModal
+          show={deleteConfirmModal.open}
+          onHide={deleteConfirmModal.hide}
+          onConfirm={handleDeleteConfirm}
+          title="Delete Asset Request"
+          message="Are you sure you want to delete this asset request?"
+          itemName={selected?.description}
+          submitting={deleting}
+          error={deleteError}
+        />
+
+        <RecordHistoryModal
+          show={recordHistoryModal.open}
+          onHide={recordHistoryModal.hide}
+          fetchData={() => assetRequestApi.getHistory(selected?.id)}
+          modelName="Asset Request"
+        />
+
+        <HistoryViewModal 
+          show={historyModal.open} 
+          onHide={historyModal.hide} 
+          fetchData={assetRequestApi.getHistory} 
+        />
       </>
     </PageAccessGuard>
   )
