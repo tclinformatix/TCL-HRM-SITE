@@ -86,6 +86,7 @@ const AssetSubCategoryPage = () => {
   const can = useMemo(
     () => ({
       create: hasPermission('create'),
+      view: hasPermission('view'),
       update: hasPermission('update'),
       delete: hasPermission('delete'),
       auditView: hasPermission('audit-view'),
