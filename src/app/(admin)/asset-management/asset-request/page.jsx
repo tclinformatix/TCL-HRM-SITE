@@ -136,8 +136,15 @@ function page() {
     setStatus('')
     setDurationType('')
     setRequestType('')
-    const params = new URLSearchParams()
-    if (company) params.set('company', company)
+    setSearchInput('')
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('category')
+    params.delete('sub_category')
+    params.delete('project_code')
+    params.delete('status')
+    params.delete('duration_type')
+    params.delete('request_type')
+    params.delete('search')
     router.replace(`${pathname}?${params.toString()}`)
     loadUtils(company)
   }
@@ -208,7 +215,7 @@ function page() {
 
           setCompany(targetCompanyId)
 
-          const initialSearch = searchParams.get('search') || ''
+          const initialSearch = ''
 
           // Set initial filter states from URL
           setCategory(searchParams.get('category') || '')
@@ -221,7 +228,7 @@ function page() {
           await Promise.all([loadUtils(targetCompanyId), loadRequestTypes()])
 
           setPageSize(Number(searchParams.get('page_size')) || 20)
-          setSearchInput(searchParams.get('search') || '')
+          setSearchInput('')
 
           // Sync URL if needed
           if (!urlCompanyId) {

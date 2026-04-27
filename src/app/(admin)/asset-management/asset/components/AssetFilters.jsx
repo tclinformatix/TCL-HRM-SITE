@@ -115,18 +115,6 @@ const AssetFilters = ({
             />
           </Col>
 
-          <Col xs={12} md={3}>
-            <Form.Group className="w-100 mb-0">
-              <Form.Label>Search</Form.Label>
-              <Form.Control
-                size="md"
-                value={searchText}
-                onChange={(e) => onSearchTextChange(e.target.value)}
-                placeholder="Search by status, category, sub category, asset code..."
-                disabled={!company}
-              />
-            </Form.Group>
-          </Col>
         </Row>
 
         <Row className="mt-1 g-2">

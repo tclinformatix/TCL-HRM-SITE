@@ -67,7 +67,7 @@ function AssetRequestFilters({
               onChange={(e) => onSubCategoryChange(e.target.value)}
               placeholder="All Sub Categories..."
               showIcon={false}
-              disabled={!company}
+              disabled={!company || !category}
               isClearable
             />
           </Col>

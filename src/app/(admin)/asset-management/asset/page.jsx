@@ -484,7 +484,7 @@ const AssetPage = () => {
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="asset-name-link fw-medium text-dark">{value ?? '—'}</span>,
+        render: (value) => <span className="entity-name-link fw-medium text-dark">{value ?? '—'}</span>,
       },
       { key: 'category_name', label: 'Category' },
       { key: 'sub_category_name', label: 'Sub Category' },
@@ -565,8 +565,6 @@ const AssetPage = () => {
               custodianOptions={employeeFilterOptions}
               filters={filters}
               onFilterChange={handleFilterChange}
-              searchText={searchText}
-              onSearchTextChange={setSearchText}
               onResetFilter={handleResetFilter}
               canResetFilter={canResetFilter}
               canCreate={can.create}
@@ -581,12 +579,15 @@ const AssetPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onClearSearch={() => setSearchText('')}
               pageSize={pageSize}
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchAssets(company, page, pageSize, activeFilters)}
               company={company}
               onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company=${company}`)}
-              rowClassName={() => 'asset-list-row'}
+              rowClassName={() => 'entity-list-row'}
               emptyAction={
                 can.create
                   ? {
@@ -645,13 +646,6 @@ const AssetPage = () => {
           modelName="Asset"
         />
 
-        <style jsx global>{`
-          .asset-list-row:hover .asset-name-link {
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 2px;
-          }
-        `}</style>
       </>
     </PageAccessGuard>
   )
