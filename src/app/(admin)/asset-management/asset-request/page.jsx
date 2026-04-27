@@ -305,7 +305,7 @@ function page() {
         toOpt(
           subCategories,
           (c) => c.id,
-          (c) => c.sub_category_name || c.name,
+          (c) => c.sub_category_name,
         ),
       [subCategories],
     )
@@ -314,8 +314,8 @@ function page() {
       () =>
         toOpt(
           projects,
-          (p) => p.project_code || p.id,
-          (p) => p.project_name || p.name,
+          (p) => p.project_code,
+          (p) => p.project_name,
         ),
       [projects],
     )
