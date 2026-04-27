@@ -36,7 +36,7 @@ function AssetRequestFilters({
     <Card className="mb-3">
       <CardBody className="py-2">
         <Row className="align-items-end g-2">
-          <Col xs={12} sm={6} md={3}>
+          <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Company"
               required
@@ -47,7 +47,7 @@ function AssetRequestFilters({
               showIcon={false}
             />
           </Col>
-          <Col xs={12} sm={6} md={3}>
+          <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Category"
               options={categoryOptions}
@@ -59,7 +59,7 @@ function AssetRequestFilters({
               isClearable
             />
           </Col>
-          <Col xs={12} sm={6} md={3}>
+          <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Sub Category"
               options={subCategoryOptions}
@@ -72,7 +72,7 @@ function AssetRequestFilters({
             />
           </Col>
          
-          <Col xs={12} sm={6} md={3}>
+          <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Project Code"
               required
@@ -86,9 +86,9 @@ function AssetRequestFilters({
           </Col>
           
         </Row>
-        <Row className="align-items-end g-2 mt-2">
+        <Row className="align-items-end g-2 mt-sm-2">
           
-          <Col xs={12} sm={6} md={3}>
+          <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Request Type"
               required
@@ -100,7 +100,7 @@ function AssetRequestFilters({
               disabled={!company}
             />
           </Col>
-           <Col xs={12} sm={6} md={3}>
+           <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Status"
               options={statusOptions}
@@ -112,7 +112,7 @@ function AssetRequestFilters({
               isClearable
             />
           </Col>
-          <Col xs={12} sm={6} md={3}>
+          <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Duration Type"
               options={durationTypeOptions}
@@ -125,17 +125,17 @@ function AssetRequestFilters({
             />
           </Col>
 
-          <Col className="d-flex justify-content-end gap-2 pb-1">
+          <Col xs={12} lg={3} className="d-flex justify-content-lg-end justify-content-center gap-2 pb-1">
             <Button variant="light" size="sm" className="text-nowrap" onClick={onResetFilter} >
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
             {canCreate && (
-              <Button variant="primary" size="sm" onClick={onCreateAssetRequest} disabled={!company}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Request Asset
+              <Button variant="primary" size="sm" className="text-nowrap" onClick={onCreateAssetRequest} disabled={!company}>
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Request
               </Button>
             )}
             {canAuditViewModel && (
-              <Button variant="secondary" size="sm" onClick={onOpenHistory}>
+              <Button variant="secondary" size="sm" className="text-nowrap" onClick={onOpenHistory}>
                 <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
               </Button>
             )}
