@@ -72,4 +72,11 @@ export const assetRequestApi = {
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiError(response)
   },
+
+  getDetail: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-request/${id}/details`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 }
