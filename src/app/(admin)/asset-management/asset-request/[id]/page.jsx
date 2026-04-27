@@ -59,12 +59,7 @@ const AssetRequestDetailsPage = () => {
   const recordHistory = useModal()
   const editModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-request', [
-    'view',
-    'update',
-    'delete',
-    'audit-view',
-  ])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-request', ['view', 'update', 'delete', 'audit-view'])
 
   const can = useMemo(
     () => ({
@@ -161,9 +156,7 @@ const AssetRequestDetailsPage = () => {
   )
 
   useEffect(() => {
-    const title = request?.sub_category?.name 
-      ? `Request: ${request.sub_category.name} - NEXORA` 
-      : 'Asset Request Details - NEXORA'
+    const title = request?.sub_category?.name ? `Request: ${request.sub_category.name} - NEXORA` : 'Asset Request Details - NEXORA'
     document.title = title
     return () => {
       document.title = 'NEXORA'
@@ -172,10 +165,10 @@ const AssetRequestDetailsPage = () => {
 
   if (permissionsLoading || pageLoading) {
     return (
-      <LoadingComponent 
-        subName="Asset Management" 
-        title="Asset Request Details" 
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'} 
+      <LoadingComponent
+        subName="Asset Management"
+        title="Asset Request Details"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
       />
     )
   }
@@ -202,7 +195,10 @@ const AssetRequestDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom pb-3">
               <div className="d-flex align-items-center gap-3">
-                <Button variant="outline-secondary" size="sm" onClick={() => router.push(`/asset-management/asset-request${companyId ? `?company=${companyId}` : ''}`)}>
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
+                  onClick={() => router.push(`/asset-management/asset-request${companyId ? `?company=${companyId}` : ''}`)}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
                 </Button>
@@ -225,11 +221,7 @@ const AssetRequestDetailsPage = () => {
                   </Button>
                 )}
                 {can.auditView && (
-                  <Button
-                    variant="soft-secondary"
-                    size="sm"
-                    className="ms-2"
-                    onClick={recordHistory.show}>
+                  <Button variant="soft-secondary" size="sm" className="ms-2" onClick={recordHistory.show}>
                     <IconifyIcon icon="solar:history-broken" className="me-1" />
                     History
                   </Button>
@@ -275,7 +267,7 @@ const AssetRequestDetailsPage = () => {
                   <DetailRow label="Duration Type" value={request?.duration_type_display} icon="solar:clock-circle-broken" col={3} />
                   <DetailRow label="Duration (Months)" value={request?.duration_months || 'N/A'} icon="solar:history-broken" col={3} />
                 </Row>
-                
+
                 <div className="mb-4">
                   <label className="text-muted fs-13 mb-2 d-block">Description</label>
                   <div className="p-3 bg-light rounded-3 text-dark border-start border-4 border-primary">
@@ -313,41 +305,46 @@ const AssetRequestDetailsPage = () => {
                   </thead>
                   <tbody>
                     {Object.keys(signatoryLayers).length > 0 ? (
-                      Object.keys(signatoryLayers).sort((a, b) => Number(a) - Number(b)).map((layerIdx) => (
-                        signatoryLayers[layerIdx].map((signatory, sIdx) => (
-                          <tr key={`${layerIdx}-${sIdx}`}>
-                            <td className="ps-3 align-middle">
-                              <span className="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2">
-                                Layer {layerIdx}
-                              </span>
-                            </td>
-                            <td className="align-middle">
-                              <div className="d-flex align-items-center gap-2">
-                                <div className="avatar-xs d-flex align-items-center justify-content-center rounded-circle bg-soft-primary text-primary fw-bold" style={{ width: 32, height: 32, fontSize: 11 }}>
-                                  {signatory.sequence_approver_informtion?.full_name?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                      Object.keys(signatoryLayers)
+                        .sort((a, b) => Number(a) - Number(b))
+                        .map((layerIdx) =>
+                          signatoryLayers[layerIdx].map((signatory, sIdx) => (
+                            <tr key={`${layerIdx}-${sIdx}`}>
+                              <td className="ps-3 align-middle">
+                                <span className="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2">Layer {layerIdx}</span>
+                              </td>
+                              <td className="align-middle">
+                                <div className="d-flex align-items-center gap-2">
+                                  <div
+                                    className="avatar-xs d-flex align-items-center justify-content-center rounded-circle bg-soft-primary text-primary fw-bold"
+                                    style={{ width: 32, height: 32, fontSize: 11 }}>
+                                    {signatory.sequence_approver_informtion?.full_name
+                                      ?.split(' ')
+                                      .map((n) => n[0])
+                                      .join('')
+                                      .slice(0, 2)
+                                      .toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <div className="fw-medium fs-14">{signatory.sequence_approver_informtion?.full_name}</div>
+                                    <div className="text-muted fs-12">{signatory.sequence_approver_informtion?.id}</div>
+                                  </div>
                                 </div>
-                                <div>
-                                  <div className="fw-medium fs-14">{signatory.sequence_approver_informtion?.full_name}</div>
-                                  <div className="text-muted fs-12">{signatory.sequence_approver_informtion?.id}</div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="align-middle fs-13 text-muted">
-                              {signatory.sequence_approver_informtion?.designation_title}
-                              <div className="fs-11 text-opacity-50">{signatory.sequence_approver_informtion?.department_name}</div>
-                            </td>
-                            <td className="align-middle">
-                              {getStatusBadge(signatory.status)}
-                            </td>
-                            <td className="align-middle fs-13 text-muted">
-                              {signatory.action_at || '—'}
-                            </td>
-                          </tr>
-                        ))
-                      ))
+                              </td>
+                              <td className="align-middle fs-13 text-muted">
+                                {signatory.sequence_approver_informtion?.designation_title}
+                                <div className="fs-11 text-opacity-50">{signatory.sequence_approver_informtion?.department_name}</div>
+                              </td>
+                              <td className="align-middle">{getStatusBadge(signatory.status)}</td>
+                              <td className="align-middle fs-13 text-muted">{signatory.action_at || '—'}</td>
+                            </tr>
+                          )),
+                        )
                     ) : (
                       <tr>
-                        <td colSpan="5" className="text-center py-4 text-muted">No signatory workflow defined.</td>
+                        <td colSpan="5" className="text-center py-4 text-muted">
+                          No signatory workflow defined.
+                        </td>
                       </tr>
                     )}
                   </tbody>
@@ -393,13 +390,13 @@ const AssetRequestDetailsPage = () => {
                   {request?.modification_request_comments && request.modification_request_comments.length > 0 ? (
                     request.modification_request_comments.map((comment, idx) => (
                       <div key={idx} className="alert alert-soft-warning fs-13 mb-2 p-2">
-                         <div className="d-flex align-items-start gap-2">
-                            <IconifyIcon icon="solar:chat-line-broken" className="mt-1" />
-                            <div>
-                               <div className="fw-medium">{comment.comment}</div>
-                               <div className="fs-11 opacity-75 mt-1">Requested at {formatDate(comment.created_at)}</div>
-                            </div>
-                         </div>
+                        <div className="d-flex align-items-start gap-2">
+                          <IconifyIcon icon="solar:chat-line-broken" className="mt-1" />
+                          <div>
+                            <div className="fw-medium">{comment.comment}</div>
+                            <div className="fs-11 opacity-75 mt-1">Requested at {formatDate(comment.created_at)}</div>
+                          </div>
+                        </div>
                       </div>
                     ))
                   ) : (
@@ -437,10 +434,18 @@ const AssetRequestDetailsPage = () => {
         />
 
         <style jsx global>{`
-          .ls-1 { letter-spacing: 0.5px; }
-          .timeline-thin .border-start { border-color: #e9ebec !important; }
-          .timeline-thin .border-transparent { border-color: transparent !important; }
-          .bg-soft-primary { background-color: rgba(52, 131, 255, 0.1) !important; }
+          .ls-1 {
+            letter-spacing: 0.5px;
+          }
+          .timeline-thin .border-start {
+            border-color: #e9ebec !important;
+          }
+          .timeline-thin .border-transparent {
+            border-color: transparent !important;
+          }
+          .bg-soft-primary {
+            background-color: rgba(52, 131, 255, 0.1) !important;
+          }
         `}</style>
       </>
     </PageAccessGuard>
