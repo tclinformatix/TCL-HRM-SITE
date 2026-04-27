@@ -12,6 +12,8 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import useCompanyFilter from '@/hooks/useCompanyFilter';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 
 const EmployeePermissionPage = () => {
     const API_BASE_URL = BaseURL;
@@ -35,8 +37,38 @@ const EmployeePermissionPage = () => {
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
+    // ── Company Filter Hook ──────────────────────────────────────────────────
+    const fetchCompaniesList = useCallback(async () => {
+        const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+            headers: {
+                'Authorization': `Bearer ${API_TOKEN}`,
+                'Content-Type': 'application/json',
+            },
+        });
+        if (!response.ok) throw new Error('Failed to fetch companies');
+        return await response.json();
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const {
+        companies,
+        companyId,
+        loading: companyLoading,
+        handleCompanyChange
+    } = useCompanyFilter(fetchCompaniesList, {
+        onCompanySelected: (id) => {
+            // Reset dependent filters when company changes
+            setSelectedLocation('');
+            setSelectedDepartment('');
+            setSelectedEmployee(null);
+            setShowEmployeeList(true);
+        }
+    });
+
+    const companyOptions = useMemo(() => 
+        companies.map(c => ({ value: String(c.id), label: c.name })), 
+    [companies]);
+
     // Cache refs for API data
-    const companiesCache = useRef(null);
     const departmentsCache = useRef(null);
     const locationsCache = useRef(null);
     const employeesCache = useRef(null);
@@ -62,7 +94,6 @@ const EmployeePermissionPage = () => {
     });
 
     // Data states
-    const [companies, setCompanies] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [locations, setLocations] = useState([]);
     const [employees, setEmployees] = useState([]);
@@ -72,7 +103,7 @@ const EmployeePermissionPage = () => {
     const [userPermissions, setUserPermissions] = useState([]);
 
     // Filter states
-    const [selectedCompany, setSelectedCompany] = useState('');
+    const selectedCompany = companyId; // Use id from hook
     const [selectedLocation, setSelectedLocation] = useState('');
     const [selectedDepartment, setSelectedDepartment] = useState('');
     const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -129,37 +160,6 @@ const EmployeePermissionPage = () => {
     }, []);
 
     // API Functions
-    const fetchCompanies = useCallback(async () => {
-        if (companiesCache.current) {
-            setCompanies(companiesCache.current);
-            return companiesCache.current;
-        }
-
-        try {
-            updateLoadingState('companies', true);
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                companiesCache.current = data;
-                setCompanies(data);
-                return data;
-            }
-            throw new Error('Failed to fetch companies');
-        } catch (error) {
-            // console.error('Error fetching companies:', error);
-            showAlert('Failed to load companies', 'danger');
-            return [];
-        } finally {
-            updateLoadingState('companies', false);
-        }
-    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
-
     const fetchDepartments = useCallback(async () => {
         if (departmentsCache.current) {
             setDepartments(departmentsCache.current);
@@ -579,7 +579,6 @@ const EmployeePermissionPage = () => {
             initialDataFetched.current = true;
 
             await Promise.all([
-                fetchCompanies(),
                 fetchDepartments(),
                 fetchLocations(),
                 fetchEmployees(),
@@ -594,7 +593,7 @@ const EmployeePermissionPage = () => {
         } finally {
             updateLoadingState('initial', false);
         }
-    }, [fetchCompanies, fetchDepartments, fetchLocations, fetchEmployees, fetchFeatures, fetchActions, fetchPermissions, updateLoadingState, showAlert]);
+    }, [fetchDepartments, fetchLocations, fetchEmployees, fetchFeatures, fetchActions, fetchPermissions, updateLoadingState, showAlert]);
 
     // Effect for initial data loading
     useEffect(() => {
@@ -991,7 +990,7 @@ const EmployeePermissionPage = () => {
     }, [userPermissions, permissions, selectedCompany]);
 
     const clearFilters = () => {
-        setSelectedCompany('');
+        handleCompanyChange('');
         setSelectedLocation('');
         setSelectedDepartment('');
         setSelectedEmployee(null);
@@ -1774,18 +1773,14 @@ const EmployeePermissionPage = () => {
                                     <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                            <Form.Select
+                                            <UniversalSearchableDropdown
+                                                options={companyOptions}
                                                 value={selectedCompany}
-                                                onChange={(e) => setSelectedCompany(e.target.value)}
-                                                disabled={loadingStates.companies}
-                                            >
-                                                <option value="">Select Company</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
+                                                onChange={(e) => handleCompanyChange(e.target.value)}
+                                                placeholder="Select Company"
+                                                showIcon={false}
+                                                required
+                                            />
                                         </Form.Group>
                                     </Col>
                                     <Col md={3}>
