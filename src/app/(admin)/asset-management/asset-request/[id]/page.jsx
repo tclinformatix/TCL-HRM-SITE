@@ -160,7 +160,7 @@ const AssetRequestDetailsPage = () => {
                     className="ms-2"
                     onClick={recordHistory.show}>
                     <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    Audit Trail
+                    History
                   </Button>
                 )}
               </div>
