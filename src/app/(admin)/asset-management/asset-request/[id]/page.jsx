@@ -1,17 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { assetRequestApi } from '../utils/assetRequestApi'
-import AssetRequestModal from '../modals/AssetRequestModal'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -57,7 +57,6 @@ const AssetRequestDetailsPage = () => {
   const requestId = params?.id
   const companyId = searchParams.get('company')
   const recordHistory = useModal()
-  const editModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-request', ['view', 'update', 'delete', 'audit-view'])
 
@@ -74,12 +73,25 @@ const AssetRequestDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useState('')
+  const [editError, setEditError] = useState('')
   const [categories, setCategories] = useState([])
   const [subCategories, setSubCategories] = useState([])
   const [projects, setProjects] = useState([])
   const [requestTypes, setRequestTypes] = useState([])
   const [durationTypes, setDurationTypes] = useState([])
+  const [isEditing, setIsEditing] = useState(false)
+  const [editForm, setEditForm] = useState({
+    request_type: '',
+    project: '',
+    sub_category: '',
+    category: '',
+    quantity: 1,
+    description: '',
+    justification: '',
+    required_date: '',
+    duration_type: 'PERMANENT',
+    duration_months: '',
+  })
 
   const loadRequest = useCallback(async () => {
     if (!requestId) return
@@ -113,47 +125,104 @@ const AssetRequestDetailsPage = () => {
 
   const handleEditClick = useCallback(async () => {
     try {
-      setModalError('')
+      setEditError('')
       await loadEditUtils()
-      editModal.show()
+      setEditForm({
+        request_type: request?.request_type || '',
+        project: request?.project || '',
+        sub_category: request?.sub_category?.id || '',
+        category: request?.sub_category?.category?.id || '',
+        quantity: request?.quantity || 1,
+        description: request?.description || '',
+        justification: request?.justification || '',
+        required_date: request?.required_date || '',
+        duration_type: request?.duration_type || 'PERMANENT',
+        duration_months: request?.duration_months || '',
+      })
+      setIsEditing(true)
     } catch (err) {
-      setModalError(err.message || 'Failed to load edit options.')
+      setEditError(err.message || 'Failed to load edit options.')
     }
-  }, [editModal, loadEditUtils])
+  }, [loadEditUtils, request])
 
-  const handleSaveEdit = useCallback(
-    async (payload) => {
-      if (!requestId) return
-      setSubmitting(true)
-      setModalError('')
-      try {
-        await assetRequestApi.update(requestId, payload)
-        editModal.hide()
-        await loadRequest()
-      } catch (err) {
-        setModalError(err.message || 'Failed to update asset request.')
-      } finally {
-        setSubmitting(false)
+  const handleEditChange = useCallback(
+    async (key, value) => {
+      setEditForm((prev) => {
+        const next = { ...prev, [key]: value }
+        if (key === 'category') {
+          next.sub_category = ''
+        }
+        if (key === 'request_type' && value === 'PERSONAL') {
+          next.project = ''
+        }
+        if (key === 'duration_type' && value === 'PERMANENT') {
+          next.duration_months = ''
+        }
+        return next
+      })
+
+      if (key === 'category') {
+        const resolvedCompanyId = companyId || request?.company?.id || request?.company || request?.company_id
+        if (!resolvedCompanyId || !value) {
+          setSubCategories([])
+          return
+        }
+        try {
+          const data = await assetRequestApi.getUtils(resolvedCompanyId, value)
+          setSubCategories(data.sub_categories || [])
+        } catch {
+          setSubCategories([])
+        }
       }
     },
-    [requestId, editModal, loadRequest],
+    [companyId, request],
   )
 
-  const editInitialData = useMemo(
-    () => ({
-      request_type: request?.request_type || '',
-      project: request?.project || '',
-      sub_category: request?.sub_category?.id || '',
-      category: request?.sub_category?.category?.id || '',
-      quantity: request?.quantity || 1,
-      description: request?.description || '',
-      justification: request?.justification || '',
-      required_date: request?.required_date || '',
-      duration_type: request?.duration_type || 'PERMANENT',
-      duration_months: request?.duration_months || '',
-    }),
-    [request],
-  )
+  const handleSaveEdit = useCallback(async () => {
+    if (!requestId) return
+    if (!editForm.sub_category) {
+      setEditError('Sub Category is required.')
+      return
+    }
+    if (!editForm.quantity || Number(editForm.quantity) < 1) {
+      setEditError('Quantity must be at least 1.')
+      return
+    }
+    if (!editForm.required_date) {
+      setEditError('Required Date is required.')
+      return
+    }
+    if (editForm.request_type === 'PROJECT' && !editForm.project) {
+      setEditError('Project is required for project requests.')
+      return
+    }
+    if (editForm.duration_type === 'TEMPORARY' && (!editForm.duration_months || Number(editForm.duration_months) < 1)) {
+      setEditError('Duration Months is required for temporary requests.')
+      return
+    }
+
+    setSubmitting(true)
+    setEditError('')
+    try {
+      const payload = {
+        ...editForm,
+        company: companyId || request?.company?.id || request?.company || request?.company_id || '',
+        duration_months: editForm.duration_type === 'PERMANENT' ? null : Number(editForm.duration_months),
+        quantity: Number(editForm.quantity),
+        project: editForm.request_type === 'PROJECT' ? editForm.project : null,
+      }
+      delete payload.category
+      delete payload.requester
+
+      await assetRequestApi.update(requestId, payload)
+      setIsEditing(false)
+      await loadRequest()
+    } catch (err) {
+      setEditError(err.message || 'Failed to update asset request.')
+    } finally {
+      setSubmitting(false)
+    }
+  }, [requestId, editForm, companyId, request, loadRequest])
 
   useEffect(() => {
     const title = request?.sub_category?.name ? `Request: ${request.sub_category.name} - NEXORA` : 'Asset Request Details - NEXORA'
@@ -230,6 +299,164 @@ const AssetRequestDetailsPage = () => {
             </div>
           </Col>
         </Row>
+
+        {isEditing && (
+          <Row className="mb-3">
+            <Col xl={12}>
+              <Card className="shadow-sm border-0">
+                <CardHeader className="bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                  <h6 className="card-title mb-0 d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:pen-2-broken" className="text-info" />
+                    Edit Asset Request
+                  </h6>
+                </CardHeader>
+                <CardBody>
+                  {editError && <Alert variant="danger">{editError}</Alert>}
+
+                  <Row className="g-3">
+                    <Col md={6}>
+                      <UniversalSearchableDropdown
+                        label="Request Type"
+                        required
+                        options={requestTypes.map((t) => ({ value: t.id, label: t.name }))}
+                        value={editForm.request_type}
+                        onChange={(e) => handleEditChange('request_type', e.target.value)}
+                      />
+                    </Col>
+
+                    {editForm.request_type === 'PROJECT' && (
+                      <Col md={12}>
+                        <UniversalSearchableDropdown
+                          label="Project"
+                          required
+                          options={projects.map((p) => ({ value: p.id, label: `${p.name} (${p.id})` }))}
+                          value={editForm.project}
+                          onChange={(e) => handleEditChange('project', e.target.value)}
+                          placeholder="Select Project..."
+                        />
+                      </Col>
+                    )}
+
+                    <Col md={6}>
+                      <UniversalSearchableDropdown
+                        label="Category"
+                        options={categories.map((c) => ({ value: c.id, label: c.name }))}
+                        value={editForm.category}
+                        onChange={(e) => handleEditChange('category', e.target.value)}
+                        placeholder="Select Category..."
+                      />
+                    </Col>
+
+                    <Col md={6}>
+                      <UniversalSearchableDropdown
+                        label="Sub Category"
+                        required
+                        options={subCategories.map((sc) => ({ value: sc.id, label: sc.sub_category_name }))}
+                        value={editForm.sub_category}
+                        onChange={(e) => handleEditChange('sub_category', e.target.value)}
+                        placeholder="Select Sub Category..."
+                        disabled={!editForm.category}
+                      />
+                    </Col>
+
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label>
+                          Quantity <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                          type="number"
+                          min="1"
+                          value={editForm.quantity}
+                          onChange={(e) => handleEditChange('quantity', e.target.value)}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label>
+                          Required Date <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                          type="date"
+                          value={editForm.required_date}
+                          onChange={(e) => handleEditChange('required_date', e.target.value)}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col md={6}>
+                      <UniversalSearchableDropdown
+                        label="Duration Type"
+                        required
+                        options={durationTypes.map((d) => ({ value: d.id, label: d.name }))}
+                        value={editForm.duration_type}
+                        onChange={(e) => handleEditChange('duration_type', e.target.value)}
+                      />
+                    </Col>
+
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label>Duration Months {editForm.duration_type === 'TEMPORARY' && <span className="text-danger">*</span>}</Form.Label>
+                        <Form.Control
+                          type="number"
+                          min="1"
+                          value={editForm.duration_months}
+                          onChange={(e) => handleEditChange('duration_months', e.target.value)}
+                          disabled={editForm.duration_type === 'PERMANENT'}
+                          placeholder={editForm.duration_type === 'PERMANENT' ? 'N/A' : 'Enter months...'}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col md={12}>
+                      <Form.Group>
+                        <Form.Label>Description</Form.Label>
+                        <Form.Control
+                          as="textarea"
+                          rows={3}
+                          value={editForm.description}
+                          onChange={(e) => handleEditChange('description', e.target.value)}
+                          placeholder="Tell us what you need..."
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col md={12}>
+                      <Form.Group>
+                        <Form.Label>Justification</Form.Label>
+                        <Form.Control
+                          as="textarea"
+                          rows={3}
+                          value={editForm.justification}
+                          onChange={(e) => handleEditChange('justification', e.target.value)}
+                          placeholder="Why is this asset necessary?"
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col xs={12} className="d-flex justify-content-end gap-2 mt-2">
+                      <Button variant="outline-secondary" onClick={() => setIsEditing(false)} disabled={submitting}>
+                        Cancel
+                      </Button>
+                      <Button variant="primary" onClick={handleSaveEdit} disabled={submitting}>
+                        {submitting ? (
+                          <>
+                            <Spinner animation="border" size="sm" className="me-1" />
+                            Saving...
+                          </>
+                        ) : (
+                          'Save Changes'
+                        )}
+                      </Button>
+                    </Col>
+                  </Row>
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
+        )}
 
         <Row>
           {/* Main Details */}
@@ -413,24 +640,6 @@ const AssetRequestDetailsPage = () => {
           onHide={recordHistory.hide}
           fetchData={() => assetRequestApi.getHistory(requestId)}
           modelName="Asset Request"
-        />
-
-        <AssetRequestModal
-          show={editModal.open}
-          onHide={editModal.hide}
-          onSave={handleSaveEdit}
-          submitting={submitting}
-          error={modalError}
-          company={companyId || request?.company?.id || request?.company || request?.company_id || ''}
-          companyName={request?.company?.company_name || request?.company?.name || ''}
-          categoryOptions={categories}
-          subCategoryOptions={subCategories}
-          projectOptions={projects}
-          requestTypeOptions={requestTypes}
-          durationTypeOptions={durationTypes}
-          employeeOptions={[]}
-          mode="edit"
-          initialData={editInitialData}
         />
 
         <style jsx global>{`
