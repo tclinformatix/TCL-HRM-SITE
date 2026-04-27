@@ -1,6 +1,5 @@
 'use client'
 
-
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import { usePagePermissions } from '@/hooks/usePermissions'
@@ -11,7 +10,6 @@ import AssetRequestTableSection from './components/AssetRequestTableSection'
 import AssetRequestFilters from './components/AssetRequestFilters'
 import { assetRequestApi } from './utils/assetRequestApi'
 import LoadingComponent from '@/components/LoadingComponent'
-
 
 function page() {
   const [companies, setCompanies] = useState([])
@@ -35,8 +33,6 @@ function page() {
   const router = useRouter()
   const pathname = usePathname()
 
-  
-
   const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
 
   const handleCompanyChange = (value) => {
@@ -51,14 +47,14 @@ function page() {
     const params = new URLSearchParams(searchParams.toString())
     if (value) params.set('company', value)
     else params.delete('company')
-    
+
     params.delete('category')
     params.delete('sub_category')
     params.delete('project_code')
     params.delete('status')
     params.delete('duration_type')
     params.delete('request_type')
-    
+
     router.replace(`${pathname}?${params.toString()}`)
     loadUtils(value)
   }
@@ -95,11 +91,9 @@ function page() {
     router.replace(`${pathname}?${params.toString()}`)
   }
 
-  const handleCreateAssetRequest = () => {
-  }
+  const handleCreateAssetRequest = () => {}
 
-  const handleOpenHistory = () => {
-  }
+  const handleOpenHistory = () => {}
 
   const handleResetFilter = () => {
     setCategory('')
@@ -140,53 +134,49 @@ function page() {
   }, [])
 
   useEffect(() => {
-      ;(async () => {
-        try {
-          const data = await assetRequestApi.getUtils(null)
-          const companyList = data.companies || []
-          setCompanies(companyList)
-  
-          if (companyList.length > 0) {
-            // URL as source of truth
-            const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
-            let targetCompanyId = urlCompanyId
-            
-            if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
-              targetCompanyId = companyList[0].id.toString()
-            }
-  
-            setCompany(targetCompanyId)
-  
-            const initialSearch = searchParams.get('search') || ''
-            
-            // Set initial filter states from URL
-            setCategory(searchParams.get('category') || '')
-            setSubCategory(searchParams.get('sub_category') || '')
-            setProjectCode(searchParams.get('project_code') || '')
-            setStatus(searchParams.get('status') || '')
-            setDurationType(searchParams.get('duration_type') || '')
-            setRequestType(searchParams.get('request_type') || '')
-  
-            await Promise.all([
-              loadUtils(targetCompanyId),
-              loadRequestTypes(),
-            ])
-  
-            // Sync URL if needed
-            if (!urlCompanyId) {
-              const params = new URLSearchParams(searchParams.toString())
-              params.set('company', targetCompanyId)
-              router.replace(`${pathname}?${params.toString()}`)
-            }
-          }
-        } catch (err) {
-          showAlert(err.message || 'Failed to load companies.', 'danger')
-        } finally {
-          setInitLoading(false)
-        }
-      })()
-    }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    ;(async () => {
+      try {
+        const data = await assetRequestApi.getUtils(null)
+        const companyList = data.companies || []
+        setCompanies(companyList)
 
+        if (companyList.length > 0) {
+          // URL as source of truth
+          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
+          let targetCompanyId = urlCompanyId
+
+          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
+            targetCompanyId = companyList[0].id.toString()
+          }
+
+          setCompany(targetCompanyId)
+
+          const initialSearch = searchParams.get('search') || ''
+
+          // Set initial filter states from URL
+          setCategory(searchParams.get('category') || '')
+          setSubCategory(searchParams.get('sub_category') || '')
+          setProjectCode(searchParams.get('project_code') || '')
+          setStatus(searchParams.get('status') || '')
+          setDurationType(searchParams.get('duration_type') || '')
+          setRequestType(searchParams.get('request_type') || '')
+
+          await Promise.all([loadUtils(targetCompanyId), loadRequestTypes()])
+
+          // Sync URL if needed
+          if (!urlCompanyId) {
+            const params = new URLSearchParams(searchParams.toString())
+            params.set('company', targetCompanyId)
+            router.replace(`${pathname}?${params.toString()}`)
+          }
+        }
+      } catch (err) {
+        showAlert(err.message || 'Failed to load companies.', 'danger')
+      } finally {
+        setInitLoading(false)
+      }
+    })()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadUtils = useCallback(
     async (companyId, catId = null) => {
@@ -203,18 +193,14 @@ function page() {
         setCategories(data.categories || [])
         setSubCategories(data.sub_categories || [])
         setProjects(data.projects || [])
-        
+
         // Transform objects to arrays if they are objects
-        const statusList = typeof data.status === 'object' ? 
-          Object.entries(data.status).map(([id, name]) => ({ id, name })) : 
-          (data.status || [])
+        const statusList = typeof data.status === 'object' ? Object.entries(data.status).map(([id, name]) => ({ id, name })) : data.status || []
         setStatuses(statusList)
 
-        const durationList = typeof data.duration_type === 'object' ? 
-          Object.entries(data.duration_type).map(([id, name]) => ({ id, name })) : 
-          (data.duration_type || [])
+        const durationList =
+          typeof data.duration_type === 'object' ? Object.entries(data.duration_type).map(([id, name]) => ({ id, name })) : data.duration_type || []
         setDurationTypes(durationList)
-
       } catch (err) {
         setCategories([])
         setSubCategories([])
@@ -227,22 +213,19 @@ function page() {
     [showAlert],
   )
 
-  const loadRequestTypes = useCallback(
-    async () => {
-      try {
-        const data = await assetRequestApi.getUtils(null)
-        const types = Object.entries(data.request_type || {}).map(([key, val]) => ({
-          id: key,
-          name: val
-        }))
-        setRequestTypes(types)
-      } catch (err) {
-        setRequestTypes([])
-        showAlert(err.message || 'Failed to load request types.', 'danger')
-      }
-    },
-    [showAlert],
-  )
+  const loadRequestTypes = useCallback(async () => {
+    try {
+      const data = await assetRequestApi.getUtils(null)
+      const types = Object.entries(data.request_type || {}).map(([key, val]) => ({
+        id: key,
+        name: val,
+      }))
+      setRequestTypes(types)
+    } catch (err) {
+      setRequestTypes([])
+      showAlert(err.message || 'Failed to load request types.', 'danger')
+    }
+  }, [showAlert])
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-request', [
     'view',
@@ -266,92 +249,84 @@ function page() {
   )
 
   const [alert, setAlert] = useState({ show: false, message: '', type: '' })
-  
 
+  const companyOptions = useMemo(
+    () =>
+      toOpt(
+        companies,
+        (c) => c.id,
+        (c) => c.company_name,
+      ),
+    [companies],
+  )
 
+  const categoryOptions = useMemo(
+    () =>
+      toOpt(
+        categories,
+        (c) => c.id,
+        (c) => c.name,
+      ),
+    [categories],
+  )
 
-    const companyOptions = useMemo(
-      () =>
-        toOpt(
-          companies,
-          (c) => c.id,
-          (c) => c.company_name,
-        ),
-      [companies],
-    )
-  
-    const categoryOptions = useMemo(
-      () =>
-        toOpt(
-          categories,
-          (c) => c.id,
-          (c) => c.name,
-        ),
-      [categories],
-    )
+  const requestTypeOptions = useMemo(
+    () =>
+      toOpt(
+        requestTypes,
+        (c) => c.id,
+        (c) => c.name,
+      ),
+    [requestTypes],
+  )
 
-    const requestTypeOptions = useMemo(
-      () =>
-        toOpt(
-          requestTypes,
-          (c) => c.id,
-          (c) => c.name,
-        ),
-      [requestTypes],
-    )
+  const subCategoryOptions = useMemo(
+    () =>
+      toOpt(
+        subCategories,
+        (c) => c.id,
+        (c) => c.sub_category_name,
+      ),
+    [subCategories],
+  )
 
-    const subCategoryOptions = useMemo(
-      () =>
-        toOpt(
-          subCategories,
-          (c) => c.id,
-          (c) => c.sub_category_name,
-        ),
-      [subCategories],
-    )
+  const projectCodeOptions = useMemo(
+    () =>
+      toOpt(
+        projects,
+        (p) => p.project_code,
+        (p) => p.project_name,
+      ),
+    [projects],
+  )
 
-    const projectCodeOptions = useMemo(
-      () =>
-        toOpt(
-          projects,
-          (p) => p.project_code,
-          (p) => p.project_name,
-        ),
-      [projects],
-    )
+  const statusOptions = useMemo(
+    () =>
+      toOpt(
+        statuses,
+        (s) => s.id,
+        (s) => s.name,
+      ),
+    [statuses],
+  )
 
-    const statusOptions = useMemo(
-      () =>
-        toOpt(
-          statuses,
-          (s) => s.id,
-          (s) => s.name,
-        ),
-      [statuses],
-    )
-
-    const durationTypeOptions = useMemo(
-      () =>
-        toOpt(
-          durationTypes,
-          (d) => d.id,
-          (d) => d.name,
-        ),
-      [durationTypes],
-    )
+  const durationTypeOptions = useMemo(
+    () =>
+      toOpt(
+        durationTypes,
+        (d) => d.id,
+        (d) => d.name,
+      ),
+    [durationTypes],
+  )
 
   if (permissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
-        subName="Asset Request"
-        title="Asset Request"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
+    return <LoadingComponent subName="Asset Request" title="Asset Request" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
   }
 
-  return <PageAccessGuard featureName="asset-request" requiredAction="view">
-    <>
+  return (
+    <PageAccessGuard featureName="asset-request" requiredAction="view">
+      <>
         <PageTitle subName="Asset Request" title="Asset Request" />
         {alert.show && (
           <Row>
@@ -366,42 +341,40 @@ function page() {
         <Row>
           <Col xl={12}>
             <AssetRequestFilters
-            companyOptions={companyOptions}
-            company={company}
-            onCompanyChange={handleCompanyChange}
-            canCreate={can.create}
-            canAuditViewModel={can.auditViewModel}
-            requestType={requestType}
-            requestTypeOptions={requestTypeOptions}
-            onRequestTypeChange={handleRequestTypeChange}
-            onCreateAssetRequest={handleCreateAssetRequest}
-            onOpenHistory={handleOpenHistory}
-            categoryOptions={categoryOptions}
-            category={category}
-            onCategoryChange={handleCategoryChange}
-            subCategoryOptions={subCategoryOptions}
-            subCategory={subCategory}
-            onSubCategoryChange={handleSubCategoryChange}
-            projectCodeOptions={projectCodeOptions}
-            projectCode={projectCode}
-            onProjectCodeChange={handleProjectCodeChange}
-            statusOptions={statusOptions}
-            status={status}
-            onStatusChange={handleStatusChange}
-            durationTypeOptions={durationTypeOptions}
-            durationType={durationType}
-            onDurationTypeChange={handleDurationTypeChange}
-            onResetFilter={handleResetFilter}
-              
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              canCreate={can.create}
+              canAuditViewModel={can.auditViewModel}
+              requestType={requestType}
+              requestTypeOptions={requestTypeOptions}
+              onRequestTypeChange={handleRequestTypeChange}
+              onCreateAssetRequest={handleCreateAssetRequest}
+              onOpenHistory={handleOpenHistory}
+              categoryOptions={categoryOptions}
+              category={category}
+              onCategoryChange={handleCategoryChange}
+              subCategoryOptions={subCategoryOptions}
+              subCategory={subCategory}
+              onSubCategoryChange={handleSubCategoryChange}
+              projectCodeOptions={projectCodeOptions}
+              projectCode={projectCode}
+              onProjectCodeChange={handleProjectCodeChange}
+              statusOptions={statusOptions}
+              status={status}
+              onStatusChange={handleStatusChange}
+              durationTypeOptions={durationTypeOptions}
+              durationType={durationType}
+              onDurationTypeChange={handleDurationTypeChange}
+              onResetFilter={handleResetFilter}
             />
 
-            <AssetRequestTableSection
-              
-            />
+            <AssetRequestTableSection />
           </Col>
         </Row>
-    </>
-  </PageAccessGuard>
+      </>
+    </PageAccessGuard>
+  )
 }
 
 export default page
