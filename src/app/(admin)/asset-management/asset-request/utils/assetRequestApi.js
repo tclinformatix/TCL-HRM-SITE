@@ -79,4 +79,22 @@ export const assetRequestApi = {
     })
     return handleApiError(response)
   },
+
+  create: async (data) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-request/create/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
+
+  update: async (id, data) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-request/${id}/update/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
 }

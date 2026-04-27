@@ -14,8 +14,9 @@ import { useModal } from '@/hooks/useModalView'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import AssetRequestModal from './modals/AssetRequestModal'
 
-function page() {
+function AssetRequestPage() {
   const [companies, setCompanies] = useState([])
   const [categories, setCategories] = useState([])
   const [subCategories, setSubCategories] = useState([])
@@ -100,7 +101,35 @@ function page() {
     router.replace(`${pathname}?${params.toString()}`)
   }
 
-  const handleCreateAssetRequest = () => {}
+  const handleCreateAssetRequest = () => {
+    setSelected(null)
+    setModalMode('create')
+    setModalError('')
+    assetRequestModal.show()
+  }
+
+  const handleSaveAssetRequest = async (payload) => {
+    setSubmitting(true)
+    setModalError('')
+
+    try {
+      await assetRequestApi.create(payload)
+      showAlert('Asset request submitted successfully.', 'success')
+      assetRequestModal.hide()
+      await fetchRequests(company, 1, pageSize, {
+        category_id: category,
+        sub_category_id: subCategory,
+        project_code: projectCode,
+        status,
+        duration_type: durationType,
+        request_type: requestType,
+      })
+    } catch (err) {
+      setModalError(err.message || 'Failed to submit asset request.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   const handleOpenHistory = () => {
     historyModal.show()
@@ -271,6 +300,7 @@ function page() {
     requestType,
     filtersVersion,
     initLoading,
+    searchInput,
     fetchRequests,
   ])
 
@@ -526,19 +556,6 @@ function page() {
         onClick: (item) => router.push(`/asset-management/asset-request/${item.id}?company=${company}`),
       },
       {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-info',
-        visible: can.update,
-        onClick: (item) => {
-          setSelected(item)
-          setModalMode('edit')
-          setModalError('')
-          assetRequestModal.show()
-        },
-      },
-      {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
@@ -562,7 +579,7 @@ function page() {
         },
       },
     ],
-    [company, router, can, assetRequestModal, deleteConfirmModal, recordHistoryModal],
+    [company, router, can, deleteConfirmModal, recordHistoryModal],
   )
 
   if (permissionsLoading || initLoading) {
@@ -589,6 +606,7 @@ function page() {
               companyOptions={companyOptions}
               company={company}
               onCompanyChange={handleCompanyChange}
+              disabled={assetRequestModal.open}
               canCreate={can.create}
               canAuditViewModel={can.auditViewModel}
               requestType={requestType}
@@ -612,6 +630,24 @@ function page() {
               durationType={durationType}
               onDurationTypeChange={handleDurationTypeChange}
               onResetFilter={handleResetFilter}
+            />
+
+            <AssetRequestModal
+              show={assetRequestModal.open}
+              onHide={assetRequestModal.hide}
+              onSave={handleSaveAssetRequest}
+              submitting={submitting}
+              error={modalError}
+              company={company}
+              companyName={companyOptions.find((item) => item.value === company)?.label || ''}
+              categoryOptions={categories}
+              subCategoryOptions={subCategories}
+              projectOptions={projects}
+              requestTypeOptions={requestTypes}
+              durationTypeOptions={durationTypes}
+              employeeOptions={[]}
+              mode={modalMode}
+              initialData={selected}
             />
 
             <AssetRequestTableSection
@@ -638,6 +674,8 @@ function page() {
               searchInput={searchInput}
               onSearchChange={setSearchInput}
               company={company}
+              searchDisabled={assetRequestModal.open}
+              hideSearch={assetRequestModal.open}
               onRowClick={(row) => router.push(`/asset-management/asset-request/${row.id}?company=${company}`)}
               rowClassName={() => 'entity-list-row'}
             />
@@ -662,14 +700,10 @@ function page() {
           modelName="Asset Request"
         />
 
-        <HistoryViewModal 
-          show={historyModal.open} 
-          onHide={historyModal.hide} 
-          fetchData={assetRequestApi.getHistory} 
-        />
+        <HistoryViewModal show={historyModal.open} onHide={historyModal.hide} fetchData={assetRequestApi.getHistory} />
       </>
     </PageAccessGuard>
   )
 }
 
-export default page
+export default AssetRequestPage

@@ -8,6 +8,7 @@ function AssetRequestFilters({
   companyOptions,
   company,
   onCompanyChange,
+  disabled = false,
   requestTypeOptions,
   requestType,
   onRequestTypeChange,
@@ -30,7 +31,7 @@ function AssetRequestFilters({
   categoryOptions,
   category,
   onCategoryChange,
-  onResetFilter
+  onResetFilter,
 }) {
   return (
     <Card className="mb-3">
@@ -45,6 +46,7 @@ function AssetRequestFilters({
               onChange={(e) => onCompanyChange(e.target.value)}
               placeholder="Select company..."
               showIcon={false}
+              disabled={disabled}
             />
           </Col>
           <Col xs={12} sm={6} lg={3}>
@@ -55,7 +57,7 @@ function AssetRequestFilters({
               onChange={(e) => onCategoryChange(e.target.value)}
               placeholder="All Categories..."
               showIcon={false}
-              disabled={!company}
+              disabled={disabled || !company}
               isClearable
             />
           </Col>
@@ -67,11 +69,11 @@ function AssetRequestFilters({
               onChange={(e) => onSubCategoryChange(e.target.value)}
               placeholder="All Sub Categories..."
               showIcon={false}
-              disabled={!company || !category}
+              disabled={disabled || !company || !category}
               isClearable
             />
           </Col>
-         
+
           <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Project Code"
@@ -80,13 +82,11 @@ function AssetRequestFilters({
               onChange={(e) => onProjectCodeChange(e.target.value)}
               placeholder="Select project code..."
               showIcon={false}
-              disabled={!company}
+              disabled={disabled || !company}
             />
           </Col>
-          
         </Row>
         <Row className="align-items-end g-2 mt-sm-2">
-          
           <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Request Type"
@@ -95,10 +95,10 @@ function AssetRequestFilters({
               onChange={(e) => onRequestTypeChange(e.target.value)}
               placeholder="Select request type..."
               showIcon={false}
-              disabled={!company}
+              disabled={disabled || !company}
             />
           </Col>
-           <Col xs={12} sm={6} lg={3}>
+          <Col xs={12} sm={6} lg={3}>
             <UniversalSearchableDropdown
               label="Status"
               options={statusOptions}
@@ -106,7 +106,7 @@ function AssetRequestFilters({
               onChange={(e) => onStatusChange(e.target.value)}
               placeholder="Status..."
               showIcon={false}
-              disabled={!company}
+              disabled={disabled || !company}
               isClearable
             />
           </Col>
@@ -118,28 +118,27 @@ function AssetRequestFilters({
               onChange={(e) => onDurationTypeChange(e.target.value)}
               placeholder="Duration Types..."
               showIcon={false}
-              disabled={!company}
+              disabled={disabled || !company}
               isClearable
             />
           </Col>
 
           <Col xs={12} lg={3} className="d-flex justify-content-lg-end justify-content-center gap-2 pb-1">
-            <Button variant="light" size="sm" className="text-nowrap" onClick={onResetFilter} >
+            <Button variant="light" size="sm" className="text-nowrap" onClick={onResetFilter} disabled={disabled}>
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
             {canCreate && (
-              <Button variant="primary" size="sm" className="text-nowrap" onClick={onCreateAssetRequest} disabled={!company}>
+              <Button variant="primary" size="sm" className="text-nowrap" onClick={onCreateAssetRequest} disabled={disabled || !company}>
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Request
               </Button>
             )}
             {canAuditViewModel && (
-              <Button variant="secondary" size="sm" className="text-nowrap" onClick={onOpenHistory}>
+              <Button variant="secondary" size="sm" className="text-nowrap" onClick={onOpenHistory} disabled={disabled}>
                 <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
               </Button>
             )}
           </Col>
         </Row>
-        
       </CardBody>
     </Card>
   )

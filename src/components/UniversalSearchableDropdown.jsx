@@ -372,8 +372,8 @@ const UniversalSearchableDropdown = ({
       {/* Control */}
       <div
         ref={controlRef}
-        className={`form-control d-flex flex-wrap align-items-center justify-content-between gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
-        style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: compact ? '38px' : '42px', ...style }}
+        className={`form-control d-flex flex-wrap align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+        style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: compact ? '38px' : '42px', paddingRight: '2.25rem', ...style }}
         onClick={() => {
           if (disabled) return
           updateMenuPosition()
@@ -398,7 +398,7 @@ const UniversalSearchableDropdown = ({
               </span>
             ))
           ) : selected ? (
-            <span className="text-dark d-flex align-items-center justify-content-between gap-1 w-100">
+            <span className="text-dark d-flex align-items-center justify-content-start gap-1 w-100 text-start">
               {showIcon && <IconifyIcon icon={icon} className="fs-14" />}
               {getDisplayText(selected)}
               {!disabled && (

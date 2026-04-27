@@ -20,6 +20,8 @@ function AssetRequestTableSection({
   rowClassName,
   onSearchChange,
   company,
+  searchDisabled = false,
+  hideSearch = false,
 }) {
   return (
     <Card>
@@ -35,26 +37,29 @@ function AssetRequestTableSection({
             )}
           </small>
 
-          <div style={{ maxWidth: 320, width: '100%' }}>
-            <InputGroup size="sm">
-              <InputGroup.Text className="bg-light border-end-0">
-                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-              </InputGroup.Text>
-              <Form.Control
-                className="border-start-0 bg-light"
-                type="text"
-                placeholder="Search requests..."
-                value={searchInput}
-                onChange={(e) => onSearchChange(e.target.value)}
-                disabled={!company}
-              />
-              {searchInput && (
-                <Button variant="outline-secondary" onClick={() => onSearchChange('')}>
-                  <IconifyIcon icon="solar:close-circle-broken" />
-                </Button>
-              )}
-            </InputGroup>
-          </div>
+          {!hideSearch && (
+            <div style={{ maxWidth: 320, width: '100%' }}>
+              <InputGroup size="sm">
+                <InputGroup.Text className="bg-light border-end-0">
+                  <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                </InputGroup.Text>
+                <Form.Control
+                  className="border-start-0 bg-light"
+                  type="text"
+                  placeholder="Search requests..."
+                  value={searchInput}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  disabled={!company || searchDisabled}
+                  autoComplete="off"
+                />
+                {searchInput && (
+                  <Button variant="outline-secondary" onClick={() => onSearchChange('')}>
+                    <IconifyIcon icon="solar:close-circle-broken" />
+                  </Button>
+                )}
+              </InputGroup>
+            </div>
+          )}
         </div>
       </CardHeader>
 
@@ -71,12 +76,7 @@ function AssetRequestTableSection({
 
         {company && data.length > 0 && !loading && (
           <div className="mt-3">
-            <PaginationBar
-              info={pagination}
-              onPage={onPageChange}
-              pageSize={pageSize}
-              onPageSizeChange={onPageSizeChange}
-            />
+            <PaginationBar info={pagination} onPage={onPageChange} pageSize={pageSize} onPageSizeChange={onPageSizeChange} />
           </div>
         )}
       </CardBody>

@@ -11,6 +11,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { assetRequestApi } from '../utils/assetRequestApi'
+import AssetRequestModal from '../modals/AssetRequestModal'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -56,6 +57,7 @@ const AssetRequestDetailsPage = () => {
   const requestId = params?.id
   const companyId = searchParams.get('company')
   const recordHistory = useModal()
+  const editModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-request', [
     'view',
@@ -76,6 +78,13 @@ const AssetRequestDetailsPage = () => {
   const [request, setRequest] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [modalError, setModalError] = useState('')
+  const [categories, setCategories] = useState([])
+  const [subCategories, setSubCategories] = useState([])
+  const [projects, setProjects] = useState([])
+  const [requestTypes, setRequestTypes] = useState([])
+  const [durationTypes, setDurationTypes] = useState([])
 
   const loadRequest = useCallback(async () => {
     if (!requestId) return
@@ -94,6 +103,62 @@ const AssetRequestDetailsPage = () => {
   useEffect(() => {
     loadRequest()
   }, [loadRequest])
+
+  const loadEditUtils = useCallback(async () => {
+    const resolvedCompanyId = companyId || request?.company?.id || request?.company || request?.company_id
+    if (!resolvedCompanyId) return
+
+    const data = await assetRequestApi.getUtils(resolvedCompanyId, request?.sub_category?.category?.id || null)
+    setCategories(data.categories || [])
+    setSubCategories(data.sub_categories || [])
+    setProjects(data.projects || [])
+    setRequestTypes(Object.entries(data.request_type || {}).map(([id, name]) => ({ id, name })))
+    setDurationTypes(Object.entries(data.duration_type || {}).map(([id, name]) => ({ id, name })))
+  }, [companyId, request])
+
+  const handleEditClick = useCallback(async () => {
+    try {
+      setModalError('')
+      await loadEditUtils()
+      editModal.show()
+    } catch (err) {
+      setModalError(err.message || 'Failed to load edit options.')
+    }
+  }, [editModal, loadEditUtils])
+
+  const handleSaveEdit = useCallback(
+    async (payload) => {
+      if (!requestId) return
+      setSubmitting(true)
+      setModalError('')
+      try {
+        await assetRequestApi.update(requestId, payload)
+        editModal.hide()
+        await loadRequest()
+      } catch (err) {
+        setModalError(err.message || 'Failed to update asset request.')
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [requestId, editModal, loadRequest],
+  )
+
+  const editInitialData = useMemo(
+    () => ({
+      request_type: request?.request_type || '',
+      project: request?.project || '',
+      sub_category: request?.sub_category?.id || '',
+      category: request?.sub_category?.category?.id || '',
+      quantity: request?.quantity || 1,
+      description: request?.description || '',
+      justification: request?.justification || '',
+      required_date: request?.required_date || '',
+      duration_type: request?.duration_type || 'PERMANENT',
+      duration_months: request?.duration_months || '',
+    }),
+    [request],
+  )
 
   useEffect(() => {
     const title = request?.sub_category?.name 
@@ -153,6 +218,12 @@ const AssetRequestDetailsPage = () => {
 
               <div className="d-flex align-items-center gap-2">
                 {getStatusBadge(request?.status_display)}
+                {can.update && (
+                  <Button variant="soft-info" size="sm" className="ms-2" onClick={handleEditClick}>
+                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    Edit
+                  </Button>
+                )}
                 {can.auditView && (
                   <Button
                     variant="soft-secondary"
@@ -345,6 +416,24 @@ const AssetRequestDetailsPage = () => {
           onHide={recordHistory.hide}
           fetchData={() => assetRequestApi.getHistory(requestId)}
           modelName="Asset Request"
+        />
+
+        <AssetRequestModal
+          show={editModal.open}
+          onHide={editModal.hide}
+          onSave={handleSaveEdit}
+          submitting={submitting}
+          error={modalError}
+          company={companyId || request?.company?.id || request?.company || request?.company_id || ''}
+          companyName={request?.company?.company_name || request?.company?.name || ''}
+          categoryOptions={categories}
+          subCategoryOptions={subCategories}
+          projectOptions={projects}
+          requestTypeOptions={requestTypes}
+          durationTypeOptions={durationTypes}
+          employeeOptions={[]}
+          mode="edit"
+          initialData={editInitialData}
         />
 
         <style jsx global>{`
