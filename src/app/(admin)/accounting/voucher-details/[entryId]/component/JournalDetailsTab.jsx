@@ -7,6 +7,7 @@ import { journalEntryApi, journalLineApi } from '../../../voucher-management/uti
 import LoadingComponent from '@/components/LoadingComponent'
 import { fmt, toOpt } from '../../../voucher-management/utils/helper'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
+import WorkflowActionPanel from '@/components/signatory/WorkflowActionPanel'
 import EntryInfoSection from './EntryInfoSection'
 import LineRow from './LineRow'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -461,7 +462,14 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
           <Col xs={12} className="d-flex align-items-center justify-content-between">
             {entry.signatory_details?.['1'] && <h4 className="fw-bold px-1">Voucher Posting Signatory Layer</h4>}
             <div className="d-flex flex-column align-items-end gap-1 ms-auto">
-              <div className="d-flex gap-2">
+              <WorkflowActionPanel
+                status={entry.status}
+                resubmitable={resubmitable}
+                uiPermissions={uiPermissions}
+                onAction={(action) => setActiveModal(action)}
+                disableSubmit={!isBalanced || editingEntry}
+                loadingAction={loading.action}
+              >
                 {uiPermissions.canExport && (
                   <Button variant="info" onClick={handleExport} disabled={!entry || loading.export}>
                     {loading.export ? (
@@ -475,22 +483,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                     )}
                   </Button>
                 )}
-                {!resubmitable && uiPermissions.canSubmit && isDraft && (
-                  <Button variant="success" disabled={loading.action || !isBalanced || editingEntry} onClick={() => setActiveModal('submit')}>
-                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Submit
-                  </Button>
-                )}
-                {resubmitable && uiPermissions.canResubmit && isDraft && (
-                  <Button variant="primary" disabled={loading.action} onClick={() => setActiveModal('resubmit')}>
-                    <IconifyIcon icon="solar:restart-broken" className="me-1" /> Resubmit
-                  </Button>
-                )}
-                {entry.status === 'POSTED' && uiPermissions.canOverride && (
-                  <Button variant="info" disabled={loading.action} onClick={() => setActiveModal('reverse')}>
-                    <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse
-                  </Button>
-                )}
-              </div>
+              </WorkflowActionPanel>
             </div>
           </Col>
 
