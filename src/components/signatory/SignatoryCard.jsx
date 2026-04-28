@@ -68,7 +68,7 @@ const SignatoryCard = ({ signatory_details = {}, entryId, taskId, modelName, uiP
     return set
   }, [signatory_details])
 
-  const isVoucherRejected = useMemo(
+  const isTaskRejected = useMemo(
     () =>
       Object.values(signatory_details)
         .flat()
@@ -164,7 +164,7 @@ const SignatoryCard = ({ signatory_details = {}, entryId, taskId, modelName, uiP
                 employees={employees}
                 actionablePkMap={actionablePkMap}
                 canOverride={canOverride}
-                isVoucherRejected={isVoucherRejected}
+                isTaskRejected={isTaskRejected}
                 uiPermissions={uiPermissions}
                 onAction={handleOpenModal}
                 actionLoading={actionLoading}

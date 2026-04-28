@@ -12,7 +12,7 @@ const STATUS_MAP = {
 }
 export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
-const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isVoucherRejected, uiPermissions, onAction, actionLoading }) => {
+const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading }) => {
   const approver = emp.sequence_approver_informtion ?? {}
   const empStatus = emp.status
   const isLayerPending = layerStatus === 'Pending'
@@ -85,7 +85,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isV
                   Override Approve
                 </Button>
               )}
-              {!isVoucherRejected && layerStatus !== 'Rejected' && (
+              {!isTaskRejected && layerStatus !== 'Rejected' && (
                 <Button
                   size="sm"
                   variant="danger"

@@ -11,7 +11,7 @@ export const normalizeEmployeeGroup = (group) => {
     .filter(Boolean)
 }
 
-const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isVoucherRejected, uiPermissions, onAction, actionLoading }) => {
+const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading }) => {
   const employeeList = normalizeEmployeeGroup(employees)
   // layer_final_status is consistent across all employees in a layer — use it directly
   const layerStatus = employeeList.find((emp) => emp.layer_final_status === emp.status)?.status ?? 'Pending'
@@ -45,7 +45,7 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isVoucherReje
             canAct={actionablePkMap.has(emp.pk)}
             actionMessage={actionablePkMap.get(emp.pk) ?? ''}
             canOverride={canOverride.has(emp.pk)}
-            isVoucherRejected={isVoucherRejected}
+            isTaskRejected={isTaskRejected}
             uiPermissions={uiPermissions}
             onAction={onAction}
             actionLoading={actionLoading}
