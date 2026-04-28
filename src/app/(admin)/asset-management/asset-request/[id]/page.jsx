@@ -11,6 +11,9 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
+import SignatoryWorkflow from '@/components/SignatoryWorkflow'
+import { useAssetRequestSignatoryAdapter } from '@/components/SignatoryWorkflow/useSignatoryAdapter'
+import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import { assetRequestApi } from '../utils/assetRequestApi'
 
 const toText = (value) => {
@@ -49,6 +52,80 @@ const DetailRow = ({ label, value, icon, col = 6 }) => (
     <div className="fw-medium text-dark">{toText(value)}</div>
   </Col>
 )
+
+/**
+ * Asset Request Signatory Section
+ * Thin wrapper adapter that uses the shared SignatoryWorkflow component
+ */
+const AssetRequestSignatorySection = ({ signatoryDetails = {}, requestId, uiPermissions = {}, onActionSuccess }) => {
+  const [actionLoading, setActionLoading] = useState(false)
+
+  // Get adapter configuration for asset request context
+  const config = useAssetRequestSignatoryAdapter(requestId, onActionSuccess)
+
+  // UI permissions with history fetcher
+  const enrichedUiPermissions = useMemo(
+    () => ({
+      ...uiPermissions,
+      canApprove: true,
+      canReject: true,
+      canOverride: false,
+      canAuditView: uiPermissions.auditView ?? false,
+      historyFetcher: (pk) => signatoryApprovalApi.getHistory(pk),
+    }),
+    [uiPermissions],
+  )
+
+  // Wrap action callbacks to manage loading state
+  const wrappedConfig = useMemo(
+    () => ({
+      ...config,
+      onApprove: async (pk, comment) => {
+        setActionLoading(true)
+        try {
+          await config.onApprove(pk, comment)
+        } finally {
+          setActionLoading(false)
+        }
+      },
+      onReject: async (pk, comment) => {
+        setActionLoading(true)
+        try {
+          await config.onReject(pk, comment)
+        } finally {
+          setActionLoading(false)
+        }
+      },
+      onOverrideApprove: async (comment) => {
+        setActionLoading(true)
+        try {
+          await config.onOverrideApprove(comment)
+        } finally {
+          setActionLoading(false)
+        }
+      },
+      onOverrideReject: async (comment) => {
+        setActionLoading(true)
+        try {
+          await config.onOverrideReject(comment)
+        } finally {
+          setActionLoading(false)
+        }
+      },
+    }),
+    [config],
+  )
+
+  return (
+    <SignatoryWorkflow
+      signatoryData={signatoryDetails}
+      uiPermissions={enrichedUiPermissions}
+      config={wrappedConfig}
+      actionLoading={actionLoading}
+      onActionSuccess={onActionSuccess}
+    />
+  )
+}
 
 const AssetRequestDetailsPage = () => {
   const params = useParams()
@@ -511,73 +588,13 @@ const AssetRequestDetailsPage = () => {
               </CardBody>
             </Card>
 
-            {/* Workflow / Signatories */}
-            <Card className="shadow-sm border-0">
-              <CardHeader className="bg-transparent border-bottom py-3">
-                <h6 className="card-title mb-0 d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary" />
-                  Approval Workflow
-                </h6>
-              </CardHeader>
-              <CardBody className="p-0">
-                <Table responsive hover className="mb-0">
-                  <thead className="bg-light bg-opacity-50">
-                    <tr>
-                      <th className="border-0 ps-3">Layer</th>
-                      <th className="border-0">Approver</th>
-                      <th className="border-0">Designation</th>
-                      <th className="border-0">Status</th>
-                      <th className="border-0">Action At</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Object.keys(signatoryLayers).length > 0 ? (
-                      Object.keys(signatoryLayers)
-                        .sort((a, b) => Number(a) - Number(b))
-                        .map((layerIdx) =>
-                          signatoryLayers[layerIdx].map((signatory, sIdx) => (
-                            <tr key={`${layerIdx}-${sIdx}`}>
-                              <td className="ps-3 align-middle">
-                                <span className="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2">Layer {layerIdx}</span>
-                              </td>
-                              <td className="align-middle">
-                                <div className="d-flex align-items-center gap-2">
-                                  <div
-                                    className="avatar-xs d-flex align-items-center justify-content-center rounded-circle bg-soft-primary text-primary fw-bold"
-                                    style={{ width: 32, height: 32, fontSize: 11 }}>
-                                    {signatory.sequence_approver_informtion?.full_name
-                                      ?.split(' ')
-                                      .map((n) => n[0])
-                                      .join('')
-                                      .slice(0, 2)
-                                      .toUpperCase()}
-                                  </div>
-                                  <div>
-                                    <div className="fw-medium fs-14">{signatory.sequence_approver_informtion?.full_name}</div>
-                                    <div className="text-muted fs-12">{signatory.sequence_approver_informtion?.id}</div>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="align-middle fs-13 text-muted">
-                                {signatory.sequence_approver_informtion?.designation_title}
-                                <div className="fs-11 text-opacity-50">{signatory.sequence_approver_informtion?.department_name}</div>
-                              </td>
-                              <td className="align-middle">{getStatusBadge(signatory.status)}</td>
-                              <td className="align-middle fs-13 text-muted">{signatory.action_at || '—'}</td>
-                            </tr>
-                          )),
-                        )
-                    ) : (
-                      <tr>
-                        <td colSpan="5" className="text-center py-4 text-muted">
-                          No signatory workflow defined.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </Table>
-              </CardBody>
-            </Card>
+            {/* Workflow / Signatories - Using Shared SignatoryWorkflow Component */}
+            <AssetRequestSignatorySection
+              signatoryDetails={signatoryLayers}
+              requestId={requestId}
+              uiPermissions={can}
+              onActionSuccess={loadRequest}
+            />
           </Col>
 
           {/* Side Info */}
