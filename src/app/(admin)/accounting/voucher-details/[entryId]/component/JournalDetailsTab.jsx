@@ -494,6 +494,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                 signatory_details={entry.signatory_details ?? {}}
                 objectId={entryId}
                 modelName="journalentry"
+                status={entry.status}
                 uiPermissions={uiPermissions}
                 onActionSuccess={loadEntry}
               />

@@ -12,7 +12,7 @@ const STATUS_MAP = {
 }
 export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
-const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading }) => {
+const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion }) => {
   const approver = emp.sequence_approver_informtion ?? {}
   const empStatus = emp.status
   const isLayerPending = layerStatus === 'Pending'
@@ -28,8 +28,8 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isT
   const showApproveBtn = canAct && uiPermissions.canApprove && (isTimeLimitRevert ? empStatus === 'Rejected' : displayStatus !== 'Approved')
   const showRejectBtn = canAct && uiPermissions.canReject && (isTimeLimitRevert ? empStatus === 'Approved' : displayStatus !== 'Rejected')
 
-  const approveBtnLabel = isTimeLimitRevert ? 'Approve' : isOverrideLower ? 'Approve' : 'Approve'
-  const rejectBtnLabel = isTimeLimitRevert ? 'Reject' : isOverrideLower ? 'Reject' : 'Reject'
+  const approveBtnLabel = isTimeLimitRevert ? 'Change to Approve' : 'Approve'
+  const rejectBtnLabel = isTimeLimitRevert ? 'Change to Reject' : 'Reject'
 
   const recordHistoryModal = useModal()
 
@@ -74,7 +74,8 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isT
           {/* Last-layer override — only shown on the override-eligible employee's own row */}
           {!(showApproveBtn || showRejectBtn) && canOverride && uiPermissions.canOverride && (
             <>
-              {layerStatus !== 'Approved' && (
+              {/* Only show Override Approve if not already approved, OR if rejected and we allow reversion */}
+              {(layerStatus === 'Pending' || (layerStatus === 'Rejected' && allowReversion)) && (
                 <Button
                   size="sm"
                   variant="success"
@@ -85,7 +86,8 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isT
                   Override Approve
                 </Button>
               )}
-              {!isTaskRejected && layerStatus !== 'Rejected' && (
+              {/* Only show Override Reject if not already rejected, OR if approved and we allow reversion */}
+              {!isTaskRejected && (layerStatus === 'Pending' || (layerStatus === 'Approved' && allowReversion)) && (
                 <Button
                   size="sm"
                   variant="danger"

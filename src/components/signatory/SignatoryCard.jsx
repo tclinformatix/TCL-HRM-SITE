@@ -24,7 +24,16 @@ import LayerCard, { normalizeEmployeeGroup } from '@/components/signatory/LayerC
 
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 
-const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, uiPermissions = {}, onActionSuccess }) => {
+const SignatoryCard = ({
+  signatory_details = {},
+  objectId,
+  taskId,
+  modelName,
+  status,
+  uiPermissions = {},
+  onActionSuccess,
+  allowReversion = true,
+}) => {
   const [activeTaskId, setActiveTaskId] = useState(taskId || null)
 
   useEffect(() => {
@@ -129,12 +138,23 @@ const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, ui
     }
   }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess])
 
+  const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
+  const effectivePermissions = useMemo(
+    () => ({
+      ...uiPermissions,
+      canApprove: uiPermissions.canApprove && !isFinalized,
+      canReject: uiPermissions.canReject && !isFinalized,
+      canOverride: uiPermissions.canOverride && !isFinalized,
+    }),
+    [uiPermissions, isFinalized],
+  )
+
   // ── Derived ────────────────────────────────────────────────────────────
   const layers = Object.entries(signatory_details)
   const totalLayers = layers.length
-  const resolvedLayers = layers.filter(([, emps]) =>
-    normalizeEmployeeGroup(emps).some((e) => e.status === 'Approved' || e.status === 'Rejected'),
-  ).length
+  const resolvedLayers = isFinalized
+    ? totalLayers
+    : layers.filter(([, emps]) => normalizeEmployeeGroup(emps).some((e) => e.status === 'Approved' || e.status === 'Rejected')).length
   const activeSignCfg = activeModal && SIGNATORY_KEYS.has(activeModal) ? SIGNATORY_ACTIONS.find((a) => a.key === activeModal) : null
 
   return (
@@ -165,9 +185,11 @@ const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, ui
                 actionablePkMap={actionablePkMap}
                 canOverride={canOverride}
                 isTaskRejected={isTaskRejected}
-                uiPermissions={uiPermissions}
+                uiPermissions={effectivePermissions}
                 onAction={handleOpenModal}
                 actionLoading={actionLoading}
+                allowReversion={allowReversion}
+                status={status}
               />
             ))
           )}

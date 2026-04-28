@@ -11,10 +11,15 @@ export const normalizeEmployeeGroup = (group) => {
     .filter(Boolean)
 }
 
-const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading }) => {
+const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion, status }) => {
   const employeeList = normalizeEmployeeGroup(employees)
-  // layer_final_status is consistent across all employees in a layer — use it directly
-  const layerStatus = employeeList.find((emp) => emp.layer_final_status === emp.status)?.status ?? 'Pending'
+  const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
+
+  // If the document is finalized, the layer is considered Approved regardless of skipped signatories
+  const layerStatus = isFinalized
+    ? (status === 'POSTED' ? 'Approved' : status)
+    : (employeeList.find((emp) => emp.layer_final_status === emp.status)?.status ?? 'Pending')
+
   const { bg, text, icon } = getStatus(layerStatus)
 
   return (
@@ -49,6 +54,7 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isTaskRejecte
             uiPermissions={uiPermissions}
             onAction={onAction}
             actionLoading={actionLoading}
+            allowReversion={allowReversion}
           />
         ))}
         {employeeList[0]?.action_at && (

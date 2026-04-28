@@ -336,11 +336,7 @@ const AssetRequestDetailsPage = () => {
                 <WorkflowActionPanel
                   status={request?.status}
                   resubmitable={request?.status === 'REJECTED'}
-                  uiPermissions={{
-                    ...uiPermissions,
-                    canSubmit: false, // User requested to remove submit from header
-                    canOverride: false, // User requested to remove reverse from header
-                  }}
+                  uiPermissions={uiPermissions}
                   onAction={(action) => setActiveWorkflowModal(action)}
                   loadingAction={submitting}
                 >
@@ -408,33 +404,6 @@ const AssetRequestDetailsPage = () => {
                     </div>
                     <div className="d-flex align-items-center justify-content-between">
                       <div>{getStatusBadge(request?.status_display)}</div>
-                      {(request?.status === 'DRAFT' || request?.status === 'PENDING') &&
-                        uiPermissions.canSubmit && (
-                          <Button
-                            variant="success"
-                            size="sm"
-                            className="d-flex align-items-center gap-1"
-                            onClick={() => setActiveWorkflowModal('submit')}
-                            disabled={submitting}
-                          >
-                            <IconifyIcon icon="solar:check-circle-broken" width={16} />
-                            Submit Request
-                          </Button>
-                        )}
-
-                      {request?.status === 'REJECTED' &&
-                        uiPermissions.canResubmit && (
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            className="d-flex align-items-center gap-1"
-                            onClick={() => setActiveWorkflowModal('resubmit')}
-                            disabled={submitting}
-                          >
-                            <IconifyIcon icon="solar:restart-broken" width={16} />
-                            Resubmit Request
-                          </Button>
-                        )}
                     </div>
                   </Col>
                 </Row>
@@ -479,7 +448,7 @@ const AssetRequestDetailsPage = () => {
                   signatory_details={request.signatory_details ?? {}}
                   objectId={requestId}
                   modelName="assetrequest"
-                  uiPermissions={uiPermissions}
+                  status={request?.status}
                   onActionSuccess={loadRequest}
                 />
               </div>
