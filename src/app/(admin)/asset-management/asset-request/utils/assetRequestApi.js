@@ -97,4 +97,29 @@ export const assetRequestApi = {
     })
     return handleApiError(response)
   },
+
+  submit: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-request/${id}/submit/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  resubmit: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-request/${id}/resubmit/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  reverse: async (id, data) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-request/${id}/reverse/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
 }

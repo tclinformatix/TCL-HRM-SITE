@@ -15,6 +15,8 @@ import { assetRequestApi } from '../utils/assetRequestApi'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import AssetRequestEditForm from '../components/AssetRequestEditForm'
 import AssetRequestSideInfo from '../components/AssetRequestSideInfo'
+import WorkflowActionPanel from '@/components/signatory/WorkflowActionPanel'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -61,13 +63,22 @@ const AssetRequestDetailsPage = () => {
   const companyId = searchParams.get('company')
   const recordHistory = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-request', ['view', 'update', 'delete', 'audit-view'])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-request', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'approve', 'reject', 'override', 'submit', 'resubmit'
+  ])
 
-  const can = useMemo(
+  const uiPermissions = useMemo(
     () => ({
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
-      auditView: hasPermission('audit-view'),
+      canView: hasPermission('view'),
+      canCreate: hasPermission('create'),
+      canUpdate: hasPermission('update'),
+      canDelete: hasPermission('delete'),
+      canAuditView: hasPermission('audit-view'),
+      canApprove: hasPermission('approve'),
+      canReject: hasPermission('reject'),
+      canOverride: hasPermission('override'),
+      canSubmit: hasPermission('submit'),
+      canResubmit: hasPermission('resubmit'),
     }),
     [hasPermission],
   )
@@ -95,6 +106,18 @@ const AssetRequestDetailsPage = () => {
     duration_type: 'PERMANENT',
     duration_months: '',
   })
+
+  // Workflow Action States
+  const [activeWorkflowModal, setActiveWorkflowModal] = useState(null)
+  const [workflowError, setWorkflowError] = useState('')
+  const [workflowComment, setWorkflowComment] = useState('')
+  const workflowLoading = submitting && activeWorkflowModal !== null
+
+  const closeWorkflowModal = () => {
+    setActiveWorkflowModal(null)
+    setWorkflowError('')
+    setWorkflowComment('')
+  }
 
   const loadRequest = useCallback(async () => {
     if (!requestId) return
@@ -180,7 +203,6 @@ const AssetRequestDetailsPage = () => {
     },
     [companyId, request],
   )
-
   const handleSaveEdit = useCallback(async () => {
     if (!requestId) return
     if (!editForm.sub_category) {
@@ -226,6 +248,32 @@ const AssetRequestDetailsPage = () => {
       setSubmitting(false)
     }
   }, [requestId, editForm, companyId, request, loadRequest])
+
+  const handleWorkflowAction = useCallback(async (action) => {
+    if (!requestId) return
+
+    if (action === 'reverse' && !workflowComment.trim()) {
+      setWorkflowError('Reversal reason is required.')
+      return
+    }
+
+    setSubmitting(true)
+    setWorkflowError('')
+    try {
+        const apiMap = {
+            submit: () => assetRequestApi.submit(requestId),
+            resubmit: () => assetRequestApi.resubmit(requestId),
+            reverse: () => assetRequestApi.reverse(requestId, { reason: workflowComment }),
+        }
+        await apiMap[action]()
+        closeWorkflowModal()
+        await loadRequest()
+    } catch (err) {
+        setWorkflowError(err.message || `Failed to ${action} request.`)
+    } finally {
+        setSubmitting(false)
+    }
+  }, [requestId, workflowComment, loadRequest])
 
   useEffect(() => {
     const title = request?.sub_category?.name ? `Request: ${request.sub_category.name} - NEXORA` : 'Asset Request Details - NEXORA'
@@ -285,19 +333,29 @@ const AssetRequestDetailsPage = () => {
               </div>
 
               <div className="d-flex align-items-center gap-2">
-                {getStatusBadge(request?.status_display)}
-                {can.update && (
-                  <Button variant="soft-info" size="sm" className="ms-2" onClick={handleEditClick}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                    Edit
-                  </Button>
-                )}
-                {can.auditView && (
-                  <Button variant="soft-secondary" size="sm" className="ms-2" onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    History
-                  </Button>
-                )}
+                <WorkflowActionPanel
+                  status={request?.status_display}
+                  resubmitable={request?.status_display === 'MODIFICATION REQUIRED'}
+                  uiPermissions={{
+                    ...uiPermissions,
+                    canOverride: false, // User requested to remove reverse from header
+                  }}
+                  onAction={(action) => setActiveWorkflowModal(action)}
+                  loadingAction={submitting}
+                >
+                  {uiPermissions.canAuditView && (
+                    <Button variant="soft-secondary" size="sm" onClick={recordHistory.show}>
+                      <IconifyIcon icon="solar:history-broken" className="me-1" />
+                      History
+                    </Button>
+                  )}
+                  {uiPermissions.canUpdate && (
+                    <Button variant="soft-info" size="sm" onClick={handleEditClick}>
+                      <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                      Edit
+                    </Button>
+                  )}
+                </WorkflowActionPanel>
               </div>
             </div>
           </Col>
@@ -341,6 +399,13 @@ const AssetRequestDetailsPage = () => {
                   <DetailRow label="Sub Category" value={request?.sub_category?.name} icon="solar:widget-2-broken" />
                   <DetailRow label="Request Type" value={request?.request_type_display} icon="solar:transfer-horizontal-broken" />
                   <DetailRow label="Project" value={request?.project || 'N/A'} icon="solar:case-broken" />
+                  <Col md={12} className="mb-3">
+                    <div className="d-flex align-items-center gap-2 mb-1 text-muted fs-13">
+                      <IconifyIcon icon="solar:shield-check-broken" width={14} />
+                      <span>Status</span>
+                    </div>
+                    <div>{getStatusBadge(request?.status_display)}</div>
+                  </Col>
                 </Row>
               </CardBody>
             </Card>
@@ -383,7 +448,7 @@ const AssetRequestDetailsPage = () => {
                   signatory_details={request.signatory_details ?? {}}
                   objectId={requestId}
                   modelName="assetrequest"
-                  uiPermissions={{ canOverride: can.update }}
+                  uiPermissions={uiPermissions}
                   onActionSuccess={loadRequest}
                 />
               </div>
@@ -402,6 +467,39 @@ const AssetRequestDetailsPage = () => {
           fetchData={() => assetRequestApi.getHistory(requestId)}
           modelName="Asset Request"
         />
+
+        {activeWorkflowModal && (
+          <ActionConfirmModal
+            show
+            onHide={closeWorkflowModal}
+            icon={activeWorkflowModal === 'submit' ? 'solar:check-circle-broken' : 'solar:restart-broken'}
+            actionName={activeWorkflowModal === 'submit' ? 'Submit' : activeWorkflowModal === 'resubmit' ? 'Resubmit' : 'Reverse'}
+            variant={activeWorkflowModal === 'submit' ? 'success' : activeWorkflowModal === 'resubmit' ? 'primary' : 'info'}
+            message={
+              activeWorkflowModal === 'submit'
+                ? 'Submit this asset request for approval?'
+                : activeWorkflowModal === 'resubmit'
+                  ? 'Resubmit this asset request?'
+                  : 'Reverse this asset request?'
+            }
+            onConfirm={() => handleWorkflowAction(activeWorkflowModal)}
+            submitting={submitting}
+            error={workflowError}
+          >
+            {activeWorkflowModal === 'reverse' && (
+              <Form.Control
+                as="textarea"
+                placeholder="Reason for reversal *"
+                value={workflowComment}
+                onChange={(e) => {
+                  setWorkflowComment(e.target.value)
+                  setWorkflowError('')
+                }}
+                isInvalid={!!workflowError}
+              />
+            )}
+          </ActionConfirmModal>
+        )}
 
         <style jsx global>{`
           .ls-1 {
