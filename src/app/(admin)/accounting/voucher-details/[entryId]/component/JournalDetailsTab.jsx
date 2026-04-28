@@ -488,7 +488,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
           </Col>
 
           {/* ── Signatories ────────────────────────────────────── */}
-          {entry.signatory_details?.['1'] && (
+          {entry.status !== 'DRAFT' && entry.signatory_details?.['1'] && (
             <Col xs={12}>
               <SignatoryCard
                 signatory_details={entry.signatory_details ?? {}}

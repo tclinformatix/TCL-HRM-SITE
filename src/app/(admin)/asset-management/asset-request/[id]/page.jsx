@@ -334,10 +334,11 @@ const AssetRequestDetailsPage = () => {
 
               <div className="d-flex align-items-center gap-2">
                 <WorkflowActionPanel
-                  status={request?.status_display}
-                  resubmitable={request?.status_display === 'MODIFICATION REQUIRED'}
+                  status={request?.status}
+                  resubmitable={request?.status === 'REJECTED'}
                   uiPermissions={{
                     ...uiPermissions,
+                    canSubmit: false, // User requested to remove submit from header
                     canOverride: false, // User requested to remove reverse from header
                   }}
                   onAction={(action) => setActiveWorkflowModal(action)}
@@ -349,12 +350,13 @@ const AssetRequestDetailsPage = () => {
                       History
                     </Button>
                   )}
-                  {uiPermissions.canUpdate && (
-                    <Button variant="soft-info" size="sm" onClick={handleEditClick}>
-                      <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                      Edit
-                    </Button>
-                  )}
+                  {uiPermissions.canUpdate &&
+                    (request?.status === 'DRAFT' || request?.status === 'REJECTED') && (
+                      <Button variant="soft-info" size="sm" onClick={handleEditClick}>
+                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                        Edit
+                      </Button>
+                    )}
                 </WorkflowActionPanel>
               </div>
             </div>
@@ -406,8 +408,7 @@ const AssetRequestDetailsPage = () => {
                     </div>
                     <div className="d-flex align-items-center justify-content-between">
                       <div>{getStatusBadge(request?.status_display)}</div>
-                      {(String(request?.status || request?.status_display || '').toUpperCase() === 'DRAFT' ||
-                        String(request?.status || request?.status_display || '').toUpperCase() === 'PENDING') &&
+                      {(request?.status === 'DRAFT' || request?.status === 'PENDING') &&
                         uiPermissions.canSubmit && (
                           <Button
                             variant="success"
@@ -418,6 +419,20 @@ const AssetRequestDetailsPage = () => {
                           >
                             <IconifyIcon icon="solar:check-circle-broken" width={16} />
                             Submit Request
+                          </Button>
+                        )}
+
+                      {request?.status === 'REJECTED' &&
+                        uiPermissions.canResubmit && (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            className="d-flex align-items-center gap-1"
+                            onClick={() => setActiveWorkflowModal('resubmit')}
+                            disabled={submitting}
+                          >
+                            <IconifyIcon icon="solar:restart-broken" width={16} />
+                            Resubmit Request
                           </Button>
                         )}
                     </div>
@@ -458,7 +473,7 @@ const AssetRequestDetailsPage = () => {
             </Card>
 
             {/* Workflow / Signatories */}
-            {request?.signatory_details?.['1'] && (
+            {request?.status !== 'DRAFT' && request?.signatory_details?.['1'] && (
               <div className="mb-4">
                 <SignatoryCard
                   signatory_details={request.signatory_details ?? {}}
