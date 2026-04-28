@@ -24,7 +24,7 @@ import LayerCard, { normalizeEmployeeGroup } from '@/components/signatory/LayerC
 
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 
-const SignatoryCard = ({ signatory_details = {}, entryId, taskId, modelName, uiPermissions = {}, onActionSuccess }) => {
+const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, uiPermissions = {}, onActionSuccess }) => {
   const [activeTaskId, setActiveTaskId] = useState(taskId || null)
 
   useEffect(() => {
@@ -108,11 +108,11 @@ const SignatoryCard = ({ signatory_details = {}, entryId, taskId, modelName, uiP
       reject: () => signatoryApprovalApi.reject(selectedPk, c),
       overrideApprove: () => {
         if (!activeTaskId) throw new Error('Task ID is not defined')
-        return signatoryApprovalApi.overrideApprove(activeTaskId, entryId, c)
+        return signatoryApprovalApi.overrideApprove(activeTaskId, objectId, c)
       },
       overrideReject: () => {
         if (!activeTaskId) throw new Error('Task ID is not defined')
-        return signatoryApprovalApi.overrideReject(activeTaskId, entryId, c)
+        return signatoryApprovalApi.overrideReject(activeTaskId, objectId, c)
       },
     }
 
@@ -123,11 +123,11 @@ const SignatoryCard = ({ signatory_details = {}, entryId, taskId, modelName, uiP
       closeModal()
       onActionSuccess?.()
     } catch (err) {
-      setModalError(err.message || `Failed to ${label} entry`)
+      setModalError(err.message || `Failed to ${label} record`)
     } finally {
       setActionLoading(false)
     }
-  }, [comment, activeModal, selectedPk, entryId, activeTaskId, onActionSuccess])
+  }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess])
 
   // ── Derived ────────────────────────────────────────────────────────────
   const layers = Object.entries(signatory_details)
@@ -180,7 +180,7 @@ const SignatoryCard = ({ signatory_details = {}, entryId, taskId, modelName, uiP
           onHide={closeModal}
           actionName={activeSignCfg.actionName}
           variant={activeSignCfg.variant}
-          message={`${activeSignCfg.actionName} this signatory entry?`}
+          message={`${activeSignCfg.actionName} this signatory record?`}
           onConfirm={handleConfirm}
           submitting={actionLoading}
           error={modalError}>
@@ -199,7 +199,7 @@ const SignatoryCard = ({ signatory_details = {}, entryId, taskId, modelName, uiP
           />
           {COMMENT_REQUIRED.has(activeModal) && (
             <Form.Control.Feedback type="invalid">
-              A comment is required to {activeModal === 'reject' ? 'reject' : 'override reject'} this entry.
+              A comment is required to {activeModal === 'reject' ? 'reject' : 'override reject'} this record.
             </Form.Control.Feedback>
           )}
         </ActionConfirmModal>
