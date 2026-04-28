@@ -487,19 +487,17 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
             </div>
           </Col>
 
-          {/* ── Signatories ────────────────────────────────────── */}
-          {entry.status !== 'DRAFT' && entry.signatory_details?.['1'] && (
-            <Col xs={12}>
-              <SignatoryCard
-                signatory_details={entry.signatory_details ?? {}}
-                objectId={entryId}
-                modelName="journalentry"
-                status={entry.status}
-                uiPermissions={uiPermissions}
-                onActionSuccess={loadEntry}
-              />
-            </Col>
-          )}
+          {/* Signatories full row */}
+          <Col xs={12}>
+            <SignatoryCard
+              signatory_details={entry.signatory_details ?? {}}
+              objectId={entryId}
+              modelName="journalentry"
+              status={entry.status}
+              uiPermissions={uiPermissions}
+              onActionSuccess={loadEntry}
+            />
+          </Col>
         </Row>
       </div>
 

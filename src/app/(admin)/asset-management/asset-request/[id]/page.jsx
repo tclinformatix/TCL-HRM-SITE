@@ -63,7 +63,16 @@ const AssetRequestDetailsPage = () => {
   const recordHistory = useModal()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-request', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'approve', 'reject', 'override', 'submit', 'resubmit'
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'approve',
+    'reject',
+    'override',
+    'submit',
+    'resubmit',
   ])
 
   const uiPermissions = useMemo(
@@ -107,16 +116,10 @@ const AssetRequestDetailsPage = () => {
   })
 
   // Workflow Action States
-  const [activeWorkflowModal, setActiveWorkflowModal] = useState(null)
   const [workflowError, setWorkflowError] = useState('')
-  const [workflowComment, setWorkflowComment] = useState('')
-  const workflowLoading = submitting && activeWorkflowModal !== null
+  const workflowLoading = submitting
 
-  const closeWorkflowModal = () => {
-    setActiveWorkflowModal(null)
-    setWorkflowError('')
-    setWorkflowComment('')
-  }
+
 
   const loadRequest = useCallback(async () => {
     if (!requestId) return
@@ -248,31 +251,28 @@ const AssetRequestDetailsPage = () => {
     }
   }, [requestId, editForm, companyId, request, loadRequest])
 
-  const handleWorkflowAction = useCallback(async (action) => {
-    if (!requestId) return
+  const handleWorkflowAction = useCallback(
+    async (action) => {
+      if (!requestId) return
 
-    if (action === 'reverse' && !workflowComment.trim()) {
-      setWorkflowError('Reversal reason is required.')
-      return
-    }
-
-    setSubmitting(true)
-    setWorkflowError('')
-    try {
+      setSubmitting(true)
+      setWorkflowError('')
+      try {
         const apiMap = {
-            submit: () => assetRequestApi.submit(requestId),
-            resubmit: () => assetRequestApi.resubmit(requestId),
-            reverse: () => assetRequestApi.reverse(requestId, { reason: workflowComment }),
+          submit: () => assetRequestApi.submit(requestId),
+          resubmit: () => assetRequestApi.resubmit(requestId),
         }
         await apiMap[action]()
-        closeWorkflowModal()
         await loadRequest()
-    } catch (err) {
-        setWorkflowError(err.message || `Failed to ${action} request.`)
-    } finally {
+      } catch (err) {
+        // We show errors in a specific alert if submission fails
+        setError(err.message || `Failed to ${action} request.`)
+      } finally {
         setSubmitting(false)
-    }
-  }, [requestId, workflowComment, loadRequest])
+      }
+    },
+    [requestId, loadRequest],
+  )
 
   useEffect(() => {
     const title = request?.sub_category?.name ? `Request: ${request.sub_category.name} - NEXORA` : 'Asset Request Details - NEXORA'
@@ -291,8 +291,6 @@ const AssetRequestDetailsPage = () => {
       />
     )
   }
-
-  const signatoryLayers = request?.signatory_details || {}
 
   return (
     <PageAccessGuard featureName="asset-request" requiredAction="view">
@@ -334,24 +332,21 @@ const AssetRequestDetailsPage = () => {
               <div className="d-flex align-items-center gap-2">
                 <WorkflowActionPanel
                   status={request?.status}
-                  resubmitable={request?.status === 'REJECTED'}
                   uiPermissions={uiPermissions}
-                  onAction={(action) => setActiveWorkflowModal(action)}
-                  loadingAction={submitting}
-                >
+                  onAction={handleWorkflowAction}
+                  loadingAction={submitting}>
                   {uiPermissions.canAuditView && (
                     <Button variant="soft-secondary" size="sm" onClick={recordHistory.show}>
                       <IconifyIcon icon="solar:history-broken" className="me-1" />
                       History
                     </Button>
                   )}
-                  {uiPermissions.canUpdate &&
-                    (request?.status === 'DRAFT' || request?.status === 'REJECTED') && (
-                      <Button variant="soft-info" size="sm" onClick={handleEditClick}>
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit
-                      </Button>
-                    )}
+                  {uiPermissions.canUpdate && (request?.status === 'DRAFT' || request?.status === 'REJECTED') && (
+                    <Button variant="soft-info" size="sm" onClick={handleEditClick}>
+                      <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                      Edit
+                    </Button>
+                  )}
                 </WorkflowActionPanel>
               </div>
             </div>
@@ -378,83 +373,78 @@ const AssetRequestDetailsPage = () => {
           </Row>
         )}
 
-        <Row>
-          {/* Main Details */}
-          <Col>
-            <Card className="mb-4 shadow-sm border-0">
-              <CardHeader className="bg-transparent border-bottom py-3">
-                <h6 className="card-title mb-0 d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:document-text-broken" className="text-primary" />
-                  General Information
-                </h6>
-              </CardHeader>
-              <CardBody>
-                <Row>
-                  <DetailRow label="Requester" value={request?.requester?.employee_name} icon="solar:user-broken" />
-                  <DetailRow label="Employee ID" value={request?.requester?.employee_id} icon="solar:id-card-broken" />
-                  <DetailRow label="Category" value={request?.sub_category?.category?.name} icon="solar:widget-broken" />
-                  <DetailRow label="Sub Category" value={request?.sub_category?.name} icon="solar:widget-2-broken" />
-                  <DetailRow label="Request Type" value={request?.request_type_display} icon="solar:transfer-horizontal-broken" />
-                  <DetailRow label="Project" value={request?.project || 'N/A'} icon="solar:case-broken" />
-                  <Col md={12} className="mb-3">
-                    <div className="d-flex align-items-center gap-2 mb-1 text-muted fs-13">
-                      <IconifyIcon icon="solar:shield-check-broken" width={14} />
-                      <span>Status</span>
-                    </div>
-                    <div className="d-flex align-items-center justify-content-between">
-                      <div>{getStatusBadge(request?.status_display)}</div>
-                    </div>
-                  </Col>
-                </Row>
-              </CardBody>
-            </Card>
+        {/* Main Details */}
 
-            <Card className="mb-4 shadow-sm border-0">
-              <CardHeader className="bg-transparent border-bottom py-3">
-                <h6 className="card-title mb-0 d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:notes-broken" className="text-primary" />
-                  Request Specifics
-                </h6>
-              </CardHeader>
-              <CardBody>
-                <Row className="mb-4">
-                  <DetailRow label="Quantity" value={request?.quantity} icon="solar:box-broken" col={3} />
-                  <DetailRow label="Required Date" value={formatDate(request?.required_date)} icon="solar:calendar-date-broken" col={3} />
-                  <DetailRow label="Duration Type" value={request?.duration_type_display} icon="solar:clock-circle-broken" col={3} />
-                  <DetailRow label="Duration (Months)" value={request?.duration_months || 'N/A'} icon="solar:history-broken" col={3} />
-                </Row>
-
-                <div className="mb-4">
-                  <label className="text-muted fs-13 mb-2 d-block">Description</label>
-                  <div className="p-3 bg-light rounded-3 text-dark border-start border-4 border-primary">
-                    {request?.description || 'No description provided.'}
-                  </div>
+        <Card className="mb-4 shadow-sm border-0">
+          <CardHeader className="bg-transparent border-bottom py-3">
+            <h6 className="card-title mb-0 d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:document-text-broken" className="text-primary" />
+              General Information
+            </h6>
+          </CardHeader>
+          <CardBody>
+            <Row>
+              <DetailRow label="Requester" value={request?.requester?.employee_name} icon="solar:user-broken" />
+              <DetailRow label="Employee ID" value={request?.requester?.employee_id} icon="solar:id-card-broken" />
+              <DetailRow label="Category" value={request?.sub_category?.category?.name} icon="solar:widget-broken" />
+              <DetailRow label="Sub Category" value={request?.sub_category?.name} icon="solar:widget-2-broken" />
+              <DetailRow label="Request Type" value={request?.request_type_display} icon="solar:transfer-horizontal-broken" />
+              <DetailRow label="Project" value={request?.project || 'N/A'} icon="solar:case-broken" />
+              <Col md={12} className="mb-3">
+                <div className="d-flex align-items-center gap-2 mb-1 text-muted fs-13">
+                  <IconifyIcon icon="solar:shield-check-broken" width={14} />
+                  <span>Status</span>
                 </div>
-
-                <div className="mb-2">
-                  <label className="text-muted fs-13 mb-2 d-block">Justification</label>
-                  <div className="p-3 bg-light rounded-3 text-dark border-start border-4 border-info">
-                    {request?.justification || 'No justification provided.'}
-                  </div>
+                <div className="d-flex align-items-center justify-content-between">
+                  <div>{getStatusBadge(request?.status_display)}</div>
                 </div>
-              </CardBody>
-            </Card>
+              </Col>
+            </Row>
+          </CardBody>
+        </Card>
 
-            {/* Workflow / Signatories */}
-            {request?.status !== 'DRAFT' && request?.signatory_details?.['1'] && (
-              <div className="mb-4">
-                <SignatoryCard
-                  signatory_details={request.signatory_details ?? {}}
-                  objectId={requestId}
-                  modelName="assetrequest"
-                  status={request?.status}
-                  onActionSuccess={loadRequest}
-                />
+        <Card className="mb-4 shadow-sm border-0">
+          <CardHeader className="bg-transparent border-bottom py-3">
+            <h6 className="card-title mb-0 d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:notes-broken" className="text-primary" />
+              Request Specifics
+            </h6>
+          </CardHeader>
+          <CardBody>
+            <Row className="mb-4">
+              <DetailRow label="Quantity" value={request?.quantity} icon="solar:box-broken" col={3} />
+              <DetailRow label="Required Date" value={formatDate(request?.required_date)} icon="solar:calendar-date-broken" col={3} />
+              <DetailRow label="Duration Type" value={request?.duration_type_display} icon="solar:clock-circle-broken" col={3} />
+              <DetailRow label="Duration (Months)" value={request?.duration_months || 'N/A'} icon="solar:history-broken" col={3} />
+            </Row>
+
+            <div className="mb-4">
+              <label className="text-muted fs-13 mb-2 d-block">Description</label>
+              <div className="p-3 bg-light rounded-3 text-dark border-start border-4 border-primary">
+                {request?.description || 'No description provided.'}
               </div>
-            )}
-          </Col>
+            </div>
 
-        </Row>
+            <div className="mb-2">
+              <label className="text-muted fs-13 mb-2 d-block">Justification</label>
+              <div className="p-3 bg-light rounded-3 text-dark border-start border-4 border-info">
+                {request?.justification || 'No justification provided.'}
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+
+        {/* Workflow / Signatories */}
+        <div className="mb-4">
+          <SignatoryCard
+            signatory_details={request.signatory_details}
+            objectId={requestId}
+            modelName="assetrequest"
+            status={request?.status}
+            uiPermissions={uiPermissions}
+            onActionSuccess={loadRequest}
+          />
+        </div>
 
         <RecordHistoryModal
           show={recordHistory.open}
@@ -463,38 +453,7 @@ const AssetRequestDetailsPage = () => {
           modelName="Asset Request"
         />
 
-        {activeWorkflowModal && (
-          <ActionConfirmModal
-            show
-            onHide={closeWorkflowModal}
-            icon={activeWorkflowModal === 'submit' ? 'solar:check-circle-broken' : 'solar:restart-broken'}
-            actionName={activeWorkflowModal === 'submit' ? 'Submit' : activeWorkflowModal === 'resubmit' ? 'Resubmit' : 'Reverse'}
-            variant={activeWorkflowModal === 'submit' ? 'success' : activeWorkflowModal === 'resubmit' ? 'primary' : 'info'}
-            message={
-              activeWorkflowModal === 'submit'
-                ? 'Submit this asset request for approval?'
-                : activeWorkflowModal === 'resubmit'
-                  ? 'Resubmit this asset request?'
-                  : 'Reverse this asset request?'
-            }
-            onConfirm={() => handleWorkflowAction(activeWorkflowModal)}
-            submitting={submitting}
-            error={workflowError}
-          >
-            {activeWorkflowModal === 'reverse' && (
-              <Form.Control
-                as="textarea"
-                placeholder="Reason for reversal *"
-                value={workflowComment}
-                onChange={(e) => {
-                  setWorkflowComment(e.target.value)
-                  setWorkflowError('')
-                }}
-                isInvalid={!!workflowError}
-              />
-            )}
-          </ActionConfirmModal>
-        )}
+
 
         <style jsx global>{`
           .ls-1 {

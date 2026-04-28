@@ -139,6 +139,14 @@ const SignatoryCard = ({
   }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess])
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
+  const isDraft = status === 'DRAFT' || status === 'Draft'
+  const layers = Object.entries(signatory_details)
+
+  // Guard: If it's a draft or there are no signatories defined, we don't render the card at all
+  if (isDraft || layers.length === 0 || !signatory_details?.['1']) {
+    return null
+  }
+
   const effectivePermissions = useMemo(
     () => ({
       ...uiPermissions,
@@ -148,9 +156,6 @@ const SignatoryCard = ({
     }),
     [uiPermissions, isFinalized],
   )
-
-  // ── Derived ────────────────────────────────────────────────────────────
-  const layers = Object.entries(signatory_details)
   const totalLayers = layers.length
   const resolvedLayers = isFinalized
     ? totalLayers
