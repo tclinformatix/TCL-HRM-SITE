@@ -12,6 +12,9 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { assetRequestApi } from '../utils/assetRequestApi'
+import SignatoryCard from '@/components/signatory/SignatoryCard'
+import AssetRequestEditForm from '../components/AssetRequestEditForm'
+import AssetRequestSideInfo from '../components/AssetRequestSideInfo'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -303,157 +306,19 @@ const AssetRequestDetailsPage = () => {
         {isEditing && (
           <Row className="mb-3">
             <Col xl={12}>
-              <Card className="shadow-sm border-0">
-                <CardHeader className="bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
-                  <h6 className="card-title mb-0 d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:pen-2-broken" className="text-info" />
-                    Edit Asset Request
-                  </h6>
-                </CardHeader>
-                <CardBody>
-                  {editError && <Alert variant="danger">{editError}</Alert>}
-
-                  <Row className="g-3">
-                    <Col md={6}>
-                      <UniversalSearchableDropdown
-                        label="Request Type"
-                        required
-                        options={requestTypes.map((t) => ({ value: t.id, label: t.name }))}
-                        value={editForm.request_type}
-                        onChange={(e) => handleEditChange('request_type', e.target.value)}
-                      />
-                    </Col>
-
-                    {editForm.request_type === 'PROJECT' && (
-                      <Col md={12}>
-                        <UniversalSearchableDropdown
-                          label="Project"
-                          required
-                          options={projects.map((p) => ({ value: p.id, label: `${p.name} (${p.id})` }))}
-                          value={editForm.project}
-                          onChange={(e) => handleEditChange('project', e.target.value)}
-                          placeholder="Select Project..."
-                        />
-                      </Col>
-                    )}
-
-                    <Col md={6}>
-                      <UniversalSearchableDropdown
-                        label="Category"
-                        options={categories.map((c) => ({ value: c.id, label: c.name }))}
-                        value={editForm.category}
-                        onChange={(e) => handleEditChange('category', e.target.value)}
-                        placeholder="Select Category..."
-                      />
-                    </Col>
-
-                    <Col md={6}>
-                      <UniversalSearchableDropdown
-                        label="Sub Category"
-                        required
-                        options={subCategories.map((sc) => ({ value: sc.id, label: sc.sub_category_name }))}
-                        value={editForm.sub_category}
-                        onChange={(e) => handleEditChange('sub_category', e.target.value)}
-                        placeholder="Select Sub Category..."
-                        disabled={!editForm.category}
-                      />
-                    </Col>
-
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label>
-                          Quantity <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="number"
-                          min="1"
-                          value={editForm.quantity}
-                          onChange={(e) => handleEditChange('quantity', e.target.value)}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label>
-                          Required Date <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="date"
-                          value={editForm.required_date}
-                          onChange={(e) => handleEditChange('required_date', e.target.value)}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                      <UniversalSearchableDropdown
-                        label="Duration Type"
-                        required
-                        options={durationTypes.map((d) => ({ value: d.id, label: d.name }))}
-                        value={editForm.duration_type}
-                        onChange={(e) => handleEditChange('duration_type', e.target.value)}
-                      />
-                    </Col>
-
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label>Duration Months {editForm.duration_type === 'TEMPORARY' && <span className="text-danger">*</span>}</Form.Label>
-                        <Form.Control
-                          type="number"
-                          min="1"
-                          value={editForm.duration_months}
-                          onChange={(e) => handleEditChange('duration_months', e.target.value)}
-                          disabled={editForm.duration_type === 'PERMANENT'}
-                          placeholder={editForm.duration_type === 'PERMANENT' ? 'N/A' : 'Enter months...'}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={12}>
-                      <Form.Group>
-                        <Form.Label>Description</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={3}
-                          value={editForm.description}
-                          onChange={(e) => handleEditChange('description', e.target.value)}
-                          placeholder="Tell us what you need..."
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={12}>
-                      <Form.Group>
-                        <Form.Label>Justification</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={3}
-                          value={editForm.justification}
-                          onChange={(e) => handleEditChange('justification', e.target.value)}
-                          placeholder="Why is this asset necessary?"
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xs={12} className="d-flex justify-content-end gap-2 mt-2">
-                      <Button variant="outline-secondary" onClick={() => setIsEditing(false)} disabled={submitting}>
-                        Cancel
-                      </Button>
-                      <Button variant="primary" onClick={handleSaveEdit} disabled={submitting}>
-                        {submitting ? (
-                          <>
-                            <Spinner animation="border" size="sm" className="me-1" />
-                            Saving...
-                          </>
-                        ) : (
-                          'Save Changes'
-                        )}
-                      </Button>
-                    </Col>
-                  </Row>
-                </CardBody>
-              </Card>
+              <AssetRequestEditForm
+                editForm={editForm}
+                editError={editError}
+                handleEditChange={handleEditChange}
+                setIsEditing={setIsEditing}
+                handleSaveEdit={handleSaveEdit}
+                submitting={submitting}
+                requestTypes={requestTypes}
+                projects={projects}
+                categories={categories}
+                subCategories={subCategories}
+                durationTypes={durationTypes}
+              />
             </Col>
           </Row>
         )}
@@ -512,126 +377,22 @@ const AssetRequestDetailsPage = () => {
             </Card>
 
             {/* Workflow / Signatories */}
-            <Card className="shadow-sm border-0">
-              <CardHeader className="bg-transparent border-bottom py-3">
-                <h6 className="card-title mb-0 d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary" />
-                  Approval Workflow
-                </h6>
-              </CardHeader>
-              <CardBody className="p-0">
-                <Table responsive hover className="mb-0">
-                  <thead className="bg-light bg-opacity-50">
-                    <tr>
-                      <th className="border-0 ps-3">Layer</th>
-                      <th className="border-0">Approver</th>
-                      <th className="border-0">Designation</th>
-                      <th className="border-0">Status</th>
-                      <th className="border-0">Action At</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Object.keys(signatoryLayers).length > 0 ? (
-                      Object.keys(signatoryLayers)
-                        .sort((a, b) => Number(a) - Number(b))
-                        .map((layerIdx) =>
-                          signatoryLayers[layerIdx].map((signatory, sIdx) => (
-                            <tr key={`${layerIdx}-${sIdx}`}>
-                              <td className="ps-3 align-middle">
-                                <span className="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2">Layer {layerIdx}</span>
-                              </td>
-                              <td className="align-middle">
-                                <div className="d-flex align-items-center gap-2">
-                                  <div
-                                    className="avatar-xs d-flex align-items-center justify-content-center rounded-circle bg-soft-primary text-primary fw-bold"
-                                    style={{ width: 32, height: 32, fontSize: 11 }}>
-                                    {signatory.sequence_approver_informtion?.full_name
-                                      ?.split(' ')
-                                      .map((n) => n[0])
-                                      .join('')
-                                      .slice(0, 2)
-                                      .toUpperCase()}
-                                  </div>
-                                  <div>
-                                    <div className="fw-medium fs-14">{signatory.sequence_approver_informtion?.full_name}</div>
-                                    <div className="text-muted fs-12">{signatory.sequence_approver_informtion?.id}</div>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="align-middle fs-13 text-muted">
-                                {signatory.sequence_approver_informtion?.designation_title}
-                                <div className="fs-11 text-opacity-50">{signatory.sequence_approver_informtion?.department_name}</div>
-                              </td>
-                              <td className="align-middle">{getStatusBadge(signatory.status)}</td>
-                              <td className="align-middle fs-13 text-muted">{signatory.action_at || '—'}</td>
-                            </tr>
-                          )),
-                        )
-                    ) : (
-                      <tr>
-                        <td colSpan="5" className="text-center py-4 text-muted">
-                          No signatory workflow defined.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </Table>
-              </CardBody>
-            </Card>
+            {request?.signatory_details?.['1'] && (
+              <div className="mb-4">
+                <SignatoryCard
+                  signatory_details={request.signatory_details ?? {}}
+                  objectId={requestId}
+                  modelName="assetrequest"
+                  uiPermissions={{ canOverride: can.update }}
+                  onActionSuccess={loadRequest}
+                />
+              </div>
+            )}
           </Col>
 
           {/* Side Info */}
           <Col lg={4}>
-            <Card className="shadow-sm border-0 h-100">
-              <CardHeader className="bg-transparent border-bottom py-3">
-                <h6 className="card-title mb-0 d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:info-circle-broken" className="text-primary" />
-                  Additional Information
-                </h6>
-              </CardHeader>
-              <CardBody>
-                <div className="mb-4">
-                  <label className="text-muted fs-12 text-uppercase fw-bold ls-1 mb-2 d-block">Timeline</label>
-                  <div className="timeline-thin ms-1">
-                    <div className="timeline-item pb-3 position-relative ps-4 ms-2 border-start">
-                      <div className="position-absolute start-0 top-0 translate-middle-x bg-white" style={{ marginTop: 4 }}>
-                        <div className="rounded-circle bg-success" style={{ width: 10, height: 10 }}></div>
-                      </div>
-                      <div className="fs-13 fw-medium">Request Created</div>
-                      <div className="fs-12 text-muted">{formatDate(request?.created_at)}</div>
-                    </div>
-                    <div className="timeline-item position-relative ps-4 ms-2 border-start border-transparent">
-                      <div className="position-absolute start-0 top-0 translate-middle-x bg-white" style={{ marginTop: 4 }}>
-                        <div className="rounded-circle bg-warning" style={{ width: 10, height: 10 }}></div>
-                      </div>
-                      <div className="fs-13 fw-medium">Currently: {request?.status_display}</div>
-                      <div className="fs-12 text-muted">Last updated {formatDate(request?.updated_at)}</div>
-                    </div>
-                  </div>
-                </div>
-
-                <hr className="my-4 opacity-10" />
-
-                <div>
-                  <label className="text-muted fs-12 text-uppercase fw-bold ls-1 mb-2 d-block">Modification Requests</label>
-                  {request?.modification_request_comments && request.modification_request_comments.length > 0 ? (
-                    request.modification_request_comments.map((comment, idx) => (
-                      <div key={idx} className="alert alert-soft-warning fs-13 mb-2 p-2">
-                        <div className="d-flex align-items-start gap-2">
-                          <IconifyIcon icon="solar:chat-line-broken" className="mt-1" />
-                          <div>
-                            <div className="fw-medium">{comment.comment}</div>
-                            <div className="fs-11 opacity-75 mt-1">Requested at {formatDate(comment.created_at)}</div>
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-muted fs-13 mt-1 fst-italic">No modification requests yet.</div>
-                  )}
-                </div>
-              </CardBody>
-            </Card>
+            <AssetRequestSideInfo request={request} />
           </Col>
         </Row>
 
