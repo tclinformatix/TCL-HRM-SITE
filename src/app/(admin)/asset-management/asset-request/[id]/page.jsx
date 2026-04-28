@@ -404,7 +404,23 @@ const AssetRequestDetailsPage = () => {
                       <IconifyIcon icon="solar:shield-check-broken" width={14} />
                       <span>Status</span>
                     </div>
-                    <div>{getStatusBadge(request?.status_display)}</div>
+                    <div className="d-flex align-items-center justify-content-between">
+                      <div>{getStatusBadge(request?.status_display)}</div>
+                      {(String(request?.status || request?.status_display || '').toUpperCase() === 'DRAFT' ||
+                        String(request?.status || request?.status_display || '').toUpperCase() === 'PENDING') &&
+                        uiPermissions.canSubmit && (
+                          <Button
+                            variant="success"
+                            size="sm"
+                            className="d-flex align-items-center gap-1"
+                            onClick={() => setActiveWorkflowModal('submit')}
+                            disabled={submitting}
+                          >
+                            <IconifyIcon icon="solar:check-circle-broken" width={16} />
+                            Submit Request
+                          </Button>
+                        )}
+                    </div>
                   </Col>
                 </Row>
               </CardBody>
