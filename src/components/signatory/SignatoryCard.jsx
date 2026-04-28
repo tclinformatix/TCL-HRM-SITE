@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { Card, CardBody, CardHeader, Badge, Button, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
@@ -8,7 +8,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-const TASK_ID = signatoryApprovalApi.taskTypes.journalentry ?? 36
+
 
 const SIGNATORY_ACTIONS = [
   { key: 'approve', actionName: 'Approve', variant: 'success', label: 'approved' },
@@ -24,7 +24,26 @@ import LayerCard, { normalizeEmployeeGroup } from '@/components/signatory/LayerC
 
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 
-const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, onActionSuccess }) => {
+const SignatoryCard = ({ signatory_details = {}, entryId, taskId, modelName, uiPermissions = {}, onActionSuccess }) => {
+  const [activeTaskId, setActiveTaskId] = useState(taskId || null)
+
+  useEffect(() => {
+    if (taskId) {
+      setActiveTaskId(taskId)
+      return
+    }
+
+    if (modelName) {
+      signatoryApprovalApi.getContentType(modelName)
+        .then((data) => {
+          if (data && data.length > 0) {
+            setActiveTaskId(data[0].id)
+          }
+        })
+        .catch((err) => console.error('Failed to fetch contentType id:', err))
+    }
+  }, [taskId, modelName])
+
   // Actionable / override permissions Derived directly from the signatory_details payload
   const actionablePkMap = useMemo(() => {
     // Map<pk, message> — message drives button label + behavior in EmployeeRow
@@ -87,8 +106,14 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
     const apiMap = {
       approve: () => signatoryApprovalApi.approve(selectedPk, c),
       reject: () => signatoryApprovalApi.reject(selectedPk, c),
-      overrideApprove: () => signatoryApprovalApi.overrideApprove(TASK_ID, entryId, c),
-      overrideReject: () => signatoryApprovalApi.overrideReject(TASK_ID, entryId, c),
+      overrideApprove: () => {
+        if (!activeTaskId) throw new Error('Task ID is not defined')
+        return signatoryApprovalApi.overrideApprove(activeTaskId, entryId, c)
+      },
+      overrideReject: () => {
+        if (!activeTaskId) throw new Error('Task ID is not defined')
+        return signatoryApprovalApi.overrideReject(activeTaskId, entryId, c)
+      },
     }
 
     const { label } = SIGNATORY_ACTIONS.find((a) => a.key === activeModal)
@@ -102,7 +127,7 @@ const SignatoryCard = ({ signatory_details = {}, entryId, uiPermissions = {}, on
     } finally {
       setActionLoading(false)
     }
-  }, [comment, activeModal, selectedPk, entryId, onActionSuccess])
+  }, [comment, activeModal, selectedPk, entryId, activeTaskId, onActionSuccess])
 
   // ── Derived ────────────────────────────────────────────────────────────
   const layers = Object.entries(signatory_details)

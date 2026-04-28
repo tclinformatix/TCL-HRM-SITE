@@ -6,7 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { journalEntryApi, journalLineApi } from '../../../voucher-management/utils/journalApi'
 import LoadingComponent from '@/components/LoadingComponent'
 import { fmt, toOpt } from '../../../voucher-management/utils/helper'
-import SignatoryCard from './SignatoryCard'
+import SignatoryCard from '@/components/signatory/SignatoryCard'
 import EntryInfoSection from './EntryInfoSection'
 import LineRow from './LineRow'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -500,6 +500,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
               <SignatoryCard
                 signatory_details={entry.signatory_details ?? {}}
                 entryId={entryId}
+                modelName="journalentry"
                 uiPermissions={uiPermissions}
                 onActionSuccess={loadEntry}
               />

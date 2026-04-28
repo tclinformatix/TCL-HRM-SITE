@@ -205,6 +205,18 @@ export const signatoryApprovalApi = {
     taskTypes: {journalentry: 36, boqbudgetingheader: 61, boqbudgetingversion: 63}, 
 
     /**
+     * Get content list by model name dynamically
+     * @param {string} modelName
+     */
+    getContentType: async (modelName) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/system-manager/signatory-utils/content-list/?model_name=${modelName}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Fetch all pending approvals for the current employee by content type
      * @param {number} taskContentTypeId - The content type ID (e.g., 36 for journalentry)
      */
