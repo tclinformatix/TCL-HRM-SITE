@@ -14,7 +14,6 @@ import { useModal } from '@/hooks/useModalView'
 import { assetRequestApi } from '../utils/assetRequestApi'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import AssetRequestEditForm from '../components/AssetRequestEditForm'
-import AssetRequestSideInfo from '../components/AssetRequestSideInfo'
 import WorkflowActionPanel from '@/components/signatory/WorkflowActionPanel'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
@@ -381,7 +380,7 @@ const AssetRequestDetailsPage = () => {
 
         <Row>
           {/* Main Details */}
-          <Col lg={8}>
+          <Col>
             <Card className="mb-4 shadow-sm border-0">
               <CardHeader className="bg-transparent border-bottom py-3">
                 <h6 className="card-title mb-0 d-flex align-items-center gap-2">
@@ -455,10 +454,6 @@ const AssetRequestDetailsPage = () => {
             )}
           </Col>
 
-          {/* Side Info */}
-          <Col lg={4}>
-            <AssetRequestSideInfo request={request} />
-          </Col>
         </Row>
 
         <RecordHistoryModal
