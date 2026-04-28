@@ -77,13 +77,7 @@ const SignatoryCard = ({
     return set
   }, [signatory_details])
 
-  const isTaskRejected = useMemo(
-    () =>
-      Object.values(signatory_details)
-        .flat()
-        .some((emp) => emp.status === 'Rejected'),
-    [signatory_details],
-  )
+
 
   const [activeModal, setActiveModal] = useState(null)
   const [selectedPk, setSelectedPk] = useState(null)
@@ -140,6 +134,7 @@ const SignatoryCard = ({
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
   const isDraft = status === 'DRAFT' || status === 'Draft'
+  const isTaskRejected = status === 'REJECTED' || status === 'Rejected'
   const layers = Object.entries(signatory_details)
 
   // Guard: If it's a draft or there are no signatories defined, we don't render the card at all
