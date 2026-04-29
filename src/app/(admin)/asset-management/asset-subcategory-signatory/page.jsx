@@ -9,6 +9,7 @@ import LoadingComponent from '@/components/LoadingComponent'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { assetCategoryApi } from '../asset-category/utils/assetCategoryApi'
 import { assetSubCategorySignatoryApi } from './utils/assetSubCategorySignatoryApi'
 import AssetSubCategorySignatoryFilters from './components/AssetSubCategorySignatoryFilters'
@@ -35,11 +36,17 @@ const AssetSubCategorySignatoryPage = () => {
   const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
   const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-subcategory-signatory', ['view', 'create', 'audit-view-model'])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-subcategory-signatory', [
+    'view',
+    'create',
+    'delete',
+    'audit-view-model',
+  ])
 
   const can = useMemo(
     () => ({
       create: hasPermission('create'),
+      delete: hasPermission('delete'),
       auditViewModel: hasPermission('audit-view-model'),
     }),
     [hasPermission],
@@ -65,8 +72,12 @@ const AssetSubCategorySignatoryPage = () => {
   const [pageSize, setPageSize] = useState(initialPageSizeRef.current)
   const recordHistory = useModal()
   const createModal = useModal()
+  const deleteModal = useModal()
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState('')
+  const [selectedRow, setSelectedRow] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   const updateQuery = useCallback(
     (page, size, compId, categoryId, subCategoryId) => {
@@ -284,6 +295,49 @@ const AssetSubCategorySignatoryPage = () => {
     [],
   )
 
+  const actions = useMemo(
+    () => [
+      {
+        key: 'view',
+        label: 'View Details',
+        icon: 'solar:eye-broken',
+        variant: 'soft-primary',
+        visible: true,
+        onClick: (row) => {
+          const id = getRecordId(row)
+          if (!id) return
+          const params = searchParams.toString()
+          router.push(
+            params ? `/asset-management/asset-subcategory-signatory/${id}?${params}` : `/asset-management/asset-subcategory-signatory/${id}`,
+          )
+        },
+      },
+      {
+        key: 'history',
+        label: 'View History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: can.auditViewModel,
+        onClick: () => {
+          recordHistory.show()
+        },
+      },
+      {
+        key: 'delete',
+        label: 'Delete',
+        icon: 'solar:trash-bin-minimalistic-broken',
+        variant: 'soft-danger',
+        visible: can.delete,
+        onClick: (row) => {
+          setSelectedRow(row)
+          setDeleteError('')
+          deleteModal.show()
+        },
+      },
+    ],
+    [can.auditViewModel, can.delete, deleteModal, recordHistory, router, searchParams],
+  )
+
   const handleCompanyChange = useCallback(
     async (nextCompanyId) => {
       try {
@@ -417,6 +471,34 @@ const AssetSubCategorySignatoryPage = () => {
     return () => clearTimeout(timeoutId)
   }, [createError])
 
+  const handleDeleteConfirm = useCallback(async () => {
+    const id = getRecordId(selectedRow)
+    if (!isValidId(id)) return
+
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await assetSubCategorySignatoryApi.delete(id)
+      deleteModal.hide()
+      setSelectedRow(null)
+      await fetchLayers(company, category, subCategory, pagination.currentPage, pageSize)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete signatory layer.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [category, company, deleteModal, fetchLayers, pageSize, pagination.currentPage, selectedRow, subCategory])
+
+  useEffect(() => {
+    if (!deleteError) return
+
+    const timeoutId = setTimeout(() => {
+      setDeleteError('')
+    }, 5000)
+
+    return () => clearTimeout(timeoutId)
+  }, [deleteError])
+
   const handlePageChange = useCallback(
     async (page) => {
       if (!isValidId(company) || !isValidId(category) || !isValidId(subCategory)) return
@@ -488,6 +570,7 @@ const AssetSubCategorySignatoryPage = () => {
             <AssetSubCategorySignatoryTableSection
               data={rows}
               columns={columns}
+              actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
               pageSize={pageSize}
@@ -511,6 +594,21 @@ const AssetSubCategorySignatoryPage = () => {
             />
           </Col>
         </Row>
+
+        <DeleteConfirmModal
+          show={deleteModal.open}
+          onHide={() => {
+            deleteModal.hide()
+            setSelectedRow(null)
+            setDeleteError('')
+          }}
+          onConfirm={handleDeleteConfirm}
+          title="Delete Signatory Layer"
+          message="Are you sure you want to delete this signatory layer?"
+          itemName={selectedRow?.name}
+          submitting={deleting}
+          error={deleteError}
+        />
 
         <HistoryViewModal show={recordHistory.open} fetchData={assetSubCategorySignatoryApi.getModelHistory} onHide={recordHistory.hide} />
 

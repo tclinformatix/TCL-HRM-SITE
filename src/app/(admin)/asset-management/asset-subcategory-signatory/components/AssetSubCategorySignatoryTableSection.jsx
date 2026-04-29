@@ -7,6 +7,7 @@ import PaginationBar from '@/components/PaginationBar'
 const AssetSubCategorySignatoryTableSection = ({
   data = [],
   columns = [],
+  actions = [],
   pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
   tableLoading = false,
   pageSize = 20,
@@ -33,7 +34,15 @@ const AssetSubCategorySignatoryTableSection = ({
       </CardHeader>
 
       <CardBody className="p-3">
-        <TableView data={data} columns={columns} loading={tableLoading} emptyText={emptyText} onRowClick={onRowClick} rowClassName={rowClassName} />
+        <TableView
+          data={data}
+          columns={columns}
+          actions={actions}
+          loading={tableLoading}
+          emptyText={emptyText}
+          onRowClick={onRowClick}
+          rowClassName={rowClassName}
+        />
 
         {company && !tableLoading && (
           <div className="mt-3">
