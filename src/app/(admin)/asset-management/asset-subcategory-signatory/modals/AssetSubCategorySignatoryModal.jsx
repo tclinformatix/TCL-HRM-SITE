@@ -25,6 +25,7 @@ const AssetSubCategorySignatoryModal = ({
   categoryName,
   subCategoryId,
   subCategoryName,
+  excludedEmployeeIds = new Set(),
 }) => {
   const [formData, setFormData] = useState(INITIAL_FORM)
   const [employees, setEmployees] = useState([])
@@ -95,11 +96,16 @@ const AssetSubCategorySignatoryModal = ({
 
   const employeeOptions = useMemo(
     () =>
-      employees.map((employee) => ({
-        value: String(employee.employee_id),
-        label: `${employee.employee_full_name || 'Unnamed Employee'} (${employee.employee_id})${employee.employee_designation_title ? ` - ${employee.employee_designation_title}` : ''}`,
-      })),
-    [employees],
+      employees
+        .filter((employee) => {
+          const empId = String(employee.employee_id)
+          return !excludedEmployeeIds.has(empId)
+        })
+        .map((employee) => ({
+          value: String(employee.employee_id),
+          label: `${employee.employee_full_name || 'Unnamed Employee'} (${employee.employee_id})${employee.employee_designation_title ? ` - ${employee.employee_designation_title}` : ''}`,
+        })),
+    [employees, excludedEmployeeIds],
   )
 
   const handleSubmit = (e) => {

@@ -60,6 +60,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const [editForm, setEditForm] = useState({ level_number: '', name: '', signatory_employee_ids: [] })
   const [employeeOptions, setEmployeeOptions] = useState([])
   const [loadingChoices, setLoadingChoices] = useState(false)
+  const [excludedEmployeeIds, setExcludedEmployeeIds] = useState(new Set())
 
   const showAlert = useCallback((message, type) => {
     setAlert({ show: true, message, type })
@@ -93,6 +94,42 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     }
   }, [])
 
+  const gatherExcludedEmployeeIds = useCallback(async (companyId, categoryId, subCategoryId, currentRecordId) => {
+    if (!companyId || !categoryId || !subCategoryId) {
+      setExcludedEmployeeIds(new Set())
+      return new Set()
+    }
+
+    try {
+      const list = await assetSubCategorySignatoryApi.getList({
+        companyId,
+        categoryId,
+        subCategoryId,
+      })
+
+      const allLayers = Array.isArray(list?.results) ? list.results : Array.isArray(list) ? list : []
+      const excluded = new Set()
+
+      allLayers.forEach((layer) => {
+        if (layer.id !== currentRecordId) {
+          const layerSignatories = getSignatories(layer)
+          layerSignatories.forEach((signatory) => {
+            const empId = String(getEmployeeId(signatory))
+            if (empId && empId !== '—') {
+              excluded.add(empId)
+            }
+          })
+        }
+      })
+
+      setExcludedEmployeeIds(excluded)
+      return excluded
+    } catch (err) {
+      setExcludedEmployeeIds(new Set())
+      return new Set()
+    }
+  }, [])
+
   const buildEditForm = useCallback((nextDetail) => {
     return {
       level_number: nextDetail?.level_number ?? '',
@@ -113,17 +150,23 @@ const AssetSubCategorySignatoryDetailsPage = () => {
 
       const companyId = searchParams.get('company_id')
       const categoryId = searchParams.get('category_id')
+      const subCategoryId = data?.sub_category_id ?? data?.sub_category?.id ?? data?.sub_category ?? data?.sub_category_details?.id ?? ''
+
       if (companyId && categoryId) {
         await loadEmployeeChoices(companyId, categoryId)
+        if (subCategoryId) {
+          await gatherExcludedEmployeeIds(companyId, categoryId, subCategoryId, recordId)
+        }
       } else {
         setEmployeeOptions([])
+        setExcludedEmployeeIds(new Set())
       }
     } catch (err) {
       setError(err.message || 'Failed to load signatory layer details.')
     } finally {
       setPageLoading(false)
     }
-  }, [buildEditForm, loadEmployeeChoices, recordId, searchParams])
+  }, [buildEditForm, gatherExcludedEmployeeIds, loadEmployeeChoices, recordId, searchParams])
   useEffect(() => {
     loadDetail()
   }, [loadDetail])
@@ -140,11 +183,18 @@ const AssetSubCategorySignatoryDetailsPage = () => {
 
   const employeeDropdownOptions = useMemo(
     () =>
-      employeeOptions.map((employee) => ({
-        value: String(employee.employee_id),
-        label: `${employee.employee_full_name || 'Unnamed Employee'} (${employee.employee_id})${employee.employee_designation_title ? ` - ${employee.employee_designation_title}` : ''}`,
-      })),
-    [employeeOptions],
+      employeeOptions
+        .filter((employee) => {
+          const empId = String(employee.employee_id)
+          const isExcluded = excludedEmployeeIds.has(empId)
+          const isCurrentlySelected = editForm.signatory_employee_ids.includes(empId)
+          return !isExcluded || isCurrentlySelected
+        })
+        .map((employee) => ({
+          value: String(employee.employee_id),
+          label: `${employee.employee_full_name || 'Unnamed Employee'} (${employee.employee_id})${employee.employee_designation_title ? ` - ${employee.employee_designation_title}` : ''}`,
+        })),
+    [employeeOptions, excludedEmployeeIds, editForm.signatory_employee_ids],
   )
 
   const handleStartEdit = useCallback(() => {

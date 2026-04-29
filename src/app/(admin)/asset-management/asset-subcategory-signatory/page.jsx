@@ -25,9 +25,29 @@ const toPositiveInt = (value, fallback) => {
 const normalizeQueryValue = (value) => (value && value !== 'undefined' && value !== 'null' ? value : '')
 const isValidId = (value) => value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null'
 const getItemId = (item) => item?.pk
-const getRecordId = (item) => item?.id ?? item?.pk ?? ''
+const getRecordId = (item) => item?.id
 const getCreatedRecordId = (payload) => payload?.id
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
+
+const getSignatories = (detail) => detail?.signatories || []
+
+const getEmployeeId = (item) => item?.employee_id
+
+const getExcludedEmployeeIdsFromLayers = (layers) => {
+  const excluded = new Set()
+  layers.forEach((layer) => {
+    const signatories = layer?.signatories || []
+    if (Array.isArray(signatories)) {
+      signatories.forEach((signatory) => {
+        const empId = signatory?.employee_id
+        if (empId) {
+          excluded.add(String(empId))
+        }
+      })
+    }
+  })
+  return excluded
+}
 
 const AssetSubCategorySignatoryPage = () => {
   const router = useRouter()
@@ -250,7 +270,7 @@ const AssetSubCategorySignatoryPage = () => {
       toOpt(
         subCategories,
         (item) => getItemId(item),
-        (item) => item.name || item.sub_category_name || `#${getItemId(item)}`,
+        (item) => item.name,
       ),
     [subCategories],
   )
@@ -262,14 +282,14 @@ const AssetSubCategorySignatoryPage = () => {
         label: 'Level',
         render: (value) => (
           <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14">
-            {value ?? '—'}
+            {value}
           </Badge>
         ),
       },
       {
         key: 'name',
         label: 'Layer Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{value || '—'}</span>,
+        render: (value) => <span className="entity-name-link fw-medium text-dark">{value}</span>,
       },
       {
         key: 'signatory_count',
@@ -277,19 +297,19 @@ const AssetSubCategorySignatoryPage = () => {
         align: 'center',
         render: (value) => (
           <Badge bg="info" className="bg-opacity-10 text-info fw-normal fs-12">
-            {value ?? 0}
+            {value}
           </Badge>
         ),
       },
       {
         key: 'category_name',
         label: 'Category',
-        render: (value) => <span>{value || '—'}</span>,
+        render: (value) => <span>{value}</span>,
       },
       {
         key: 'sub_category_name',
         label: 'Sub Category',
-        render: (value) => <span>{value || '—'}</span>,
+        render: (value) => <span>{value}</span>,
       },
     ],
     [],
@@ -422,12 +442,14 @@ const AssetSubCategorySignatoryPage = () => {
     [company, category, fetchLayers, pageSize, pathname, router, showAlert],
   )
 
-  const selectedCompanyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name ?? '', [companies, company])
-  const selectedCategoryName = useMemo(() => categories.find((item) => String(item.id) === String(category))?.name ?? '', [categories, category])
+  const selectedCompanyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name, [companies, company])
+  const selectedCategoryName = useMemo(() => categories.find((item) => String(item.id) === String(category))?.name, [categories, category])
   const selectedSubCategoryName = useMemo(
-    () => subCategories.find((item) => String(getItemId(item)) === String(subCategory))?.name ?? '',
+    () => subCategories.find((item) => String(getItemId(item)) === String(subCategory))?.name,
     [subCategories, subCategory],
   )
+
+  const excludedEmployeeIds = useMemo(() => getExcludedEmployeeIdsFromLayers(rows), [rows])
 
   const handleOpenCreate = useCallback(() => {
     setCreateError('')
@@ -518,7 +540,7 @@ const AssetSubCategorySignatoryPage = () => {
     [company, category, subCategory, fetchLayers],
   )
 
-  const companyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name ?? '', [companies, company])
+  const companyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name, [companies, company])
   useEffect(() => {
     document.title = companyName ? `Asset Sub Category Signatories - ${companyName} - NEXORA` : 'Asset Sub Category Signatories - NEXORA'
     return () => {
@@ -630,6 +652,7 @@ const AssetSubCategorySignatoryPage = () => {
           categoryName={selectedCategoryName}
           subCategoryId={subCategory}
           subCategoryName={selectedSubCategoryName}
+          excludedEmployeeIds={excludedEmployeeIds}
         />
       </>
     </PageAccessGuard>
