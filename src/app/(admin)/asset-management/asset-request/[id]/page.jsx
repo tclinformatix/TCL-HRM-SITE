@@ -330,24 +330,18 @@ const AssetRequestDetailsPage = () => {
               </div>
 
               <div className="d-flex align-items-center gap-2">
-                <WorkflowActionPanel
-                  status={request?.status}
-                  uiPermissions={uiPermissions}
-                  onAction={handleWorkflowAction}
-                  loadingAction={submitting}>
-                  {uiPermissions.canAuditView && (
-                    <Button variant="soft-secondary" size="sm" onClick={recordHistory.show}>
-                      <IconifyIcon icon="solar:history-broken" className="me-1" />
-                      History
-                    </Button>
-                  )}
-                  {uiPermissions.canUpdate && (request?.status === 'DRAFT' || request?.status === 'REJECTED') && (
-                    <Button variant="soft-info" size="sm" onClick={handleEditClick}>
-                      <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                      Edit
-                    </Button>
-                  )}
-                </WorkflowActionPanel>
+                {uiPermissions.canUpdate && (request?.status === 'DRAFT' || request?.status === 'REJECTED') && (
+                  <Button variant="soft-info" size="sm" onClick={handleEditClick}>
+                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    Edit
+                  </Button>
+                )}
+                {uiPermissions.canAuditView && (
+                  <Button variant="soft-secondary" size="sm" onClick={recordHistory.show}>
+                    <IconifyIcon icon="solar:history-broken" className="me-1" />
+                    History
+                  </Button>
+                )}
               </div>
             </div>
           </Col>
@@ -433,6 +427,16 @@ const AssetRequestDetailsPage = () => {
             </div>
           </CardBody>
         </Card>
+
+        {/* Action Panel before Signatories */}
+        <div className="d-flex justify-content-end align-items-center mb-3">
+          <WorkflowActionPanel
+            status={request?.status}
+            uiPermissions={uiPermissions}
+            onAction={handleWorkflowAction}
+            loadingAction={submitting}
+          />
+        </div>
 
         {/* Workflow / Signatories */}
         <div className="mb-4">
