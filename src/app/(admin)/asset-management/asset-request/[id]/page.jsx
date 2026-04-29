@@ -455,7 +455,7 @@ const AssetRequestDetailsPage = () => {
         {/* Workflow / Signatories */}
         <div className="mb-4">
           <SignatoryCard
-            signatory_details={request.signatory_details}
+            signatory_details={request?.signatory_details || {}}
             objectId={requestId}
             modelName="assetrequest"
             status={request?.status}
