@@ -12,7 +12,7 @@ import { boqBudgetingApi }    from '@/utils/projectManagementApi';
 
 import BudgetInfoSection       from './components/BudgetInfoSection';
 import BudgetItemsSection      from './components/BudgetItemsSection';
-import BudgetingSignatoryCard  from './components/BudgetingSignatoryCard';
+import SignatoryCard from '@/components/signatory/SignatoryCard';
 
 const BudgetItemsPage = () => {
     const { budgetHeaderId } = useParams();
@@ -136,9 +136,12 @@ const BudgetItemsPage = () => {
                             {data.signatory_details && Object.keys(data.signatory_details).length > 0 && (
                                 <Row className="mt-3">
                                     <Col xl={12}>
-                                        <BudgetingSignatoryCard
-                                            signatoryDetails={data.signatory_details}
-                                            latestVersionId={data.boq_budget_latest_version_pk}
+                                        <SignatoryCard
+                                            signatory_details={data.signatory_details}
+                                            objectId={data.boq_budget_latest_version_pk}
+                                            // taskId={data.id}
+                                            modelName={'boqbudgetversion'}
+                                            status={data.status_display}
                                             uiPermissions={uiPermissions}
                                             onActionSuccess={fetchData}
                                         />
