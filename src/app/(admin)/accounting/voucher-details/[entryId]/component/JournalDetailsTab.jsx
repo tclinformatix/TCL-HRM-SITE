@@ -483,6 +483,12 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                     )}
                   </Button>
                 )}
+
+                {(entry.status === 'POSTED' || entry.status === 'Approved' || entry.status === 'APPROVED') && uiPermissions.canOverride && (
+                  <Button variant="info" disabled={loading.action} onClick={() => setActiveModal('reverse')}>
+                    <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse
+                  </Button>
+                )}
               </WorkflowActionPanel>
             </div>
           </Col>

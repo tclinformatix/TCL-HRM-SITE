@@ -44,12 +44,7 @@ const WorkflowActionPanel = ({
         </Button>
       )}
 
-      {/* Global Reverse/Cancel Condition: Must be approved/posted, allowed to override */}
-      {isApproved && uiPermissions.canOverride && (
-        <Button variant="info" disabled={loadingAction} onClick={() => onAction('reverse')}>
-          <IconifyIcon icon="solar:restart-broken" className="me-1" /> {reverseLabel}
-        </Button>
-      )}
+
     </div>
   )
 }
