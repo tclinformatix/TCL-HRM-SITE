@@ -12,6 +12,7 @@ const AssetSubCategorySignatoryTableSection = ({
   pageSize = 20,
   onPageSizeChange = () => {},
   onPageChange = () => {},
+  onRowClick = null,
   company = '',
   emptyText = 'No records found.',
 }) => {
@@ -31,7 +32,7 @@ const AssetSubCategorySignatoryTableSection = ({
       </CardHeader>
 
       <CardBody className="p-3">
-        <TableView data={data} columns={columns} loading={tableLoading} emptyText={emptyText} />
+        <TableView data={data} columns={columns} loading={tableLoading} emptyText={emptyText} onRowClick={onRowClick} />
 
         {company && !tableLoading && (
           <div className="mt-3">

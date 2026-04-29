@@ -24,6 +24,7 @@ const toPositiveInt = (value, fallback) => {
 const normalizeQueryValue = (value) => (value && value !== 'undefined' && value !== 'null' ? value : '')
 const isValidId = (value) => value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null'
 const getItemId = (item) => item?.pk
+const getRecordId = (item) => item?.id ?? item?.pk ?? ''
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
 
 const AssetSubCategorySignatoryPage = () => {
@@ -479,6 +480,12 @@ const AssetSubCategorySignatoryPage = () => {
               pageSize={pageSize}
               onPageSizeChange={handlePageSizeChange}
               onPageChange={handlePageChange}
+              onRowClick={(row) => {
+                const id = getRecordId(row)
+                if (!id) return
+                const params = searchParams.toString()
+                router.push(params ? `/asset-management/asset-subcategory-signatory/${id}?${params}` : `/asset-management/asset-subcategory-signatory/${id}`)
+              }}
               company={company}
               emptyText={
                 !company || !category || !subCategory
