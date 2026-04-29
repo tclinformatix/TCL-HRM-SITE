@@ -50,6 +50,15 @@ export const assetSubCategoryApi = {
     return handleApiError(response)
   },
 
+  getByCategory: async (companyId, categoryId) => {
+    const params = new URLSearchParams({
+      company_id: String(companyId),
+      category_id: String(categoryId),
+    })
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/list/?${params.toString()}`, { headers: getHeaders() })
+    return handleApiError(response)
+  },
+
   getById: async (id) => {
     const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${id}/detail`, {
       headers: getHeaders(),

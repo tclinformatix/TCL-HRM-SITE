@@ -94,7 +94,7 @@ const AssetSubCategorySignatoryPage = () => {
       return []
     }
 
-    const data = await assetSubCategoryApi.get(companyId, 200, 1, '', categoryId)
+    const data = await assetSubCategoryApi.getByCategory(companyId, categoryId)
     const list = data.results || []
     setSubCategories(list)
     return list
@@ -149,42 +149,15 @@ const AssetSubCategorySignatoryPage = () => {
 
         setCompany(targetCompanyId)
 
-        const categoryList = await loadCategories(targetCompanyId)
-        const urlCategoryId = searchParams.get('category_id') || ''
-        let targetCategoryId =
-          urlCategoryId && categoryList.some((item) => String(item.id) === String(urlCategoryId)) ? urlCategoryId : String(categoryList[0]?.id || '')
+        await loadCategories(targetCompanyId)
 
-        if (!targetCategoryId) {
-          setCategory('')
-          setSubCategories([])
-          setRows([])
-          return
-        }
-
-        setCategory(targetCategoryId)
-
-        const subCategoryList = await loadSubCategories(targetCompanyId, targetCategoryId)
-        const urlSubCategoryId = searchParams.get('sub_category_id') || ''
-        let targetSubCategoryId =
-          urlSubCategoryId && subCategoryList.some((item) => String(item.id) === String(urlSubCategoryId))
-            ? urlSubCategoryId
-            : String(subCategoryList[0]?.id || '')
-
-        setSubCategory(targetSubCategoryId)
-
-        if (targetSubCategoryId) {
-          await fetchLayers(targetCompanyId, targetCategoryId, targetSubCategoryId, initialPageRef.current, initialPageSizeRef.current)
-        }
-
-        if (!urlCompanyId || !urlCategoryId || !urlSubCategoryId) {
-          const params = new URLSearchParams(searchParams.toString())
-          params.set('company_id', targetCompanyId)
-          params.set('category_id', targetCategoryId)
-          params.set('sub_category_id', targetSubCategoryId)
-          params.set('page', String(initialPageRef.current))
-          params.set('page_size', String(initialPageSizeRef.current))
-          router.replace(`${pathname}?${params.toString()}`)
-        }
+        const params = new URLSearchParams(searchParams.toString())
+        params.set('company_id', targetCompanyId)
+        params.delete('category_id')
+        params.delete('sub_category_id')
+        params.set('page', String(initialPageRef.current))
+        params.set('page_size', String(initialPageSizeRef.current))
+        router.replace(`${pathname}?${params.toString()}`)
       } catch (err) {
         showAlert(err.message || 'Failed to load asset sub-category signatories.', 'danger')
       } finally {
@@ -216,7 +189,7 @@ const AssetSubCategorySignatoryPage = () => {
       toOpt(
         subCategories,
         (item) => item.id,
-        (item) => item.sub_category_name,
+        (item) => item.name,
       ),
     [subCategories],
   )
@@ -270,22 +243,18 @@ const AssetSubCategorySignatoryPage = () => {
         setRows([])
         setPagination(EMPTY_PAGINATION)
 
-        const categoryList = await loadCategories(nextCompanyId)
-        const nextCategoryId = String(categoryList[0]?.id || '')
-        setCategory(nextCategoryId)
+        await loadCategories(nextCompanyId)
 
-        const subCategoryList = await loadSubCategories(nextCompanyId, nextCategoryId)
-        const nextSubCategoryId = String(subCategoryList[0]?.id || '')
-        setSubCategory(nextSubCategoryId)
-
-        if (nextCompanyId && nextCategoryId && nextSubCategoryId) {
-          await fetchLayers(nextCompanyId, nextCategoryId, nextSubCategoryId, 1, pageSize)
-        }
+        const params = new URLSearchParams(window.location.search)
+        params.set('company_id', String(nextCompanyId))
+        params.delete('category_id')
+        params.delete('sub_category_id')
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
       } catch (err) {
         showAlert(err.message || 'Failed to load signatory filters.', 'danger')
       }
     },
-    [fetchLayers, loadCategories, loadSubCategories, pageSize, showAlert],
+    [loadCategories, pathname, router, showAlert],
   )
 
   const handleCategoryChange = useCallback(
@@ -297,17 +266,17 @@ const AssetSubCategorySignatoryPage = () => {
         setPagination(EMPTY_PAGINATION)
 
         const subCategoryList = await loadSubCategories(company, nextCategoryId)
-        const nextSubCategoryId = String(subCategoryList[0]?.id || '')
-        setSubCategory(nextSubCategoryId)
+        setSubCategories(subCategoryList)
 
-        if (company && nextCategoryId && nextSubCategoryId) {
-          await fetchLayers(company, nextCategoryId, nextSubCategoryId, 1, pageSize)
-        }
+        const params = new URLSearchParams(window.location.search)
+        params.set('category_id', String(nextCategoryId))
+        params.delete('sub_category_id')
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
       } catch (err) {
         showAlert(err.message || 'Failed to load sub categories.', 'danger')
       }
     },
-    [company, fetchLayers, loadSubCategories, pageSize, showAlert],
+    [company, loadSubCategories, pathname, router, showAlert],
   )
 
   const handleSubCategoryChange = useCallback(
@@ -317,6 +286,10 @@ const AssetSubCategorySignatoryPage = () => {
         setRows([])
         setPagination(EMPTY_PAGINATION)
 
+        const params = new URLSearchParams(window.location.search)
+        params.set('sub_category_id', String(nextSubCategoryId))
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+
         if (company && category && nextSubCategoryId) {
           await fetchLayers(company, category, nextSubCategoryId, 1, pageSize)
         }
@@ -324,7 +297,7 @@ const AssetSubCategorySignatoryPage = () => {
         showAlert(err.message || 'Failed to load signatory layers.', 'danger')
       }
     },
-    [company, category, fetchLayers, pageSize, showAlert],
+    [company, category, fetchLayers, pageSize, pathname, router, showAlert],
   )
 
   const handlePageChange = useCallback(
