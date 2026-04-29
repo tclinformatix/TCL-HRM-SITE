@@ -59,6 +59,14 @@ export const assetSubCategoryApi = {
     return handleApiError(response)
   },
 
+  getEmployees: async (companyId) => {
+    const url = companyId
+      ? `${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`
+      : `${API_BASE_URL}/api/employee/employees/fetch-all/`
+    const response = await fetch(url, { headers: getHeaders() })
+    return handleApiError(response)
+  },
+
   getById: async (id) => {
     const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${id}/detail`, {
       headers: getHeaders(),

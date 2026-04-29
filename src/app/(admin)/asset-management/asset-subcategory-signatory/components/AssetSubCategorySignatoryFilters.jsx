@@ -14,6 +14,8 @@ const AssetSubCategorySignatoryFilters = ({
   subCategoryOptions = [],
   subCategory = '',
   onSubCategoryChange,
+  canCreate = false,
+  onOpenCreate,
   canAuditViewModel = false,
   onOpenHistory,
 }) => {
@@ -60,6 +62,11 @@ const AssetSubCategorySignatoryFilters = ({
           </Col>
 
           <Col className="d-flex justify-content-end gap-2 pb-1">
+            {canCreate && (
+              <Button variant="primary" size="sm" onClick={onOpenCreate} disabled={!company || !category || !subCategory}>
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Layer
+              </Button>
+            )}
             {canAuditViewModel && (
               <Button variant="secondary" size="sm" onClick={onOpenHistory} disabled={!company || !category || !subCategory}>
                 <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History

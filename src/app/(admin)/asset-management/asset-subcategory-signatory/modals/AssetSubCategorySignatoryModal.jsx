@@ -1,0 +1,304 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import { Alert, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
+
+const INITIAL_FORM = {
+  level_number: '',
+  name: '',
+  signatory_employee_ids: [],
+}
+
+const AssetSubCategorySignatoryModal = ({
+  show,
+  onHide,
+  onSave,
+  onDismissError,
+  submitting,
+  error,
+  companyId,
+  companyName,
+  categoryId,
+  categoryName,
+  subCategoryId,
+  subCategoryName,
+}) => {
+  const [formData, setFormData] = useState(INITIAL_FORM)
+  const [employees, setEmployees] = useState([])
+  const [subCategories, setSubCategories] = useState([])
+  const [employeesLoading, setEmployeesLoading] = useState(false)
+  const [choicesLoading, setChoicesLoading] = useState(false)
+  const [localError, setLocalError] = useState('')
+
+  useEffect(() => {
+    if (!show) {
+      setFormData(INITIAL_FORM)
+      setEmployees([])
+      setSubCategories([])
+      setEmployeesLoading(false)
+      setChoicesLoading(false)
+      setLocalError('')
+      return
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      level_number: prev.level_number || '',
+      name: prev.name || '',
+      signatory_employee_ids: prev.signatory_employee_ids || [],
+    }))
+  }, [show])
+
+  useEffect(() => {
+    if (!show || (!error && !localError)) return
+
+    const timeoutId = setTimeout(() => {
+      setLocalError('')
+      if (typeof onDismissError === 'function') onDismissError()
+    }, 5000)
+
+    return () => clearTimeout(timeoutId)
+  }, [show, error, localError, onDismissError])
+
+  useEffect(() => {
+    let active = true
+
+    const loadChoices = async () => {
+      if (!show || !companyId || !categoryId) {
+        setEmployees([])
+        setSubCategories([])
+        setEmployeesLoading(false)
+        setChoicesLoading(false)
+        return
+      }
+
+      setChoicesLoading(true)
+      setEmployeesLoading(true)
+      try {
+        const data = await assetSubCategorySignatoryApi.getUtils(companyId, categoryId)
+        if (!active) return
+
+        setEmployees(Array.isArray(data?.employees) ? data.employees : [])
+        setSubCategories(Array.isArray(data?.sub_categories) ? data.sub_categories : [])
+      } catch (err) {
+        if (!active) return
+        setEmployees([])
+        setSubCategories([])
+        setLocalError(err.message || 'Failed to load employees.')
+      } finally {
+        if (active) {
+          setEmployeesLoading(false)
+          setChoicesLoading(false)
+        }
+      }
+    }
+
+    loadChoices()
+
+    return () => {
+      active = false
+    }
+  }, [show, companyId, categoryId])
+
+  const employeeOptions = useMemo(
+    () =>
+      employees.map((employee) => ({
+        value: String(employee.employee_id),
+        label: `${employee.employee_full_name || 'Unnamed Employee'} (${employee.employee_id})${employee.employee_designation_title ? ` - ${employee.employee_designation_title}` : ''}`,
+      })),
+    [employees],
+  )
+
+  const subCategoryOptions = useMemo(
+    () =>
+      subCategories.map((subCategory) => ({
+        value: String(subCategory.pk ?? subCategory.id),
+        label: subCategory.name || subCategory.sub_category_name || `#${subCategory.pk ?? subCategory.id}`,
+      })),
+    [subCategories],
+  )
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    setLocalError('')
+
+    if (!companyId || !categoryId || !subCategoryId) {
+      setLocalError('Please select company, category, and sub category first.')
+      return
+    }
+
+    const levelNumber = Number(formData.level_number)
+    if (!levelNumber || levelNumber < 1) {
+      setLocalError('Level number is required.')
+      return
+    }
+
+    if (!formData.name.trim()) {
+      setLocalError('Layer name is required.')
+      return
+    }
+
+    if (!formData.signatory_employee_ids.length) {
+      setLocalError('Please select at least one employee.')
+      return
+    }
+
+    onSave({
+      sub_category: Number(subCategoryId),
+      level_number: levelNumber,
+      name: formData.name.trim(),
+      signatory_employee_ids: formData.signatory_employee_ids,
+    })
+  }
+
+  return (
+    <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
+      <Modal.Header closeButton>
+        <Modal.Title>
+          <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+          Create Asset Sub Category Signatory Layer
+        </Modal.Title>
+      </Modal.Header>
+
+      <Form onSubmit={handleSubmit}>
+        <Modal.Body>
+          {(error || localError) && (
+            <Alert
+              variant="danger"
+              dismissible
+              onClose={() => {
+                setLocalError('')
+                if (typeof onDismissError === 'function') onDismissError()
+              }}
+              className="mb-3">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+              {error || localError}
+            </Alert>
+          )}
+
+          {employeesLoading && (
+            <Alert variant="light" className="mb-3">
+              <Spinner animation="border" size="sm" className="me-2" />
+              Loading choices...
+            </Alert>
+          )}
+
+          <Row className="g-3 mb-3">
+            <Col md={4}>
+              <Form.Group>
+                <Form.Label>Company</Form.Label>
+                <Form.Control value={companyName || '—'} disabled />
+              </Form.Group>
+            </Col>
+            <Col md={4}>
+              <Form.Group>
+                <Form.Label>Category</Form.Label>
+                <Form.Control value={categoryName || '—'} disabled />
+              </Form.Group>
+            </Col>
+            <Col md={4}>
+              <Form.Group>
+                <Form.Label>Sub Category</Form.Label>
+                <Form.Control value={subCategoryName || '—'} disabled />
+              </Form.Group>
+            </Col>
+          </Row>
+
+          <Row className="g-3 mb-3">
+            <Col md={12}>
+              <UniversalSearchableDropdown
+                label="Sub Category Choice"
+                options={subCategoryOptions}
+                value={String(subCategoryId || '')}
+                onChange={() => {}}
+                placeholder={choicesLoading ? 'Loading sub categories...' : 'Select sub category...'}
+                showIcon={false}
+                disabled
+              />
+            </Col>
+          </Row>
+
+          <Row className="g-3">
+            <Col md={4}>
+              <Form.Group>
+                <Form.Label>
+                  Level Number <span className="text-danger">*</span>
+                </Form.Label>
+                <Form.Control
+                  type="number"
+                  min="1"
+                  value={formData.level_number}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, level_number: e.target.value }))}
+                  placeholder="Example: 1"
+                  disabled={submitting}
+                />
+              </Form.Group>
+            </Col>
+
+            <Col md={8}>
+              <Form.Group>
+                <Form.Label>
+                  Layer Name <span className="text-danger">*</span>
+                </Form.Label>
+                <Form.Control
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
+                  placeholder="e.g. First Layer"
+                  disabled={submitting}
+                />
+              </Form.Group>
+            </Col>
+
+            <Col md={12}>
+              <UniversalSearchableDropdown
+                label="Signatory Employees"
+                required
+                options={employeeOptions}
+                value={formData.signatory_employee_ids}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    signatory_employee_ids: Array.isArray(e.target.value) ? e.target.value.map(String) : [],
+                  }))
+                }
+                placeholder={employeesLoading ? 'Loading employees...' : 'Select employees...'}
+                showIcon={false}
+                isMulti
+                disabled={submitting || employeesLoading || !companyId}
+                hideSelectedOption={false}
+              />
+              <Form.Text className="text-muted">
+                Selected: {formData.signatory_employee_ids.length} employee{formData.signatory_employee_ids.length !== 1 ? 's' : ''}
+              </Form.Text>
+            </Col>
+          </Row>
+        </Modal.Body>
+
+        <Modal.Footer>
+          <Button variant="secondary" onClick={onHide} disabled={submitting}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={submitting || employeesLoading || !companyId || !categoryId || !subCategoryId}>
+            {submitting ? (
+              <>
+                <Spinner animation="border" size="sm" className="me-1" />
+                Creating...
+              </>
+            ) : (
+              <>
+                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                Create Layer
+              </>
+            )}
+          </Button>
+        </Modal.Footer>
+      </Form>
+    </Modal>
+  )
+}
+
+export default AssetSubCategorySignatoryModal

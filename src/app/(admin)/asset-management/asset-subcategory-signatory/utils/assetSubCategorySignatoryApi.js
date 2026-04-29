@@ -26,9 +26,27 @@ const handleApiError = async (response) => {
   return response.json()
 }
 
+const isValidId = (value) => value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null'
+
 export const assetSubCategorySignatoryApi = {
+  getUtils: async (companyId, categoryId) => {
+    if (!isValidId(companyId) || !isValidId(categoryId)) {
+      throw new Error('Company and category are required')
+    }
+
+    const params = new URLSearchParams({
+      company_id: String(companyId),
+      category_id: String(categoryId),
+    })
+
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset-sub-category-approval-level/utils?${params.toString()}`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
   getList: async ({ companyId, categoryId, subCategoryId, pageSize, page = 1, search }) => {
-    if (!companyId || !categoryId || !subCategoryId) {
+    if (!isValidId(companyId) || !isValidId(categoryId) || !isValidId(subCategoryId)) {
       throw new Error('Company, category, and sub-category are required')
     }
 
@@ -44,7 +62,7 @@ export const assetSubCategorySignatoryApi = {
       params.set('search', String(search))
     }
 
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-sub-category-approval-level/list?${params.toString()}`, {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-sub-category-approval-level/list/?${params.toString()}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
