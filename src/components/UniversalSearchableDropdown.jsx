@@ -373,7 +373,7 @@ const UniversalSearchableDropdown = ({
       <div
         ref={controlRef}
         className={`form-control d-flex flex-wrap align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
-        style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: compact ? '38px' : '42px', paddingRight: '2.25rem', ...style }}
+        style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: compact ? '38px' : '42px', ...style }}
         onClick={() => {
           if (disabled) return
           updateMenuPosition()
@@ -398,19 +398,9 @@ const UniversalSearchableDropdown = ({
               </span>
             ))
           ) : selected ? (
-            <span className="text-dark d-flex align-items-center justify-content-start gap-1 w-100 text-start">
+            <span className="text-dark d-flex align-items-center justify-content-start gap-1 text-start">
               {showIcon && <IconifyIcon icon={icon} className="fs-14" />}
               {getDisplayText(selected)}
-              {!disabled && (
-                <IconifyIcon
-                  icon="solar:close-circle-bold-duotone"
-                  className="ms-1 cursor-pointer text-danger fs-18"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    removeSelection(selected)
-                  }}
-                />
-              )}
             </span>
           ) : (
             <span className="text-muted">
@@ -419,7 +409,19 @@ const UniversalSearchableDropdown = ({
             </span>
           )}
         </div>
-        <IconifyIcon icon={isOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'} />
+        <div className="d-flex align-items-center ms-auto">
+          {!isMulti && selected && !disabled && (
+            <IconifyIcon
+              icon="solar:close-circle-bold-duotone"
+              className="cursor-pointer text-danger fs-18 me-1"
+              onClick={(e) => {
+                e.stopPropagation()
+                removeSelection(selected)
+              }}
+            />
+          )}
+          <IconifyIcon icon={isOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'} />
+        </div>
       </div>
 
       {/* Portal Menu */}
