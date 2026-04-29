@@ -28,10 +28,6 @@ const getSignatories = (detail) => {
 const getEmployeeId = (item) => item?.employee_id || item?.id || item?.pk || '—'
 const getEmployeeName = (item) => item?.employee_full_name || item?.name || item?.employee_name || 'Unnamed Employee'
 const getEmployeeDesignation = (item) => item?.employee_designation_title || item?.designation || item?.designation_name || ''
-const getDetailCompanyId = (detail) => detail?.company_id ?? detail?.company?.id ?? detail?.company ?? detail?.company_details?.id ?? ''
-const getDetailCategoryId = (detail) => detail?.category_id ?? detail?.category?.id ?? detail?.category ?? detail?.category_details?.id ?? ''
-const getDetailSubCategoryId = (detail) =>
-  detail?.sub_category_id ?? detail?.sub_category?.id ?? detail?.sub_category ?? detail?.sub_category_details?.id ?? ''
 const getSignatoryEmployeeIds = (detail) =>
   getSignatories(detail)
     .map((item) => String(getEmployeeId(item)))
@@ -86,6 +82,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     try {
       const utils = await assetSubCategorySignatoryApi.getUtils(companyId, categoryId)
       const employees = Array.isArray(utils?.employees) ? utils.employees : []
+
       setEmployeeOptions(employees)
       return employees
     } catch (err) {
@@ -114,8 +111,8 @@ const AssetSubCategorySignatoryDetailsPage = () => {
       setDetail(data)
       setEditForm(buildEditForm(data))
 
-      const companyId = getDetailCompanyId(data)
-      const categoryId = getDetailCategoryId(data)
+      const companyId = searchParams.get('company_id')
+      const categoryId = searchParams.get('category_id')
       if (companyId && categoryId) {
         await loadEmployeeChoices(companyId, categoryId)
       } else {
@@ -126,8 +123,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
-  }, [buildEditForm, loadEmployeeChoices, recordId])
-
+  }, [buildEditForm, loadEmployeeChoices, recordId, searchParams])
   useEffect(() => {
     loadDetail()
   }, [loadDetail])
@@ -190,7 +186,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
       signatory_employee_ids: editForm.signatory_employee_ids,
     }
 
-    const subCategoryId = getDetailSubCategoryId(detail) || searchParams.get('sub_category_id')
+    const subCategoryId = detail?.sub_category_id ?? detail?.sub_category?.id ?? detail?.sub_category ?? detail?.sub_category_details?.id ?? ''
     if (subCategoryId) {
       payload.sub_category = Number(subCategoryId)
     }
@@ -212,7 +208,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     } finally {
       setSavingEdit(false)
     }
-  }, [buildEditForm, detail, editForm, loadDetail, recordId, searchParams, showAlert])
+  }, [buildEditForm, detail, editForm, loadDetail, recordId, showAlert])
 
   const handleBack = useCallback(() => {
     const query = searchParams.toString()
@@ -340,19 +336,13 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                               />
                             </Form.Group>
                           </Col>
-                          <Col md={4}>
-                            <Form.Group>
-                              <Form.Label>Company</Form.Label>
-                              <Form.Control value={toText(detail?.company_name)} disabled />
-                            </Form.Group>
-                          </Col>
-                          <Col md={4}>
+                          <Col md={6}>
                             <Form.Group>
                               <Form.Label>Category</Form.Label>
                               <Form.Control value={toText(detail?.category_name)} disabled />
                             </Form.Group>
                           </Col>
-                          <Col md={4}>
+                          <Col md={6}>
                             <Form.Group>
                               <Form.Label>Sub Category</Form.Label>
                               <Form.Control value={toText(detail?.sub_category_name)} disabled />
@@ -404,10 +394,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                       <Col md={3}>
                         <small className="text-muted d-block">Sub Category</small>
                         <div className="fw-medium mt-1">{toText(detail?.sub_category_name)}</div>
-                      </Col>
-                      <Col md={12}>
-                        <small className="text-muted d-block">Company</small>
-                        <div className="fw-medium mt-1">{toText(detail?.company_name)}</div>
                       </Col>
                     </Row>
                   </CardBody>
