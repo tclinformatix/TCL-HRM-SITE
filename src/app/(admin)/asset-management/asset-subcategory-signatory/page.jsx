@@ -25,6 +25,7 @@ const normalizeQueryValue = (value) => (value && value !== 'undefined' && value 
 const isValidId = (value) => value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null'
 const getItemId = (item) => item?.pk
 const getRecordId = (item) => item?.id ?? item?.pk ?? ''
+const getCreatedRecordId = (payload) => payload?.id
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
 
 const AssetSubCategorySignatoryPage = () => {
@@ -382,8 +383,20 @@ const AssetSubCategorySignatoryPage = () => {
       setCreating(true)
       setCreateError('')
       try {
-        await assetSubCategorySignatoryApi.create(payload)
+        const created = await assetSubCategorySignatoryApi.create(payload)
+        const createdId = getCreatedRecordId(created)
         createModal.hide()
+
+        if (isValidId(createdId)) {
+          const params = searchParams.toString()
+          router.push(
+            params
+              ? `/asset-management/asset-subcategory-signatory/${createdId}?${params}`
+              : `/asset-management/asset-subcategory-signatory/${createdId}`,
+          )
+          return
+        }
+
         await fetchLayers(company, category, subCategory, pagination.currentPage, pageSize)
       } catch (err) {
         setCreateError(err.message || 'Failed to create signatory layer.')
@@ -391,7 +404,7 @@ const AssetSubCategorySignatoryPage = () => {
         setCreating(false)
       }
     },
-    [category, company, createModal, fetchLayers, pageSize, pagination.currentPage, subCategory],
+    [category, company, createModal, fetchLayers, pageSize, pagination.currentPage, router, searchParams, subCategory],
   )
 
   useEffect(() => {
@@ -488,6 +501,7 @@ const AssetSubCategorySignatoryPage = () => {
                   params ? `/asset-management/asset-subcategory-signatory/${id}?${params}` : `/asset-management/asset-subcategory-signatory/${id}`,
                 )
               }}
+              rowClassName={() => 'entity-list-row'}
               company={company}
               emptyText={
                 !company || !category || !subCategory

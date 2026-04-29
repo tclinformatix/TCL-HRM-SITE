@@ -28,18 +28,14 @@ const AssetSubCategorySignatoryModal = ({
 }) => {
   const [formData, setFormData] = useState(INITIAL_FORM)
   const [employees, setEmployees] = useState([])
-  const [subCategories, setSubCategories] = useState([])
   const [employeesLoading, setEmployeesLoading] = useState(false)
-  const [choicesLoading, setChoicesLoading] = useState(false)
   const [localError, setLocalError] = useState('')
 
   useEffect(() => {
     if (!show) {
       setFormData(INITIAL_FORM)
       setEmployees([])
-      setSubCategories([])
       setEmployeesLoading(false)
-      setChoicesLoading(false)
       setLocalError('')
       return
     }
@@ -69,29 +65,23 @@ const AssetSubCategorySignatoryModal = ({
     const loadChoices = async () => {
       if (!show || !companyId || !categoryId) {
         setEmployees([])
-        setSubCategories([])
         setEmployeesLoading(false)
-        setChoicesLoading(false)
         return
       }
 
-      setChoicesLoading(true)
       setEmployeesLoading(true)
       try {
         const data = await assetSubCategorySignatoryApi.getUtils(companyId, categoryId)
         if (!active) return
 
         setEmployees(Array.isArray(data?.employees) ? data.employees : [])
-        setSubCategories(Array.isArray(data?.sub_categories) ? data.sub_categories : [])
       } catch (err) {
         if (!active) return
         setEmployees([])
-        setSubCategories([])
         setLocalError(err.message || 'Failed to load employees.')
       } finally {
         if (active) {
           setEmployeesLoading(false)
-          setChoicesLoading(false)
         }
       }
     }
@@ -110,15 +100,6 @@ const AssetSubCategorySignatoryModal = ({
         label: `${employee.employee_full_name || 'Unnamed Employee'} (${employee.employee_id})${employee.employee_designation_title ? ` - ${employee.employee_designation_title}` : ''}`,
       })),
     [employees],
-  )
-
-  const subCategoryOptions = useMemo(
-    () =>
-      subCategories.map((subCategory) => ({
-        value: String(subCategory.pk ?? subCategory.id),
-        label: subCategory.name || subCategory.sub_category_name || `#${subCategory.pk ?? subCategory.id}`,
-      })),
-    [subCategories],
   )
 
   const handleSubmit = (e) => {
@@ -204,20 +185,6 @@ const AssetSubCategorySignatoryModal = ({
                 <Form.Label>Sub Category</Form.Label>
                 <Form.Control value={subCategoryName || '—'} disabled />
               </Form.Group>
-            </Col>
-          </Row>
-
-          <Row className="g-3 mb-3">
-            <Col md={12}>
-              <UniversalSearchableDropdown
-                label="Sub Category Choice"
-                options={subCategoryOptions}
-                value={String(subCategoryId || '')}
-                onChange={() => {}}
-                placeholder={choicesLoading ? 'Loading sub categories...' : 'Select sub category...'}
-                showIcon={false}
-                disabled
-              />
             </Col>
           </Row>
 
