@@ -86,7 +86,12 @@ const AssetRequestEditForm = ({
               <Form.Label>
                 Required Date <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control type="date" value={editForm.required_date} onChange={(e) => handleEditChange('required_date', e.target.value)} />
+              <Form.Control 
+                type="date" 
+                value={editForm.required_date} 
+                onChange={(e) => handleEditChange('required_date', e.target.value)} 
+                min={new Date().toLocaleDateString('en-CA')}
+              />
             </Form.Group>
           </Col>
 
@@ -118,7 +123,7 @@ const AssetRequestEditForm = ({
 
           <Col md={12}>
             <Form.Group>
-              <Form.Label>Description</Form.Label>
+              <Form.Label>Description <span className="text-danger">*</span></Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}

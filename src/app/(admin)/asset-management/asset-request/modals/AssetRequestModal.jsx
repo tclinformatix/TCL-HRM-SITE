@@ -111,6 +111,14 @@ const AssetRequestModal = ({
     if (!formData.quantity || formData.quantity < 1) return setFormError('Quantity must be at least 1.')
     if (!formData.required_date) return setFormError('Required Date is required.')
 
+    const selectedDate = new Date(formData.required_date)
+    selectedDate.setHours(0, 0, 0, 0)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    if (selectedDate < today) return setFormError('Required Date cannot be in the past.')
+
+    if (!formData.description?.trim()) return setFormError('Description is required.')
+
     if (formData.request_type === 'PROJECT' && !formData.project) {
       return setFormError('Project is required for project requests.')
     }
@@ -212,7 +220,13 @@ const AssetRequestModal = ({
                 <Form.Label>
                   Required Date <span className="text-danger">*</span>
                 </Form.Label>
-                <Form.Control type="date" value={formData.required_date} onChange={(e) => handleChange('required_date', e.target.value)} required />
+                <Form.Control 
+                  type="date" 
+                  value={formData.required_date} 
+                  onChange={(e) => handleChange('required_date', e.target.value)} 
+                  required 
+                  min={new Date().toLocaleDateString('en-CA')}
+                />
               </Form.Group>
             </Col>
 
@@ -243,7 +257,7 @@ const AssetRequestModal = ({
             {/* Description */}
             <Col md={12}>
               <Form.Group>
-                <Form.Label>Description</Form.Label>
+                <Form.Label>Description <span className="text-danger">*</span></Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={3}

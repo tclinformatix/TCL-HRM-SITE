@@ -228,6 +228,20 @@ const AssetRequestDetailsPage = () => {
       return
     }
 
+    const selectedDate = new Date(editForm.required_date)
+    selectedDate.setHours(0, 0, 0, 0)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    if (selectedDate < today) {
+      setEditError('Required Date cannot be in the past.')
+      return
+    }
+
+    if (!editForm.description?.trim()) {
+      setEditError('Description is required.')
+      return
+    }
+
     setSubmitting(true)
     setEditError('')
     try {
