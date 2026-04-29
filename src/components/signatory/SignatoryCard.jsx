@@ -133,7 +133,7 @@ const SignatoryCard = ({
   const isDraft = status === 'DRAFT' || status === 'Draft'
   const isTaskRejected = status === 'REJECTED' || status === 'Rejected'
   const layers = Object.entries(signatory_details)
-  const canShowSignatoryLayers = Boolean(uiPermissions?.canResubmit)
+
 
   const effectivePermissions = useMemo(
     () => ({
@@ -164,7 +164,7 @@ const SignatoryCard = ({
               <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
               Signatories
             </span>
-            {canShowSignatoryLayers && totalLayers > 0 && (
+            {totalLayers > 0 && (
               <span className="text-muted small">
                 {resolvedLayers}/{totalLayers} layers
               </span>
@@ -172,9 +172,7 @@ const SignatoryCard = ({
           </div>
         </CardHeader>
         <CardBody className="d-flex flex-column gap-1">
-          {!canShowSignatoryLayers ? (
-            <span className="text-muted small">Signatory layers are available only when resubmission is enabled.</span>
-          ) : layers.length === 0 ? (
+          {layers.length === 0 ? (
             <span className="text-muted small">No signatories assigned.</span>
           ) : (
             layers.map(([seq, employees], index) => (
