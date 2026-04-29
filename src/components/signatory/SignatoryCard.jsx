@@ -8,8 +8,6 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-
-
 const SIGNATORY_ACTIONS = [
   { key: 'approve', actionName: 'Approve', variant: 'success', label: 'approved' },
   { key: 'reject', actionName: 'Reject', variant: 'danger', label: 'rejected' },
@@ -43,7 +41,8 @@ const SignatoryCard = ({
     }
 
     if (modelName) {
-      signatoryApprovalApi.getContentType(modelName)
+      signatoryApprovalApi
+        .getContentType(modelName)
         .then((data) => {
           if (data && data.length > 0) {
             setActiveTaskId(data[0].id)
@@ -76,8 +75,6 @@ const SignatoryCard = ({
       })
     return set
   }, [signatory_details])
-
-
 
   const [activeModal, setActiveModal] = useState(null)
   const [selectedPk, setSelectedPk] = useState(null)
@@ -136,11 +133,7 @@ const SignatoryCard = ({
   const isDraft = status === 'DRAFT' || status === 'Draft'
   const isTaskRejected = status === 'REJECTED' || status === 'Rejected'
   const layers = Object.entries(signatory_details)
-
-  // Guard: If it's a draft or there are no signatories defined, we don't render the card at all
-  if (isDraft || layers.length === 0 || !signatory_details?.['1']) {
-    return null
-  }
+  const canShowSignatoryLayers = Boolean(uiPermissions?.canResubmit)
 
   const effectivePermissions = useMemo(
     () => ({
@@ -151,6 +144,11 @@ const SignatoryCard = ({
     }),
     [uiPermissions, isFinalized],
   )
+
+  // Guard: If it's a draft or there are no signatories defined, we don't render the card at all
+  if (isDraft || layers.length === 0 || !signatory_details?.['1']) {
+    return null
+  }
   const totalLayers = layers.length
   const resolvedLayers = isFinalized
     ? totalLayers
@@ -166,7 +164,7 @@ const SignatoryCard = ({
               <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
               Signatories
             </span>
-            {totalLayers > 0 && (
+            {canShowSignatoryLayers && totalLayers > 0 && (
               <span className="text-muted small">
                 {resolvedLayers}/{totalLayers} layers
               </span>
@@ -174,7 +172,9 @@ const SignatoryCard = ({
           </div>
         </CardHeader>
         <CardBody className="d-flex flex-column gap-1">
-          {layers.length === 0 ? (
+          {!canShowSignatoryLayers ? (
+            <span className="text-muted small">Signatory layers are available only when resubmission is enabled.</span>
+          ) : layers.length === 0 ? (
             <span className="text-muted small">No signatories assigned.</span>
           ) : (
             layers.map(([seq, employees]) => (
