@@ -13,20 +13,7 @@ export const normalizeEmployeeGroup = (group) => {
 
 const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion, status }) => {
   const employeeList = normalizeEmployeeGroup(employees)
-  const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
-  const isRejected = status === 'REJECTED' || status === 'Rejected'
-
-  // Determine the display status for the layer
-  let layerStatus = 'Pending'
-  if (isFinalized) {
-    layerStatus = status === 'POSTED' ? 'Approved' : status
-  } else if (isRejected) {
-    // If the whole document is rejected, any layer that hasn't been approved yet is considered Rejected
-    const currentStatus = employeeList.find((emp) => emp.layer_final_status === emp.status)?.status
-    layerStatus = currentStatus === 'Approved' ? 'Approved' : 'Rejected'
-  } else {
-    layerStatus = employeeList.find((emp) => emp.layer_final_status === emp.status)?.status ?? 'Pending'
-  }
+  const layerStatus = employeeList[0]?.layer_final_status || 'Pending'
 
   const { bg, text, icon } = getStatus(layerStatus)
 

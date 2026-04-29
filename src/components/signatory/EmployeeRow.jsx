@@ -15,18 +15,14 @@ export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion }) => {
   const approver = emp.sequence_approver_informtion ?? {}
   const empStatus = emp.status
-  const isLayerPending = layerStatus === 'Pending'
-
-  const isTimeLimitRevert = canAct && actionMessage?.includes('change decision within time limit')
-  const isOverrideLower = canAct && actionMessage?.includes('override permission')
-
-  const showRealStatus = isLayerPending || empStatus === 'Approved' || empStatus === 'Rejected'
-  const displayStatus = showRealStatus ? empStatus : null
+  const displayStatus = empStatus
   const { bg, text, icon } = getStatus(displayStatus)
 
+  const isTimeLimitRevert = canAct && actionMessage?.includes('change decision within time limit')
+
   // Time-limit revert: only the opposite button is meaningful
-  const showApproveBtn = canAct && uiPermissions.canApprove && (isTimeLimitRevert ? empStatus === 'Rejected' : displayStatus !== 'Approved')
-  const showRejectBtn = canAct && uiPermissions.canReject && (isTimeLimitRevert ? empStatus === 'Approved' : displayStatus !== 'Rejected')
+  const showApproveBtn = canAct && uiPermissions.canApprove && (isTimeLimitRevert ? empStatus === 'Rejected' : empStatus !== 'Approved')
+  const showRejectBtn = canAct && uiPermissions.canReject && (isTimeLimitRevert ? empStatus === 'Approved' : empStatus !== 'Rejected')
 
   const approveBtnLabel = isTimeLimitRevert ? 'Change to Approve' : 'Approve'
   const rejectBtnLabel = isTimeLimitRevert ? 'Change to Reject' : 'Reject'
@@ -71,33 +67,27 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isT
             </Button>
           )}
 
-          {/* Last-layer override — only shown on the override-eligible employee's own row */}
-          {!(showApproveBtn || showRejectBtn) && canOverride && uiPermissions.canOverride && (
+          {/* Override buttons based entirely on API can_override */}
+          {canOverride && uiPermissions.canOverride && (
             <>
-              {/* Only show Override Approve if not already approved, OR if rejected and we allow reversion */}
-              {(layerStatus === 'Pending' || (layerStatus === 'Rejected' && allowReversion)) && (
-                <Button
-                  size="sm"
-                  variant="success"
-                  disabled={actionLoading}
-                  onClick={() => onAction('overrideApprove', null)}
-                  style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                  Override Approve
-                </Button>
-              )}
-              {/* Only show Override Reject if not already rejected, OR if approved and we allow reversion */}
-              {!isTaskRejected && (layerStatus === 'Pending' || (layerStatus === 'Approved' && allowReversion)) && (
-                <Button
-                  size="sm"
-                  variant="danger"
-                  disabled={actionLoading}
-                  onClick={() => onAction('overrideReject', null)}
-                  style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                  <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-                  Override Reject
-                </Button>
-              )}
+              <Button
+                size="sm"
+                variant="success"
+                disabled={actionLoading}
+                onClick={() => onAction('overrideApprove', null)}
+                style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                Override Approve
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={actionLoading}
+                onClick={() => onAction('overrideReject', null)}
+                style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                Override Reject
+              </Button>
             </>
           )}
 
