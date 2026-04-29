@@ -138,11 +138,11 @@ const SignatoryCard = ({
   const effectivePermissions = useMemo(
     () => ({
       ...uiPermissions,
-      canApprove: uiPermissions.canApprove && !isFinalized,
-      canReject: uiPermissions.canReject && !isFinalized,
-      canOverride: uiPermissions.canOverride && !isFinalized,
+      canApprove: !!uiPermissions.canApprove,
+      canReject: !!uiPermissions.canReject,
+      canOverride: !!uiPermissions.canOverride,
     }),
-    [uiPermissions, isFinalized],
+    [uiPermissions],
   )
 
   // Guard: If there are no signatories defined, we don't render the card at all
