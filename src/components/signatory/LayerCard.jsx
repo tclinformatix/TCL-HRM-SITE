@@ -50,6 +50,7 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isTaskRejecte
             onAction={onAction}
             actionLoading={actionLoading}
             allowReversion={allowReversion}
+            isMultiApprover={employeeList.length > 1}
             isLastLayer={isLastLayer}
           />
         ))}

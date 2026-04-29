@@ -12,10 +12,18 @@ const STATUS_MAP = {
 }
 export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
-const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion, isLastLayer }) => {
+const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion, isLastLayer, isMultiApprover }) => {
   const approver = emp.sequence_approver_informtion ?? {}
   const empStatus = emp.status
-  const displayStatus = empStatus
+  
+  const actionById = emp.action_by_information?.id
+  const approverId = emp.sequence_approver_informtion?.id
+  const didAction = actionById && approverId && actionById === approverId
+
+  const displayStatus = isMultiApprover && (empStatus === 'Approved' || empStatus === 'Rejected')
+    ? (didAction ? empStatus : null)
+    : empStatus
+
   const { bg, text, icon } = getStatus(displayStatus)
 
   const isTimeLimitRevert = canAct && actionMessage?.includes('change decision within time limit')
