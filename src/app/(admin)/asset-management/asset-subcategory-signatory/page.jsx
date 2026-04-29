@@ -484,7 +484,9 @@ const AssetSubCategorySignatoryPage = () => {
                 const id = getRecordId(row)
                 if (!id) return
                 const params = searchParams.toString()
-                router.push(params ? `/asset-management/asset-subcategory-signatory/${id}?${params}` : `/asset-management/asset-subcategory-signatory/${id}`)
+                router.push(
+                  params ? `/asset-management/asset-subcategory-signatory/${id}?${params}` : `/asset-management/asset-subcategory-signatory/${id}`,
+                )
               }}
               company={company}
               emptyText={
