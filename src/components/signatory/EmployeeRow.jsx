@@ -24,8 +24,8 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isT
   const showApproveBtn = canAct && uiPermissions.canApprove && (isTimeLimitRevert ? empStatus === 'Rejected' : empStatus !== 'Approved')
   const showRejectBtn = canAct && uiPermissions.canReject && (isTimeLimitRevert ? empStatus === 'Approved' : empStatus !== 'Rejected')
 
-  const approveBtnLabel = isTimeLimitRevert ? 'Change to Approve' : 'Approve'
-  const rejectBtnLabel = isTimeLimitRevert ? 'Change to Reject' : 'Reject'
+  const approveBtnLabel = 'Approve'
+  const rejectBtnLabel = 'Reject'
 
   const recordHistoryModal = useModal()
 
