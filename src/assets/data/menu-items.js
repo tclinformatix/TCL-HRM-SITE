@@ -707,6 +707,12 @@ export const MENU_ITEMS = [
         parentKey: 'asset-management',
       },
       {
+        key: 'asset-subcategory-signatory',
+        label: 'Asset Sub Category Signatory',
+        url: '/asset-management/asset-subcategory-signatory',
+        parentKey: 'asset-management',
+      },
+      {
         key: 'asset',
         label: 'Assets',
         url: '/asset-management/asset',
