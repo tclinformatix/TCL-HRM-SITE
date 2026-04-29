@@ -12,17 +12,22 @@ const STATUS_MAP = {
 }
 export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
-const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion }) => {
+const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion, isLastLayer }) => {
   const approver = emp.sequence_approver_informtion ?? {}
   const empStatus = emp.status
   const displayStatus = empStatus
   const { bg, text, icon } = getStatus(displayStatus)
 
   const isTimeLimitRevert = canAct && actionMessage?.includes('change decision within time limit')
+  
+  const willShowOverrideApprove = canOverride && uiPermissions.canOverride && (!isLastLayer || empStatus !== 'Approved')
+  const willShowOverrideReject = canOverride && uiPermissions.canOverride && (!isLastLayer || empStatus !== 'Rejected')
 
-  // Time-limit revert: only the opposite button is meaningful
-  const showApproveBtn = canAct && uiPermissions.canApprove && (isTimeLimitRevert ? empStatus === 'Rejected' : empStatus !== 'Approved')
-  const showRejectBtn = canAct && uiPermissions.canReject && (isTimeLimitRevert ? empStatus === 'Approved' : empStatus !== 'Rejected')
+  // Hide regular Approve if Override Approve is shown
+  const showApproveBtn = canAct && uiPermissions.canApprove && (isTimeLimitRevert ? empStatus === 'Rejected' : empStatus !== 'Approved') && !willShowOverrideApprove
+  
+  // Hide regular Reject if Override Reject is shown
+  const showRejectBtn = canAct && uiPermissions.canReject && (isTimeLimitRevert ? empStatus === 'Approved' : empStatus !== 'Rejected') && !willShowOverrideReject
 
   const approveBtnLabel = 'Approve'
   const rejectBtnLabel = 'Reject'
@@ -86,7 +91,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isT
           {/* Override buttons based entirely on API can_override */}
           {canOverride && uiPermissions.canOverride && (
             <>
-              {empStatus !== 'Approved' && (
+              {(!isLastLayer || empStatus !== 'Approved') && (
                 <Button
                   size="sm"
                   variant="success"
@@ -97,7 +102,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isT
                   Override Approve
                 </Button>
               )}
-              {empStatus !== 'Rejected' && (
+              {(!isLastLayer || empStatus !== 'Rejected') && (
                 <Button
                   size="sm"
                   variant="danger"

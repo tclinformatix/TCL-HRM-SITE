@@ -177,7 +177,7 @@ const SignatoryCard = ({
           ) : layers.length === 0 ? (
             <span className="text-muted small">No signatories assigned.</span>
           ) : (
-            layers.map(([seq, employees]) => (
+            layers.map(([seq, employees], index) => (
               <LayerCard
                 key={seq}
                 seq={seq}
@@ -190,6 +190,7 @@ const SignatoryCard = ({
                 actionLoading={actionLoading}
                 allowReversion={allowReversion}
                 status={status}
+                isLastLayer={index === layers.length - 1}
               />
             ))
           )}

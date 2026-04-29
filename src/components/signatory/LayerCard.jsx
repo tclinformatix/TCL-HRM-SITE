@@ -11,7 +11,7 @@ export const normalizeEmployeeGroup = (group) => {
     .filter(Boolean)
 }
 
-const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion, status }) => {
+const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion, status, isLastLayer }) => {
   const employeeList = normalizeEmployeeGroup(employees)
   const layerStatus = employeeList[0]?.layer_final_status || 'Pending'
 
@@ -50,6 +50,7 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isTaskRejecte
             onAction={onAction}
             actionLoading={actionLoading}
             allowReversion={allowReversion}
+            isLastLayer={isLastLayer}
           />
         ))}
         {employeeList[0]?.action_at && (
