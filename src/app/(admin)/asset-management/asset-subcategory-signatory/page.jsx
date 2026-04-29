@@ -312,16 +312,7 @@ const AssetSubCategorySignatoryPage = () => {
           )
         },
       },
-      {
-        key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditViewModel,
-        onClick: () => {
-          recordHistory.show()
-        },
-      },
+
       {
         key: 'delete',
         label: 'Delete',
@@ -332,6 +323,17 @@ const AssetSubCategorySignatoryPage = () => {
           setSelectedRow(row)
           setDeleteError('')
           deleteModal.show()
+        },
+      },
+
+      {
+        key: 'history',
+        label: 'View History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: can.auditViewModel,
+        onClick: () => {
+          recordHistory.show()
         },
       },
     ],
