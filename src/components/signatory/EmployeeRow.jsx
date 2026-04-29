@@ -39,7 +39,23 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isT
           <div className="text-muted" style={{ fontSize: 11 }}>
             ID: {approver.id}
           </div>
-          {approver.comments && <div className="text-muted small">Comment: {approver.comments}</div>}
+          {approver.comments && (
+            <div 
+              className={`small mt-1 p-1 px-2 rounded-2 ${
+                empStatus === 'Rejected' 
+                  ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 fw-medium' 
+                  : 'text-muted bg-light border'
+              }`}
+              style={{ fontSize: 11, width: 'fit-content' }}
+            >
+              <IconifyIcon 
+                icon={empStatus === 'Rejected' ? 'solar:info-circle-broken' : 'solar:notes-broken'} 
+                className="me-1" 
+                width={12} 
+              />
+              {approver.comments}
+            </div>
+          )}
         </div>
 
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
