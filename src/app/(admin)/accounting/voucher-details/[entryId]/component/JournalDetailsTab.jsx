@@ -500,7 +500,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
               objectId={entryId}
               modelName="journalentry"
               status={entry.status}
-              uiPermissions={uiPermissions}
+              uiPermissions={{ ...uiPermissions, canResubmit: resubmitable }}
               onActionSuccess={loadEntry}
             />
           </Col>

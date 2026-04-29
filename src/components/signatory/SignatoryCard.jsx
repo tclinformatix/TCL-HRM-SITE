@@ -145,8 +145,8 @@ const SignatoryCard = ({
     [uiPermissions, isFinalized],
   )
 
-  // Guard: If it's a draft or there are no signatories defined, we don't render the card at all
-  if (isDraft || layers.length === 0 || !signatory_details?.['1']) {
+  // Guard: If there are no signatories defined, we don't render the card at all
+  if (layers.length === 0 || !signatory_details?.['1']) {
     return null
   }
   const totalLayers = layers.length
