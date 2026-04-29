@@ -86,24 +86,28 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isT
           {/* Override buttons based entirely on API can_override */}
           {canOverride && uiPermissions.canOverride && (
             <>
-              <Button
-                size="sm"
-                variant="success"
-                disabled={actionLoading}
-                onClick={() => onAction('overrideApprove', null)}
-                style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                Override Approve
-              </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                disabled={actionLoading}
-                onClick={() => onAction('overrideReject', null)}
-                style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-                Override Reject
-              </Button>
+              {empStatus !== 'Approved' && (
+                <Button
+                  size="sm"
+                  variant="success"
+                  disabled={actionLoading}
+                  onClick={() => onAction('overrideApprove', null)}
+                  style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                  Override Approve
+                </Button>
+              )}
+              {empStatus !== 'Rejected' && (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={actionLoading}
+                  onClick={() => onAction('overrideReject', null)}
+                  style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+                  <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                  Override Reject
+                </Button>
+              )}
             </>
           )}
 
