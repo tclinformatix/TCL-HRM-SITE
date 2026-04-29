@@ -57,6 +57,7 @@ const AssetRequestEditForm = ({
               value={editForm.category}
               onChange={(e) => handleEditChange('category', e.target.value)}
               placeholder="Select Category..."
+              disabled
             />
           </Col>
 
@@ -68,7 +69,7 @@ const AssetRequestEditForm = ({
               value={editForm.sub_category}
               onChange={(e) => handleEditChange('sub_category', e.target.value)}
               placeholder="Select Sub Category..."
-              disabled={!editForm.category}
+              disabled
             />
           </Col>
 

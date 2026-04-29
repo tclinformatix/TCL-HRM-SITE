@@ -192,6 +192,7 @@ const AssetRequestModal = ({
                 value={formData.category}
                 onChange={(e) => handleChange('category', e.target.value)}
                 placeholder="Select Category..."
+                disabled={mode === 'edit'}
               />
             </Col>
             <Col md={6}>
@@ -202,7 +203,7 @@ const AssetRequestModal = ({
                 value={formData.sub_category}
                 onChange={(e) => handleChange('sub_category', e.target.value)}
                 placeholder="Select Sub Category..."
-                disabled={!formData.category || subCategoriesLoading}
+                disabled={mode === 'edit' || !formData.category || subCategoriesLoading}
               />
             </Col>
 
