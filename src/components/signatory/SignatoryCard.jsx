@@ -3,8 +3,6 @@ import { Card, CardBody, CardHeader, Badge, Button, Form } from 'react-bootstrap
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import { useModal } from '@/hooks/useModalView'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -22,16 +20,7 @@ import LayerCard, { normalizeEmployeeGroup } from '@/components/signatory/LayerC
 
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 
-const SignatoryCard = ({
-  signatory_details = {},
-  objectId,
-  taskId,
-  modelName,
-  status,
-  uiPermissions = {},
-  onActionSuccess,
-  allowReversion = true,
-}) => {
+const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, status, uiPermissions = {}, onActionSuccess }) => {
   const [activeTaskId, setActiveTaskId] = useState(taskId || null)
 
   useEffect(() => {
@@ -134,7 +123,6 @@ const SignatoryCard = ({
   const isTaskRejected = status === 'REJECTED' || status === 'Rejected'
   const layers = Object.entries(signatory_details)
 
-
   const effectivePermissions = useMemo(
     () => ({
       ...uiPermissions,
@@ -182,11 +170,9 @@ const SignatoryCard = ({
                 employees={employees}
                 actionablePkMap={actionablePkMap}
                 canOverride={canOverride}
-                isTaskRejected={isTaskRejected}
                 uiPermissions={effectivePermissions}
                 onAction={handleOpenModal}
                 actionLoading={actionLoading}
-                allowReversion={allowReversion}
                 status={status}
                 isLastLayer={index === layers.length - 1}
               />

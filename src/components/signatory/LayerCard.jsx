@@ -11,9 +11,9 @@ export const normalizeEmployeeGroup = (group) => {
     .filter(Boolean)
 }
 
-const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion, status, isLastLayer }) => {
+const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions, onAction, actionLoading, isLastLayer }) => {
   const employeeList = normalizeEmployeeGroup(employees)
-  const layerStatus = employeeList[0]?.layer_final_status || 'Pending'
+  // const layerStatus = employeeList[0]?.layer_final_status || 'Pending'
 
   const { bg, text, icon } = getStatus(layerStatus)
 
@@ -41,15 +41,12 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, isTaskRejecte
           <EmployeeRow
             key={emp.sequence_approver_informtion?.id ?? emp.pk}
             emp={emp}
-            layerStatus={layerStatus}
             canAct={actionablePkMap.has(emp.pk)}
             actionMessage={actionablePkMap.get(emp.pk) ?? ''}
             canOverride={canOverride.has(emp.pk)}
-            isTaskRejected={isTaskRejected}
             uiPermissions={uiPermissions}
             onAction={onAction}
             actionLoading={actionLoading}
-            allowReversion={allowReversion}
             isMultiApprover={employeeList.length > 1}
             isLastLayer={isLastLayer}
           />

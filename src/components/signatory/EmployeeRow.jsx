@@ -12,30 +12,30 @@ const STATUS_MAP = {
 }
 export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
-const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isTaskRejected, uiPermissions, onAction, actionLoading, allowReversion, isLastLayer, isMultiApprover }) => {
+const EmployeeRow = ({ emp, canAct, actionMessage, canOverride, uiPermissions, onAction, actionLoading, isLastLayer, isMultiApprover }) => {
   const approver = emp.sequence_approver_informtion ?? {}
   const empStatus = emp.status
-  
+
   const actionById = emp.action_by_information?.id
   const approverId = emp.sequence_approver_informtion?.id
   const didAction = actionById && approverId && actionById === approverId
 
-  const displayStatus = isMultiApprover && (empStatus === 'Approved' || empStatus === 'Rejected')
-    ? (didAction ? empStatus : null)
-    : empStatus
+  const displayStatus = isMultiApprover && (empStatus === 'Approved' || empStatus === 'Rejected') ? (didAction ? empStatus : null) : empStatus
 
   const { bg, text, icon } = getStatus(displayStatus)
 
   const isTimeLimitRevert = canAct && actionMessage?.includes('change decision within time limit')
-  
+
   const willShowOverrideApprove = canOverride && uiPermissions.canOverride && (!isLastLayer || empStatus !== 'Approved')
   const willShowOverrideReject = canOverride && uiPermissions.canOverride && (!isLastLayer || empStatus !== 'Rejected')
 
   // Hide regular Approve if Override Approve is shown
-  const showApproveBtn = canAct && uiPermissions.canApprove && (isTimeLimitRevert ? empStatus === 'Rejected' : empStatus !== 'Approved') && !willShowOverrideApprove
-  
+  const showApproveBtn =
+    canAct && uiPermissions.canApprove && (isTimeLimitRevert ? empStatus === 'Rejected' : empStatus !== 'Approved') && !willShowOverrideApprove
+
   // Hide regular Reject if Override Reject is shown
-  const showRejectBtn = canAct && uiPermissions.canReject && (isTimeLimitRevert ? empStatus === 'Approved' : empStatus !== 'Rejected') && !willShowOverrideReject
+  const showRejectBtn =
+    canAct && uiPermissions.canReject && (isTimeLimitRevert ? empStatus === 'Approved' : empStatus !== 'Rejected') && !willShowOverrideReject
 
   const approveBtnLabel = 'Approve'
   const rejectBtnLabel = 'Reject'
@@ -53,19 +53,14 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, isT
             ID: {approver.id}
           </div>
           {approver.comments && (
-            <div 
+            <div
               className={`small mt-1 p-1 px-2 rounded-2 ${
-                empStatus === 'Rejected' 
-                  ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 fw-medium' 
+                empStatus === 'Rejected'
+                  ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 fw-medium'
                   : 'text-muted bg-light border'
               }`}
-              style={{ fontSize: 11, width: 'fit-content' }}
-            >
-              <IconifyIcon 
-                icon={empStatus === 'Rejected' ? 'solar:info-circle-broken' : 'solar:notes-broken'} 
-                className="me-1" 
-                width={12} 
-              />
+              style={{ fontSize: 11, width: 'fit-content' }}>
+              <IconifyIcon icon={empStatus === 'Rejected' ? 'solar:info-circle-broken' : 'solar:notes-broken'} className="me-1" width={12} />
               {approver.comments}
             </div>
           )}
