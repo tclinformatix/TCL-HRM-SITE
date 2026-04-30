@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { isValidId } from '@/utils/query'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -25,8 +26,6 @@ const handleApiError = async (response) => {
 
   return response.json()
 }
-
-const isValidId = (value) => value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null'
 
 export const assetSubCategorySignatoryApi = {
   getUtils: async (companyId, categoryId) => {

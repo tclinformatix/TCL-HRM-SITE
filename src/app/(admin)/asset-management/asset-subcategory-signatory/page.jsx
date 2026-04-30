@@ -15,6 +15,7 @@ import { assetSubCategorySignatoryApi } from './utils/assetSubCategorySignatoryA
 import AssetSubCategorySignatoryFilters from './components/AssetSubCategorySignatoryFilters'
 import AssetSubCategorySignatoryTableSection from './components/AssetSubCategorySignatoryTableSection'
 import AssetSubCategorySignatoryModal from './modals/AssetSubCategorySignatoryModal'
+import { normalizeQueryValue, isValidId } from '@/utils/query'
 
 const DEFAULT_PAGE_SIZE = 20
 const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
@@ -22,8 +23,6 @@ const toPositiveInt = (value, fallback) => {
   const parsed = Number.parseInt(value, 10)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
 }
-const normalizeQueryValue = (value) => (value && value !== 'undefined' && value !== 'null' ? value : '')
-const isValidId = (value) => value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null'
 const getItemId = (item) => item?.pk
 const getRecordId = (item) => item?.id
 const getCreatedRecordId = (payload) => payload?.id
