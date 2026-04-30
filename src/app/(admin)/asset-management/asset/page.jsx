@@ -22,6 +22,8 @@ import AssetFilters from './components/AssetFilters'
 import AssetTableSection from './components/AssetTableSection'
 import AssetModal from './modals/AssetModal'
 import { showToast } from '@/utils/toast'
+import useOpt from '@/hooks/useOpt'
+import useUrlFilter from '@/hooks/useUrlFilter'
 
 
 
@@ -70,6 +72,7 @@ const AssetPage = () => {
   const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
   const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
   const autoOpenCreateHandledRef = useRef(false)
+  const patchUrl = useUrlFilter()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset', [
     'view',
@@ -132,19 +135,20 @@ const AssetPage = () => {
 
   const updateQuery = useCallback(
     (page, size, filtersData, compId) => {
-      const params = new URLSearchParams()
-      params.set('page', String(page))
-      params.set('page_size', String(size))
-      if (compId) params.set('company', String(compId))
-
-      const filterKeys = ['search', 'status', 'category_id', 'sub_category_id', 'current_location_id', 'project_code', 'custodian_employee_id']
-      filterKeys.forEach((k) => {
-        if (filtersData[k]) params.set(k, filtersData[k])
+      patchUrl({
+        page: String(page),
+        page_size: String(size),
+        company: compId,
+        search: filtersData.search,
+        status: filtersData.status,
+        category_id: filtersData.category_id,
+        sub_category_id: filtersData.sub_category_id,
+        current_location_id: filtersData.current_location_id,
+        project_code: filtersData.project_code,
+        custodian_employee_id: filtersData.custodian_employee_id,
       })
-
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
     },
-    [pathname, router],
+    [patchUrl],
   )
 
   const companyName = useMemo(() => companies.find((item) => item.id === company)?.company_name ?? '', [companies, company])
@@ -263,9 +267,7 @@ const AssetPage = () => {
 
           // Sync URL if needed
           if (!urlCompanyId) {
-            const params = new URLSearchParams(searchParams.toString())
-            params.set('company', targetCompanyId)
-            router.replace(`${pathname}?${params.toString()}`)
+            patchUrl('company', targetCompanyId)
           }
         }
       } catch (err) {
@@ -284,11 +286,7 @@ const AssetPage = () => {
     autoOpenCreateHandledRef.current = true
     setShowCreateModal(true)
 
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete('open_create')
-    params.delete('create_category_id')
-    params.delete('create_sub_category_id')
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+    patchUrl({}, ['open_create', 'create_category_id', 'create_sub_category_id'])
   }, [can.create, permissionsLoading, initLoading, pathname, router, searchParams])
 
   const handleCompanyChange = useCallback(

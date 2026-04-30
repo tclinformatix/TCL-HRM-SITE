@@ -11,6 +11,8 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { assetSubCategoryApi } from '../utils/assetSubCategoryApi'
 import { showToast } from '@/utils/toast'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import { usePathname } from 'next/navigation'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import AssetTableSection from '../../asset/components/AssetTableSection'
@@ -54,6 +56,8 @@ const AssetSubCategoryDetailsPage = (props) => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const subCategoryId = params?.id
+  const patchUrl = useUrlFilter()
+  const pathname = usePathname()
 
   // Prefer company id from URL query params to avoid inferring from detail payload.
   const parentCompanyId =
@@ -281,6 +285,11 @@ const AssetSubCategoryDetailsPage = (props) => {
         name: details?.name ?? '',
         description: details?.description ?? '',
       })
+
+      const companyId = details?.company_id || details?.company?.id || details?.company || null
+      if (companyId && !parentCompanyId) {
+        patchUrl('company_id', companyId)
+      }
       setRequirementsList(Array.isArray(details?.asset_sub_category_field_requirements) ? details.asset_sub_category_field_requirements : [])
       setInheritedRequirements(Array.isArray(details?.inherited_field_requirements) ? details.inherited_field_requirements : [])
 

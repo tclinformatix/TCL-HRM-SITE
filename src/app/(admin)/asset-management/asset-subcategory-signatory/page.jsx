@@ -16,6 +16,7 @@ import AssetSubCategorySignatoryFilters from './components/AssetSubCategorySigna
 import AssetSubCategorySignatoryTableSection from './components/AssetSubCategorySignatoryTableSection'
 import AssetSubCategorySignatoryModal from './modals/AssetSubCategorySignatoryModal'
 import { showToast } from '@/utils/toast'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import { getCreatedRecordId, getItemId, getRecordId } from '@/utils/data'
@@ -83,21 +84,19 @@ const AssetSubCategorySignatoryPage = () => {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
 
+  const patchUrl = useUrlFilter()
+
   const updateQuery = useCallback(
     (page, size, compId, categoryId, subCategoryId) => {
-      const params = new URLSearchParams(window.location.search)
-      params.set('page', String(page))
-      params.set('page_size', String(size))
-      if (compId) params.set('company_id', String(compId))
-      else params.delete('company_id')
-      if (isValidId(categoryId)) params.set('category_id', String(categoryId))
-      else params.delete('category_id')
-      if (isValidId(subCategoryId)) params.set('sub_category_id', String(subCategoryId))
-      else params.delete('sub_category_id')
-
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+      patchUrl({
+        page: String(page),
+        page_size: String(size),
+        company_id: compId,
+        category_id: categoryId,
+        sub_category_id: subCategoryId,
+      })
     },
-    [pathname, router],
+    [patchUrl],
   )
 
   const loadCategories = useCallback(async (companyId) => {
@@ -331,11 +330,7 @@ const AssetSubCategorySignatoryPage = () => {
 
         await loadCategories(nextCompanyId)
 
-        const params = new URLSearchParams(window.location.search)
-        params.set('company_id', String(nextCompanyId))
-        params.delete('category_id')
-        params.delete('sub_category_id')
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+        patchUrl({ company_id: nextCompanyId }, ['category_id', 'sub_category_id'])
       } catch (err) {
         showToast(err.message || 'Failed to load signatory filters.', 'danger')
       }
@@ -354,11 +349,7 @@ const AssetSubCategorySignatoryPage = () => {
         const subCategoryList = await loadSubCategories(company, nextCategoryId)
         setSubCategories(subCategoryList)
 
-        const params = new URLSearchParams(window.location.search)
-        params.set('company_id', String(company))
-        params.set('category_id', String(nextCategoryId))
-        params.delete('sub_category_id')
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+        patchUrl({ company_id: company, category_id: nextCategoryId }, ['sub_category_id'])
       } catch (err) {
         showToast(err.message || 'Failed to load sub categories.', 'danger')
       }
@@ -374,11 +365,7 @@ const AssetSubCategorySignatoryPage = () => {
           setRows([])
           setPagination(EMPTY_PAGINATION)
 
-          const params = new URLSearchParams(window.location.search)
-          params.set('company_id', String(company))
-          if (category) params.set('category_id', String(category))
-          params.delete('sub_category_id')
-          router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+          patchUrl({ company_id: company, category_id: category }, ['sub_category_id'])
           return
         }
 
@@ -386,11 +373,7 @@ const AssetSubCategorySignatoryPage = () => {
         setRows([])
         setPagination(EMPTY_PAGINATION)
 
-        const params = new URLSearchParams(window.location.search)
-        params.set('company_id', String(company))
-        params.set('category_id', String(category))
-        params.set('sub_category_id', String(nextSubCategoryId))
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+        patchUrl({ company_id: company, category_id: category, sub_category_id: nextSubCategoryId })
 
         if (isValidId(company) && isValidId(category) && isValidId(nextSubCategoryId)) {
           await fetchLayers(company, category, nextSubCategoryId, 1, pageSize)

@@ -14,6 +14,8 @@ import { useModal } from '@/hooks/useModalView'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
 import { showToast } from '@/utils/toast'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import { usePathname } from 'next/navigation'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -41,6 +43,8 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const searchParams = useSearchParams()
   const recordHistory = useModal()
   const recordId = params?.id
+  const patchUrl = useUrlFilter()
+  const pathname = usePathname()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-subcategory-signatory', ['view', 'update', 'audit-view'])
 
@@ -138,9 +142,16 @@ const AssetSubCategorySignatoryDetailsPage = () => {
       setDetail(data)
       setEditForm(buildEditForm(data))
 
-      const companyId = searchParams.get('company_id')
-      const categoryId = searchParams.get('category_id')
+      const resolvedCompanyId = searchParams.get('company_id') || data?.company?.id || data?.company_id
+      const resolvedCategoryId = searchParams.get('category_id') || data?.category?.id || data?.category_id
       const subCategoryId = data?.sub_category_id ?? data?.sub_category?.id ?? data?.sub_category ?? data?.sub_category_details?.id ?? ''
+
+      if (resolvedCompanyId && resolvedCategoryId && (!searchParams.get('company_id') || !searchParams.get('category_id'))) {
+        patchUrl({ company_id: resolvedCompanyId, category_id: resolvedCategoryId })
+      }
+
+      const companyId = resolvedCompanyId
+      const categoryId = resolvedCategoryId
 
       if (companyId && categoryId) {
         await loadEmployeeChoices(companyId, categoryId)

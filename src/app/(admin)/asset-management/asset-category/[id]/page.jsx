@@ -17,6 +17,8 @@ import { assetApi } from '../../asset/utils/assetApi'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { assetCategoryApi } from '../utils/assetCategoryApi'
 import { showToast } from '@/utils/toast'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import { usePathname } from 'next/navigation'
 
 const EMPTY_EDIT_FORM = {
   name: '',
@@ -38,6 +40,8 @@ const AssetCategoryDetailsPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const categoryId = params?.id
+  const patchUrl = useUrlFilter()
+  const pathname = usePathname()
   const parentCompanyId = searchParams?.get('company_id') || searchParams?.get('companyId')
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-category', [
@@ -284,7 +288,12 @@ const AssetCategoryDetailsPage = () => {
         depreciation_rate_annual: details?.depreciation_rate_annual ?? '',
       })
 
-      const companyId = parentCompanyId || details?.company_id || details?.company?.id || details?.company || null
+      const resolvedCompanyId = details?.company
+      if (resolvedCompanyId && !parentCompanyId) {
+        patchUrl('company_id', resolvedCompanyId)
+      }
+
+      const companyId = parentCompanyId || resolvedCompanyId
       if (companyId) {
         const utils = await assetCategoryApi.getUtils(companyId)
         const choices = Object.entries(utils.asset_field_choices || {}).map(([value, label]) => ({ value, label }))

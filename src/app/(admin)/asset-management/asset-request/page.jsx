@@ -17,6 +17,7 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import AssetRequestModal from './modals/AssetRequestModal'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
+import useUrlFilter from '@/hooks/useUrlFilter'
 
 function AssetRequestPage() {
   const [companies, setCompanies] = useState([])
@@ -44,7 +45,7 @@ function AssetRequestPage() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
-
+  const patchUrl = useUrlFilter()
 
 
   const handleCompanyChange = (value) => {
@@ -55,53 +56,14 @@ function AssetRequestPage() {
     setStatus('')
     setDurationType('')
     setRequestType('')
-
-    const params = new URLSearchParams(searchParams.toString())
-    if (value) params.set('company', value)
-    else params.delete('company')
-
-    params.delete('category')
-    params.delete('sub_category')
-    params.delete('project_code')
-    params.delete('status')
-    params.delete('duration_type')
-    params.delete('request_type')
-
-    router.replace(`${pathname}?${params.toString()}`)
+    patchUrl({ company: value }, ['category', 'sub_category', 'project_code', 'status', 'duration_type', 'request_type'])
     loadUtils(value)
   }
 
-  const handleSubCategoryChange = (value) => {
-    setSubCategory(value)
-    const params = new URLSearchParams(searchParams.toString())
-    if (value) params.set('sub_category', value)
-    else params.delete('sub_category')
-    router.replace(`${pathname}?${params.toString()}`)
-  }
-
-  const handleProjectCodeChange = (value) => {
-    setProjectCode(value)
-    const params = new URLSearchParams(searchParams.toString())
-    if (value) params.set('project_code', value)
-    else params.delete('project_code')
-    router.replace(`${pathname}?${params.toString()}`)
-  }
-
-  const handleStatusChange = (value) => {
-    setStatus(value)
-    const params = new URLSearchParams(searchParams.toString())
-    if (value) params.set('status', value)
-    else params.delete('status')
-    router.replace(`${pathname}?${params.toString()}`)
-  }
-
-  const handleDurationTypeChange = (value) => {
-    setDurationType(value)
-    const params = new URLSearchParams(searchParams.toString())
-    if (value) params.set('duration_type', value)
-    else params.delete('duration_type')
-    router.replace(`${pathname}?${params.toString()}`)
-  }
+  const handleSubCategoryChange  = (v) => patchUrl('sub_category',  v, setSubCategory)
+  const handleProjectCodeChange   = (v) => patchUrl('project_code',  v, setProjectCode)
+  const handleStatusChange        = (v) => patchUrl('status',        v, setStatus)
+  const handleDurationTypeChange  = (v) => patchUrl('duration_type', v, setDurationType)
 
   const handleCreateAssetRequest = () => {
     setSelected(null)
@@ -168,34 +130,16 @@ function AssetRequestPage() {
     setDurationType('')
     setRequestType('')
     setSearchInput('')
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete('category')
-    params.delete('sub_category')
-    params.delete('project_code')
-    params.delete('status')
-    params.delete('duration_type')
-    params.delete('request_type')
-    params.delete('search')
-    router.replace(`${pathname}?${params.toString()}`)
+    patchUrl({}, ['category', 'sub_category', 'project_code', 'status', 'duration_type', 'request_type', 'search'])
     loadUtils(company)
   }
 
-  const handleRequestTypeChange = (value) => {
-    setRequestType(value)
-    const params = new URLSearchParams(searchParams.toString())
-    if (value) params.set('request_type', value)
-    else params.delete('request_type')
-    router.replace(`${pathname}?${params.toString()}`)
-  }
+  const handleRequestTypeChange = (v) => patchUrl('request_type', v, setRequestType)
 
   const handleCategoryChange = (value) => {
     setCategory(value)
     setSubCategory('')
-    const params = new URLSearchParams(searchParams.toString())
-    if (value) params.set('category', value)
-    else params.delete('category')
-    params.delete('sub_category')
-    router.replace(`${pathname}?${params.toString()}`)
+    patchUrl({ category: value }, ['sub_category'])
     loadUtils(company, value)
   }
 
@@ -581,18 +525,13 @@ function AssetRequestPage() {
               pagination={pagination}
               onPageChange={(page) => {
                 setPagination((p) => ({ ...p, currentPage: page }))
-                const params = new URLSearchParams(searchParams.toString())
-                params.set('page', String(page))
-                router.replace(`${pathname}?${params.toString()}`)
+                patchUrl('page', String(page))
               }}
               pageSize={pageSize}
               onPageSizeChange={(size) => {
                 setPageSize(size)
                 setPagination((p) => ({ ...p, currentPage: 1 }))
-                const params = new URLSearchParams(searchParams.toString())
-                params.set('page_size', String(size))
-                params.set('page', '1')
-                router.replace(`${pathname}?${params.toString()}`)
+                patchUrl({ page_size: String(size), page: '1' })
               }}
               searchInput={searchInput}
               onSearchChange={setSearchInput}

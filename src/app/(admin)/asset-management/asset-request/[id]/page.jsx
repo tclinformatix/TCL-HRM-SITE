@@ -17,6 +17,8 @@ import AssetRequestEditForm from '../components/AssetRequestEditForm'
 import WorkflowActionPanel from '@/components/signatory/WorkflowActionPanel'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { showToast } from '@/utils/toast'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import { usePathname } from 'next/navigation'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -62,6 +64,8 @@ const AssetRequestDetailsPage = () => {
   const requestId = params?.id
   const companyId = searchParams.get('company')
   const recordHistory = useModal()
+  const patchUrl = useUrlFilter()
+  const pathname = usePathname()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-request', [
     'view',
@@ -126,6 +130,11 @@ const AssetRequestDetailsPage = () => {
     try {
       const details = await assetRequestApi.getDetail(requestId)
       setRequest(details)
+
+      const resolvedCompanyId = details?.company?.id || details?.company || details?.company_id
+      if (resolvedCompanyId && !companyId) {
+        patchUrl('company', resolvedCompanyId)
+      }
     } catch (err) {
       showToast(err.message || 'Failed to load asset request details.', 'danger')
     } finally {

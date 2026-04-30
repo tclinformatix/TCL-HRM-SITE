@@ -22,6 +22,7 @@ import AssetSubCategoryFieldRequirementsModal from './modals/AssetSubCategoryFie
 import AssetSubCategoryModal from './modals/AssetSubCategoryModal'
 import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
 import { showToast } from '@/utils/toast'
+import useUrlFilter from '@/hooks/useUrlFilter'
 
 const SEARCH_KEYS = ['name', 'code_prefix', 'category_name']
 
@@ -94,23 +95,19 @@ const AssetSubCategoryPage = () => {
   )
 
 
+  const patchUrl = useUrlFilter()
+
   const updateQuery = useCallback(
     (page, size, search, categoryId, compId) => {
-      const params = new URLSearchParams(window.location.search)
-      params.set('page', String(page))
-      params.set('page_size', String(size))
-      if (compId) params.set('company', String(compId))
-      else params.delete('company')
-
-      if (search) params.set('search', search)
-      else params.delete('search')
-
-      if (categoryId) params.set('category_id', String(categoryId))
-      else params.delete('category_id')
-
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+      patchUrl({
+        page: String(page),
+        page_size: String(size),
+        company: compId,
+        search: search,
+        category_id: categoryId,
+      })
     },
-    [pathname, router],
+    [patchUrl],
   )
 
   const [companies, setCompanies] = useState([])

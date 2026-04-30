@@ -29,6 +29,7 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { assetCategoryApi } from './utils/assetCategoryApi'
 import { showToast } from '@/utils/toast'
+import useUrlFilter from '@/hooks/useUrlFilter'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -62,20 +63,18 @@ const AssetCategoryPage = () => {
     [hasPermission],
   ) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const patchUrl = useUrlFilter()
+
   const updateQuery = useCallback(
     (page, size, search, compId) => {
-      const params = new URLSearchParams(window.location.search)
-      params.set('page', String(page))
-      params.set('page_size', String(size))
-      if (compId) params.set('company', String(compId))
-      else params.delete('company')
-
-      if (search) params.set('search', search)
-      else params.delete('search')
-
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+      patchUrl({
+        page: String(page),
+        page_size: String(size),
+        company: compId,
+        search: search,
+      })
     },
-    [pathname, router],
+    [patchUrl],
   )
 
   // ── Utils data ────────────────────────────────────────────────────────────

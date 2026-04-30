@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, usePathname, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -13,6 +13,7 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { assetApi } from '../utils/assetApi'
 import { showToast } from '@/utils/toast'
+import useUrlFilter from '@/hooks/useUrlFilter'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -207,6 +208,9 @@ const AssetDetailsPage = () => {
   const router = useRouter()
   const assetId = params?.id
   const recordHistory = useModal()
+  const searchParams = useSearchParams()
+  const pathname = usePathname()
+  const patchUrl = useUrlFilter()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset', [
     'view',
@@ -248,6 +252,11 @@ const AssetDetailsPage = () => {
       const details = await assetApi.getById(assetId)
       setAsset(details)
       setUpdateForm(toFullUpdateForm(details))
+
+      const urlCompanyId = searchParams.get('company')
+      if (details?.company && !urlCompanyId) {
+        patchUrl('company', details.company)
+      }
       const companyId = details?.company
       const categoryId = details?.category
       if (companyId && categoryId) {
