@@ -11,6 +11,9 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
+import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
+import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
+import { getItemId, getRecordId, toOpt } from '@/utils/data'
 
 import AssetSubCategoryFilters from './components/AssetSubCategoryFilters'
 import AssetSubCategoryTableSection from './components/AssetSubCategoryTableSection'
@@ -19,14 +22,7 @@ import AssetSubCategoryModal from './modals/AssetSubCategoryModal'
 import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
 
 const SEARCH_KEYS = ['name', 'code_prefix', 'category_name']
-const DEFAULT_PAGE_SIZE = 20
-const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
-const toPositiveInt = (value, fallback) => {
-  const parsed = Number.parseInt(value, 10)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
-}
 
-const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
 
 const AssetSubCategoryPage = () => {
   const router = useRouter()

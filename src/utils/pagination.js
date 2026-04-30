@@ -1,3 +1,13 @@
+export const DEFAULT_PAGE_SIZE = 20
+
+export const EMPTY_PAGINATION = {
+  currentPage: 1,
+  totalPage: 1,
+  previousPage: null,
+  nextPage: null,
+  totalRecords: 0,
+}
+
 export const getPaginationMeta = ({ totalItems = 0, currentPage = 1, pageSize = 10, currentPageItems = 0 } = {}) => {
   const safePageSize = Number.isInteger(pageSize) && pageSize > 0 ? pageSize : 10
   const safeTotalItems = Number.isInteger(totalItems) && totalItems >= 0 ? totalItems : 0

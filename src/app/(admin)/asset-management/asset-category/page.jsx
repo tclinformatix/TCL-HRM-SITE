@@ -10,6 +10,9 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
+import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
+import { getItemId, getRecordId, toOpt } from '@/utils/data'
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -26,17 +29,11 @@ import { useModal } from '@/hooks/useModalView'
 import { assetCategoryApi } from './utils/assetCategoryApi'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
 
-const SEARCH_KEYS = ['name', 'code_prefix']
-const DEFAULT_PAGE_SIZE = 20
-const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
-const toPositiveInt = (value, fallback) => {
-  const parsed = Number.parseInt(value, 10)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
+const SEARCH_KEYS = ['name', 'code_prefix']
+
 const AssetCategoryPage = () => {
   const router = useRouter()
   const pathname = usePathname()

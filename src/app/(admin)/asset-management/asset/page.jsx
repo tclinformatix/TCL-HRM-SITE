@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Badge, Col, Row } from 'react-bootstrap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
+import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
+import { getItemId, getRecordId, toOpt } from '@/utils/data'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -18,8 +21,8 @@ import AssetFilters from './components/AssetFilters'
 import AssetTableSection from './components/AssetTableSection'
 import AssetModal from './modals/AssetModal'
 
-const DEFAULT_PAGE_SIZE = 20
-const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 }
+
+
 const EMPTY_FILTERS = {
   status: '',
   category_id: '',
@@ -27,12 +30,6 @@ const EMPTY_FILTERS = {
   current_location_id: '',
   project_code: '',
   custodian_employee_id: '',
-}
-
-const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
-const toPositiveInt = (value, fallback) => {
-  const parsed = Number.parseInt(value, 10)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
 }
 
 const toStatusLabel = (value) =>
