@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -65,7 +66,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const [employeeOptions, setEmployeeOptions] = useState([])
   const [loadingChoices, setLoadingChoices] = useState(false)
   const [excludedEmployeeIds, setExcludedEmployeeIds] = useState(new Set())
-
 
   const loadEmployeeChoices = useCallback(async (companyId, categoryId) => {
     if (!companyId || !categoryId) {
@@ -283,233 +283,233 @@ const AssetSubCategorySignatoryDetailsPage = () => {
       <>
         <PageTitle subName="Asset Management" title="Asset Sub Category Signatory Details" />
 
-            <Row className="mb-3">
-              <Col xl={12}>
-                <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                  <div className="d-flex align-items-center gap-2">
-                    <Button variant="outline-secondary" size="sm" onClick={handleBack}>
-                      <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                      Back
+        <Row className="mb-3">
+          <Col xl={12}>
+            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+              <div className="d-flex align-items-center gap-2">
+                <Button variant="outline-secondary" size="sm" onClick={handleBack}>
+                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  Back
+                </Button>
+                <h5 className="mb-0">{toText(detail?.name)}</h5>
+              </div>
+
+              <div className="d-flex align-items-center gap-2">
+                {can.update && !editMode && (
+                  <Button variant="warning" size="sm" onClick={handleStartEdit}>
+                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    Edit Layer
+                  </Button>
+                )}
+                {can.update && editMode && (
+                  <>
+                    <Button variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
+                      Cancel
                     </Button>
-                    <h5 className="mb-0">{toText(detail?.name)}</h5>
-                  </div>
+                    <Button variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
+                      {savingEdit ? (
+                        <Spinner animation="border" size="sm" className="me-1" />
+                      ) : (
+                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                      )}
+                      Save
+                    </Button>
+                  </>
+                )}
+                {can.auditView && (
+                  <Button variant="soft-secondary" size="sm" onClick={recordHistory.show}>
+                    <IconifyIcon icon="solar:history-broken" className="me-1" />
+                    History
+                  </Button>
+                )}
+              </div>
+            </div>
+          </Col>
+        </Row>
 
-                  <div className="d-flex align-items-center gap-2">
-                    {can.update && !editMode && (
-                      <Button variant="warning" size="sm" onClick={handleStartEdit}>
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit Layer
-                      </Button>
+        <Row>
+          <Col xl={12}>
+            <Card>
+              <CardBody>
+                {editMode && (
+                  <>
+                    {editError && (
+                      <Alert variant="danger" dismissible onClose={() => setEditError('')} className="mb-3">
+                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                        {editError}
+                      </Alert>
                     )}
-                    {can.update && editMode && (
-                      <>
-                        <Button variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
-                          Cancel
-                        </Button>
-                        <Button variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
-                          {savingEdit ? (
-                            <Spinner animation="border" size="sm" className="me-1" />
+
+                    <Row className="g-3 mb-4">
+                      <Col md={3}>
+                        <Form.Group>
+                          <Form.Label>Level Number</Form.Label>
+                          <Form.Control
+                            type="number"
+                            min="1"
+                            placeholder="Example: 1"
+                            value={editForm.level_number}
+                            onChange={(e) => setEditForm((prev) => ({ ...prev, level_number: e.target.value }))}
+                            disabled={savingEdit}
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col md={9}>
+                        <Form.Group>
+                          <Form.Label>Layer Name</Form.Label>
+                          <Form.Control
+                            type="text"
+                            placeholder="e.g. First Layer"
+                            value={editForm.name}
+                            onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+                            disabled={savingEdit}
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label>Category</Form.Label>
+                          <Form.Control value={toText(detail?.category_name)} disabled />
+                        </Form.Group>
+                      </Col>
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label>Sub Category</Form.Label>
+                          <Form.Control value={toText(detail?.sub_category_name)} disabled />
+                        </Form.Group>
+                      </Col>
+                      <Col md={12}>
+                        <Form.Group>
+                          <Form.Label>
+                            Signatory Employees <span className="text-danger">*</span>
+                          </Form.Label>
+                          {loadingChoices ? (
+                            <Alert variant="light" className="mb-0">
+                              <Spinner animation="border" size="sm" className="me-2" />
+                              Loading employees...
+                            </Alert>
                           ) : (
-                            <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                          )}
-                          Save
-                        </Button>
-                      </>
-                    )}
-                    {can.auditView && (
-                      <Button variant="soft-secondary" size="sm" onClick={recordHistory.show}>
-                        <IconifyIcon icon="solar:history-broken" className="me-1" />
-                        History
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </Col>
-            </Row>
-
-            <Row>
-              <Col xl={12}>
-                <Card>
-                  <CardBody>
-                    {editMode && (
-                      <>
-                        {editError && (
-                          <Alert variant="danger" dismissible onClose={() => setEditError('')} className="mb-3">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                            {editError}
-                          </Alert>
-                        )}
-
-                        <Row className="g-3 mb-4">
-                          <Col md={3}>
-                            <Form.Group>
-                              <Form.Label>Level Number</Form.Label>
-                              <Form.Control
-                                type="number"
-                                min="1"
-                                placeholder="Example: 1"
-                                value={editForm.level_number}
-                                onChange={(e) => setEditForm((prev) => ({ ...prev, level_number: e.target.value }))}
-                                disabled={savingEdit}
-                              />
-                            </Form.Group>
-                          </Col>
-                          <Col md={9}>
-                            <Form.Group>
-                              <Form.Label>Layer Name</Form.Label>
-                              <Form.Control
-                                type="text"
-                                placeholder="e.g. First Layer"
-                                value={editForm.name}
-                                onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
-                                disabled={savingEdit}
-                              />
-                            </Form.Group>
-                          </Col>
-                          <Col md={6}>
-                            <Form.Group>
-                              <Form.Label>Category</Form.Label>
-                              <Form.Control value={toText(detail?.category_name)} disabled />
-                            </Form.Group>
-                          </Col>
-                          <Col md={6}>
-                            <Form.Group>
-                              <Form.Label>Sub Category</Form.Label>
-                              <Form.Control value={toText(detail?.sub_category_name)} disabled />
-                            </Form.Group>
-                          </Col>
-                          <Col md={12}>
-                            <Form.Group>
-                              <Form.Label>
-                                Signatory Employees <span className="text-danger">*</span>
-                              </Form.Label>
-                              {loadingChoices ? (
-                                <Alert variant="light" className="mb-0">
-                                  <Spinner animation="border" size="sm" className="me-2" />
-                                  Loading employees...
-                                </Alert>
-                              ) : (
-                                <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                                  {filteredEmployees.length > 0 ? (
+                            <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                              {filteredEmployees.length > 0 ? (
+                                <>
+                                  {editForm.signatory_employee_ids.length > 0 && (
                                     <>
-                                      {editForm.signatory_employee_ids.length > 0 && (
-                                        <>
-                                          <div className="text-muted small px-1 mb-2 fw-semibold">
-                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
-                                            Selected ({editForm.signatory_employee_ids.length})
-                                          </div>
-                                          {filteredEmployees
-                                            .filter((e) => editForm.signatory_employee_ids.includes(String(e.employee_id)))
-                                            .map((emp) => (
-                                              <EmployeeCheckbox
-                                                key={emp.employee_id}
-                                                emp={emp}
-                                                checked={true}
-                                                onToggle={toggleEmployee}
-                                                disabled={savingEdit}
-                                              />
-                                            ))}
-                                          <hr className="my-2" />
-                                        </>
-                                      )}
                                       <div className="text-muted small px-1 mb-2 fw-semibold">
-                                        {editForm.signatory_employee_ids.length > 0 ? 'Others' : 'Available Employees'}
+                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
+                                        Selected ({editForm.signatory_employee_ids.length})
                                       </div>
                                       {filteredEmployees
-                                        .filter((e) => !editForm.signatory_employee_ids.includes(String(e.employee_id)))
+                                        .filter((e) => editForm.signatory_employee_ids.includes(String(e.employee_id)))
                                         .map((emp) => (
                                           <EmployeeCheckbox
                                             key={emp.employee_id}
                                             emp={emp}
-                                            checked={false}
+                                            checked={true}
                                             onToggle={toggleEmployee}
                                             disabled={savingEdit}
                                           />
                                         ))}
+                                      <hr className="my-2" />
                                     </>
-                                  ) : (
-                                    <div className="text-muted text-center py-4">No employees available</div>
                                   )}
-                                </div>
+                                  <div className="text-muted small px-1 mb-2 fw-semibold">
+                                    {editForm.signatory_employee_ids.length > 0 ? 'Others' : 'Available Employees'}
+                                  </div>
+                                  {filteredEmployees
+                                    .filter((e) => !editForm.signatory_employee_ids.includes(String(e.employee_id)))
+                                    .map((emp) => (
+                                      <EmployeeCheckbox
+                                        key={emp.employee_id}
+                                        emp={emp}
+                                        checked={false}
+                                        onToggle={toggleEmployee}
+                                        disabled={savingEdit}
+                                      />
+                                    ))}
+                                </>
+                              ) : (
+                                <div className="text-muted text-center py-4">No employees available</div>
                               )}
-                              <Form.Text className="text-muted">
-                                Selected: {editForm.signatory_employee_ids.length} employee{editForm.signatory_employee_ids.length !== 1 ? 's' : ''}
-                              </Form.Text>
-                            </Form.Group>
-                          </Col>
-                        </Row>
-                      </>
-                    )}
-
-                    <Row className="g-3">
-                      <Col md={3}>
-                        <small className="text-muted d-block">Level</small>
-                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 mt-1">
-                          {toText(detail?.level_number)}
-                        </Badge>
-                      </Col>
-                      <Col md={3}>
-                        <small className="text-muted d-block">Signatory Count</small>
-                        <Badge bg="info" className="bg-opacity-10 text-info fw-normal fs-14 mt-1">
-                          {toText(detail?.signatory_count ?? signatories.length)}
-                        </Badge>
-                      </Col>
-                      <Col md={3}>
-                        <small className="text-muted d-block">Category</small>
-                        <div className="fw-medium mt-1">{toText(detail?.category_name)}</div>
-                      </Col>
-                      <Col md={3}>
-                        <small className="text-muted d-block">Sub Category</small>
-                        <div className="fw-medium mt-1">{toText(detail?.sub_category_name)}</div>
+                            </div>
+                          )}
+                          <Form.Text className="text-muted">
+                            Selected: {editForm.signatory_employee_ids.length} employee{editForm.signatory_employee_ids.length !== 1 ? 's' : ''}
+                          </Form.Text>
+                        </Form.Group>
                       </Col>
                     </Row>
-                  </CardBody>
-                </Card>
-              </Col>
-            </Row>
+                  </>
+                )}
 
-            <Row className="mt-1">
-              <Col xl={12}>
-                <Card>
-                  <CardBody>
-                    <div className="d-flex align-items-center justify-content-between mb-3">
-                      <h6 className="mb-0">Signatories</h6>
-                      <small className="text-muted">{signatories.length} total</small>
-                    </div>
+                <Row className="g-3">
+                  <Col md={3}>
+                    <small className="text-muted d-block">Level</small>
+                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 mt-1">
+                      {toText(detail?.level_number)}
+                    </Badge>
+                  </Col>
+                  <Col md={3}>
+                    <small className="text-muted d-block">Signatory Count</small>
+                    <Badge bg="info" className="bg-opacity-10 text-info fw-normal fs-14 mt-1">
+                      {toText(detail?.signatory_count ?? signatories.length)}
+                    </Badge>
+                  </Col>
+                  <Col md={3}>
+                    <small className="text-muted d-block">Category</small>
+                    <div className="fw-medium mt-1">{toText(detail?.category_name)}</div>
+                  </Col>
+                  <Col md={3}>
+                    <small className="text-muted d-block">Sub Category</small>
+                    <div className="fw-medium mt-1">{toText(detail?.sub_category_name)}</div>
+                  </Col>
+                </Row>
+              </CardBody>
+            </Card>
+          </Col>
+        </Row>
 
-                    {signatories.length === 0 ? (
-                      <Alert variant="light" className="mb-0">
-                        <IconifyIcon icon="solar:inbox-broken" className="me-2" />
-                        No signatories found for this layer.
-                      </Alert>
-                    ) : (
-                      <div className="table-responsive">
-                        <Table hover className="mb-0 align-middle">
-                          <thead className="bg-light-subtle">
-                            <tr>
-                              <th style={{ width: 40 }}>#</th>
-                              <th>Employee ID</th>
-                              <th>Name</th>
-                              <th>Designation</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {signatories.map((item, index) => (
-                              <tr key={`${getEmployeeId(item)}-${index}`}>
-                                <td>{index + 1}</td>
-                                <td>{toText(getEmployeeId(item))}</td>
-                                <td>{toText(getEmployeeName(item))}</td>
-                                <td>{toText(getEmployeeDesignation(item))}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </Table>
-                      </div>
-                    )}
-                  </CardBody>
-                </Card>
-              </Col>
-            </Row>
+        <Row className="mt-1">
+          <Col xl={12}>
+            <Card>
+              <CardBody>
+                <div className="d-flex align-items-center justify-content-between mb-3">
+                  <h6 className="mb-0">Signatories</h6>
+                  <small className="text-muted">{signatories.length} total</small>
+                </div>
+
+                {signatories.length === 0 ? (
+                  <Alert variant="light" className="mb-0">
+                    <IconifyIcon icon="solar:inbox-broken" className="me-2" />
+                    No signatories found for this layer.
+                  </Alert>
+                ) : (
+                  <div className="table-responsive">
+                    <Table hover className="mb-0 align-middle">
+                      <thead className="bg-light-subtle">
+                        <tr>
+                          <th style={{ width: 40 }}>#</th>
+                          <th>Employee ID</th>
+                          <th>Name</th>
+                          <th>Designation</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {signatories.map((item, index) => (
+                          <tr key={`${getEmployeeId(item)}-${index}`}>
+                            <td>{index + 1}</td>
+                            <td>{toText(getEmployeeId(item))}</td>
+                            <td>{toText(getEmployeeName(item))}</td>
+                            <td>{toText(getEmployeeDesignation(item))}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </div>
+                )}
+              </CardBody>
+            </Card>
+          </Col>
+        </Row>
 
         <RecordHistoryModal
           show={recordHistory.open}

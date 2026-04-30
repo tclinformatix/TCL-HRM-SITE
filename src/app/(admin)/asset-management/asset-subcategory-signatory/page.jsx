@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -22,8 +23,6 @@ import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import { getCreatedRecordId, getItemId, getRecordId } from '@/utils/data'
 import useOpt from '@/hooks/useOpt'
-
-
 
 const getExcludedEmployeeIdsFromLayers = (layers) => {
   const excluded = new Set()
@@ -63,7 +62,6 @@ const AssetSubCategorySignatoryPage = () => {
     }),
     [hasPermission],
   )
-
 
   const [companies, setCompanies] = useState([])
   const [categories, setCategories] = useState([])
@@ -168,6 +166,7 @@ const AssetSubCategorySignatoryPage = () => {
         setTableLoading(false)
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [showAlert, updateQuery],
   )
 
@@ -231,8 +230,8 @@ const AssetSubCategorySignatoryPage = () => {
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const companyOptions     = useOpt(companies,     'id',  'company_name')
-  const categoryOptions    = useOpt(categories,    'id',  'name')
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const categoryOptions = useOpt(categories, 'id', 'name')
   const subCategoryOptions = useOpt(subCategories, (item) => getItemId(item), 'name')
 
   const { columns, actions } = useAssetSubCategorySignatoryTableConfig({
@@ -431,7 +430,6 @@ const AssetSubCategorySignatoryPage = () => {
     <PageAccessGuard featureName="asset-subcategory-signatory" requiredAction="view">
       <>
         <PageTitle subName="Asset Management" title="Asset Sub Category Signatories" />
-
 
         <Row>
           <Col xl={12}>
