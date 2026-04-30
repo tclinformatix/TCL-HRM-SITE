@@ -20,6 +20,7 @@ import AssetSubCategoryTableSection from './components/AssetSubCategoryTableSect
 import AssetSubCategoryFieldRequirementsModal from './modals/AssetSubCategoryFieldRequirementsModal'
 import AssetSubCategoryModal from './modals/AssetSubCategoryModal'
 import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
+import { showToast } from '@/utils/toast'
 
 const SEARCH_KEYS = ['name', 'code_prefix', 'category_name']
 
@@ -91,12 +92,6 @@ const AssetSubCategoryPage = () => {
     [hasPermission],
   )
 
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
-  const showAlert = useCallback((message, type) => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
-  }, [])
 
   const updateQuery = useCallback(
     (page, size, search, categoryId, compId) => {
@@ -191,12 +186,12 @@ const AssetSubCategoryPage = () => {
         })
         updateQuery(resolvedPage, size, search, categoryId, companyId)
       } catch (err) {
-        showAlert(err.message || 'Failed to fetch asset sub-categories.', 'danger')
+        showToast(err.message || 'Failed to fetch asset sub-categories.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [showAlert, updateQuery],
+    [updateQuery],
   )
 
   const loadCategories = useCallback(
@@ -214,10 +209,10 @@ const AssetSubCategoryPage = () => {
         setCategories([])
         setFieldChoices({})
         setRequirementLevels({})
-        showAlert(err.message || 'Failed to load asset categories.', 'danger')
+        showToast(err.message || 'Failed to load asset categories.', 'danger')
       }
     },
-    [showAlert],
+    [],
   )
 
   const openRequirementsModal = useCallback(
@@ -320,7 +315,7 @@ const AssetSubCategoryPage = () => {
           }
         }
       } catch (err) {
-        showAlert(err.message || 'Failed to load companies.', 'danger')
+        showToast(err.message || 'Failed to load companies.', 'danger')
       } finally {
         setInitLoading(false)
       }
@@ -430,7 +425,7 @@ const AssetSubCategoryPage = () => {
             return
           }
           await assetSubCategoryApi.update(selected.id, payload)
-          showAlert('Asset sub-category updated successfully.', 'success')
+          showToast('Asset sub-category updated successfully.', 'success')
         }
 
         subCategoryModal.hide()
@@ -442,7 +437,7 @@ const AssetSubCategoryPage = () => {
         setSubmitting(false)
       }
     },
-    [modalMode, selected, company, selectedCategory, pagination.currentPage, fetchSubCategories, showAlert, subCategoryModal, router],
+    [modalMode, selected, company, selectedCategory, pagination.currentPage, fetchSubCategories, subCategoryModal, router],
   )
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -451,7 +446,7 @@ const AssetSubCategoryPage = () => {
 
     try {
       await assetSubCategoryApi.delete(selected.id)
-      showAlert('Asset sub-category deleted successfully.', 'success')
+      showToast('Asset sub-category deleted successfully.', 'success')
       deleteModal.hide()
       setSelected(null)
       fetchSubCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current, selectedCategory)
@@ -460,7 +455,7 @@ const AssetSubCategoryPage = () => {
     } finally {
       setDeleting(false)
     }
-  }, [selected, company, selectedCategory, pagination.currentPage, deleteModal, fetchSubCategories, showAlert])
+  }, [selected, company, selectedCategory, pagination.currentPage, deleteModal, fetchSubCategories])
 
   const openModal = useCallback(
     (mode, item = null, prefill = {}) => {
@@ -586,15 +581,6 @@ const AssetSubCategoryPage = () => {
       <>
         <PageTitle subName="Asset Management" title="Asset Sub Categories" />
 
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert((prev) => ({ ...prev, show: false }))}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row>
           <Col xl={12}>

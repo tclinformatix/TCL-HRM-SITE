@@ -16,6 +16,7 @@ import AssetTableSection from '../../asset/components/AssetTableSection'
 import { assetApi } from '../../asset/utils/assetApi'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { assetCategoryApi } from '../utils/assetCategoryApi'
+import { showToast } from '@/utils/toast'
 
 const EMPTY_EDIT_FORM = {
   name: '',
@@ -70,17 +71,12 @@ const AssetCategoryDetailsPage = () => {
   const [editMode, setEditMode] = useState(false)
   const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM)
   const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
   const [error, setError] = useState('')
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [historyItem, setHistoryItem] = useState(null)
 
-  const showAlert = useCallback((message, type) => {
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
-  }, [])
 
   const [subCategoriesRows, setSubCategoriesRows] = useState([])
   const [subCategoriesPagination, setSubCategoriesPagination] = useState({
@@ -114,12 +110,12 @@ const AssetCategoryDetailsPage = () => {
           totalRecords: data.count ?? 0,
         })
       } catch (err) {
-        showAlert(err.message || 'Failed to fetch asset sub-categories.', 'danger')
+        showToast(err.message || 'Failed to fetch asset sub-categories.', 'danger')
       } finally {
         setSubCategoriesTableLoading(false)
       }
     },
-    [categoryId, parentCompanyId, category, showAlert],
+    [categoryId, parentCompanyId, category],
   )
 
   useEffect(() => {
@@ -177,12 +173,12 @@ const AssetCategoryDetailsPage = () => {
           totalRecords: data.count ?? 0,
         })
       } catch (err) {
-        showAlert(err.message || 'Failed to fetch assets.', 'danger')
+        showToast(err.message || 'Failed to fetch assets.', 'danger')
       } finally {
         setAssetsTableLoading(false)
       }
     },
-    [categoryId, parentCompanyId, category, showAlert],
+    [categoryId, parentCompanyId, category],
   )
 
   useEffect(() => {
@@ -299,7 +295,7 @@ const AssetCategoryDetailsPage = () => {
 
       setRequirementsList(Array.isArray(details?.asset_field_requirements) ? details.asset_field_requirements : [])
     } catch (err) {
-      setError(err.message || 'Failed to load asset category details.')
+      showToast(err.message || 'Failed to load asset category details.', 'danger')
     } finally {
       setPageLoading(false)
     }
@@ -332,7 +328,7 @@ const AssetCategoryDetailsPage = () => {
 
   const handleSaveEdit = useCallback(async () => {
     if (!editForm.name.trim()) {
-      showAlert('Category name is required.', 'danger')
+      showToast('Category name is required.', 'danger')
       return
     }
 
@@ -350,15 +346,15 @@ const AssetCategoryDetailsPage = () => {
       if (editForm.depreciation_rate_annual !== '') payload.depreciation_rate_annual = editForm.depreciation_rate_annual
 
       await assetCategoryApi.update(categoryId, payload)
-      showAlert('Asset category updated successfully.', 'success')
+      showToast('Asset category updated successfully.', 'success')
       setEditMode(false)
       await loadCategory()
     } catch (err) {
-      setError(err.message || 'Failed to update asset category.')
+      showToast(err.message || 'Failed to update asset category.', 'danger')
     } finally {
       setSavingEdit(false)
     }
-  }, [editForm, categoryId, loadCategory, showAlert])
+  }, [editForm, categoryId, loadCategory])
 
   const handleAddFieldRequirement = useCallback(
     async (data) => {
@@ -419,13 +415,13 @@ const AssetCategoryDetailsPage = () => {
 
   const handleAddRequirementInline = useCallback(async () => {
     if (!newRequirement.field_name) {
-      showAlert('Select a field first.', 'danger')
+      showToast('Select a field first.', 'danger')
       return
     }
 
     const duplicate = requirementsList.some((item) => String(item.field_name || item.field) === String(newRequirement.field_name))
     if (duplicate) {
-      showAlert('This field is already configured.', 'danger')
+      showToast('This field is already configured.', 'danger')
       return
     }
 
@@ -434,13 +430,13 @@ const AssetCategoryDetailsPage = () => {
       await handleAddFieldRequirement(newRequirement)
       const [firstLevel] = Object.keys(requirementLevels)
       setNewRequirement({ field_name: '', requirement: firstLevel || 'OPTIONAL' })
-      showAlert('Field requirement added.', 'success')
+      showToast('Field requirement added.', 'success')
     } catch (err) {
-      showAlert(err.message || 'Failed to add field requirement.', 'danger')
+      showToast(err.message || 'Failed to add field requirement.', 'danger')
     } finally {
       setAddingRequirement(false)
     }
-  }, [newRequirement, requirementsList, handleAddFieldRequirement, requirementLevels, showAlert])
+  }, [newRequirement, requirementsList, handleAddFieldRequirement, requirementLevels])
 
   const handleUpdateRequirementInline = useCallback(
     async (requirementId, requirement) => {
@@ -448,12 +444,12 @@ const AssetCategoryDetailsPage = () => {
       try {
         await handleUpdateFieldRequirement(requirementId, { requirement })
       } catch (err) {
-        showAlert(err.message || 'Failed to update field requirement.', 'danger')
+        showToast(err.message || 'Failed to update field requirement.', 'danger')
       } finally {
         setSavingRequirementId(null)
       }
     },
-    [handleUpdateFieldRequirement, showAlert],
+    [handleUpdateFieldRequirement],
   )
 
   const handleDeleteRequirementInline = useCallback(async () => {
@@ -461,15 +457,15 @@ const AssetCategoryDetailsPage = () => {
     setDeletingRequirementId(itemToDelete.id)
     try {
       await handleDeleteFieldRequirement(itemToDelete.id)
-      showAlert('Field requirement deleted.', 'success')
+      showToast('Field requirement deleted.', 'success')
       setShowDeleteModal(false)
       setItemToDelete(null)
     } catch (err) {
-      showAlert(err.message || 'Failed to delete field requirement.', 'danger')
+      showToast(err.message || 'Failed to delete field requirement.', 'danger')
     } finally {
       setDeletingRequirementId(null)
     }
-  }, [itemToDelete, handleDeleteFieldRequirement, showAlert])
+  }, [itemToDelete, handleDeleteFieldRequirement])
 
   const confirmDeleteRequirement = useCallback((item) => {
     setItemToDelete(item)
@@ -501,23 +497,6 @@ const AssetCategoryDetailsPage = () => {
       <>
         <PageTitle subName="Asset Management" title="Asset Category Details" />
 
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert((prev) => ({ ...prev, show: false }))}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
-
-        {error && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant="danger">{error}</Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row>
           <Col xl={12}>

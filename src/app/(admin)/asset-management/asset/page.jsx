@@ -20,6 +20,7 @@ import { assetApi } from './utils/assetApi'
 import AssetFilters from './components/AssetFilters'
 import AssetTableSection from './components/AssetTableSection'
 import AssetModal from './modals/AssetModal'
+import { showToast } from '@/utils/toast'
 
 
 
@@ -91,9 +92,7 @@ const AssetPage = () => {
 
   const historyModal = useModal()
   const recordHistory = useModal()
-  const alertTimeoutRef = useRef(null)
 
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
   const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
   const [assets, setAssets] = useState([])
@@ -128,28 +127,7 @@ const AssetPage = () => {
   const createModalCategoryId = searchParams.get('create_category_id') || searchParams.get('category_id') || ''
   const createModalSubCategoryId = searchParams.get('create_sub_category_id') || searchParams.get('sub_category_id') || ''
 
-  const showAlert = useCallback((message, type) => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
 
-    if (alertTimeoutRef.current) {
-      clearTimeout(alertTimeoutRef.current)
-    }
-
-    setAlert({ show: true, message, type })
-    alertTimeoutRef.current = setTimeout(() => {
-      setAlert((prev) => ({ ...prev, show: false }))
-      alertTimeoutRef.current = null
-    }, 5000)
-  }, [])
-
-  useEffect(
-    () => () => {
-      if (alertTimeoutRef.current) {
-        clearTimeout(alertTimeoutRef.current)
-      }
-    },
-    [],
-  )
 
   const updateQuery = useCallback(
     (page, size, filtersData, compId) => {
@@ -194,12 +172,12 @@ const AssetPage = () => {
         })
         updateQuery(resolvedPage, size, filters, companyId)
       } catch (err) {
-        showAlert(err.message || 'Failed to fetch assets.', 'danger')
+        showToast(err.message || 'Failed to fetch assets.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [showAlert, updateQuery],
+    [updateQuery],
   )
 
   const loadCreateOptions = useCallback(
@@ -242,10 +220,10 @@ const AssetPage = () => {
         setLocationFilterOptions([])
         setProjectFilterOptions([])
         setEmployeeFilterOptions([])
-        showAlert(err.message || 'Failed to load asset options.', 'danger')
+        showToast(err.message || 'Failed to load asset options.', 'danger')
       }
     },
-    [showAlert],
+    [],
   )
 
   useEffect(() => {
@@ -290,7 +268,7 @@ const AssetPage = () => {
           }
         }
       } catch (err) {
-        showAlert(err.message || 'Failed to load companies.', 'danger')
+        showToast(err.message || 'Failed to load companies.', 'danger')
       } finally {
         setInitLoading(false)
       }
@@ -428,7 +406,7 @@ const AssetPage = () => {
           return
         }
 
-        showAlert('Asset created successfully.', 'success')
+        showToast('Asset created successfully.', 'success')
         await fetchAssets(company, pagination.currentPage, pageSize, activeFilters)
       } catch (err) {
         setModalError(err.message || 'Failed to create asset.')
@@ -436,7 +414,7 @@ const AssetPage = () => {
         setSubmitting(false)
       }
     },
-    [company, fetchAssets, pagination.currentPage, pageSize, showAlert, activeFilters, router],
+    [company, fetchAssets, pagination.currentPage, pageSize, activeFilters, router],
   )
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -448,14 +426,14 @@ const AssetPage = () => {
       const result = await assetApi.delete(selectedAsset.id)
       setShowDeleteModal(false)
       setSelectedAsset(null)
-      showAlert(result?.message || 'Asset deleted successfully.', 'success')
+      showToast(result?.message || 'Asset deleted successfully.', 'success')
       await fetchAssets(company, pagination.currentPage, pageSize, activeFilters)
     } catch (err) {
       setDeleteError(err.message || 'Failed to delete asset.')
     } finally {
       setDeleting(false)
     }
-  }, [selectedAsset, showAlert, fetchAssets, company, pagination.currentPage, pageSize, activeFilters])
+  }, [selectedAsset, fetchAssets, company, pagination.currentPage, pageSize, activeFilters])
 
   const companyOptions = useMemo(
     () =>
@@ -538,15 +516,6 @@ const AssetPage = () => {
       <>
         <PageTitle subName="Asset Management" title="Assets" />
 
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert((prev) => ({ ...prev, show: false }))}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row>
           <Col xl={12}>

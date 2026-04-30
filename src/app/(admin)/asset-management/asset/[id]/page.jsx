@@ -12,6 +12,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { assetApi } from '../utils/assetApi'
+import { showToast } from '@/utils/toast'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -226,7 +227,6 @@ const AssetDetailsPage = () => {
 
   const [asset, setAsset] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
-  const [error, setError] = useState('')
   const [editMode, setEditMode] = useState(false)
   const [statusValue, setStatusValue] = useState('')
   const [statusOptionsFromUtils, setStatusOptionsFromUtils] = useState([])
@@ -237,18 +237,13 @@ const AssetDetailsPage = () => {
   const [depreciationMethodOptions, setDepreciationMethodOptions] = useState(DEFAULT_DEPRECIATION_METHODS)
   const [landAreaUnitOptions, setLandAreaUnitOptions] = useState({})
   const [statusUpdating, setStatusUpdating] = useState(false)
-  const [statusError, setStatusError] = useState('')
-  const [statusSuccess, setStatusSuccess] = useState('')
   const [updateForm, setUpdateForm] = useState({})
-  const [updateError, setUpdateError] = useState('')
-  const [updateSuccess, setUpdateSuccess] = useState('')
   const [updatingAsset, setUpdatingAsset] = useState(false)
 
   const loadAsset = useCallback(async () => {
     if (!assetId) return
 
     setPageLoading(true)
-    setError('')
     try {
       const details = await assetApi.getById(assetId)
       setAsset(details)
@@ -279,7 +274,7 @@ const AssetDetailsPage = () => {
       }
       setStatusValue(String(details?.status || ''))
     } catch (err) {
-      setError(err.message || 'Failed to load asset details.')
+      showToast(err.message || 'Failed to load asset details.', 'danger')
       setLocationOptions([])
       setProjectOptions([])
       setEmployeeOptions([])
@@ -353,25 +348,6 @@ const AssetDetailsPage = () => {
     }
   }, [asset?.name])
 
-  useEffect(() => {
-    if (!statusSuccess) return
-
-    const timeout = setTimeout(() => {
-      setStatusSuccess('')
-    }, 5000)
-
-    return () => clearTimeout(timeout)
-  }, [statusSuccess])
-
-  useEffect(() => {
-    if (!updateSuccess) return
-
-    const timeout = setTimeout(() => {
-      setUpdateSuccess('')
-    }, 5000)
-
-    return () => clearTimeout(timeout)
-  }, [updateSuccess])
 
   const fieldRequirements = useMemo(() => {
     const raw = asset?.field_requirements
@@ -559,16 +535,14 @@ const AssetDetailsPage = () => {
   const handleStatusUpdate = useCallback(async () => {
     if (!assetId || !statusValue) return
 
-    setStatusError('')
-    setStatusSuccess('')
     setStatusUpdating(true)
 
     try {
       const result = await assetApi.changeStatus(assetId, statusValue)
-      setStatusSuccess(result?.message || 'Status updated successfully.')
+      showToast(result?.message || 'Status updated successfully.', 'success')
       await loadAsset()
     } catch (err) {
-      setStatusError(err.message || 'Failed to update status.')
+      showToast(err.message || 'Failed to update status.', 'danger')
     } finally {
       setStatusUpdating(false)
     }
@@ -576,9 +550,6 @@ const AssetDetailsPage = () => {
 
   const handleAssetUpdate = useCallback(async () => {
     if (!assetId || !asset) return
-
-    setUpdateError('')
-    setUpdateSuccess('')
 
     const missingRequired = editableFields.find((field) => {
       const req = fieldRequirements[field.key]
@@ -588,13 +559,13 @@ const AssetDetailsPage = () => {
     })
 
     if (missingRequired) {
-      setUpdateError(`${missingRequired.label} is required.`)
+      showToast(`${missingRequired.label} is required.`, 'danger')
       return
     }
 
     const ipValue = String(updateForm.ip_address ?? '').trim()
     if (ipValue && !isValidIpAddress(ipValue)) {
-      setUpdateError('IP Address must be a valid IPv4 or IPv6 address.')
+      showToast('IP Address must be a valid IPv4 or IPv6 address.', 'danger')
       return
     }
 
@@ -615,7 +586,7 @@ const AssetDetailsPage = () => {
     })
 
     if (Object.keys(payload).length === 0) {
-      setUpdateError('No changes to update.')
+      showToast('No changes to update.', 'info')
       return
     }
 
@@ -624,10 +595,10 @@ const AssetDetailsPage = () => {
       const result = await assetApi.update(assetId, payload)
       setAsset(result)
       setUpdateForm(toFullUpdateForm(result))
-      setUpdateSuccess('Asset updated successfully.')
+      showToast('Asset updated successfully.', 'success')
       setEditMode(false)
     } catch (err) {
-      setUpdateError(err.message || 'Failed to update asset.')
+      showToast(err.message || 'Failed to update asset.', 'danger')
     } finally {
       setUpdatingAsset(false)
     }
@@ -643,61 +614,6 @@ const AssetDetailsPage = () => {
     <PageAccessGuard featureName="asset" requiredAction="view">
       <>
         <PageTitle subName="Asset Management" title="Asset Details" />
-
-        {error && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant="danger" className="d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:danger-triangle-broken" />
-                {error}
-              </Alert>
-            </Col>
-          </Row>
-        )}
-
-        {updateSuccess && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant="success" dismissible onClose={() => setUpdateSuccess('')}>
-                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                {updateSuccess}
-              </Alert>
-            </Col>
-          </Row>
-        )}
-
-        {statusSuccess && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant="success" dismissible onClose={() => setStatusSuccess('')}>
-                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                {statusSuccess}
-              </Alert>
-            </Col>
-          </Row>
-        )}
-
-        {statusError && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant="danger" dismissible onClose={() => setStatusError('')}>
-                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                {statusError}
-              </Alert>
-            </Col>
-          </Row>
-        )}
-
-        {updateError && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant="danger" dismissible onClose={() => setUpdateError('')}>
-                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                {updateError}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row className="mb-3">
           <Col xl={12}>

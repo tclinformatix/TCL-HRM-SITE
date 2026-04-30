@@ -27,6 +27,7 @@ import AssetCategoryTableSection from './components/AssetCategoryTableSection'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { assetCategoryApi } from './utils/assetCategoryApi'
+import { showToast } from '@/utils/toast'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -59,14 +60,6 @@ const AssetCategoryPage = () => {
     }),
     [hasPermission],
   ) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Alert ─────────────────────────────────────────────────────────────────
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
-  const showAlert = useCallback((message, type) => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert((a) => ({ ...a, show: false })), 5000)
-  }, [])
 
   const updateQuery = useCallback(
     (page, size, search, compId) => {
@@ -184,12 +177,12 @@ const AssetCategoryPage = () => {
         })
         updateQuery(resolvedPage, size, search, companyId)
       } catch (err) {
-        showAlert(err.message || 'Failed to fetch asset categories.', 'danger')
+        showToast(err.message || 'Failed to fetch asset categories.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [showAlert, updateQuery],
+    [updateQuery],
   )
 
   // ── Load depreciation methods and field choices for a company ──────────────
@@ -234,7 +227,7 @@ const AssetCategoryPage = () => {
           }
         }
       } catch (err) {
-        showAlert(err.message || 'Failed to load companies.', 'danger')
+        showToast(err.message || 'Failed to load companies.', 'danger')
       } finally {
         setInitLoading(false)
       }
@@ -302,7 +295,7 @@ const AssetCategoryPage = () => {
     setDeleteError('')
     try {
       await assetCategoryApi.delete(selected.id)
-      showAlert('Asset category deleted successfully.', 'success')
+      showToast('Asset category deleted successfully.', 'success')
       deleteModal.hide()
       setSelected(null)
       fetchCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current)
@@ -311,7 +304,7 @@ const AssetCategoryPage = () => {
     } finally {
       setDeleting(false)
     }
-  }, [selected, company, pagination.currentPage, deleteModal, fetchCategories, showAlert])
+  }, [selected, company, pagination.currentPage, deleteModal, fetchCategories])
 
   // ── Field Requirements Handlers ───────────────────────────────────────────
   const openRequirementsModal = useCallback(
@@ -371,7 +364,7 @@ const AssetCategoryPage = () => {
           return
         } else {
           await assetCategoryApi.update(selected.id, data)
-          showAlert('Asset category updated successfully.', 'success')
+          showToast('Asset category updated successfully.', 'success')
           categoryModal.hide()
           setSelected(null)
         }
@@ -382,7 +375,7 @@ const AssetCategoryPage = () => {
         setSubmitting(false)
       }
     },
-    [modalMode, selected, company, pagination.currentPage, categoryModal, fetchCategories, showAlert, router],
+    [modalMode, selected, company, pagination.currentPage, categoryModal, fetchCategories, router],
   )
 
   const openModal = useCallback(
@@ -547,15 +540,6 @@ const AssetCategoryPage = () => {
       <>
         <PageTitle subName="Asset Management" title="Asset Categories" />
 
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert((a) => ({ ...a, show: false }))}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row>
           <Col xl={12}>

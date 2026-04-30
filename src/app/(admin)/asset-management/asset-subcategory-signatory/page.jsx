@@ -15,6 +15,7 @@ import { assetSubCategorySignatoryApi } from './utils/assetSubCategorySignatoryA
 import AssetSubCategorySignatoryFilters from './components/AssetSubCategorySignatoryFilters'
 import AssetSubCategorySignatoryTableSection from './components/AssetSubCategorySignatoryTableSection'
 import AssetSubCategorySignatoryModal from './modals/AssetSubCategorySignatoryModal'
+import { showToast } from '@/utils/toast'
 import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import { getCreatedRecordId, getItemId, getRecordId, toOpt } from '@/utils/data'
@@ -60,12 +61,6 @@ const AssetSubCategorySignatoryPage = () => {
     [hasPermission],
   )
 
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
-  const showAlert = useCallback((message, type) => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
-  }, [])
 
   const [companies, setCompanies] = useState([])
   const [categories, setCategories] = useState([])
@@ -167,7 +162,7 @@ const AssetSubCategorySignatoryPage = () => {
         })
         updateQuery(resolvedPage, size, compId, categoryId, subCategoryId)
       } catch (err) {
-        showAlert(err.message || 'Failed to fetch asset sub-category signatories.', 'danger')
+        showToast(err.message || 'Failed to fetch asset sub-category signatories.', 'danger')
       } finally {
         setTableLoading(false)
       }
@@ -224,7 +219,7 @@ const AssetSubCategorySignatoryPage = () => {
           await fetchLayers(targetCompanyId, resolvedCategoryId, resolvedSubCategoryId, initialPageRef.current, initialPageSizeRef.current)
         }
       } catch (err) {
-        showAlert(err.message || 'Failed to load asset sub-category signatories.', 'danger')
+        showToast(err.message || 'Failed to load asset sub-category signatories.', 'danger')
       } finally {
         if (active) setInitLoading(false)
       }
@@ -365,7 +360,7 @@ const AssetSubCategorySignatoryPage = () => {
         params.delete('sub_category_id')
         router.replace(`${pathname}?${params.toString()}`, { scroll: false })
       } catch (err) {
-        showAlert(err.message || 'Failed to load signatory filters.', 'danger')
+        showToast(err.message || 'Failed to load signatory filters.', 'danger')
       }
     },
     [loadCategories, pathname, router, showAlert],
@@ -388,7 +383,7 @@ const AssetSubCategorySignatoryPage = () => {
         params.delete('sub_category_id')
         router.replace(`${pathname}?${params.toString()}`, { scroll: false })
       } catch (err) {
-        showAlert(err.message || 'Failed to load sub categories.', 'danger')
+        showToast(err.message || 'Failed to load sub categories.', 'danger')
       }
     },
     [company, loadSubCategories, pathname, router, showAlert],
@@ -424,7 +419,7 @@ const AssetSubCategorySignatoryPage = () => {
           await fetchLayers(company, category, nextSubCategoryId, 1, pageSize)
         }
       } catch (err) {
-        showAlert(err.message || 'Failed to load signatory layers.', 'danger')
+        showToast(err.message || 'Failed to load signatory layers.', 'danger')
       }
     },
     [company, category, fetchLayers, pageSize, pathname, router, showAlert],
@@ -551,15 +546,6 @@ const AssetSubCategorySignatoryPage = () => {
       <>
         <PageTitle subName="Asset Management" title="Asset Sub Category Signatories" />
 
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert((prev) => ({ ...prev, show: false }))}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row>
           <Col xl={12}>

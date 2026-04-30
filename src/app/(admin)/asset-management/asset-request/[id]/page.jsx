@@ -16,6 +16,7 @@ import SignatoryCard from '@/components/signatory/SignatoryCard'
 import AssetRequestEditForm from '../components/AssetRequestEditForm'
 import WorkflowActionPanel from '@/components/signatory/WorkflowActionPanel'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import { showToast } from '@/utils/toast'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -93,7 +94,6 @@ const AssetRequestDetailsPage = () => {
 
   const [request, setRequest] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
-  const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [editError, setEditError] = useState('')
   const [categories, setCategories] = useState([])
@@ -116,7 +116,6 @@ const AssetRequestDetailsPage = () => {
   })
 
   // Workflow Action States
-  const [workflowError, setWorkflowError] = useState('')
   const workflowLoading = submitting
 
 
@@ -124,12 +123,11 @@ const AssetRequestDetailsPage = () => {
   const loadRequest = useCallback(async () => {
     if (!requestId) return
     setPageLoading(true)
-    setError('')
     try {
       const details = await assetRequestApi.getDetail(requestId)
       setRequest(details)
     } catch (err) {
-      setError(err.message || 'Failed to load asset request details.')
+      showToast(err.message || 'Failed to load asset request details.', 'danger')
     } finally {
       setPageLoading(false)
     }
@@ -256,6 +254,7 @@ const AssetRequestDetailsPage = () => {
       delete payload.requester
 
       await assetRequestApi.update(requestId, payload)
+      showToast('Asset request updated successfully.', 'success')
       setIsEditing(false)
       await loadRequest()
     } catch (err) {
@@ -277,10 +276,11 @@ const AssetRequestDetailsPage = () => {
           resubmit: () => assetRequestApi.resubmit(requestId),
         }
         await apiMap[action]()
+        showToast(`Request ${action}ed successfully.`, 'success')
         await loadRequest()
       } catch (err) {
         // We show errors in a specific alert if submission fails
-        setError(err.message || `Failed to ${action} request.`)
+        showToast(err.message || `Failed to ${action} request.`, 'danger')
       } finally {
         setSubmitting(false)
       }
@@ -311,16 +311,6 @@ const AssetRequestDetailsPage = () => {
       <>
         <PageTitle subName="Asset Management" title="Asset Request Details" />
 
-        {error && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant="danger" className="d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:danger-triangle-broken" />
-                {error}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row className="mb-3">
           <Col xl={12}>

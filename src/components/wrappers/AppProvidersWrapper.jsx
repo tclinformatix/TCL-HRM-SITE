@@ -1,74 +1,70 @@
-'use client';
+'use client'
 
-import { SessionProvider } from 'next-auth/react';
-import { useEffect } from 'react';
-import { ToastContainer } from 'react-toastify';
-import { DEFAULT_PAGE_TITLE } from '@/context/constants';
-import dynamic from 'next/dynamic';
+import { SessionProvider } from 'next-auth/react'
+import { useEffect } from 'react'
+import { Toaster } from 'react-hot-toast'
+import { DEFAULT_PAGE_TITLE } from '@/context/constants'
+import dynamic from 'next/dynamic'
 
-const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then(mod => mod.LayoutProvider), {
-  ssr: false
-});
-import { NotificationProvider } from '@/context/useNotificationContext';
-import { MenuPermissionProvider } from '@/context/MenuPermissionContext';
+const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then((mod) => mod.LayoutProvider), {
+  ssr: false,
+})
+import { NotificationProvider } from '@/context/useNotificationContext'
+import { MenuPermissionProvider } from '@/context/MenuPermissionContext'
 
 const AppProvidersWrapper = ({ children }) => {
   const handleChangeTitle = () => {
-    if (document.visibilityState == 'hidden')
-      document.title = 'Please come back 🥺';
-    else
-      document.title = DEFAULT_PAGE_TITLE;
-  };
+    if (document.visibilityState == 'hidden') document.title = 'Please come back 🥺'
+    else document.title = DEFAULT_PAGE_TITLE
+  }
 
   useEffect(() => {
     if (document) {
-      const nextSplashElement = document.querySelector('#__next_splash');
-      const splashScreenElement = document.querySelector('#splash-screen');
+      const nextSplashElement = document.querySelector('#__next_splash')
+      const splashScreenElement = document.querySelector('#splash-screen')
 
       if (nextSplashElement?.hasChildNodes()) {
-        splashScreenElement?.classList.add('remove');
+        splashScreenElement?.classList.add('remove')
       }
 
       if (nextSplashElement) {
         const observer = new MutationObserver((mutations) => {
           mutations.forEach((mutation) => {
             if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
-              splashScreenElement?.classList.add('remove');
-              observer.disconnect();
+              splashScreenElement?.classList.add('remove')
+              observer.disconnect()
             }
-          });
-        });
+          })
+        })
 
         observer.observe(nextSplashElement, {
           childList: true,
-          subtree: true
-        });
+          subtree: true,
+        })
 
         return () => {
-          observer.disconnect();
-        };
+          observer.disconnect()
+        }
       }
     }
 
-    document.addEventListener('visibilitychange', handleChangeTitle);
+    document.addEventListener('visibilitychange', handleChangeTitle)
 
     return () => {
-      document.removeEventListener('visibilitychange', handleChangeTitle);
-    };
-  }, []);
+      document.removeEventListener('visibilitychange', handleChangeTitle)
+    }
+  }, [])
 
   return (
     <SessionProvider>
       <LayoutProvider>
         <NotificationProvider>
-          <MenuPermissionProvider>
-            {children}
-          </MenuPermissionProvider>
-          <ToastContainer theme="colored" />
+          <MenuPermissionProvider>{children}</MenuPermissionProvider>
+          <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 5000 }} />
         </NotificationProvider>
       </LayoutProvider>
     </SessionProvider>
-  );
-};
+  )
+}
 
-export default AppProvidersWrapper;
+export default AppProvidersWrapper

@@ -10,6 +10,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { assetSubCategoryApi } from '../utils/assetSubCategoryApi'
+import { showToast } from '@/utils/toast'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import AssetTableSection from '../../asset/components/AssetTableSection'
@@ -97,7 +98,6 @@ const AssetSubCategoryDetailsPage = (props) => {
   const [addingRequirement, setAddingRequirement] = useState(false)
   const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
   const [error, setError] = useState('')
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
@@ -129,7 +129,7 @@ const AssetSubCategoryDetailsPage = (props) => {
           totalRecords: data.count ?? 0,
         })
       } catch (err) {
-        setAlert({ show: true, message: err.message || 'Failed to fetch assets.', type: 'danger' })
+        showToast(err.message || 'Failed to fetch assets.', 'danger')
       } finally {
         setAssetsTableLoading(false)
       }
@@ -269,10 +269,6 @@ const AssetSubCategoryDetailsPage = (props) => {
     })
   }, [requirementsFields, requirementsList, inheritedRequirements, newRequirement.field_name])
 
-  const showAlert = useCallback((message, type) => {
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
-  }, [])
 
   const loadSubCategory = useCallback(async () => {
     if (!subCategoryId) return
@@ -339,7 +335,7 @@ const AssetSubCategoryDetailsPage = (props) => {
       setRequirementLevels(resolvedLevels)
       setRequirementsFields(resolvedChoices)
     } catch (err) {
-      setError(err.message || 'Failed to load asset sub-category details.')
+      showToast(err.message || 'Failed to load asset sub-category details.', 'danger')
     } finally {
       setPageLoading(false)
     }
@@ -368,7 +364,7 @@ const AssetSubCategoryDetailsPage = (props) => {
 
   const handleSaveInlineEdit = useCallback(async () => {
     if (!editForm.name.trim()) {
-      showAlert('Sub category name is required.', 'danger')
+      showToast('Sub category name is required.', 'danger')
       return
     }
 
@@ -384,15 +380,15 @@ const AssetSubCategoryDetailsPage = (props) => {
     setSavingEdit(true)
     try {
       await assetSubCategoryApi.update(subCategoryId, payload)
-      showAlert('Asset sub-category updated successfully.', 'success')
+      showToast('Asset sub-category updated successfully.', 'success')
       setEditMode(false)
       await loadSubCategory()
     } catch (err) {
-      setError(err.message || 'Failed to update asset sub-category.')
+      showToast(err.message || 'Failed to update asset sub-category.', 'danger')
     } finally {
       setSavingEdit(false)
     }
-  }, [editForm, subCategory, subCategoryId, loadSubCategory, showAlert])
+  }, [editForm, subCategory, subCategoryId, loadSubCategory])
 
   const handleAddFieldRequirement = useCallback(
     async (data) => {
@@ -450,7 +446,7 @@ const AssetSubCategoryDetailsPage = (props) => {
 
     if (!newRequirement.field_name) {
       console.log('Early return: !newRequirement.field_name')
-      showAlert('Select a field first.', 'danger')
+      showToast('Select a field first.', 'danger')
       return
     }
 
@@ -467,7 +463,7 @@ const AssetSubCategoryDetailsPage = (props) => {
 
     if (duplicate) {
       console.log('Early return: duplicate found')
-      showAlert('This field is already configured.', 'danger')
+      showToast('This field is already configured.', 'danger')
       return
     }
 
@@ -477,14 +473,14 @@ const AssetSubCategoryDetailsPage = (props) => {
       console.log('handleAddFieldRequirement completed successfully')
       const [firstLevel] = Object.keys(requirementLevels)
       setNewRequirement({ field_name: '', requirement: firstLevel || 'OPTIONAL' })
-      showAlert('Field requirement added.', 'success')
+      showToast('Field requirement added.', 'success')
     } catch (err) {
       console.error('Error in handleAddRequirementInline:', err)
-      showAlert(err.message || 'Failed to add field requirement.', 'danger')
+      showToast(err.message || 'Failed to add field requirement.', 'danger')
     } finally {
       setAddingRequirement(false)
     }
-  }, [newRequirement, requirementsList, inheritedRequirements, handleAddFieldRequirement, requirementLevels, showAlert])
+  }, [newRequirement, requirementsList, inheritedRequirements, handleAddFieldRequirement, requirementLevels])
 
   const handleUpdateFieldRequirement = useCallback(
     async (requirementId, data) => {
@@ -512,15 +508,15 @@ const AssetSubCategoryDetailsPage = (props) => {
     setDeletingRequirementId(itemToDelete.id)
     try {
       await handleDeleteFieldRequirement(itemToDelete.id)
-      showAlert('Field requirement deleted.', 'success')
+      showToast('Field requirement deleted.', 'success')
       setShowDeleteModal(false)
       setItemToDelete(null)
     } catch (err) {
-      showAlert(err.message || 'Failed to delete field requirement.', 'danger')
+      showToast(err.message || 'Failed to delete field requirement.', 'danger')
     } finally {
       setDeletingRequirementId(null)
     }
-  }, [itemToDelete, handleDeleteFieldRequirement, showAlert])
+  }, [itemToDelete, handleDeleteFieldRequirement])
 
   const confirmDeleteRequirement = useCallback((item) => {
     setItemToDelete(item)
@@ -552,23 +548,7 @@ const AssetSubCategoryDetailsPage = (props) => {
       <>
         <PageTitle subName="Asset Management" title="Asset Sub Category Details" />
 
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert((prev) => ({ ...prev, show: false }))}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
-        {error && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant="danger">{error}</Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row>
           <Col xl={12}>

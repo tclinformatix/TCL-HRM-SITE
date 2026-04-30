@@ -13,6 +13,7 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
+import { showToast } from '@/utils/toast'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -53,8 +54,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
 
   const [detail, setDetail] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
   const [editMode, setEditMode] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
   const [editError, setEditError] = useState('')
@@ -63,16 +62,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const [loadingChoices, setLoadingChoices] = useState(false)
   const [excludedEmployeeIds, setExcludedEmployeeIds] = useState(new Set())
 
-  const showAlert = useCallback((message, type) => {
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
-  }, [])
-
-  useEffect(() => {
-    if (!alert.show) return undefined
-    const timeoutId = setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
-    return () => clearTimeout(timeoutId)
-  }, [alert.show])
 
   const loadEmployeeChoices = useCallback(async (companyId, categoryId) => {
     if (!companyId || !categoryId) {
@@ -163,7 +152,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
         setExcludedEmployeeIds(new Set())
       }
     } catch (err) {
-      setError(err.message || 'Failed to load signatory layer details.')
+      showToast(err.message || 'Failed to load signatory layer details.', 'danger')
     } finally {
       setPageLoading(false)
     }
@@ -255,7 +244,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
         await loadDetail()
       }
       setEditMode(false)
-      showAlert('Signatory layer updated successfully.', 'success')
+      showToast('Signatory layer updated successfully.', 'success')
     } catch (err) {
       setEditError(err.message || 'Failed to update signatory layer.')
     } finally {
@@ -283,29 +272,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
       <>
         <PageTitle subName="Asset Management" title="Asset Sub Category Signatory Details" />
 
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert((prev) => ({ ...prev, show: false }))}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
-
-        {error && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant="danger" className="d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:danger-triangle-broken" />
-                {error}
-              </Alert>
-            </Col>
-          </Row>
-        )}
-
-        {!error && (
-          <>
             <Row className="mb-3">
               <Col xl={12}>
                 <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
@@ -533,8 +499,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                 </Card>
               </Col>
             </Row>
-          </>
-        )}
 
         <RecordHistoryModal
           show={recordHistory.open}

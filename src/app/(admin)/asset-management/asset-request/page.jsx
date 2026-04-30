@@ -15,6 +15,7 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import AssetRequestModal from './modals/AssetRequestModal'
+import { showToast } from '@/utils/toast'
 
 function AssetRequestPage() {
   const [companies, setCompanies] = useState([])
@@ -114,7 +115,7 @@ function AssetRequestPage() {
 
     try {
       await assetRequestApi.create(payload)
-      showAlert('Asset request submitted successfully.', 'success')
+      showToast('Asset request submitted successfully.', 'success')
       assetRequestModal.hide()
       await fetchRequests(company, 1, pageSize, {
         category_id: category,
@@ -140,7 +141,7 @@ function AssetRequestPage() {
     setDeleteError('')
     try {
       await assetRequestApi.delete(selected.id)
-      showAlert('Asset request deleted successfully.', 'success')
+      showToast('Asset request deleted successfully.', 'success')
       deleteConfirmModal.hide()
       fetchRequests(company, pagination.currentPage, pageSize, {
         category_id: category,
@@ -197,12 +198,6 @@ function AssetRequestPage() {
     loadUtils(company, value)
   }
 
-  const showAlert = useCallback((message, type) => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert((prev) => ({ ...prev, show: false })), 5000)
-  }, [])
-
   const fetchRequests = useCallback(
     async (compId, page, size, filters) => {
       if (!compId) return
@@ -218,12 +213,12 @@ function AssetRequestPage() {
           previous: data.previous,
         })
       } catch (err) {
-        showAlert(err.message || 'Failed to fetch asset requests.', 'danger')
+        showToast(err.message || 'Failed to fetch asset requests.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [showAlert],
+    [],
   )
 
   useEffect(() => {
@@ -267,7 +262,7 @@ function AssetRequestPage() {
           }
         }
       } catch (err) {
-        showAlert(err.message || 'Failed to load companies.', 'danger')
+        showToast(err.message || 'Failed to load companies.', 'danger')
       } finally {
         setInitLoading(false)
       }
@@ -344,10 +339,10 @@ function AssetRequestPage() {
         setProjects([])
         setStatuses([])
         setDurationTypes([])
-        showAlert(err.message || 'Failed to load asset request options.', 'danger')
+        showToast(err.message || 'Failed to load asset request options.', 'danger')
       }
     },
-    [showAlert],
+    [],
   )
 
   const loadRequestTypes = useCallback(async () => {
@@ -360,9 +355,9 @@ function AssetRequestPage() {
       setRequestTypes(types)
     } catch (err) {
       setRequestTypes([])
-      showAlert(err.message || 'Failed to load request types.', 'danger')
+      showToast(err.message || 'Failed to load request types.', 'danger')
     }
-  }, [showAlert])
+  }, [])
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-request', [
     'view',
@@ -396,8 +391,6 @@ function AssetRequestPage() {
   const deleteConfirmModal = useModal()
   const historyModal = useModal()
   const recordHistoryModal = useModal()
-
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
 
   const companyOptions = useMemo(
     () =>
@@ -590,15 +583,6 @@ function AssetRequestPage() {
     <PageAccessGuard featureName="asset-request" requiredAction="view">
       <>
         <PageTitle subName="Asset Request" title="Asset Request" />
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert((prev) => ({ ...prev, show: false }))}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row>
           <Col xl={12}>
