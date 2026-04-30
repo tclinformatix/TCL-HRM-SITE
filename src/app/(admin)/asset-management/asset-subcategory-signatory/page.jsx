@@ -28,10 +28,6 @@ const getRecordId = (item) => item?.id
 const getCreatedRecordId = (payload) => payload?.id
 const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
 
-const getSignatories = (detail) => detail?.signatories || []
-
-const getEmployeeId = (item) => item?.employee_id
-
 const getExcludedEmployeeIdsFromLayers = (layers) => {
   const excluded = new Set()
   layers.forEach((layer) => {
