@@ -1,6 +1,7 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { Alert, Badge, Button, Col, Form, Modal, Placeholder, Row, Spinner } from 'react-bootstrap'
 import EmployeeCheckbox from '@/components/EmployeeCheckbox'
+import { toggleEmployeeId } from '@/utils/employeeToggle'
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -20,7 +21,7 @@ const EditLayerModal = ({
   const { name, layer_number, employee_ids } = formData
 
   const toggleEmployee = (empId) => {
-    const updated = employee_ids.includes(empId) ? employee_ids.filter((id) => id !== empId) : [...employee_ids, empId]
+    const updated = toggleEmployeeId(empId, employee_ids)
     onChange({ employee_ids: updated })
   }
 

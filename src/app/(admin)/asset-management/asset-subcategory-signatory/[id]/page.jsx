@@ -11,6 +11,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EmployeeCheckbox from '@/components/EmployeeCheckbox'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
+import { toggleEmployeeId } from '@/utils/employeeToggle'
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
 
 const toText = (value) => {
@@ -193,12 +194,10 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   )
 
   const toggleEmployee = useCallback((employeeId) => {
-    setEditForm((prev) => {
-      const empIdStr = String(employeeId)
-      const currentIds = prev.signatory_employee_ids.map(String)
-      const newIds = currentIds.includes(empIdStr) ? currentIds.filter((id) => id !== empIdStr) : [...currentIds, empIdStr]
-      return { ...prev, signatory_employee_ids: newIds }
-    })
+    setEditForm((prev) => ({
+      ...prev,
+      signatory_employee_ids: toggleEmployeeId(employeeId, prev.signatory_employee_ids),
+    }))
   }, [])
 
   const handleStartEdit = useCallback(() => {

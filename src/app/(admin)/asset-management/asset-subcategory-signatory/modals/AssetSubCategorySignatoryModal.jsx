@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EmployeeCheckbox from '@/components/EmployeeCheckbox'
+import { toggleEmployeeId } from '@/utils/employeeToggle'
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
 
 const INITIAL_FORM = {
@@ -104,12 +105,10 @@ const AssetSubCategorySignatoryModal = ({
   )
 
   const toggleEmployee = (employeeId) => {
-    setFormData((prev) => {
-      const empIdStr = String(employeeId)
-      const currentIds = prev.signatory_employee_ids.map(String)
-      const newIds = currentIds.includes(empIdStr) ? currentIds.filter((id) => id !== empIdStr) : [...currentIds, empIdStr]
-      return { ...prev, signatory_employee_ids: newIds }
-    })
+    setFormData((prev) => ({
+      ...prev,
+      signatory_employee_ids: toggleEmployeeId(employeeId, prev.signatory_employee_ids),
+    }))
   }
 
   const handleSubmit = (e) => {
