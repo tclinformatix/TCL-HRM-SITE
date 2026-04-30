@@ -12,14 +12,13 @@ const WorkflowActionPanel = ({
   onAction,
   disableSubmit = false,
   loadingAction = false,
-  reverseLabel = 'Reverse',
   submitLabel = 'Submit',
   resubmitLabel = 'Resubmit',
   children,
 }) => {
   // Common global status conditions
   const isDraft = status === 'DRAFT' || status === 'Draft' || status === 'Rejected' || status === 'REJECTED'
-  const isApproved = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
+  // const isApproved = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
   const isRejected = status === 'Rejected' || status === 'REJECTED'
 
   // If status is Rejected, it's always considered a resubmission state globally
@@ -43,8 +42,6 @@ const WorkflowActionPanel = ({
           <IconifyIcon icon="solar:restart-broken" className="me-1" /> {resubmitLabel}
         </Button>
       )}
-
-
     </div>
   )
 }
