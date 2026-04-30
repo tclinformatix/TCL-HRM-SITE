@@ -78,7 +78,7 @@ function AssetRequestPage() {
     setModalError('')
 
     try {
-      await assetRequestApi.create(payload)
+      const request = await assetRequestApi.create(payload)
       showToast('Asset request submitted successfully.', 'success')
       assetRequestModal.hide()
       await fetchRequests(company, 1, pageSize, {
@@ -89,6 +89,7 @@ function AssetRequestPage() {
         duration_type: durationType,
         request_type: requestType,
       })
+      router.push(`/asset-management/asset-request/${request?.id}`)
     } catch (err) {
       setModalError(err.message || 'Failed to submit asset request.')
     } finally {

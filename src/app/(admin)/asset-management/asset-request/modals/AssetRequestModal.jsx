@@ -297,7 +297,7 @@ const AssetRequestModal = ({
             ) : mode === 'edit' ? (
               'Update Request'
             ) : (
-              'Submit Request'
+              'Save & Review'
             )}
           </Button>
         </Modal.Footer>
