@@ -105,9 +105,9 @@ const AssetSubCategorySignatoryPage = () => {
       params.set('page_size', String(size))
       if (compId) params.set('company_id', String(compId))
       else params.delete('company_id')
-      if (categoryId && categoryId !== 'undefined' && categoryId !== 'null') params.set('category_id', String(categoryId))
+      if (isValidId(categoryId)) params.set('category_id', String(categoryId))
       else params.delete('category_id')
-      if (subCategoryId && subCategoryId !== 'undefined' && subCategoryId !== 'null') params.set('sub_category_id', String(subCategoryId))
+      if (isValidId(subCategoryId)) params.set('sub_category_id', String(subCategoryId))
       else params.delete('sub_category_id')
 
       router.replace(`${pathname}?${params.toString()}`, { scroll: false })
@@ -408,7 +408,7 @@ const AssetSubCategorySignatoryPage = () => {
   const handleSubCategoryChange = useCallback(
     async (nextSubCategoryId) => {
       try {
-        if (!nextSubCategoryId || nextSubCategoryId === 'undefined' || nextSubCategoryId === 'null') {
+        if (!isValidId(nextSubCategoryId)) {
           setSubCategory('')
           setRows([])
           setPagination(EMPTY_PAGINATION)
