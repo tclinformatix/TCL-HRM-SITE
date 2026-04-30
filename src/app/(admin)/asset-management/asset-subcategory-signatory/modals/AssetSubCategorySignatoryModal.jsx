@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import EmployeeCheckbox from '@/components/EmployeeCheckbox'
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
 
 const INITIAL_FORM = {
@@ -94,19 +94,23 @@ const AssetSubCategorySignatoryModal = ({
     }
   }, [show, companyId, categoryId])
 
-  const employeeOptions = useMemo(
+  const filteredEmployees = useMemo(
     () =>
-      employees
-        .filter((employee) => {
-          const empId = String(employee.employee_id)
-          return !excludedEmployeeIds.has(empId)
-        })
-        .map((employee) => ({
-          value: String(employee.employee_id),
-          label: `${employee.employee_full_name || 'Unnamed Employee'} (${employee.employee_id})${employee.employee_designation_title ? ` - ${employee.employee_designation_title}` : ''}`,
-        })),
+      employees.filter((employee) => {
+        const empId = String(employee.employee_id)
+        return !excludedEmployeeIds.has(empId)
+      }),
     [employees, excludedEmployeeIds],
   )
+
+  const toggleEmployee = (employeeId) => {
+    setFormData((prev) => {
+      const empIdStr = String(employeeId)
+      const currentIds = prev.signatory_employee_ids.map(String)
+      const newIds = currentIds.includes(empIdStr) ? currentIds.filter((id) => id !== empIdStr) : [...currentIds, empIdStr]
+      return { ...prev, signatory_employee_ids: newIds }
+    })
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -227,26 +231,51 @@ const AssetSubCategorySignatoryModal = ({
             </Col>
 
             <Col md={12}>
-              <UniversalSearchableDropdown
-                label="Signatory Employees"
-                required
-                options={employeeOptions}
-                value={formData.signatory_employee_ids}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    signatory_employee_ids: Array.isArray(e.target.value) ? e.target.value.map(String) : [],
-                  }))
-                }
-                placeholder={employeesLoading ? 'Loading employees...' : 'Select employees...'}
-                showIcon={false}
-                isMulti
-                disabled={submitting || employeesLoading || !companyId}
-                hideSelectedOption={false}
-              />
-              <Form.Text className="text-muted">
-                Selected: {formData.signatory_employee_ids.length} employee{formData.signatory_employee_ids.length !== 1 ? 's' : ''}
-              </Form.Text>
+              <Form.Group>
+                <Form.Label>
+                  Signatory Employees <span className="text-danger">*</span>
+                </Form.Label>
+                {employeesLoading ? (
+                  <Alert variant="light" className="mb-0">
+                    <Spinner animation="border" size="sm" className="me-2" />
+                    Loading employees...
+                  </Alert>
+                ) : (
+                  <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                    {filteredEmployees.length > 0 ? (
+                      <>
+                        {formData.signatory_employee_ids.length > 0 && (
+                          <>
+                            <div className="text-muted small px-1 mb-2 fw-semibold">
+                              <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
+                              Selected ({formData.signatory_employee_ids.length})
+                            </div>
+                            {filteredEmployees
+                              .filter((e) => formData.signatory_employee_ids.includes(String(e.employee_id)))
+                              .map((emp) => (
+                                <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={true} onToggle={toggleEmployee} disabled={submitting} />
+                              ))}
+                            <hr className="my-2" />
+                          </>
+                        )}
+                        <div className="text-muted small px-1 mb-2 fw-semibold">
+                          {formData.signatory_employee_ids.length > 0 ? 'Others' : 'Available Employees'}
+                        </div>
+                        {filteredEmployees
+                          .filter((e) => !formData.signatory_employee_ids.includes(String(e.employee_id)))
+                          .map((emp) => (
+                            <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={false} onToggle={toggleEmployee} disabled={submitting} />
+                          ))}
+                      </>
+                    ) : (
+                      <div className="text-muted text-center py-4">No employees available</div>
+                    )}
+                  </div>
+                )}
+                <Form.Text className="text-muted">
+                  Selected: {formData.signatory_employee_ids.length} employee{formData.signatory_employee_ids.length !== 1 ? 's' : ''}
+                </Form.Text>
+              </Form.Group>
             </Col>
           </Row>
         </Modal.Body>
