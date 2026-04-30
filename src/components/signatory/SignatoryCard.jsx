@@ -119,8 +119,6 @@ const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, st
   }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess])
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
-  const isDraft = status === 'DRAFT' || status === 'Draft'
-  const isTaskRejected = status === 'REJECTED' || status === 'Rejected'
   const layers = Object.entries(signatory_details)
 
   const effectivePermissions = useMemo(
