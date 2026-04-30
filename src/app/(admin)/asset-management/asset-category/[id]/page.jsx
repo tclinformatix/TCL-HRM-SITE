@@ -81,7 +81,6 @@ const AssetCategoryDetailsPage = () => {
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [historyItem, setHistoryItem] = useState(null)
 
-
   const [subCategoriesRows, setSubCategoriesRows] = useState([])
   const [subCategoriesPagination, setSubCategoriesPagination] = useState({
     currentPage: 1,
@@ -308,6 +307,7 @@ const AssetCategoryDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryId, parentCompanyId])
 
   useEffect(() => {
@@ -505,7 +505,6 @@ const AssetCategoryDetailsPage = () => {
     <PageAccessGuard featureName="asset-category" requiredAction="view">
       <>
         <PageTitle subName="Asset Management" title="Asset Category Details" />
-
 
         <Row>
           <Col xl={12}>

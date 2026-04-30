@@ -292,6 +292,7 @@ const AssetDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assetId])
 
   const depreciationMethodDropdownOptions = useMemo(
@@ -356,7 +357,6 @@ const AssetDetailsPage = () => {
       document.title = 'NEXORA'
     }
   }, [asset?.name])
-
 
   const fieldRequirements = useMemo(() => {
     const raw = asset?.field_requirements

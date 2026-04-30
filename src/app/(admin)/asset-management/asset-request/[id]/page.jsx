@@ -122,8 +122,6 @@ const AssetRequestDetailsPage = () => {
   // Workflow Action States
   const workflowLoading = submitting
 
-
-
   const loadRequest = useCallback(async () => {
     if (!requestId) return
     setPageLoading(true)
@@ -140,6 +138,7 @@ const AssetRequestDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestId])
 
   useEffect(() => {
@@ -320,7 +319,6 @@ const AssetRequestDetailsPage = () => {
       <>
         <PageTitle subName="Asset Management" title="Asset Request Details" />
 
-
         <Row className="mb-3">
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom pb-3">
@@ -443,12 +441,7 @@ const AssetRequestDetailsPage = () => {
 
         {/* Action Panel before Signatories */}
         <div className="d-flex justify-content-end align-items-center mb-3">
-          <WorkflowActionPanel
-            status={request?.status}
-            uiPermissions={uiPermissions}
-            onAction={handleWorkflowAction}
-            loadingAction={submitting}
-          />
+          <WorkflowActionPanel status={request?.status} uiPermissions={uiPermissions} onAction={handleWorkflowAction} loadingAction={submitting} />
         </div>
 
         {/* Workflow / Signatories */}
@@ -469,8 +462,6 @@ const AssetRequestDetailsPage = () => {
           fetchData={() => assetRequestApi.getHistory(requestId)}
           modelName="Asset Request"
         />
-
-
 
         <style jsx global>{`
           .ls-1 {

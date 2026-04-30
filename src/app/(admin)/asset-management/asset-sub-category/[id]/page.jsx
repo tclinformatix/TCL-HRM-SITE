@@ -273,7 +273,6 @@ const AssetSubCategoryDetailsPage = (props) => {
     })
   }, [requirementsFields, requirementsList, inheritedRequirements, newRequirement.field_name])
 
-
   const loadSubCategory = useCallback(async () => {
     if (!subCategoryId) return
     setPageLoading(true)
@@ -348,6 +347,7 @@ const AssetSubCategoryDetailsPage = (props) => {
     } finally {
       setPageLoading(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subCategoryId, parentCompanyId])
 
   useEffect(() => {
@@ -556,8 +556,6 @@ const AssetSubCategoryDetailsPage = (props) => {
     <PageAccessGuard featureName="asset-sub-category" requiredAction="view">
       <>
         <PageTitle subName="Asset Management" title="Asset Sub Category Details" />
-
-
 
         <Row>
           <Col xl={12}>
