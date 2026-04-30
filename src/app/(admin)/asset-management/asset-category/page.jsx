@@ -14,6 +14,9 @@ import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import { getItemId, getRecordId } from '@/utils/data'
 import useOpt from '@/hooks/useOpt'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import { useAssetCategoryTableConfig } from './hooks/useAssetCategoryTableConfig'
+import { showToast } from '@/utils/toast'
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -422,102 +425,16 @@ const AssetCategoryPage = () => {
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
   // ── Columns ───────────────────────────────────────────────────────────────
-  const columns = useMemo(
-    () => [
-      {
-        key: 'code_prefix',
-        label: 'Code',
-        render: (val) => (
-          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-            {val ?? '—'}
-          </Badge>
-        ),
-      },
-      {
-        key: 'name',
-        label: 'Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{value ?? '—'}</span>,
-      },
-      {
-        key: 'depreciation_method',
-        label: 'Depreciation Method',
-        render: (val) => <span>{depreciationMethods[val] ?? val ?? '—'}</span>,
-      },
-      {
-        key: 'sub_category_counts',
-        label: 'Sub Categories Count',
-        render: (val, row) => {
-          const count = Number(val ?? 0)
-          const isClickable = count > 0
-
-          return (
-            <span
-              className={isClickable ? 'text-primary fw-medium' : 'text-dark fw-medium'}
-              style={isClickable ? { cursor: 'pointer', textDecoration: 'underline' } : { cursor: 'default' }}
-              onClick={(e) => {
-                if (!isClickable) return
-                e.stopPropagation()
-                router.push(`/asset-management/asset-sub-category?page=1&page_size=20&company=${company}&category_id=${row.id}`)
-              }}>
-              {count}
-            </span>
-          )
-        },
-      },
-      {
-        key: 'asset_count',
-        label: 'Assets Count',
-        render: (val, row) => {
-          const count = Number(val ?? 0)
-          const isClickable = count > 0
-
-          return (
-            <span
-              className={isClickable ? 'text-primary fw-medium' : 'text-dark fw-medium'}
-              style={isClickable ? { cursor: 'pointer', textDecoration: 'underline' } : { cursor: 'default' }}
-              onClick={(e) => {
-                if (!isClickable) return
-                e.stopPropagation()
-                router.push(`/asset-management/asset?page=1&page_size=20&company=${company}&category_id=${row.id}`)
-              }}>
-              {count}
-            </span>
-          )
-        },
-      },
-    ],
-    [depreciationMethods, company, router],
-  )
-
-  // ── Actions ───────────────────────────────────────────────────────────────
-  const actions = useMemo(
-    () => [
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: can.delete,
-        onClick: (c) => {
-          setSelected(c)
-          setDeleteError('')
-          deleteModal.show()
-        },
-      },
-      {
-        key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
-        onClick: (c) => {
-          setSelected(c)
-          recordHistory.show()
-        },
-      },
-    ],
-    [can, deleteModal, recordHistory],
-  ) // eslint-disable-line react-hooks/exhaustive-deps
+  const { columns, actions } = useAssetCategoryTableConfig({
+    depreciationMethods,
+    company,
+    router,
+    can,
+    setSelected,
+    setDeleteError,
+    deleteModal,
+    recordHistory,
+  })
 
   // ── Guard ─────────────────────────────────────────────────────────────────
   if (permissionsLoading || initLoading) {
