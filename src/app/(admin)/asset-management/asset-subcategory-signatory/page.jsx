@@ -18,7 +18,8 @@ import AssetSubCategorySignatoryModal from './modals/AssetSubCategorySignatoryMo
 import { showToast } from '@/utils/toast'
 import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
-import { getCreatedRecordId, getItemId, getRecordId, toOpt } from '@/utils/data'
+import { getCreatedRecordId, getItemId, getRecordId } from '@/utils/data'
+import useOpt from '@/hooks/useOpt'
 
 
 
@@ -230,33 +231,9 @@ const AssetSubCategorySignatoryPage = () => {
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const companyOptions = useMemo(
-    () =>
-      toOpt(
-        companies,
-        (item) => item.id,
-        (item) => item.company_name,
-      ),
-    [companies],
-  )
-  const categoryOptions = useMemo(
-    () =>
-      toOpt(
-        categories,
-        (item) => item.id,
-        (item) => item.name,
-      ),
-    [categories],
-  )
-  const subCategoryOptions = useMemo(
-    () =>
-      toOpt(
-        subCategories,
-        (item) => getItemId(item),
-        (item) => item.name,
-      ),
-    [subCategories],
-  )
+  const companyOptions     = useOpt(companies,     'id',  'company_name')
+  const categoryOptions    = useOpt(categories,    'id',  'name')
+  const subCategoryOptions = useOpt(subCategories, (item) => getItemId(item), 'name')
 
   const columns = useMemo(
     () => [

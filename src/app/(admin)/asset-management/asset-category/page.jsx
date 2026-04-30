@@ -12,7 +12,8 @@ import PaginationBar from '@/components/PaginationBar'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
-import { getItemId, getRecordId, toOpt } from '@/utils/data'
+import { getItemId, getRecordId } from '@/utils/data'
+import useOpt from '@/hooks/useOpt'
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -419,15 +420,7 @@ const AssetCategoryPage = () => {
   )
 
   // ── Options ───────────────────────────────────────────────────────────────
-  const companyOptions = useMemo(
-    () =>
-      toOpt(
-        companies,
-        (c) => c.id,
-        (c) => c.company_name,
-      ),
-    [companies],
-  )
+  const companyOptions = useOpt(companies, 'id', 'company_name')
 
   // ── Columns ───────────────────────────────────────────────────────────────
   const columns = useMemo(

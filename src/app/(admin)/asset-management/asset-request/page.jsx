@@ -16,6 +16,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import AssetRequestModal from './modals/AssetRequestModal'
 import { showToast } from '@/utils/toast'
+import useOpt from '@/hooks/useOpt'
 
 function AssetRequestPage() {
   const [companies, setCompanies] = useState([])
@@ -44,7 +45,7 @@ function AssetRequestPage() {
   const router = useRouter()
   const pathname = usePathname()
 
-  const toOpt = (arr, valFn, labelFn) => arr.map((item) => ({ value: String(valFn(item)), label: String(labelFn(item)) }))
+
 
   const handleCompanyChange = (value) => {
     setCompany(value)
@@ -392,75 +393,13 @@ function AssetRequestPage() {
   const historyModal = useModal()
   const recordHistoryModal = useModal()
 
-  const companyOptions = useMemo(
-    () =>
-      toOpt(
-        companies,
-        (c) => c.id,
-        (c) => c.company_name,
-      ),
-    [companies],
-  )
-
-  const categoryOptions = useMemo(
-    () =>
-      toOpt(
-        categories,
-        (c) => c.id,
-        (c) => c.name,
-      ),
-    [categories],
-  )
-
-  const requestTypeOptions = useMemo(
-    () =>
-      toOpt(
-        requestTypes,
-        (c) => c.id,
-        (c) => c.name,
-      ),
-    [requestTypes],
-  )
-
-  const subCategoryOptions = useMemo(
-    () =>
-      toOpt(
-        subCategories,
-        (c) => c.id,
-        (c) => c.sub_category_name,
-      ),
-    [subCategories],
-  )
-
-  const projectCodeOptions = useMemo(
-    () =>
-      toOpt(
-        projects,
-        (p) => p.project_code,
-        (p) => p.project_name,
-      ),
-    [projects],
-  )
-
-  const statusOptions = useMemo(
-    () =>
-      toOpt(
-        statuses,
-        (s) => s.id,
-        (s) => s.name,
-      ),
-    [statuses],
-  )
-
-  const durationTypeOptions = useMemo(
-    () =>
-      toOpt(
-        durationTypes,
-        (d) => d.id,
-        (d) => d.name,
-      ),
-    [durationTypes],
-  )
+  const companyOptions      = useOpt(companies,     'id',           'company_name')
+  const categoryOptions     = useOpt(categories,    'id',           'name')
+  const requestTypeOptions  = useOpt(requestTypes,  'id',           'name')
+  const subCategoryOptions  = useOpt(subCategories, 'id',           'sub_category_name')
+  const projectCodeOptions  = useOpt(projects,      'project_code', 'project_name')
+  const statusOptions       = useOpt(statuses,      'id',           'name')
+  const durationTypeOptions = useOpt(durationTypes, 'id',           'name')
 
   const getStatusBadge = (status) => {
     const lower = String(status).toLowerCase()

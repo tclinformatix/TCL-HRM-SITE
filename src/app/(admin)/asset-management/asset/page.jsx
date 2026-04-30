@@ -5,7 +5,8 @@ import { Alert, Badge, Col, Row } from 'react-bootstrap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
-import { getItemId, getRecordId, toOpt } from '@/utils/data'
+import { getItemId, getRecordId } from '@/utils/data'
+import useOpt from '@/hooks/useOpt'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -435,15 +436,7 @@ const AssetPage = () => {
     }
   }, [selectedAsset, fetchAssets, company, pagination.currentPage, pageSize, activeFilters])
 
-  const companyOptions = useMemo(
-    () =>
-      toOpt(
-        companies,
-        (item) => item.id,
-        (item) => item.company_name,
-      ),
-    [companies],
-  )
+  const companyOptions = useOpt(companies, 'id', 'company_name')
 
   const columns = useMemo(
     () => [

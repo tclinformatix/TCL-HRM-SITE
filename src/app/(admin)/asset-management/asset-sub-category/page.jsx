@@ -13,7 +13,8 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
-import { getItemId, getRecordId, toOpt } from '@/utils/data'
+import { getItemId, getRecordId } from '@/utils/data'
+import useOpt from '@/hooks/useOpt'
 
 import AssetSubCategoryFilters from './components/AssetSubCategoryFilters'
 import AssetSubCategoryTableSection from './components/AssetSubCategoryTableSection'
@@ -468,25 +469,8 @@ const AssetSubCategoryPage = () => {
     [subCategoryModal, selectedCategory],
   )
 
-  const companyOptions = useMemo(
-    () =>
-      toOpt(
-        companies,
-        (c) => c.id,
-        (c) => c.company_name,
-      ),
-    [companies],
-  )
-
-  const categoryOptions = useMemo(
-    () =>
-      toOpt(
-        categories,
-        (c) => c.id,
-        (c) => c.name,
-      ),
-    [categories],
-  )
+  const companyOptions  = useOpt(companies,  'id', 'company_name')
+  const categoryOptions = useOpt(categories, 'id', 'name')
 
   const columns = useMemo(
     () => [
