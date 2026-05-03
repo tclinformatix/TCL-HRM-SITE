@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button, Col, Modal, Row } from 'react-bootstrap'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -18,7 +18,6 @@ import AssetAssignmentCreateModal from './modals/AssetAssignmentCreateModal'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
 
 const AssetAssignmentPage = () => {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
@@ -124,7 +123,7 @@ const AssetAssignmentPage = () => {
   const operatorOptions = useOpt(employees, 'employee_id', 'employee_full_name')
   const locationOptions = useOpt(locations, 'id', 'location_name')
   const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const requestOptions = useOpt(approvedRequests, 'id', (item) => `#${item.id} - ${item.requester?.employee_name}`)
+  const requestOptions = useOpt(approvedRequests, 'id', (item) => `#${item.id} - ${item.description || 'N/A'}`)
 
   const canResetFilter = useMemo(() => Boolean(String(status || '').trim()), [status])
 
@@ -200,23 +199,17 @@ const AssetAssignmentPage = () => {
       setCreateError('')
 
       try {
-        const response = await assetAssignmentApi.create(payload)
-        const newId = response?.pk || response?.id
+        await assetAssignmentApi.create(payload)
         setShowCreateModal(false)
         showToast('Asset assignment created successfully.', 'success')
-
-        if (newId) {
-          router.push(`/asset-management/asset-assignment/${newId}?company=${company}`)
-        } else {
-          await fetchAssignments(company, pagination.currentPage, pageSize, activeFilters)
-        }
+        await fetchAssignments(company, pagination.currentPage, pageSize, activeFilters)
       } catch (err) {
         setCreateError(err.message || 'Failed to create asset assignment.')
       } finally {
         setCreateSubmitting(false)
       }
     },
-    [activeFilters, company, fetchAssignments, pageSize, pagination.currentPage, router],
+    [activeFilters, company, fetchAssignments, pageSize, pagination.currentPage],
   )
 
   useEffect(() => {
@@ -286,6 +279,7 @@ const AssetAssignmentPage = () => {
               canAuditViewModel={can.auditViewModel}
               onCreateAssignment={handleOpenCreate}
               onOpenHistory={handleOpenHistory}
+              disabled={showCreateModal}
             />
 
             <AssetAssignmentTableSection
@@ -305,6 +299,7 @@ const AssetAssignmentPage = () => {
               company={company}
               onRowClick={(row) => window.location.assign(`/asset-management/asset-assignment/${row.pk ?? row.id}?company=${company}`)}
               rowClassName={() => 'entity-list-row'}
+              searchDisabled={showCreateModal}
               emptyAction={
                 can.create
                   ? {
