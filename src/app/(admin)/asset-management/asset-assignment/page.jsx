@@ -147,9 +147,9 @@ const AssetAssignmentPage = () => {
         (operatorEmployeeId && String(operatorEmployeeId).trim()) ||
         (assignedFrom && String(assignedFrom).trim()) ||
         (assignedTo && String(assignedTo).trim()) ||
-        (searchParams.get('search') || '').trim(),
+        (localSearchText && localSearchText.trim()),
     )
-  }, [status, assetId, requestId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo, searchParams])
+  }, [status, assetId, requestId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo, localSearchText])
 
   const handleStatusChange = useCallback(
     (value) => {
