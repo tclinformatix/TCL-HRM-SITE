@@ -51,17 +51,29 @@ const AssetAssignmentPage = () => {
     [hasPermission],
   )
 
-  const { companies, companyId: company, handleCompanyChange, loading: companyLoading } = useCompanyFilter(
+  const {
+    companies,
+    companyId: company,
+    handleCompanyChange,
+    loading: companyLoading,
+  } = useCompanyFilter(
     async () => {
       const data = await assetCategoryApi.getUtils(null)
       return data.companies || []
     },
     {
       onCompanySelected: (id) => loadStatusUtils(id),
-    }
+    },
   )
 
   const status = searchParams.get('status') || ''
+  const assetId = searchParams.get('asset_id') || ''
+  const requestId = searchParams.get('asset_request_id') || ''
+  const locationId = searchParams.get('location_id') || ''
+  const projectCode = searchParams.get('project_code') || ''
+  const operatorEmployeeId = searchParams.get('operator_employee_id') || ''
+  const assignedFrom = searchParams.get('assigned_from') || ''
+  const assignedTo = searchParams.get('assigned_to') || ''
   const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
 
@@ -124,6 +136,21 @@ const AssetAssignmentPage = () => {
 
   const canResetFilter = useMemo(() => Boolean(String(status || '').trim()), [status])
 
+  // Expand canResetFilter to consider all filter params
+  const anyFilterSet = useMemo(() => {
+    return Boolean(
+      (status && String(status).trim()) ||
+        (assetId && String(assetId).trim()) ||
+        (requestId && String(requestId).trim()) ||
+        (locationId && String(locationId).trim()) ||
+        (projectCode && String(projectCode).trim()) ||
+        (operatorEmployeeId && String(operatorEmployeeId).trim()) ||
+        (assignedFrom && String(assignedFrom).trim()) ||
+        (assignedTo && String(assignedTo).trim()) ||
+        (searchParams.get('search') || '').trim(),
+    )
+  }, [status, assetId, requestId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo, searchParams])
+
   const handleStatusChange = useCallback(
     (value) => {
       patchUrl('status', value, null)
@@ -131,46 +158,69 @@ const AssetAssignmentPage = () => {
     [patchUrl],
   )
 
+  const handleAssetChange = useCallback((value) => patchUrl('asset_id', value, null), [patchUrl])
+  const handleRequestChange = useCallback((value) => patchUrl('asset_request_id', value, null), [patchUrl])
+  const handleLocationChange = useCallback((value) => patchUrl('location_id', value, null), [patchUrl])
+  const handleProjectChange = useCallback((value) => patchUrl('project_code', value, null), [patchUrl])
+  const handleOperatorChange = useCallback((value) => patchUrl('operator_employee_id', value, null), [patchUrl])
+  const handleAssignedFromChange = useCallback((value) => patchUrl('assigned_from', value, null), [patchUrl])
+  const handleAssignedToChange = useCallback((value) => patchUrl('assigned_to', value, null), [patchUrl])
+
   const handleResetFilter = useCallback(() => {
     setLocalSearchText('')
-    patchUrl({}, ['status', 'search', 'page'])
+    patchUrl({}, [
+      'status',
+      'search',
+      'page',
+      'asset_id',
+      'asset_request_id',
+      'location_id',
+      'project_code',
+      'operator_employee_id',
+      'assigned_from',
+      'assigned_to',
+    ])
   }, [patchUrl])
 
   const handleOpenCreate = useCallback(() => setShowCreateModal(true), [])
   const handleOpenHistory = useCallback(() => historyModal.show(), [historyModal])
 
-  const fetchAssignments = useCallback(
-    async (companyId, page, size, filters = {}) => {
-      if (!companyId) return
-      setTableLoading(true)
-      try {
-        const data = await assetAssignmentApi.getList({ companyId, pageSize: size, page, filters })
-        setAssignments(data.results || [])
-        setPagination({
-          currentPage: data.current_page || 1,
-          totalPage: data.total_pages || 1,
-          totalRecords: data.count || 0,
-          nextPage: data.next,
-          previousPage: data.previous,
-        })
-      } catch (err) {
-        setAssignments([])
-        setPagination(EMPTY_PAGINATION)
-        showToast(err.message || 'Failed to load asset assignments.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    [],
-  )
+  const fetchAssignments = useCallback(async (companyId, page, size, filters = {}) => {
+    if (!companyId) return
+    setTableLoading(true)
+    try {
+      const data = await assetAssignmentApi.getList({ companyId, pageSize: size, page, filters })
+      setAssignments(data.results || [])
+      setPagination({
+        currentPage: data.current_page || 1,
+        totalPage: data.total_pages || 1,
+        totalRecords: data.count || 0,
+        nextPage: data.next,
+        previousPage: data.previous,
+      })
+    } catch (err) {
+      setAssignments([])
+      setPagination(EMPTY_PAGINATION)
+      showToast(err.message || 'Failed to load asset assignments.', 'danger')
+    } finally {
+      setTableLoading(false)
+    }
+  }, [])
 
   const activeFilters = useMemo(() => {
     const filters = {}
     if (status) filters.status = status
     const search = searchParams.get('search') || ''
     if (search.trim()) filters.search = search.trim()
+    if (assetId) filters.asset_id = assetId
+    if (requestId) filters.asset_request_id = requestId
+    if (locationId) filters.location_id = locationId
+    if (projectCode) filters.project_code = projectCode
+    if (operatorEmployeeId) filters.operator_employee_id = operatorEmployeeId
+    if (assignedFrom) filters.assigned_from = assignedFrom
+    if (assignedTo) filters.assigned_to = assignedTo
     return filters
-  }, [status, searchParams])
+  }, [status, assetId, requestId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo, searchParams])
 
   useEffect(() => {
     if (!company || companyLoading) return
@@ -313,8 +363,27 @@ const AssetAssignmentPage = () => {
               statusOptions={statusOptions}
               status={status}
               onStatusChange={handleStatusChange}
+              assetOptions={assetOptions}
+              asset={assetId}
+              onAssetChange={handleAssetChange}
+              operatorOptions={operatorOptions}
+              operator={operatorEmployeeId}
+              onOperatorChange={handleOperatorChange}
+              locationOptions={locationOptions}
+              location={locationId}
+              onLocationChange={handleLocationChange}
+              projectOptions={projectOptions}
+              project={projectCode}
+              onProjectChange={handleProjectChange}
+              requestOptions={requestOptions}
+              request={requestId}
+              onRequestChange={handleRequestChange}
+              assignedFrom={assignedFrom}
+              assignedTo={assignedTo}
+              onAssignedFromChange={handleAssignedFromChange}
+              onAssignedToChange={handleAssignedToChange}
               onResetFilter={handleResetFilter}
-              canResetFilter={canResetFilter}
+              canResetFilter={anyFilterSet}
               canCreate={can.create}
               canAuditViewModel={can.auditViewModel}
               onCreateAssignment={handleOpenCreate}
