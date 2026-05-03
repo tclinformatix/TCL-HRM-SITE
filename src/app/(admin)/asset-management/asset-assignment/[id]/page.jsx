@@ -317,16 +317,7 @@ const AssetAssignmentDetailsPage = () => {
                     )}
 
                     <Row className="g-3">
-                      <Col md={4}>
-                        <UniversalSearchableDropdown
-                          label="Company"
-                          options={companyOptions}
-                          value={companyId}
-                          disabled
-                          showIcon={false}
-                          placeholder="Company"
-                        />
-                      </Col>
+
 
                       <Col md={4}>
                         <UniversalSearchableDropdown
@@ -441,10 +432,7 @@ const AssetAssignmentDetailsPage = () => {
                   </>
                 ) : (
                   <Row className="g-3">
-                    <Col md={4}>
-                      <small className="text-muted d-block">Company</small>
-                      <div className="fw-medium">{toText(detail?.company_name || detail?.company_details?.company_name || detail?.company)}</div>
-                    </Col>
+
                     <Col md={4}>
                       <small className="text-muted d-block">Asset</small>
                       <div className="fw-medium">{toText(detail?.asset_name || detail?.asset)}</div>

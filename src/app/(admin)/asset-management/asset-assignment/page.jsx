@@ -1,12 +1,16 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Button, Col, Modal, Row } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { usePagePermissions } from '@/hooks/usePermissions'
+import { useModal } from '@/hooks/useModalView'
 import useOpt from '@/hooks/useOpt'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
@@ -20,12 +24,26 @@ import { EMPTY_PAGINATION } from '@/utils/pagination'
 const AssetAssignmentPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
+  const deleteModal = useModal()
+  const historyModal = useModal()
+  const recordHistoryModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-assignment', ['view', 'create', 'audit-view-model'])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-assignment', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
 
   const can = useMemo(
     () => ({
+      view: hasPermission('view'),
       create: hasPermission('create'),
+      update: hasPermission('update'),
+      delete: hasPermission('delete'),
+      auditView: hasPermission('audit-view'),
       auditViewModel: hasPermission('audit-view-model'),
     }),
     [hasPermission],
@@ -42,9 +60,11 @@ const AssetAssignmentPage = () => {
   const [pageSize, setPageSize] = useState(20)
   const [searchText, setSearchText] = useState(searchParams.get('search') || '')
   const [showCreateModal, setShowCreateModal] = useState(false)
-  const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [createSubmitting, setCreateSubmitting] = useState(false)
   const [createError, setCreateError] = useState('')
+  const [selected, setSelected] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
   const [assets, setAssets] = useState([])
   const [employees, setEmployees] = useState([])
   const [locations, setLocations] = useState([])
@@ -152,7 +172,7 @@ const AssetAssignmentPage = () => {
   }, [patchUrl])
 
   const handleOpenCreate = useCallback(() => setShowCreateModal(true), [])
-  const handleOpenHistory = useCallback(() => setShowHistoryModal(true), [])
+  const handleOpenHistory = useCallback(() => historyModal.show(), [historyModal])
 
   const fetchAssignments = useCallback(
     async (companyId, page, size, filters = {}) => {
@@ -212,6 +232,24 @@ const AssetAssignmentPage = () => {
     [activeFilters, company, fetchAssignments, pageSize, pagination.currentPage],
   )
 
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!selected) return
+
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await assetAssignmentApi.delete(selected.pk ?? selected.id)
+      showToast('Asset assignment deleted successfully.', 'success')
+      deleteModal.hide()
+      setSelected(null)
+      await fetchAssignments(company, pagination.currentPage, pageSize, activeFilters)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete asset assignment.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [selected, deleteModal, fetchAssignments, company, pagination.currentPage, pageSize, activeFilters])
+
   useEffect(() => {
     if (!company || initLoading) return
 
@@ -250,6 +288,43 @@ const AssetAssignmentPage = () => {
     [],
   )
 
+  const actions = useMemo(
+    () => [
+      {
+        key: 'view',
+        label: 'View Details',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        visible: can.view,
+        onClick: (row) => window.location.assign(`/asset-management/asset-assignment/${row.pk ?? row.id}?company=${company}`),
+      },
+      {
+        key: 'delete',
+        label: 'Delete',
+        icon: 'solar:trash-bin-minimalistic-broken',
+        variant: 'soft-danger',
+        visible: can.delete,
+        onClick: (row) => {
+          setSelected(row)
+          setDeleteError('')
+          deleteModal.show()
+        },
+      },
+      {
+        key: 'history',
+        label: 'View History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: can.auditView,
+        onClick: (row) => {
+          setSelected(row)
+          recordHistoryModal.show()
+        },
+      },
+    ],
+    [can, company, deleteModal, recordHistoryModal],
+  )
+
   if (permissionsLoading || initLoading) {
     return (
       <LoadingComponent
@@ -285,6 +360,7 @@ const AssetAssignmentPage = () => {
             <AssetAssignmentTableSection
               data={assignments}
               columns={columns}
+              actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
               searchText={searchText}
@@ -332,19 +408,25 @@ const AssetAssignmentPage = () => {
           approvedRequests={approvedRequests}
         />
 
-        <Modal show={showHistoryModal} onHide={() => setShowHistoryModal(false)} centered>
-          <Modal.Header closeButton>
-            <Modal.Title>Assignment History</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <p className="mb-0">Assignment history modal placeholder. We will connect the history data next.</p>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowHistoryModal(false)}>
-              Close
-            </Button>
-          </Modal.Footer>
-        </Modal>
+        <DeleteConfirmModal
+          show={deleteModal.open}
+          onHide={deleteModal.hide}
+          onConfirm={handleDeleteConfirm}
+          title="Delete Asset Assignment"
+          message="Are you sure you want to delete this asset assignment?"
+          itemName={selected?.asset_name || selected?.asset_code || ''}
+          submitting={deleting}
+          error={deleteError}
+        />
+
+        <RecordHistoryModal
+          show={recordHistoryModal.open}
+          onHide={recordHistoryModal.hide}
+          fetchData={() => assetAssignmentApi.getHistory(selected?.pk ?? selected?.id)}
+          modelName="Asset Assignment"
+        />
+
+        <HistoryViewModal show={historyModal.open} onHide={historyModal.hide} fetchData={assetAssignmentApi.getModelHistory} />
       </>
     </PageAccessGuard>
   )
