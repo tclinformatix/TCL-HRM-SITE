@@ -13,6 +13,8 @@ import { showToast } from '@/utils/toast'
 import { assetCategoryApi } from '../asset-category/utils/assetCategoryApi'
 import { assetAssignmentApi } from './utils/assetAssignmentApi'
 import AssetAssignmentFilters from './components/AssetAssignmentFilters'
+import AssetAssignmentTableSection from './components/AssetAssignmentTableSection'
+import { EMPTY_PAGINATION } from '@/utils/pagination'
 
 const AssetAssignmentPage = () => {
   const searchParams = useSearchParams()
@@ -33,6 +35,11 @@ const AssetAssignmentPage = () => {
   const [company, setCompany] = useState('')
   const [statuses, setStatuses] = useState([])
   const [status, setStatus] = useState(searchParams.get('status') || '')
+  const [assignments, setAssignments] = useState([])
+  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
+  const [tableLoading, setTableLoading] = useState(false)
+  const [pageSize, setPageSize] = useState(20)
+  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
 
@@ -112,11 +119,90 @@ const AssetAssignmentPage = () => {
 
   const handleResetFilter = useCallback(() => {
     setStatus('')
+    setSearchText('')
     patchUrl({}, ['status'])
   }, [patchUrl])
 
   const handleOpenCreate = useCallback(() => setShowCreateModal(true), [])
   const handleOpenHistory = useCallback(() => setShowHistoryModal(true), [])
+
+  const fetchAssignments = useCallback(
+    async (companyId, page, size, filters = {}) => {
+      if (!companyId) return
+      setTableLoading(true)
+      try {
+        const data = await assetAssignmentApi.getList({ companyId, pageSize: size, page, filters })
+        setAssignments(data.results || [])
+        setPagination({
+          currentPage: data.current_page || 1,
+          totalPage: data.total_pages || 1,
+          totalRecords: data.count || 0,
+          nextPage: data.next,
+          previousPage: data.previous,
+        })
+        patchUrl({
+          page: String(data.current_page || 1),
+          page_size: String(size),
+          company: companyId,
+          status: filters.status || '',
+          search: filters.search || '',
+        })
+      } catch (err) {
+        setAssignments([])
+        setPagination(EMPTY_PAGINATION)
+        showToast(err.message || 'Failed to load asset assignments.', 'danger')
+      } finally {
+        setTableLoading(false)
+      }
+    },
+    [patchUrl],
+  )
+
+  const activeFilters = useMemo(() => {
+    const filters = {}
+    const trimmedSearch = String(searchText || '').trim()
+    if (status) filters.status = status
+    if (trimmedSearch) filters.search = trimmedSearch
+    return filters
+  }, [searchText, status])
+
+  useEffect(() => {
+    if (!company || initLoading) return
+
+    const timer = setTimeout(() => {
+      fetchAssignments(company, 1, pageSize, activeFilters)
+    }, 350)
+
+    return () => clearTimeout(timer)
+  }, [company, pageSize, activeFilters, fetchAssignments, initLoading])
+
+  const columns = useMemo(
+    () => [
+      {
+        key: 'asset_name',
+        label: 'Asset',
+        render: (value, record) => (
+          <div>
+            <div className="fw-semibold text-dark">{value || '—'}</div>
+            <small className="text-muted">{record?.asset_code || '—'}</small>
+          </div>
+        ),
+      },
+      { key: 'assigned_from', label: 'Assigned From' },
+      { key: 'assigned_to', label: 'Assigned To' },
+      {
+        key: 'asset_assignment_status',
+        label: 'Status',
+        render: (value) => <span className="fw-semibold text-dark">{value || '—'}</span>,
+      },
+      {
+        key: 'operator_information',
+        label: 'Operator',
+        render: (_, record) => record?.operator_information?.employee_full_name || record?.operator_information?.employee_id || '—',
+      },
+    ],
+    [],
+  )
 
   if (permissionsLoading || initLoading) {
     return (
@@ -147,6 +233,35 @@ const AssetAssignmentPage = () => {
               canAuditViewModel={can.auditViewModel}
               onCreateAssignment={handleOpenCreate}
               onOpenHistory={handleOpenHistory}
+            />
+
+            <AssetAssignmentTableSection
+              data={assignments}
+              columns={columns}
+              pagination={pagination}
+              tableLoading={tableLoading}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onClearSearch={() => setSearchText('')}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size)
+                fetchAssignments(company, 1, size, activeFilters)
+              }}
+              onPageChange={(page) => fetchAssignments(company, page, pageSize, activeFilters)}
+              company={company}
+              onRowClick={(row) => window.location.assign(`/asset-management/asset-assignment/${row.pk ?? row.id}?company=${company}`)}
+              rowClassName={() => 'entity-list-row'}
+              emptyAction={
+                can.create
+                  ? {
+                      label: 'Create Assignment',
+                      icon: 'solar:add-circle-broken',
+                      variant: 'primary',
+                      onClick: handleOpenCreate,
+                    }
+                  : null
+              }
             />
           </Col>
         </Row>
