@@ -28,6 +28,13 @@ const handleApiError = async (response) => {
 }
 
 export const assetAssignmentApi = {
+  getDetail: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-assignment/${id}/details/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
   getUtils: async (companyId) => {
     if (!isValidId(companyId)) {
       throw new Error('Company ID is required')
