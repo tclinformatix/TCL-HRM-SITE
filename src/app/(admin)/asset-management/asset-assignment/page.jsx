@@ -19,7 +19,9 @@ import { assetAssignmentApi } from './utils/assetAssignmentApi'
 import AssetAssignmentFilters from './components/AssetAssignmentFilters'
 import AssetAssignmentTableSection from './components/AssetAssignmentTableSection'
 import AssetAssignmentCreateModal from './modals/AssetAssignmentCreateModal'
-import { EMPTY_PAGINATION } from '@/utils/pagination'
+import { EMPTY_PAGINATION, DEFAULT_PAGE_SIZE } from '@/utils/pagination'
+import { toPositiveInt } from '@/utils/query'
+import useCompanyFilter from '@/hooks/useCompanyFilter'
 
 const AssetAssignmentPage = () => {
   const searchParams = useSearchParams()
@@ -49,16 +51,25 @@ const AssetAssignmentPage = () => {
     [hasPermission],
   )
 
-  const [initLoading, setInitLoading] = useState(true)
-  const [companies, setCompanies] = useState([])
-  const [company, setCompany] = useState('')
+  const { companies, companyId: company, handleCompanyChange, loading: companyLoading } = useCompanyFilter(
+    async () => {
+      const data = await assetCategoryApi.getUtils(null)
+      return data.companies || []
+    },
+    {
+      onCompanySelected: (id) => loadStatusUtils(id),
+    }
+  )
+
+  const status = searchParams.get('status') || ''
+  const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
+  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
+
   const [statuses, setStatuses] = useState([])
-  const [status, setStatus] = useState(searchParams.get('status') || '')
   const [assignments, setAssignments] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
-  const [pageSize, setPageSize] = useState(20)
-  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
+  const [localSearchText, setLocalSearchText] = useState(searchParams.get('search') || '')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [createSubmitting, setCreateSubmitting] = useState(false)
   const [createError, setCreateError] = useState('')
@@ -102,41 +113,7 @@ const AssetAssignmentPage = () => {
     }
   }, [])
 
-  const loadCompanies = useCallback(async () => {
-    try {
-      const data = await assetCategoryApi.getUtils(null)
-      const companyList = data.companies || []
-      setCompanies(companyList)
-
-      if (companyList.length > 0) {
-        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
-        let targetCompanyId = urlCompanyId
-
-        if (!targetCompanyId || !companyList.some((item) => String(item.id) === String(targetCompanyId))) {
-          targetCompanyId = companyList[0].id.toString()
-        }
-
-        setCompany(targetCompanyId)
-
-        if (String(urlCompanyId || '') !== String(targetCompanyId || '')) {
-          patchUrl('company', targetCompanyId)
-        }
-
-        await loadStatusUtils(targetCompanyId)
-      }
-    } catch (err) {
-      setCompanies([])
-      setStatuses([])
-      showToast(err.message || 'Failed to load asset assignment filters.', 'danger')
-    } finally {
-      setInitLoading(false)
-    }
-  }, [loadStatusUtils, patchUrl, searchParams])
-
-  useEffect(() => {
-    loadCompanies()
-  }, [loadCompanies])
-
+  // Simplified Company selection: handled by useCompanyFilter
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(statuses, 'id', 'name')
   const assetOptions = useOpt(assets, 'asset_pk', (item) => `${item.asset_name} (${item.asset_code})`)
@@ -147,28 +124,16 @@ const AssetAssignmentPage = () => {
 
   const canResetFilter = useMemo(() => Boolean(String(status || '').trim()), [status])
 
-  const handleCompanyChange = useCallback(
-    async (value) => {
-      setCompany(value)
-      setStatus('')
-      patchUrl({ company: value }, ['status'])
-      await loadStatusUtils(value)
-    },
-    [loadStatusUtils, patchUrl],
-  )
-
   const handleStatusChange = useCallback(
     (value) => {
-      setStatus(value)
-      patchUrl('status', value)
+      patchUrl('status', value, null)
     },
     [patchUrl],
   )
 
   const handleResetFilter = useCallback(() => {
-    setStatus('')
-    setSearchText('')
-    patchUrl({}, ['status'])
+    setLocalSearchText('')
+    patchUrl({}, ['status', 'search', 'page'])
   }, [patchUrl])
 
   const handleOpenCreate = useCallback(() => setShowCreateModal(true), [])
@@ -188,13 +153,6 @@ const AssetAssignmentPage = () => {
           nextPage: data.next,
           previousPage: data.previous,
         })
-        patchUrl({
-          page: String(data.current_page || 1),
-          page_size: String(size),
-          company: companyId,
-          status: filters.status || '',
-          search: filters.search || '',
-        })
       } catch (err) {
         setAssignments([])
         setPagination(EMPTY_PAGINATION)
@@ -203,15 +161,32 @@ const AssetAssignmentPage = () => {
         setTableLoading(false)
       }
     },
-    [patchUrl],
+    [],
   )
+
   const activeFilters = useMemo(() => {
     const filters = {}
-    const trimmedSearch = String(searchText || '').trim()
     if (status) filters.status = status
-    if (trimmedSearch) filters.search = trimmedSearch
+    const search = searchParams.get('search') || ''
+    if (search.trim()) filters.search = search.trim()
     return filters
-  }, [searchText, status])
+  }, [status, searchParams])
+
+  useEffect(() => {
+    if (!company || companyLoading) return
+
+    fetchAssignments(company, page, pageSize, activeFilters)
+  }, [company, page, pageSize, activeFilters, fetchAssignments, companyLoading])
+
+  // Sync local search text with URL with debounce
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (localSearchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: localSearchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [localSearchText, patchUrl, searchParams])
 
   const handleCreateAssignment = useCallback(
     async (payload) => {
@@ -222,14 +197,14 @@ const AssetAssignmentPage = () => {
         await assetAssignmentApi.create(payload)
         setShowCreateModal(false)
         showToast('Asset assignment created successfully.', 'success')
-        await fetchAssignments(company, pagination.currentPage, pageSize, activeFilters)
+        await fetchAssignments(company, page, pageSize, activeFilters)
       } catch (err) {
         setCreateError(err.message || 'Failed to create asset assignment.')
       } finally {
         setCreateSubmitting(false)
       }
     },
-    [activeFilters, company, fetchAssignments, pageSize, pagination.currentPage],
+    [activeFilters, company, fetchAssignments, pageSize, page],
   )
 
   const handleRemoveConfirm = useCallback(async () => {
@@ -242,23 +217,13 @@ const AssetAssignmentPage = () => {
       showToast('Asset assignment removed successfully.', 'success')
       removeModal.hide()
       setSelected(null)
-      await fetchAssignments(company, pagination.currentPage, pageSize, activeFilters)
+      await fetchAssignments(company, page, pageSize, activeFilters)
     } catch (err) {
       setRemoveError(err.message || 'Failed to remove asset assignment.')
     } finally {
       setRemoving(false)
     }
-  }, [selected, removeModal, fetchAssignments, company, pagination.currentPage, pageSize, activeFilters])
-
-  useEffect(() => {
-    if (!company || initLoading) return
-
-    const timer = setTimeout(() => {
-      fetchAssignments(company, 1, pageSize, activeFilters)
-    }, 350)
-
-    return () => clearTimeout(timer)
-  }, [company, pageSize, activeFilters, fetchAssignments, initLoading])
+  }, [selected, removeModal, fetchAssignments, company, page, pageSize, activeFilters])
 
   const columns = useMemo(
     () => [
@@ -325,7 +290,7 @@ const AssetAssignmentPage = () => {
     [can, company, removeModal, recordHistoryModal],
   )
 
-  if (permissionsLoading || initLoading) {
+  if (permissionsLoading || companyLoading) {
     return (
       <LoadingComponent
         subName="Asset Management"
@@ -363,15 +328,19 @@ const AssetAssignmentPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              onClearSearch={() => setSearchText('')}
+              searchText={localSearchText}
+              onSearchChange={setLocalSearchText}
+              onClearSearch={() => {
+                setLocalSearchText('')
+                patchUrl({ search: '' })
+              }}
               pageSize={pageSize}
               onPageSizeChange={(size) => {
-                setPageSize(size)
-                fetchAssignments(company, 1, size, activeFilters)
+                patchUrl({ page_size: String(size), page: '1' })
               }}
-              onPageChange={(page) => fetchAssignments(company, page, pageSize, activeFilters)}
+              onPageChange={(p) => {
+                patchUrl('page', String(p))
+              }}
               company={company}
               onRowClick={(row) => window.location.assign(`/asset-management/asset-assignment/${row.pk ?? row.id}?company=${company}`)}
               rowClassName={() => 'entity-list-row'}
