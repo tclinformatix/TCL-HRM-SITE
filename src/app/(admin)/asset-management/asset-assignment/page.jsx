@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button, Col, Modal, Row } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -18,6 +18,7 @@ import AssetAssignmentCreateModal from './modals/AssetAssignmentCreateModal'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
 
 const AssetAssignmentPage = () => {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
@@ -199,17 +200,23 @@ const AssetAssignmentPage = () => {
       setCreateError('')
 
       try {
-        await assetAssignmentApi.create(payload)
+        const response = await assetAssignmentApi.create(payload)
+        const newId = response?.pk || response?.id
         setShowCreateModal(false)
         showToast('Asset assignment created successfully.', 'success')
-        await fetchAssignments(company, pagination.currentPage, pageSize, activeFilters)
+
+        if (newId) {
+          router.push(`/asset-management/asset-assignment/${newId}?company=${company}`)
+        } else {
+          await fetchAssignments(company, pagination.currentPage, pageSize, activeFilters)
+        }
       } catch (err) {
         setCreateError(err.message || 'Failed to create asset assignment.')
       } finally {
         setCreateSubmitting(false)
       }
     },
-    [activeFilters, company, fetchAssignments, pageSize, pagination.currentPage],
+    [activeFilters, company, fetchAssignments, pageSize, pagination.currentPage, router],
   )
 
   useEffect(() => {
