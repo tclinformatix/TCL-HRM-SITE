@@ -100,6 +100,7 @@ const AssetRequestDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [editError, setEditError] = useState('')
+  const [workflowError, setWorkflowError] = useState('')
   const [categories, setCategories] = useState([])
   const [subCategories, setSubCategories] = useState([])
   const [projects, setProjects] = useState([])
@@ -287,7 +288,7 @@ const AssetRequestDetailsPage = () => {
         showToast(`Request ${action}ed successfully.`, 'success')
         await loadRequest()
       } catch (err) {
-        // We show errors in a specific alert if submission fails
+        setWorkflowError(err.message || `Failed to ${action} request.`)
         showToast(err.message || `Failed to ${action} request.`, 'danger')
       } finally {
         setSubmitting(false)
@@ -440,6 +441,11 @@ const AssetRequestDetailsPage = () => {
         </Card>
 
         {/* Action Panel before Signatories */}
+        {workflowError && (
+          <Alert variant="danger" className="mb-3" onClose={() => setWorkflowError('')} dismissible>
+            {workflowError}
+          </Alert>
+        )}
         <div className="d-flex justify-content-end align-items-center mb-3">
           <WorkflowActionPanel status={request?.status} uiPermissions={uiPermissions} onAction={handleWorkflowAction} loadingAction={submitting} />
         </div>

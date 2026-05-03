@@ -14,6 +14,7 @@ import { assetCategoryApi } from '../asset-category/utils/assetCategoryApi'
 import { assetAssignmentApi } from './utils/assetAssignmentApi'
 import AssetAssignmentFilters from './components/AssetAssignmentFilters'
 import AssetAssignmentTableSection from './components/AssetAssignmentTableSection'
+import AssetAssignmentCreateModal from './modals/AssetAssignmentCreateModal'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
 
 const AssetAssignmentPage = () => {
@@ -42,10 +43,22 @@ const AssetAssignmentPage = () => {
   const [searchText, setSearchText] = useState(searchParams.get('search') || '')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
+  const [createSubmitting, setCreateSubmitting] = useState(false)
+  const [createError, setCreateError] = useState('')
+  const [assets, setAssets] = useState([])
+  const [employees, setEmployees] = useState([])
+  const [locations, setLocations] = useState([])
+  const [projects, setProjects] = useState([])
+  const [approvedRequests, setApprovedRequests] = useState([])
 
   const loadStatusUtils = useCallback(async (companyId) => {
     if (!companyId) {
       setStatuses([])
+      setAssets([])
+      setEmployees([])
+      setLocations([])
+      setProjects([])
+      setApprovedRequests([])
       return
     }
 
@@ -53,9 +66,19 @@ const AssetAssignmentPage = () => {
       const data = await assetAssignmentApi.getUtils(companyId)
       const statusEntries = Object.entries(data.status || {})
       setStatuses(statusEntries.map(([value, label]) => ({ id: value, name: label })))
+      setAssets(data.assets || [])
+      setEmployees(data.employees || [])
+      setLocations(data.locations || [])
+      setProjects(data.projects || [])
+      setApprovedRequests(data.approved_asset_request || [])
     } catch (err) {
       setStatuses([])
-      showToast(err.message || 'Failed to load assignment statuses.', 'danger')
+      setAssets([])
+      setEmployees([])
+      setLocations([])
+      setProjects([])
+      setApprovedRequests([])
+      showToast(err.message || 'Failed to load assignment options.', 'danger')
     }
   }, [])
 
@@ -96,6 +119,11 @@ const AssetAssignmentPage = () => {
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(statuses, 'id', 'name')
+  const assetOptions = useOpt(assets, 'asset_pk', (item) => `${item.asset_name} (${item.asset_code})`)
+  const operatorOptions = useOpt(employees, 'employee_id', 'employee_full_name')
+  const locationOptions = useOpt(locations, 'id', 'location_name')
+  const projectOptions = useOpt(projects, 'project_code', 'project_name')
+  const requestOptions = useOpt(approvedRequests, 'id', (item) => `#${item.id} - ${item.requester?.employee_name}`)
 
   const canResetFilter = useMemo(() => Boolean(String(status || '').trim()), [status])
 
@@ -157,7 +185,6 @@ const AssetAssignmentPage = () => {
     },
     [patchUrl],
   )
-
   const activeFilters = useMemo(() => {
     const filters = {}
     const trimmedSearch = String(searchText || '').trim()
@@ -165,6 +192,25 @@ const AssetAssignmentPage = () => {
     if (trimmedSearch) filters.search = trimmedSearch
     return filters
   }, [searchText, status])
+
+  const handleCreateAssignment = useCallback(
+    async (payload) => {
+      setCreateSubmitting(true)
+      setCreateError('')
+
+      try {
+        await assetAssignmentApi.create(payload)
+        setShowCreateModal(false)
+        showToast('Asset assignment created successfully.', 'success')
+        await fetchAssignments(company, pagination.currentPage, pageSize, activeFilters)
+      } catch (err) {
+        setCreateError(err.message || 'Failed to create asset assignment.')
+      } finally {
+        setCreateSubmitting(false)
+      }
+    },
+    [activeFilters, company, fetchAssignments, pageSize, pagination.currentPage],
+  )
 
   useEffect(() => {
     if (!company || initLoading) return
@@ -266,19 +312,23 @@ const AssetAssignmentPage = () => {
           </Col>
         </Row>
 
-        <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} centered>
-          <Modal.Header closeButton>
-            <Modal.Title>Create Assignment</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <p className="mb-0">Create assignment modal placeholder. We will wire the form next.</p>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowCreateModal(false)}>
-              Close
-            </Button>
-          </Modal.Footer>
-        </Modal>
+        <AssetAssignmentCreateModal
+          show={showCreateModal}
+          onHide={() => {
+            setShowCreateModal(false)
+            setCreateError('')
+          }}
+          onSave={handleCreateAssignment}
+          submitting={createSubmitting}
+          error={createError}
+          companyName={companyOptions.find((item) => item.value === company)?.label || ''}
+          assetOptions={assetOptions}
+          operatorOptions={operatorOptions}
+          locationOptions={locationOptions}
+          projectOptions={projectOptions}
+          requestOptions={requestOptions}
+          approvedRequests={approvedRequests}
+        />
 
         <Modal show={showHistoryModal} onHide={() => setShowHistoryModal(false)} centered>
           <Modal.Header closeButton>

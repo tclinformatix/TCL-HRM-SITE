@@ -167,7 +167,7 @@ const AssetSubCategorySignatoryPage = () => {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [showAlert, updateQuery],
+    [showToast, updateQuery],
   )
 
   useEffect(() => {
@@ -260,7 +260,7 @@ const AssetSubCategorySignatoryPage = () => {
         showToast(err.message || 'Failed to load signatory filters.', 'danger')
       }
     },
-    [loadCategories, pathname, router, showAlert],
+    [loadCategories, pathname, router, showToast],
   )
 
   const handleCategoryChange = useCallback(
@@ -279,7 +279,7 @@ const AssetSubCategorySignatoryPage = () => {
         showToast(err.message || 'Failed to load sub categories.', 'danger')
       }
     },
-    [company, loadSubCategories, pathname, router, showAlert],
+    [company, loadSubCategories, pathname, router, showToast],
   )
 
   const handleSubCategoryChange = useCallback(
@@ -307,7 +307,7 @@ const AssetSubCategorySignatoryPage = () => {
         showToast(err.message || 'Failed to load signatory layers.', 'danger')
       }
     },
-    [company, category, fetchLayers, pageSize, pathname, router, showAlert],
+    [company, category, fetchLayers, pageSize, pathname, router, showToast],
   )
 
   const selectedCompanyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name, [companies, company])
