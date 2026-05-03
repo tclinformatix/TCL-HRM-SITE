@@ -90,9 +90,9 @@ export const assetAssignmentApi = {
     return handleApiError(response)
   },
 
-  delete: async (id) => {
+  remove: async (id) => {
     const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-assignment/${id}/remove/`, {
-      method: 'DELETE',
+      method: 'PATCH',
       headers: getHeaders(),
     })
     return handleApiError(response)

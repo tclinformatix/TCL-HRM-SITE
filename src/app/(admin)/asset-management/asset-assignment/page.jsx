@@ -24,7 +24,7 @@ import { EMPTY_PAGINATION } from '@/utils/pagination'
 const AssetAssignmentPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const deleteModal = useModal()
+  const removeModal = useModal()
   const historyModal = useModal()
   const recordHistoryModal = useModal()
 
@@ -63,8 +63,8 @@ const AssetAssignmentPage = () => {
   const [createSubmitting, setCreateSubmitting] = useState(false)
   const [createError, setCreateError] = useState('')
   const [selected, setSelected] = useState(null)
-  const [deleteError, setDeleteError] = useState('')
-  const [deleting, setDeleting] = useState(false)
+  const [removeError, setRemoveError] = useState('')
+  const [removing, setRemoving] = useState(false)
   const [assets, setAssets] = useState([])
   const [employees, setEmployees] = useState([])
   const [locations, setLocations] = useState([])
@@ -232,23 +232,23 @@ const AssetAssignmentPage = () => {
     [activeFilters, company, fetchAssignments, pageSize, pagination.currentPage],
   )
 
-  const handleDeleteConfirm = useCallback(async () => {
+  const handleRemoveConfirm = useCallback(async () => {
     if (!selected) return
 
-    setDeleting(true)
-    setDeleteError('')
+    setRemoving(true)
+    setRemoveError('')
     try {
-      await assetAssignmentApi.delete(selected.pk ?? selected.id)
-      showToast('Asset assignment deleted successfully.', 'success')
-      deleteModal.hide()
+      await assetAssignmentApi.remove(selected.pk ?? selected.id)
+      showToast('Asset assignment removed successfully.', 'success')
+      removeModal.hide()
       setSelected(null)
       await fetchAssignments(company, pagination.currentPage, pageSize, activeFilters)
     } catch (err) {
-      setDeleteError(err.message || 'Failed to delete asset assignment.')
+      setRemoveError(err.message || 'Failed to remove asset assignment.')
     } finally {
-      setDeleting(false)
+      setRemoving(false)
     }
-  }, [selected, deleteModal, fetchAssignments, company, pagination.currentPage, pageSize, activeFilters])
+  }, [selected, removeModal, fetchAssignments, company, pagination.currentPage, pageSize, activeFilters])
 
   useEffect(() => {
     if (!company || initLoading) return
@@ -267,7 +267,7 @@ const AssetAssignmentPage = () => {
         label: 'Asset',
         render: (value, record) => (
           <div>
-            <div className="fw-semibold text-dark">{value || '—'}</div>
+            <div className="entity-name-link fw-semibold text-dark">{value || '—'}</div>
             <small className="text-muted">{record?.asset_code || '—'}</small>
           </div>
         ),
@@ -299,15 +299,15 @@ const AssetAssignmentPage = () => {
         onClick: (row) => window.location.assign(`/asset-management/asset-assignment/${row.pk ?? row.id}?company=${company}`),
       },
       {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
+        key: 'remove',
+        label: 'Remove',
+        icon: 'solar:minus-circle-broken',
         variant: 'soft-danger',
         visible: can.delete,
         onClick: (row) => {
           setSelected(row)
-          setDeleteError('')
-          deleteModal.show()
+          setRemoveError('')
+          removeModal.show()
         },
       },
       {
@@ -322,7 +322,7 @@ const AssetAssignmentPage = () => {
         },
       },
     ],
-    [can, company, deleteModal, recordHistoryModal],
+    [can, company, removeModal, recordHistoryModal],
   )
 
   if (permissionsLoading || initLoading) {
@@ -409,14 +409,16 @@ const AssetAssignmentPage = () => {
         />
 
         <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={deleteModal.hide}
-          onConfirm={handleDeleteConfirm}
-          title="Delete Asset Assignment"
-          message="Are you sure you want to delete this asset assignment?"
+          show={removeModal.open}
+          onHide={removeModal.hide}
+          onConfirm={handleRemoveConfirm}
+          title="Remove Asset Assignment"
+          message="Are you sure you want to remove this asset assignment?"
           itemName={selected?.asset_name || selected?.asset_code || ''}
-          submitting={deleting}
-          error={deleteError}
+          submitting={removing}
+          error={removeError}
+          confirmLabel="Remove"
+          confirmVariant="danger"
         />
 
         <RecordHistoryModal
