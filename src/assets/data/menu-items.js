@@ -719,9 +719,9 @@ export const MENU_ITEMS = [
         parentKey: 'asset-management',
       },
       {
-        key: 'asset-request',
-        label: 'Asset Requests',
-        url: '/asset-management/asset-request',
+        key: 'asset-assignment',
+        label: 'Asset Assignments',
+        url: '/asset-management/asset-assignment',
         parentKey: 'asset-management',
       },
     ],
