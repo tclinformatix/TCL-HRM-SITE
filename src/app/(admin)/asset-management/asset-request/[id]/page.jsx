@@ -277,7 +277,6 @@ const AssetRequestDetailsPage = () => {
       if (!requestId) return
 
       setSubmitting(true)
-      setWorkflowError('')
       try {
         const apiMap = {
           submit: () => assetRequestApi.submit(requestId),
@@ -287,7 +286,6 @@ const AssetRequestDetailsPage = () => {
         showToast(`Request ${action}ed successfully.`, 'success')
         await loadRequest()
       } catch (err) {
-        // We show errors in a specific alert if submission fails
         showToast(err.message || `Failed to ${action} request.`, 'danger')
       } finally {
         setSubmitting(false)
