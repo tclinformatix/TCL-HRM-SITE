@@ -120,6 +120,15 @@ const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, st
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
   const layers = Object.entries(signatory_details)
+  const lastLayerShouldUseOverrideActions = useMemo(() => {
+    if (layers.length <= 1) return false
+
+    return layers.slice(0, -1).some(([, emps]) => {
+      const layerEmployees = normalizeEmployeeGroup(emps)
+      const layerStatus = layerEmployees[0]?.layer_final_status || 'Pending'
+      return layerStatus !== 'Approved'
+    })
+  }, [layers])
 
   const effectivePermissions = useMemo(
     () => ({
@@ -173,6 +182,7 @@ const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, st
                 actionLoading={actionLoading}
                 status={status}
                 isLastLayer={index === layers.length - 1}
+                useOverrideActionsForLastLayer={index === layers.length - 1 && lastLayerShouldUseOverrideActions}
               />
             ))
           )}

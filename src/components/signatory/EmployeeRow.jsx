@@ -12,7 +12,18 @@ const STATUS_MAP = {
 }
 export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
-const EmployeeRow = ({ emp, canAct, actionMessage, canOverride, uiPermissions, onAction, actionLoading, isLastLayer, isMultiApprover }) => {
+const EmployeeRow = ({
+  emp,
+  canAct,
+  actionMessage,
+  canOverride,
+  uiPermissions,
+  onAction,
+  actionLoading,
+  isLastLayer,
+  isMultiApprover,
+  useOverrideActionsForLastLayer,
+}) => {
   const approver = emp.sequence_approver_informtion ?? {}
   const empStatus = emp.status
 
@@ -25,11 +36,10 @@ const EmployeeRow = ({ emp, canAct, actionMessage, canOverride, uiPermissions, o
   const { bg, text, icon } = getStatus(displayStatus)
 
   const isTimeLimitRevert = canAct && actionMessage?.includes('change decision within time limit')
-  const shouldUseOverrideForRevert = isLastLayer && canOverride && uiPermissions.canOverride && (empStatus === 'Approved' || empStatus === 'Rejected')
+  const shouldUseOverrideForRevert = isLastLayer && useOverrideActionsForLastLayer && canOverride && uiPermissions.canOverride
 
-  const willShowOverrideApprove =
-    !shouldUseOverrideForRevert && canOverride && uiPermissions.canOverride && (!isLastLayer || empStatus !== 'Approved')
-  const willShowOverrideReject = !shouldUseOverrideForRevert && canOverride && uiPermissions.canOverride && (!isLastLayer || empStatus !== 'Rejected')
+  const willShowOverrideApprove = !shouldUseOverrideForRevert && !isLastLayer && canOverride && uiPermissions.canOverride && empStatus !== 'Approved'
+  const willShowOverrideReject = !shouldUseOverrideForRevert && !isLastLayer && canOverride && uiPermissions.canOverride && empStatus !== 'Rejected'
 
   // Hide regular Approve if Override Approve is shown
   const showApproveBtn =
@@ -102,9 +112,9 @@ const EmployeeRow = ({ emp, canAct, actionMessage, canOverride, uiPermissions, o
           )}
 
           {/* Override buttons based entirely on API can_override */}
-          {!shouldUseOverrideForRevert && canOverride && uiPermissions.canOverride && (
+          {!shouldUseOverrideForRevert && !isLastLayer && canOverride && uiPermissions.canOverride && (
             <>
-              {(!isLastLayer || empStatus !== 'Approved') && (
+              {empStatus !== 'Approved' && (
                 <Button
                   size="sm"
                   variant="success"
@@ -115,7 +125,7 @@ const EmployeeRow = ({ emp, canAct, actionMessage, canOverride, uiPermissions, o
                   Override Approve
                 </Button>
               )}
-              {(!isLastLayer || empStatus !== 'Rejected') && (
+              {empStatus !== 'Rejected' && (
                 <Button
                   size="sm"
                   variant="danger"
