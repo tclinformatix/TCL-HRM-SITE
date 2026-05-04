@@ -25,20 +25,30 @@ const EmployeeRow = ({ emp, canAct, actionMessage, canOverride, uiPermissions, o
   const { bg, text, icon } = getStatus(displayStatus)
 
   const isTimeLimitRevert = canAct && actionMessage?.includes('change decision within time limit')
+  const shouldUseOverrideForRevert = isLastLayer && canOverride && uiPermissions.canOverride && (empStatus === 'Approved' || empStatus === 'Rejected')
 
-  const willShowOverrideApprove = canOverride && uiPermissions.canOverride && (!isLastLayer || empStatus !== 'Approved')
-  const willShowOverrideReject = canOverride && uiPermissions.canOverride && (!isLastLayer || empStatus !== 'Rejected')
+  const willShowOverrideApprove =
+    !shouldUseOverrideForRevert && canOverride && uiPermissions.canOverride && (!isLastLayer || empStatus !== 'Approved')
+  const willShowOverrideReject = !shouldUseOverrideForRevert && canOverride && uiPermissions.canOverride && (!isLastLayer || empStatus !== 'Rejected')
 
   // Hide regular Approve if Override Approve is shown
   const showApproveBtn =
-    canAct && uiPermissions.canApprove && (isTimeLimitRevert ? empStatus === 'Rejected' : empStatus !== 'Approved') && !willShowOverrideApprove
+    canAct &&
+    (shouldUseOverrideForRevert ? uiPermissions.canOverride : uiPermissions.canApprove) &&
+    (isTimeLimitRevert ? empStatus === 'Rejected' : empStatus !== 'Approved') &&
+    !willShowOverrideApprove
 
   // Hide regular Reject if Override Reject is shown
   const showRejectBtn =
-    canAct && uiPermissions.canReject && (isTimeLimitRevert ? empStatus === 'Approved' : empStatus !== 'Rejected') && !willShowOverrideReject
+    canAct &&
+    (shouldUseOverrideForRevert ? uiPermissions.canOverride : uiPermissions.canReject) &&
+    (isTimeLimitRevert ? empStatus === 'Approved' : empStatus !== 'Rejected') &&
+    !willShowOverrideReject
 
-  const approveBtnLabel = 'Approve'
-  const rejectBtnLabel = 'Reject'
+  const approveBtnLabel = shouldUseOverrideForRevert ? 'Override Approve' : 'Approve'
+  const rejectBtnLabel = shouldUseOverrideForRevert ? 'Override Reject' : 'Reject'
+  const approveAction = shouldUseOverrideForRevert ? 'overrideApprove' : 'approve'
+  const rejectAction = shouldUseOverrideForRevert ? 'overrideReject' : 'reject'
 
   const recordHistoryModal = useModal()
 
@@ -72,7 +82,7 @@ const EmployeeRow = ({ emp, canAct, actionMessage, canOverride, uiPermissions, o
               size="sm"
               variant="success"
               disabled={actionLoading}
-              onClick={() => onAction('approve', emp.pk)}
+              onClick={() => onAction(approveAction, shouldUseOverrideForRevert ? null : emp.pk)}
               style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
               <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
               {approveBtnLabel}
@@ -84,7 +94,7 @@ const EmployeeRow = ({ emp, canAct, actionMessage, canOverride, uiPermissions, o
               size="sm"
               variant="danger"
               disabled={actionLoading}
-              onClick={() => onAction('reject', emp.pk)}
+              onClick={() => onAction(rejectAction, shouldUseOverrideForRevert ? null : emp.pk)}
               style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
               <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
               {rejectBtnLabel}
@@ -92,7 +102,7 @@ const EmployeeRow = ({ emp, canAct, actionMessage, canOverride, uiPermissions, o
           )}
 
           {/* Override buttons based entirely on API can_override */}
-          {canOverride && uiPermissions.canOverride && (
+          {!shouldUseOverrideForRevert && canOverride && uiPermissions.canOverride && (
             <>
               {(!isLastLayer || empStatus !== 'Approved') && (
                 <Button
