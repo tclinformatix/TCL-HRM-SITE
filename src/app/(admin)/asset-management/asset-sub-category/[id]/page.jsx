@@ -12,6 +12,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import { assetSubCategoryApi } from '../utils/assetSubCategoryApi'
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTimedState from '@/hooks/useTimedState'
 import { usePathname } from 'next/navigation'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
@@ -101,7 +102,7 @@ const AssetSubCategoryDetailsPage = (props) => {
   const [deletingRequirementId, setDeletingRequirementId] = useState(null)
   const [addingRequirement, setAddingRequirement] = useState(false)
   const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
-  const [error, setError] = useState('')
+  const [error, setError] = useTimedState('')
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)

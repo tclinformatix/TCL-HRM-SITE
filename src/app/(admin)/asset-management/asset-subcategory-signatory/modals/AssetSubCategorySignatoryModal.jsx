@@ -5,6 +5,7 @@ import { Alert, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EmployeeCheckbox from '@/components/EmployeeCheckbox'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
+import useTimedState from '@/hooks/useTimedState'
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
 
 const INITIAL_FORM = {
@@ -31,7 +32,7 @@ const AssetSubCategorySignatoryModal = ({
   const [formData, setFormData] = useState(INITIAL_FORM)
   const [employees, setEmployees] = useState([])
   const [employeesLoading, setEmployeesLoading] = useState(false)
-  const [localError, setLocalError] = useState('')
+  const [localError, setLocalError] = useTimedState('')
 
   useEffect(() => {
     if (!show) {
@@ -50,16 +51,6 @@ const AssetSubCategorySignatoryModal = ({
     }))
   }, [show])
 
-  useEffect(() => {
-    if (!show || (!error && !localError)) return
-
-    const timeoutId = setTimeout(() => {
-      setLocalError('')
-      if (typeof onDismissError === 'function') onDismissError()
-    }, 5000)
-
-    return () => clearTimeout(timeoutId)
-  }, [show, error, localError, onDismissError])
 
   useEffect(() => {
     let active = true

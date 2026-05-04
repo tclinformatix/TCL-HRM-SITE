@@ -18,6 +18,7 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import { assetCategoryApi } from '../utils/assetCategoryApi'
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTimedState from '@/hooks/useTimedState'
 import { usePathname } from 'next/navigation'
 
 const EMPTY_EDIT_FORM = {
@@ -75,7 +76,7 @@ const AssetCategoryDetailsPage = () => {
   const [editMode, setEditMode] = useState(false)
   const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM)
   const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
-  const [error, setError] = useState('')
+  const [error, setError] = useTimedState('')
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)

@@ -23,6 +23,7 @@ import AssetSubCategoryModal from './modals/AssetSubCategoryModal'
 import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTimedState from '@/hooks/useTimedState'
 import { useAssetSubCategoryTableConfig } from './hooks/useAssetSubCategoryTableConfig'
 
 const SEARCH_KEYS = ['name', 'code_prefix', 'category_name']
@@ -54,8 +55,8 @@ const AssetSubCategoryPage = () => {
 
   const [selected, setSelected] = useState(null)
   const [modalMode, setModalMode] = useState('view')
-  const [modalError, setModalError] = useState('')
-  const [deleteError, setDeleteError] = useState('')
+  const [modalError, setModalError] = useTimedState('')
+  const [deleteError, setDeleteError] = useTimedState('')
   const [submitting, setSubmitting] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -72,7 +73,7 @@ const AssetSubCategoryPage = () => {
   const [requirementsList, setRequirementsList] = useState([])
   const [inheritedRequirements, setInheritedRequirements] = useState([])
   const [requirementsLoading, setRequirementsLoading] = useState(false)
-  const [requirementsError, setRequirementsError] = useState('')
+  const [requirementsError, setRequirementsError] = useTimedState('')
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-sub-category', [
     'view',

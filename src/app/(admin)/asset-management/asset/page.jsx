@@ -23,6 +23,7 @@ import AssetTableSection from './components/AssetTableSection'
 import AssetModal from './modals/AssetModal'
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTimedState from '@/hooks/useTimedState'
 import { useAssetTableConfig } from './hooks/useAssetTableConfig'
 
 
@@ -122,10 +123,10 @@ const AssetPage = () => {
   const [searchText, setSearchText] = useState(searchTextFromUrl)
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useState('')
+  const [modalError, setModalError] = useTimedState('')
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [selectedAsset, setSelectedAsset] = useState(null)
-  const [deleteError, setDeleteError] = useState('')
+  const [deleteError, setDeleteError] = useTimedState('')
   const [deleting, setDeleting] = useState(false)
 
   const createModalCategoryId = searchParams.get('create_category_id') || categoryId || ''

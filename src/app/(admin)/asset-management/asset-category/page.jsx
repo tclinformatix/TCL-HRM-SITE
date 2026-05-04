@@ -15,6 +15,7 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import { getItemId, getRecordId } from '@/utils/data'
 import useOpt from '@/hooks/useOpt'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTimedState from '@/hooks/useTimedState'
 import { useAssetCategoryTableConfig } from './hooks/useAssetCategoryTableConfig'
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
@@ -133,8 +134,8 @@ const AssetCategoryPage = () => {
   // ── Modals ────────────────────────────────────────────────────────────────
   const [selected, setSelected] = useState(null)
   const [modalMode, setModalMode] = useState('view')
-  const [modalError, setModalError] = useState('')
-  const [deleteError, setDeleteError] = useState('')
+  const [modalError, setModalError] = useTimedState('')
+  const [deleteError, setDeleteError] = useTimedState('')
   const [deleting, setDeleting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
@@ -149,7 +150,7 @@ const AssetCategoryPage = () => {
   const [requirementsFields, setRequirementsFields] = useState([])
   const [requirementsList, setRequirementsList] = useState([])
   const [requirementsLoading, setRequirementsLoading] = useState(false)
-  const [requirementsError, setRequirementsError] = useState('')
+  const [requirementsError, setRequirementsError] = useTimedState('')
 
   // ── Tab title ─────────────────────────────────────────────────────────────
   const companyName = useMemo(() => companies.find((c) => c.id === company)?.company_name ?? '', [companies, company])

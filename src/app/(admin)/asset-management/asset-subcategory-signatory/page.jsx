@@ -19,6 +19,7 @@ import AssetSubCategorySignatoryModal from './modals/AssetSubCategorySignatoryMo
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { useAssetSubCategorySignatoryTableConfig } from './hooks/useAssetSubCategorySignatoryTableConfig'
+import useTimedState from '@/hooks/useTimedState'
 import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import { getCreatedRecordId, getItemId, getRecordId } from '@/utils/data'
@@ -78,10 +79,10 @@ const AssetSubCategorySignatoryPage = () => {
   const createModal = useModal()
   const deleteModal = useModal()
   const [creating, setCreating] = useState(false)
-  const [createError, setCreateError] = useState('')
+  const [createError, setCreateError] = useTimedState('')
   const [selectedRow, setSelectedRow] = useState(null)
   const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
+  const [deleteError, setDeleteError] = useTimedState('')
 
   const patchUrl = useUrlFilter()
 
@@ -353,15 +354,6 @@ const AssetSubCategorySignatoryPage = () => {
     [category, company, createModal, fetchLayers, pageSize, pagination.currentPage, router, searchParams, subCategory],
   )
 
-  useEffect(() => {
-    if (!createError) return
-
-    const timeoutId = setTimeout(() => {
-      setCreateError('')
-    }, 5000)
-
-    return () => clearTimeout(timeoutId)
-  }, [createError])
 
   const handleDeleteConfirm = useCallback(async () => {
     const id = getRecordId(selectedRow)
@@ -381,15 +373,6 @@ const AssetSubCategorySignatoryPage = () => {
     }
   }, [category, company, deleteModal, fetchLayers, pageSize, pagination.currentPage, selectedRow, subCategory])
 
-  useEffect(() => {
-    if (!deleteError) return
-
-    const timeoutId = setTimeout(() => {
-      setDeleteError('')
-    }, 5000)
-
-    return () => clearTimeout(timeoutId)
-  }, [deleteError])
 
   const handlePageChange = useCallback(
     async (page) => {

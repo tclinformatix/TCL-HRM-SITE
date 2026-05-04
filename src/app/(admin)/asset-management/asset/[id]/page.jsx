@@ -14,6 +14,7 @@ import { useModal } from '@/hooks/useModalView'
 import { assetApi } from '../utils/assetApi'
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTimedState from '@/hooks/useTimedState'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -243,7 +244,7 @@ const AssetDetailsPage = () => {
   const [statusUpdating, setStatusUpdating] = useState(false)
   const [updateForm, setUpdateForm] = useState({})
   const [updatingAsset, setUpdatingAsset] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useTimedState('')
 
   const loadAsset = useCallback(async () => {
     if (!assetId) return
@@ -519,16 +520,12 @@ const AssetDetailsPage = () => {
   }, [])
 
   const handleStartEdit = useCallback(() => {
-    setUpdateError('')
-    setUpdateSuccess('')
     setUpdateForm(toFullUpdateForm(asset))
     setEditMode(true)
   }, [asset])
 
   const handleCancelEdit = useCallback(() => {
     setEditMode(false)
-    setUpdateError('')
-    setUpdateSuccess('')
     setUpdateForm(toFullUpdateForm(asset))
   }, [asset])
 
