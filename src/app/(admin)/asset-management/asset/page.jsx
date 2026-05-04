@@ -22,7 +22,6 @@ import AssetFilters from './components/AssetFilters'
 import AssetTableSection from './components/AssetTableSection'
 import AssetModal from './modals/AssetModal'
 import { showToast } from '@/utils/toast'
-import useOpt from '@/hooks/useOpt'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { useAssetTableConfig } from './hooks/useAssetTableConfig'
 
@@ -98,29 +97,29 @@ const AssetPage = () => {
   const historyModal = useModal()
   const recordHistory = useModal()
 
+  const status = searchParams.get('status') || ''
+  const categoryId = searchParams.get('category_id') || ''
+  const subCategoryId = searchParams.get('sub_category_id') || ''
+  const locationId = searchParams.get('current_location_id') || ''
+  const projectCode = searchParams.get('project_code') || ''
+  const custodianId = searchParams.get('custodian_employee_id') || ''
+  const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
+  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
+  const searchTextFromUrl = searchParams.get('search') || ''
+
   const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
   const [assets, setAssets] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
   const [initLoading, setInitLoading] = useState(true)
-  const [pageSize, setPageSize] = useState(initialPageSizeRef.current)
   const [categoryOptions, setCategoryOptions] = useState([])
   const [subCategoryOptions, setSubCategoryOptions] = useState([])
   const [statusFilterOptions, setStatusFilterOptions] = useState([])
   const [locationFilterOptions, setLocationFilterOptions] = useState([])
   const [projectFilterOptions, setProjectFilterOptions] = useState([])
   const [employeeFilterOptions, setEmployeeFilterOptions] = useState([])
-  const [filters, setFilters] = useState({
-    status: searchParams.get('status') || '',
-    category_id: searchParams.get('category_id') || '',
-    sub_category_id: searchParams.get('sub_category_id') || '',
-    current_location_id: searchParams.get('current_location_id') || '',
-    project_code: searchParams.get('project_code') || '',
-    custodian_employee_id: searchParams.get('custodian_employee_id') || '',
-  })
-  const [appliedFilters, setAppliedFilters] = useState({})
-  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
+  const [searchText, setSearchText] = useState(searchTextFromUrl)
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
@@ -129,28 +128,8 @@ const AssetPage = () => {
   const [deleteError, setDeleteError] = useState('')
   const [deleting, setDeleting] = useState(false)
 
-  const createModalCategoryId = searchParams.get('create_category_id') || searchParams.get('category_id') || ''
-  const createModalSubCategoryId = searchParams.get('create_sub_category_id') || searchParams.get('sub_category_id') || ''
-
-
-
-  const updateQuery = useCallback(
-    (page, size, filtersData, compId) => {
-      patchUrl({
-        page: String(page),
-        page_size: String(size),
-        company: compId,
-        search: filtersData.search,
-        status: filtersData.status,
-        category_id: filtersData.category_id,
-        sub_category_id: filtersData.sub_category_id,
-        current_location_id: filtersData.current_location_id,
-        project_code: filtersData.project_code,
-        custodian_employee_id: filtersData.custodian_employee_id,
-      })
-    },
-    [patchUrl],
-  )
+  const createModalCategoryId = searchParams.get('create_category_id') || categoryId || ''
+  const createModalSubCategoryId = searchParams.get('create_sub_category_id') || subCategoryId || ''
 
   const companyName = useMemo(() => companies.find((item) => item.id === company)?.company_name ?? '', [companies, company])
 
@@ -167,23 +146,21 @@ const AssetPage = () => {
       setTableLoading(true)
       try {
         const data = await assetApi.get(companyId, size, page, filters)
-        const resolvedPage = data.current_page ?? 1
         setAssets(data.results || [])
         setPagination({
-          currentPage: resolvedPage,
+          currentPage: data.current_page ?? 1,
           totalPage: data.total_pages ?? 1,
           previousPage: data.previous,
           nextPage: data.next,
           totalRecords: data.count ?? 0,
         })
-        updateQuery(resolvedPage, size, filters, companyId)
       } catch (err) {
         showToast(err.message || 'Failed to fetch assets.', 'danger')
       } finally {
         setTableLoading(false)
       }
     },
-    [updateQuery],
+    [],
   )
 
   const loadCreateOptions = useCallback(
@@ -240,7 +217,6 @@ const AssetPage = () => {
         setCompanies(companyList)
 
         if (companyList.length > 0) {
-          // URL as source of truth
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           let targetCompanyId = urlCompanyId
           
@@ -249,24 +225,8 @@ const AssetPage = () => {
           }
 
           setCompany(targetCompanyId)
+          await loadCreateOptions(targetCompanyId)
 
-          const initialSearch = searchParams.get('search') || ''
-          const initialFilterObj = {
-            search: initialSearch,
-            status: searchParams.get('status') || '',
-            category_id: searchParams.get('category_id') || '',
-            sub_category_id: searchParams.get('sub_category_id') || '',
-            current_location_id: searchParams.get('current_location_id') || '',
-            project_code: searchParams.get('project_code') || '',
-            custodian_employee_id: searchParams.get('custodian_employee_id') || '',
-          }
-
-          await Promise.all([
-            loadCreateOptions(targetCompanyId),
-            fetchAssets(targetCompanyId, initialPageRef.current, initialPageSizeRef.current, initialFilterObj),
-          ])
-
-          // Sync URL if needed
           if (!urlCompanyId) {
             patchUrl('company', targetCompanyId)
           }
@@ -295,99 +255,89 @@ const AssetPage = () => {
       setCompany(id)
       setAssets([])
       setPagination(EMPTY_PAGINATION)
-      setFilters(EMPTY_FILTERS)
-      setAppliedFilters({})
       setSearchText('')
-      await Promise.all([loadCreateOptions(id), fetchAssets(id, 1, pageSize, {})])
+      await loadCreateOptions(id)
+      patchUrl({ company: id }, ['status', 'category_id', 'sub_category_id', 'current_location_id', 'project_code', 'custodian_employee_id', 'search', 'page'])
     },
-    [fetchAssets, loadCreateOptions, pageSize],
+    [loadCreateOptions, patchUrl],
   )
 
   const activeFilters = useMemo(() => {
     const filters = {}
-    const search = String(searchText || '').trim()
-
-    Object.assign(filters, appliedFilters)
-
-    if (search) {
-      filters.search = search
-    }
-
+    if (status) filters.status = status
+    if (categoryId) filters.category_id = categoryId
+    if (subCategoryId) filters.sub_category_id = subCategoryId
+    if (locationId) filters.current_location_id = locationId
+    if (projectCode) filters.project_code = projectCode
+    if (custodianId) filters.custodian_employee_id = custodianId
+    if (searchTextFromUrl) filters.search = searchTextFromUrl
     return filters
-  }, [appliedFilters, searchText])
+  }, [status, categoryId, subCategoryId, locationId, projectCode, custodianId, searchTextFromUrl])
 
   const filterCategoryOptions = useMemo(() => categoryOptions.map((item) => ({ value: String(item.id), label: item.name })), [categoryOptions])
 
   const filterSubCategoryOptions = useMemo(() => {
-    if (!filters.category_id) {
+    if (!categoryId) {
       return subCategoryOptions.map((item) => ({ value: String(item.id), label: item.name }))
     }
 
     return subCategoryOptions
-      .filter((item) => String(item.category) === String(filters.category_id))
+      .filter((item) => String(item.category) === String(categoryId))
       .map((item) => ({ value: String(item.id), label: item.name }))
-  }, [subCategoryOptions, filters.category_id])
+  }, [subCategoryOptions, categoryId])
 
   useEffect(() => {
-    if (!filters.sub_category_id) return
-
-    // Wait until options are available to avoid clearing query-based defaults on first render.
+    if (!subCategoryId) return
     if (subCategoryOptions.length === 0) return
 
-    const selectedSubCategory = subCategoryOptions.find((item) => String(item.id) === String(filters.sub_category_id))
-    if (!selectedSubCategory) {
-      setFilters((prev) => ({ ...prev, sub_category_id: '' }))
-      return
+    const selectedSubCategory = subCategoryOptions.find((item) => String(item.id) === String(subCategoryId))
+    if (!selectedSubCategory || (categoryId && String(selectedSubCategory.category) !== String(categoryId))) {
+      patchUrl({}, ['sub_category_id'])
     }
+  }, [subCategoryId, categoryId, subCategoryOptions, patchUrl])
 
-    if (filters.category_id && String(selectedSubCategory.category) !== String(filters.category_id)) {
-      setFilters((prev) => ({ ...prev, sub_category_id: '' }))
-    }
-  }, [filters.sub_category_id, filters.category_id, subCategoryOptions])
-
-  const handleResetFilter = useCallback(async () => {
-    setFilters(EMPTY_FILTERS)
-    setAppliedFilters({})
+  const handleResetFilter = useCallback(() => {
     setSearchText('')
-    await fetchAssets(company, 1, pageSize, {})
-  }, [fetchAssets, company, pageSize])
+    patchUrl({}, ['status', 'category_id', 'sub_category_id', 'current_location_id', 'project_code', 'custodian_employee_id', 'search', 'page'])
+  }, [patchUrl])
 
   const handleFilterChange = useCallback((key, value) => {
-    setFilters((prev) => {
-      if (key === 'category_id') {
-        return { ...prev, category_id: value, sub_category_id: '' }
-      }
-      return { ...prev, [key]: value }
-    })
-  }, [])
+    if (key === 'category_id') {
+      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+    } else {
+      patchUrl({ [key]: value, page: '1' })
+    }
+  }, [patchUrl])
 
-  const canResetFilter = useMemo(() => Object.values(filters).some(Boolean) || Boolean(String(searchText || '').trim()), [filters, searchText])
-
-  useEffect(() => {
-    const nextAppliedFilters = Object.entries(filters).reduce((acc, [key, value]) => {
-      if (!value) return acc
-      acc[key] = value
-      return acc
-    }, {})
-    setAppliedFilters(nextAppliedFilters)
-  }, [filters])
+  const canResetFilter = useMemo(() => 
+    Boolean(status || categoryId || subCategoryId || locationId || projectCode || custodianId || searchTextFromUrl), 
+    [status, categoryId, subCategoryId, locationId, projectCode, custodianId, searchTextFromUrl]
+  )
 
   useEffect(() => {
-    if (!company) return
+    if (!company || initLoading) return
 
     const debounce = setTimeout(() => {
-      fetchAssets(company, 1, pageSize, activeFilters)
+      fetchAssets(company, page, pageSize, activeFilters)
     }, 350)
 
     return () => clearTimeout(debounce)
-  }, [company, pageSize, activeFilters, fetchAssets])
+  }, [company, page, pageSize, activeFilters, fetchAssets, initLoading])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
 
   const handlePageSizeChange = useCallback(
     (size) => {
-      setPageSize(size)
-      fetchAssets(company, 1, size, activeFilters)
+      patchUrl({ page_size: String(size), page: '1' })
     },
-    [company, fetchAssets, activeFilters],
+    [patchUrl],
   )
 
   const handleSave = useCallback(
@@ -407,14 +357,14 @@ const AssetPage = () => {
         }
 
         showToast('Asset created successfully.', 'success')
-        await fetchAssets(company, pagination.currentPage, pageSize, activeFilters)
+        await fetchAssets(company, page, pageSize, activeFilters)
       } catch (err) {
         setModalError(err.message || 'Failed to create asset.')
       } finally {
         setSubmitting(false)
       }
     },
-    [company, fetchAssets, pagination.currentPage, pageSize, activeFilters, router],
+    [company, fetchAssets, page, pageSize, activeFilters, router],
   )
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -427,13 +377,13 @@ const AssetPage = () => {
       setShowDeleteModal(false)
       setSelectedAsset(null)
       showToast(result?.message || 'Asset deleted successfully.', 'success')
-      await fetchAssets(company, pagination.currentPage, pageSize, activeFilters)
+      await fetchAssets(company, page, pageSize, activeFilters)
     } catch (err) {
       setDeleteError(err.message || 'Failed to delete asset.')
     } finally {
       setDeleting(false)
     }
-  }, [selectedAsset, fetchAssets, company, pagination.currentPage, pageSize, activeFilters])
+  }, [selectedAsset, fetchAssets, company, page, pageSize, activeFilters])
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
@@ -467,7 +417,14 @@ const AssetPage = () => {
               locationOptions={locationFilterOptions}
               projectOptions={projectFilterOptions}
               custodianOptions={employeeFilterOptions}
-              filters={filters}
+              filters={{
+                status,
+                category_id: categoryId,
+                sub_category_id: subCategoryId,
+                current_location_id: locationId,
+                project_code: projectCode,
+                custodian_employee_id: custodianId,
+              }}
               onFilterChange={handleFilterChange}
               onResetFilter={handleResetFilter}
               canResetFilter={canResetFilter}
@@ -488,7 +445,7 @@ const AssetPage = () => {
               onClearSearch={() => setSearchText('')}
               pageSize={pageSize}
               onPageSizeChange={handlePageSizeChange}
-              onPageChange={(page) => fetchAssets(company, page, pageSize, activeFilters)}
+              onPageChange={(page) => patchUrl({ page: String(page) })}
               company={company}
               onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company=${company}`)}
               rowClassName={() => 'entity-list-row'}

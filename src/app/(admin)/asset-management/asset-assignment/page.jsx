@@ -221,7 +221,7 @@ const AssetAssignmentPage = () => {
     if (assignedFrom) filters.assigned_from = assignedFrom
     if (assignedTo) filters.assigned_to = assignedTo
     return filters
-  }, [status, assetId, requestId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo, searchParams])
+  }, [status, assetId, requestId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo])
 
   useEffect(() => {
     if (!company || companyLoading) return

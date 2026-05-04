@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 /**
@@ -38,21 +38,23 @@ const useUrlFilter = () => {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const searchParamsRef = useRef(searchParams)
+
+  useEffect(() => {
+    searchParamsRef.current = searchParams
+  }, [searchParams])
 
   return useCallback(
     (keyOrUpdates, valueOrAlwaysDelete, stateSetter) => {
-      const params = new URLSearchParams(searchParams.toString())
-
+      const params = new URLSearchParams(searchParamsRef.current.toString())
       if (typeof keyOrUpdates === 'string') {
-        // ── Single-param mode ──────────────────────────────────────────────
         const key = keyOrUpdates
         const value = valueOrAlwaysDelete
         if (stateSetter) stateSetter(value)
         if (value) params.set(key, value)
         else params.delete(key)
       } else {
-        // ── Multi-param mode ───────────────────────────────────────────────
-        const updates = keyOrUpdates // { key: value, ... }
+        const updates = keyOrUpdates
         const alwaysDelete = Array.isArray(valueOrAlwaysDelete) ? valueOrAlwaysDelete : []
 
         Object.entries(updates).forEach(([key, value]) => {
@@ -65,7 +67,7 @@ const useUrlFilter = () => {
 
       router.replace(`${pathname}?${params.toString()}`)
     },
-    [pathname, router, searchParams],
+    [pathname, router],
   )
 }
 
