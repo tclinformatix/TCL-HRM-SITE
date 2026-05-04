@@ -2829,6 +2829,7 @@ const AttendanceRecordPage = () => {
                                                         <th style={{ width: '120px', minWidth: '120px' }}>Overtime Hours</th>
                                                         <th style={{ width: '100px', minWidth: '100px' }}>Status</th>
                                                         <th style={{ width: '180px', minWidth: '180px' }}>Notes</th>
+                                                        <th style={{ width: '180px', minWidth: '180px' }}>Remarks</th>
                                                         <th style={{ width: '80px', minWidth: '80px' }}>Actions</th>
                                                     </tr>
                                                 </thead>
@@ -2926,6 +2927,32 @@ const AttendanceRecordPage = () => {
                                                                         </div>
                                                                     ) : (
                                                                         <small className="text-muted">No notes</small>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div>
+                                                                    {record.manually_attendance_notes ? (
+                                                                        <div>
+                                                                            <small className="text-muted">
+                                                                                {record.manually_attendance_notes.length > 10
+                                                                                    ? `${record.manually_attendance_notes.substring(0, 10)}...`
+                                                                                    : record.manually_attendance_notes
+                                                                                }
+                                                                            </small>
+                                                                            {record.manually_attendance_notes.length > 10 && (
+                                                                                <Button
+                                                                                    variant="link"
+                                                                                    size="sm"
+                                                                                    className="p-0 ms-1 text-decoration-none"
+                                                                                    onClick={() => handleNotesView(record.manually_attendance_notes)}
+                                                                                >
+                                                                                    <small>View More</small>
+                                                                                </Button>
+                                                                            )}
+                                                                        </div>
+                                                                    ) : (
+                                                                        <small className="text-muted">No remarks</small>
                                                                     )}
                                                                 </div>
                                                             </td>
