@@ -243,11 +243,13 @@ const AssetDetailsPage = () => {
   const [statusUpdating, setStatusUpdating] = useState(false)
   const [updateForm, setUpdateForm] = useState({})
   const [updatingAsset, setUpdatingAsset] = useState(false)
+  const [error, setError] = useState('')
 
   const loadAsset = useCallback(async () => {
     if (!assetId) return
 
     setPageLoading(true)
+    setError('')
     try {
       const details = await assetApi.getById(assetId)
       setAsset(details)
@@ -283,6 +285,7 @@ const AssetDetailsPage = () => {
       }
       setStatusValue(String(details?.status || ''))
     } catch (err) {
+      setError(err?.message || 'Failed to load asset details.')
       showToast(err.message || 'Failed to load asset details.', 'danger')
       setLocationOptions([])
       setProjectOptions([])
