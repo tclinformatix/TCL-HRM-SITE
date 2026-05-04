@@ -1244,7 +1244,10 @@ const HRDashboardPage = () => {
 
             if (filters.company_location) params.append('location_id', filters.company_location);
 
-            const endpoint = attendanceExportType === 'daily' ? 'company-daily-pdf' : 'company-monthly-pdf';
+            let endpoint;
+            if (attendanceExportType === 'daily') endpoint = 'company-daily-pdf';
+            else if (attendanceExportType === 'monthly-summarized') endpoint = 'company-monthly-summary-pdf';
+            else endpoint = 'company-monthly-calendar-pdf';
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
                 headers: { 'Authorization': `Bearer ${API_TOKEN}` }
             });
@@ -1617,7 +1620,7 @@ const HRDashboardPage = () => {
                 </div>
 
                 <div className="row g-3 mb-4">
-                    <div className="col-6">
+                    <div className="col-4">
                         <Card
                             className={`h-100 cursor-pointer border-2 ${excelExportType === 'daily' ? 'border-primary bg-primary bg-opacity-10' : 'border-light'}`}
                             onClick={() => setExcelExportType('daily')}
@@ -1625,21 +1628,34 @@ const HRDashboardPage = () => {
                         >
                             <CardBody className="text-center p-3">
                                 <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-2" />
-                                <h6 className="mb-1">Daily Report</h6>
-                                <small className="text-muted">Single day details</small>
+                                <h6 className="mb-1">Daily</h6>
+                                <small className="text-muted">Single day</small>
                             </CardBody>
                         </Card>
                     </div>
-                    <div className="col-6">
+                    <div className="col-4">
                         <Card
-                            className={`h-100 cursor-pointer border-2 ${excelExportType === 'monthly' ? 'border-warning bg-warning bg-opacity-10' : 'border-light'}`}
-                            onClick={() => setExcelExportType('monthly')}
+                            className={`h-100 cursor-pointer border-2 ${excelExportType === 'monthly-summarized' ? 'border-warning bg-warning bg-opacity-10' : 'border-light'}`}
+                            onClick={() => setExcelExportType('monthly-summarized')}
                             style={{ cursor: 'pointer' }}
                         >
                             <CardBody className="text-center p-3">
                                 <IconifyIcon icon="solar:document-text-broken" className="fs-40 text-warning mb-2" />
-                                <h6 className="mb-1">Monthly Report</h6>
-                                <small className="text-muted">Monthly summary</small>
+                                <h6 className="mb-1">Monthly - Summarized</h6>
+                                <small className="text-muted">Summary view</small>
+                            </CardBody>
+                        </Card>
+                    </div>
+                    <div className="col-4">
+                        <Card
+                            className={`h-100 cursor-pointer border-2 ${excelExportType === 'monthly-calendar' ? 'border-success bg-success bg-opacity-10' : 'border-light'}`}
+                            onClick={() => setExcelExportType('monthly-calendar')}
+                            style={{ cursor: 'pointer' }}
+                        >
+                            <CardBody className="text-center p-3">
+                                <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-success mb-2" />
+                                <h6 className="mb-1">Monthly - Calendar</h6>
+                                <small className="text-muted">Calendar view</small>
                             </CardBody>
                         </Card>
                     </div>
@@ -1658,7 +1674,7 @@ const HRDashboardPage = () => {
                     disabled={attendanceExportLoading}
                 >
                     <IconifyIcon icon="solar:file-excel-broken" className="me-2" />
-                    Export {excelExportType === 'daily' ? 'Daily' : 'Monthly'} Excel
+                    Export {excelExportType === 'daily' ? 'Daily' : excelExportType === 'monthly-summarized' ? 'Monthly Summarized' : 'Monthly Calendar'} Excel
                 </Button>
             </Modal.Footer>
         </Modal>
@@ -1755,7 +1771,10 @@ const HRDashboardPage = () => {
 
             if (filters.company_location) params.append('location_id', filters.company_location);
 
-            const endpoint = reportType === 'daily' ? 'company-daily-excel' : 'company-monthly-excel';
+            let endpoint;
+            if (reportType === 'daily') endpoint = 'company-daily-excel';
+            else if (reportType === 'monthly-summarized') endpoint = 'company-monthly-summary-excel';
+            else endpoint = 'company-monthly-calendar-excel';
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
                 headers: { 'Authorization': `Bearer ${API_TOKEN}` }
             });
@@ -2969,74 +2988,6 @@ const HRDashboardPage = () => {
         );
     }
 
-    if (filterLoading) {
-        return (
-            <PageAccessGuard featureName="hr-dashboard" requiredAction="view">
-                <>
-                    <PageTitle subName="Dashboard" title="HR Dashboard" />
-                    <Card className="mb-3">
-                        <CardBody className="py-3">
-                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                <div>
-                                    <h6 className="mb-0">
-                                        <IconifyIcon icon="solar:filter-broken" className="me-2" />
-                                        Dashboard Filters
-                                    </h6>
-                                    {(filters.company_id || filters.company_location) && (
-                                        <div className="mt-1">
-                                            {filters.company_id && (
-                                                <Badge bg="primary" className="me-1">
-                                                    {getSelectedCompanyName()}
-                                                </Badge>
-                                            )}
-                                            {filters.company_location && (
-                                                <Badge bg="info" className="me-1">
-                                                    {getSelectedLocationName()}
-                                                </Badge>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="d-flex align-items-center gap-2">
-                                    <Button variant="outline-primary" size="sm" disabled>
-                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                        Refresh
-                                    </Button>
-                                </div>
-                            </div>
-                            <Row>
-                                <Col md={12}>
-                                    <div className="text-center py-3">
-                                        <div className="d-flex justify-content-center align-items-center">
-                                            <div className="spinner-border text-primary me-2" role="status">
-                                                <span className="visually-hidden">Loading...</span>
-                                            </div>
-                                            <span>Applying filters and loading data...</span>
-                                        </div>
-                                    </div>
-                                </Col>
-                            </Row>
-                        </CardBody>
-                    </Card>
-                    <Row>
-                        <Col xl={12}>
-                            <Card>
-                                <CardBody className="text-center py-5">
-                                    <div className="d-flex justify-content-center align-items-center">
-                                        <div className="spinner-border text-primary" role="status">
-                                            <span className="visually-hidden">Loading...</span>
-                                        </div>
-                                        <span className="ms-2">Loading filtered data...</span>
-                                    </div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-                </>
-            </PageAccessGuard>
-        );
-    }
-
     return (
         <PageAccessGuard featureName="hr-dashboard" requiredAction="view">
             <>
@@ -3116,6 +3067,7 @@ const HRDashboardPage = () => {
                                 {/* <div className="vr mx-2" /> */}
 
                                 <div className="d-flex gap-2">
+                                    {uiPermissions.canExportAttendance && filters.company_id && <AttendanceExportDropdown />}
                                     <Button
                                         variant="primary"
                                         size="sm"
@@ -3309,8 +3261,6 @@ const HRDashboardPage = () => {
                                         Employee Selected
                                     </Badge>
                                 )}
-                                {/* Attendance Export Dropdown */}
-                                {uiPermissions.canExportAttendance && selectedEmployeeId && <AttendanceExportDropdown />}
                             </div>
                         </div>
 
@@ -3337,6 +3287,16 @@ const HRDashboardPage = () => {
                         </Row>
                     </CardBody>
                 </Card>
+
+                {/* Filter loading indicator */}
+                {filterLoading && (
+                    <div className="d-flex align-items-center gap-2 mb-3 px-1 text-muted small">
+                        <div className="spinner-border spinner-border-sm text-primary" role="status">
+                            <span className="visually-hidden">Loading...</span>
+                        </div>
+                        <span>Updating dashboard data...</span>
+                    </div>
+                )}
 
                 {/* Quick Stats */}
                 <Row className="mb-3">
@@ -4137,7 +4097,7 @@ const HRDashboardPage = () => {
                         </div>
 
                         <div className="row g-3 mb-4">
-                            <div className="col-6">
+                            <div className="col-4">
                                 <Card
                                     className={`h-100 cursor-pointer border-2 ${attendanceExportType === 'daily' ? 'border-primary bg-primary bg-opacity-10' : 'border-light'}`}
                                     onClick={() => setAttendanceExportType('daily')}
@@ -4145,21 +4105,34 @@ const HRDashboardPage = () => {
                                 >
                                     <CardBody className="text-center p-3">
                                         <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-2" />
-                                        <h6 className="mb-1">Daily Report</h6>
-                                        <small className="text-muted">Single day details</small>
+                                        <h6 className="mb-1">Daily</h6>
+                                        <small className="text-muted">Single day</small>
                                     </CardBody>
                                 </Card>
                             </div>
-                            <div className="col-6">
+                            <div className="col-4">
                                 <Card
-                                    className={`h-100 cursor-pointer border-2 ${attendanceExportType === 'monthly' ? 'border-warning bg-warning bg-opacity-10' : 'border-light'}`}
-                                    onClick={() => setAttendanceExportType('monthly')}
+                                    className={`h-100 cursor-pointer border-2 ${attendanceExportType === 'monthly-summarized' ? 'border-warning bg-warning bg-opacity-10' : 'border-light'}`}
+                                    onClick={() => setAttendanceExportType('monthly-summarized')}
                                     style={{ cursor: 'pointer' }}
                                 >
                                     <CardBody className="text-center p-3">
                                         <IconifyIcon icon="solar:document-text-broken" className="fs-40 text-warning mb-2" />
-                                        <h6 className="mb-1">Monthly Report</h6>
-                                        <small className="text-muted">Monthly summary</small>
+                                        <h6 className="mb-1">Monthly - Summarized</h6>
+                                        <small className="text-muted">Summary view</small>
+                                    </CardBody>
+                                </Card>
+                            </div>
+                            <div className="col-4">
+                                <Card
+                                    className={`h-100 cursor-pointer border-2 ${attendanceExportType === 'monthly-calendar' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
+                                    onClick={() => setAttendanceExportType('monthly-calendar')}
+                                    style={{ cursor: 'pointer' }}
+                                >
+                                    <CardBody className="text-center p-3">
+                                        <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-danger mb-2" />
+                                        <h6 className="mb-1">Monthly - Calendar</h6>
+                                        <small className="text-muted">Calendar view</small>
                                     </CardBody>
                                 </Card>
                             </div>
@@ -4175,7 +4148,7 @@ const HRDashboardPage = () => {
                             disabled={attendanceExportLoading}
                         >
                             <IconifyIcon icon="solar:file-text-broken" className="me-2" />
-                            Export {attendanceExportType === 'daily' ? 'Daily' : 'Monthly'} PDF
+                            Export {attendanceExportType === 'daily' ? 'Daily' : attendanceExportType === 'monthly-summarized' ? 'Monthly Summarized' : 'Monthly Calendar'} PDF
                         </Button>
                     </Modal.Footer>
                 </Modal>
