@@ -18,6 +18,7 @@ import AssetRequestModal from './modals/AssetRequestModal'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTimedState from '@/hooks/useTimedState'
 import { useAssetRequestTableConfig } from './hooks/useAssetRequestTableConfig'
 
 function AssetRequestPage() {
@@ -328,8 +329,8 @@ function AssetRequestPage() {
   )
 
   const [modalMode, setModalMode] = useState('view')
-  const [modalError, setModalError] = useState('')
-  const [deleteError, setDeleteError] = useState('')
+  const [modalError, setModalError] = useTimedState('')
+  const [deleteError, setDeleteError] = useTimedState('')
   const [submitting, setSubmitting] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [selected, setSelected] = useState(null)

@@ -13,6 +13,7 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
+import useTimedState from '@/hooks/useTimedState'
 import { assetAssignmentApi } from '../utils/assetAssignmentApi'
 
 const toText = (value) => {
@@ -83,7 +84,7 @@ const AssetAssignmentDetailsPage = () => {
 
   const [editMode, setEditMode] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
-  const [editError, setEditError] = useState('')
+  const [editError, setEditError] = useTimedState('')
   const [editForm, setEditForm] = useState(buildEditForm(null))
 
   const companyOptions = useOpt(

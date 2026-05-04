@@ -16,6 +16,7 @@ import { toggleEmployeeId } from '@/utils/employeeToggle'
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTimedState from '@/hooks/useTimedState'
 import { usePathname } from 'next/navigation'
 
 const toText = (value) => {
@@ -61,7 +62,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
-  const [editError, setEditError] = useState('')
+  const [editError, setEditError] = useTimedState('')
   const [editForm, setEditForm] = useState({ level_number: '', name: '', signatory_employee_ids: [] })
   const [employeeOptions, setEmployeeOptions] = useState([])
   const [loadingChoices, setLoadingChoices] = useState(false)

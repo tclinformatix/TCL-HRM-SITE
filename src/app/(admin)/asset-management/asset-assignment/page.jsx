@@ -14,6 +14,7 @@ import { useModal } from '@/hooks/useModalView'
 import useOpt from '@/hooks/useOpt'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
+import useTimedState from '@/hooks/useTimedState'
 import { assetCategoryApi } from '../asset-category/utils/assetCategoryApi'
 import { assetAssignmentApi } from './utils/assetAssignmentApi'
 import AssetAssignmentFilters from './components/AssetAssignmentFilters'
@@ -85,9 +86,9 @@ const AssetAssignmentPage = () => {
   const [localSearchText, setLocalSearchText] = useState(searchParams.get('search') || '')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [createSubmitting, setCreateSubmitting] = useState(false)
-  const [createError, setCreateError] = useState('')
+  const [createError, setCreateError] = useTimedState('')
   const [selected, setSelected] = useState(null)
-  const [removeError, setRemoveError] = useState('')
+  const [removeError, setRemoveError] = useTimedState('')
   const [removing, setRemoving] = useState(false)
   const [assets, setAssets] = useState([])
   const [employees, setEmployees] = useState([])

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import useTimedState from '@/hooks/useTimedState'
 import { assetRequestApi } from '../utils/assetRequestApi'
 
 const INITIAL_FORM = {
@@ -37,7 +38,7 @@ const AssetRequestModal = ({
   mode = 'create',
 }) => {
   const [formData, setFormData] = useState(INITIAL_FORM)
-  const [formError, setFormError] = useState('')
+  const [formError, setFormError] = useTimedState('')
   const [subCategories, setSubCategories] = useState([])
   const [subCategoriesLoading, setSubCategoriesLoading] = useState(false)
 

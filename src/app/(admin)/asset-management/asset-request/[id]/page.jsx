@@ -18,6 +18,7 @@ import WorkflowActionPanel from '@/components/signatory/WorkflowActionPanel'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTimedState from '@/hooks/useTimedState'
 import { usePathname } from 'next/navigation'
 
 const toText = (value) => {
@@ -99,7 +100,7 @@ const AssetRequestDetailsPage = () => {
   const [request, setRequest] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [editError, setEditError] = useState('')
+  const [editError, setEditError] = useTimedState('')
   const [categories, setCategories] = useState([])
   const [subCategories, setSubCategories] = useState([])
   const [projects, setProjects] = useState([])

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Modal, Button, Alert, Spinner, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import useTimedState from '@/hooks/useTimedState'
 
 const REQUIREMENT_LEVELS = {
   OPTIONAL: { label: 'Optional', color: 'secondary' },
@@ -32,7 +33,7 @@ const AssetCategoryFieldRequirementsModal = ({
   const [notices, setNotices] = useState([])
   const [savingIndex, setSavingIndex] = useState(null)
   const [historyLoadingIndex, setHistoryLoadingIndex] = useState(null)
-  const [historyError, setHistoryError] = useState('')
+  const [historyError, setHistoryError] = useTimedState('')
   const [historyData, setHistoryData] = useState(null)
   const [historyModalOpen, setHistoryModalOpen] = useState(false)
   const seededCategoryIdRef = useRef(null)

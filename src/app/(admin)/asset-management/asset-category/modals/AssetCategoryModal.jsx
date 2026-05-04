@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Modal, Button, Form, Alert, Row, Col, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import useTimedState from '@/hooks/useTimedState'
 import { assetCategoryApi } from '../utils/assetCategoryApi'
 
 // ─── Fallback map used when utils haven't loaded yet ─────────────────────────
@@ -35,7 +36,7 @@ const AssetCategoryModal = ({
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [loading, setLoading] = useState(false)
-  const [loadError, setLoadError] = useState('')
+  const [loadError, setLoadError] = useTimedState('')
 
   const methods = Object.keys(depreciationMethods).length > 0 ? depreciationMethods : FALLBACK_METHODS
 

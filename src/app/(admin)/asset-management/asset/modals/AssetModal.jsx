@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import useTimedState from '@/hooks/useTimedState'
 import { assetApi } from '../utils/assetApi'
 import { assetCategoryApi } from '../../asset-category/utils/assetCategoryApi'
 
@@ -216,10 +217,10 @@ const AssetModal = ({
   const [dynamicRequirements, setDynamicRequirements] = useState([])
   const [dynamicValues, setDynamicValues] = useState({})
   const [requirementsLoading, setRequirementsLoading] = useState(false)
-  const [requirementsError, setRequirementsError] = useState('')
+  const [requirementsError, setRequirementsError] = useTimedState('')
   const [assetUtilsLoading, setAssetUtilsLoading] = useState(false)
-  const [assetUtilsError, setAssetUtilsError] = useState('')
-  const [clientValidationError, setClientValidationError] = useState('')
+  const [assetUtilsError, setAssetUtilsError] = useTimedState('')
+  const [clientValidationError, setClientValidationError] = useTimedState('')
   const [assetUtilsSubCategories, setAssetUtilsSubCategories] = useState([])
   const [locationOptions, setLocationOptions] = useState([])
   const [projectOptions, setProjectOptions] = useState([])
@@ -227,7 +228,7 @@ const AssetModal = ({
   const [depreciationMethodOptions, setDepreciationMethodOptions] = useState(DEFAULT_DEPRECIATION_METHODS)
   const [landAreaUnitOptions, setLandAreaUnitOptions] = useState({})
   const [categoryDefaultsLoading, setCategoryDefaultsLoading] = useState(false)
-  const [categoryDefaultsError, setCategoryDefaultsError] = useState('')
+  const [categoryDefaultsError, setCategoryDefaultsError] = useTimedState('')
 
   useEffect(() => {
     if (!show) return
