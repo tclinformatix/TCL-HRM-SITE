@@ -36,21 +36,23 @@ const EmployeeRow = ({
   const { bg, text, icon } = getStatus(displayStatus)
 
   const isTimeLimitRevert = canAct && actionMessage?.includes('change decision within time limit')
-  const shouldUseOverrideForRevert = isLastLayer && useOverrideActionsForLastLayer && canOverride && uiPermissions.canOverride
+  const canUseOverrideActions = canOverride
+  const shouldUseNormalActions = canAct && !(isLastLayer && useOverrideActionsForLastLayer)
+  const shouldUseOverrideForRevert = isLastLayer && useOverrideActionsForLastLayer && canOverride
 
-  const willShowOverrideApprove = !shouldUseOverrideForRevert && !isLastLayer && canOverride && uiPermissions.canOverride && empStatus !== 'Approved'
-  const willShowOverrideReject = !shouldUseOverrideForRevert && !isLastLayer && canOverride && uiPermissions.canOverride && empStatus !== 'Rejected'
+  const willShowOverrideApprove = canUseOverrideActions && (!isLastLayer || useOverrideActionsForLastLayer) && empStatus !== 'Approved'
+  const willShowOverrideReject = canUseOverrideActions && (!isLastLayer || useOverrideActionsForLastLayer) && empStatus !== 'Rejected'
 
   // Hide regular Approve if Override Approve is shown
   const showApproveBtn =
-    canAct &&
+    shouldUseNormalActions &&
     (shouldUseOverrideForRevert ? uiPermissions.canOverride : uiPermissions.canApprove) &&
     (isTimeLimitRevert ? empStatus === 'Rejected' : empStatus !== 'Approved') &&
     !willShowOverrideApprove
 
   // Hide regular Reject if Override Reject is shown
   const showRejectBtn =
-    canAct &&
+    shouldUseNormalActions &&
     (shouldUseOverrideForRevert ? uiPermissions.canOverride : uiPermissions.canReject) &&
     (isTimeLimitRevert ? empStatus === 'Approved' : empStatus !== 'Rejected') &&
     !willShowOverrideReject
@@ -112,7 +114,7 @@ const EmployeeRow = ({
           )}
 
           {/* Override buttons based entirely on API can_override */}
-          {!shouldUseOverrideForRevert && !isLastLayer && canOverride && uiPermissions.canOverride && (
+          {shouldUseOverrideForRevert && canUseOverrideActions && (!isLastLayer || useOverrideActionsForLastLayer) && (
             <>
               {empStatus !== 'Approved' && (
                 <Button
