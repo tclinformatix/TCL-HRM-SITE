@@ -118,6 +118,7 @@ const AssetRequestModal = ({
     if (selectedDate < today) return setFormError('Required Date cannot be in the past.')
 
     if (!formData.description?.trim()) return setFormError('Description is required.')
+    if (!formData.justification?.trim()) return setFormError('Justification is required.')
 
     if (formData.request_type === 'PROJECT' && !formData.project) {
       return setFormError('Project is required for project requests.')
@@ -272,7 +273,7 @@ const AssetRequestModal = ({
             {/* Justification */}
             <Col md={12}>
               <Form.Group>
-                <Form.Label>Justification</Form.Label>
+                <Form.Label>Justification <span className="text-danger">*</span></Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={3}

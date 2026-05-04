@@ -137,7 +137,7 @@ const AssetRequestEditForm = ({
 
           <Col md={12}>
             <Form.Group>
-              <Form.Label>Justification</Form.Label>
+              <Form.Label>Justification <span className="text-danger">*</span></Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}

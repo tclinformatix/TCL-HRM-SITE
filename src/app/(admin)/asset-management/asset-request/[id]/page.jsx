@@ -248,6 +248,11 @@ const AssetRequestDetailsPage = () => {
       return
     }
 
+    if (!editForm.justification?.trim()) {
+      setEditError('Justification is required.')
+      return
+    }
+
     setSubmitting(true)
     setEditError('')
     try {
