@@ -6,14 +6,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/TableView'
-import PaginationBar from '@/components/PaginationBar'
 import AssetMaintainerFilters from './components/AssetMaintainerFilters'
+import AssetMaintainerTable from './components/AssetMaintainerTable'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import useOpt from '@/hooks/useOpt'
@@ -29,13 +23,6 @@ const normalizeItems = (items = [], idKey = 'id', labelKey = 'name') =>
     id: item?.[idKey] ?? item?.pk ?? item?.id,
     name: item?.[labelKey] ?? item?.name ?? item?.company_name ?? '',
   }))
-
-const getEmployeeLabel = (employee) => {
-  if (!employee) return '—'
-  const name = employee.employee_full_name || employee.employee_name || 'Unnamed Employee'
-  const employeeId = employee.employee_id ? ` (${employee.employee_id})` : ''
-  return `${name}${employeeId}`
-}
 
 const AssetMaintainerPage = () => {
   const router = useRouter()
@@ -337,25 +324,6 @@ const AssetMaintainerPage = () => {
     }
   }, [recordHistory, setHistoryError])
 
-  const columns = useMemo(
-    () => [
-      { key: 'id', label: 'ID' },
-      { key: 'category_name', label: 'Category', render: (value) => <span>{value || '—'}</span> },
-      { key: 'sub_category_name', label: 'Sub Category', render: (value) => <span>{value || '—'}</span> },
-      {
-        key: 'employee',
-        label: 'Employee',
-        render: (value) => (
-          <div>
-            <div className="fw-medium text-dark">{getEmployeeLabel(value)}</div>
-            <div className="text-muted small">{value?.employee_designation_title || '—'}</div>
-          </div>
-        ),
-      },
-    ],
-    [],
-  )
-
   if (permissionsLoading || initLoading) {
     return (
       <LoadingComponent
@@ -392,66 +360,39 @@ const AssetMaintainerPage = () => {
           disabled={tableLoading}
         />
 
-        <Card>
-          <CardBody>
-            <TableView
-              columns={columns}
-              rows={rows}
-              loading={tableLoading}
-              actions={[
-                {
-                  key: 'view',
-                  label: 'View',
-                  icon: 'solar:eye-broken',
-                  variant: 'soft-primary',
-                  onClick: (row) =>
-                    router.push(
-                      `/asset-management/asset-maintainer/${row.id}?company=${company}&category_id=${category}&sub_category_id=${subCategory}`,
-                    ),
-                },
-                {
-                  key: 'history',
-                  label: 'History',
-                  icon: 'solar:history-broken',
-                  variant: 'soft-secondary',
-                  visible: can.auditView,
-                  onClick: openHistory,
-                },
-                {
-                  key: 'delete',
-                  label: 'Delete',
-                  icon: 'solar:trash-bin-minimalistic-broken',
-                  variant: 'soft-danger',
-                  visible: can.delete,
-                  onClick: (row) => {
-                    setSelected(row)
-                    setDeleteError('')
-                    deleteModal.show()
-                  },
-                },
-              ]}
-            />
-            <PaginationBar
-              info={pagination}
-              pageSize={pageSize}
-              onPageSizeChange={setPageSize}
-              onPage={(nextPage) => fetchRows(company, nextPage, pageSize, { category, subCategory, search: searchText })}
-            />
-          </CardBody>
-        </Card>
-
-        <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={deleteModal.hide}
-          title="Delete Asset Maintainer"
-          body={`Delete ${selected?.employee?.employee_full_name || 'this maintainer'}?`}
-          onConfirm={handleDeleteConfirm}
-          loading={deleting}
-          error={deleteError}
+        <AssetMaintainerTable
+          rows={rows}
+          loading={tableLoading}
+          pagination={pagination}
+          pageSize={pageSize}
+          company={company}
+          category={category}
+          subCategory={subCategory}
+          searchText={searchText}
+          permissions={can}
+          onView={(row) =>
+            router.push(`/asset-management/asset-maintainer/${row.id}?company=${company}&category_id=${category}&sub_category_id=${subCategory}`)
+          }
+          onHistory={openHistory}
+          onDelete={(row) => {
+            setSelected(row)
+            setDeleteError('')
+            deleteModal.show()
+          }}
+          onPageChange={(nextPage) => fetchRows(company, nextPage, pageSize, { category, subCategory, search: searchText })}
+          onPageSizeChange={setPageSize}
+          deleteModalShow={deleteModal.open}
+          deleteModalHide={deleteModal.hide}
+          deleteLoading={deleting}
+          deleteError={deleteError}
+          onDeleteConfirm={handleDeleteConfirm}
+          selectedItem={selected}
+          historyModalShow={historyModal.open}
+          historyModalHide={historyModal.hide}
+          historyData={historyData}
+          recordHistoryShow={recordHistory.open}
+          recordHistoryHide={recordHistory.hide}
         />
-
-        <HistoryViewModal show={historyModal.open} fetchData={() => historyData} onHide={historyModal.hide} />
-        <RecordHistoryModal show={recordHistory.open} fetchData={() => historyData} onHide={recordHistory.hide} />
       </>
     </PageAccessGuard>
   )
