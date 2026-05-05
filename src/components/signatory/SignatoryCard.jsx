@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { Card, CardBody, CardHeader, Badge, Button, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
@@ -40,30 +40,6 @@ const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, st
         .catch((err) => console.error('Failed to fetch contentType id:', err))
     }
   }, [taskId, modelName])
-
-  // Actionable / override permissions Derived directly from the signatory_details payload
-  const actionablePkMap = useMemo(() => {
-    // Map<pk, message> — message drives button label + behavior in EmployeeRow
-    const map = new Map()
-    Object.values(signatory_details)
-      .flat()
-      .forEach((emp) => {
-        if (emp.can_approve?.can_action) {
-          map.set(emp.pk, emp.can_approve.message ?? '')
-        }
-      })
-    return map
-  }, [signatory_details])
-
-  const canOverride = useMemo(() => {
-    const set = new Set()
-    Object.values(signatory_details)
-      .flat()
-      .forEach((emp) => {
-        if (emp.can_override?.can_override) set.add(emp.pk)
-      })
-    return set
-  }, [signatory_details])
 
   const [activeModal, setActiveModal] = useState(null)
   const [selectedPk, setSelectedPk] = useState(null)
@@ -120,25 +96,6 @@ const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, st
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
   const layers = Object.entries(signatory_details)
-  const lastLayerShouldUseOverrideActions = useMemo(() => {
-    if (layers.length <= 1) return false
-
-    return layers.slice(0, -1).some(([, emps]) => {
-      const layerEmployees = normalizeEmployeeGroup(emps)
-      const layerStatus = layerEmployees[0]?.layer_final_status || 'Pending'
-      return layerStatus !== 'Approved'
-    })
-  }, [layers])
-
-  const effectivePermissions = useMemo(
-    () => ({
-      ...uiPermissions,
-      canApprove: !!uiPermissions.canApprove,
-      canReject: !!uiPermissions.canReject,
-      canOverride: !!uiPermissions.canOverride,
-    }),
-    [uiPermissions],
-  )
 
   // Guard: If there are no signatories defined, we don't render the card at all
   if (layers.length === 0 || !signatory_details?.['1']) {
@@ -175,14 +132,9 @@ const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, st
                 key={seq}
                 seq={seq}
                 employees={employees}
-                actionablePkMap={actionablePkMap}
-                canOverride={canOverride}
-                uiPermissions={effectivePermissions}
+                uiPermissions={uiPermissions}
                 onAction={handleOpenModal}
                 actionLoading={actionLoading}
-                status={status}
-                isLastLayer={index === layers.length - 1}
-                useOverrideActionsForLastLayer={index === layers.length - 1 && lastLayerShouldUseOverrideActions}
               />
             ))
           )}

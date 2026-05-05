@@ -12,18 +12,7 @@ const STATUS_MAP = {
 }
 export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
-const EmployeeRow = ({
-  emp,
-  canAct,
-  actionMessage,
-  canOverride,
-  uiPermissions,
-  onAction,
-  actionLoading,
-  isLastLayer,
-  isMultiApprover,
-  useOverrideActionsForLastLayer,
-}) => {
+const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiApprover }) => {
   const approver = emp.sequence_approver_informtion ?? {}
   const empStatus = emp.status
 
@@ -35,32 +24,22 @@ const EmployeeRow = ({
 
   const { bg, text, icon } = getStatus(displayStatus)
 
-  const isTimeLimitRevert = canAct && actionMessage?.includes('change decision within time limit')
-  const canUseOverrideActions = canOverride
-  const shouldUseNormalActions = canAct && !(isLastLayer && useOverrideActionsForLastLayer)
-  const shouldUseOverrideForRevert = isLastLayer && useOverrideActionsForLastLayer && canOverride
+  // Read permission flags directly from API-provided `emp` fields.
+  const canApproveFlag = emp.can_approve === true
+  const canRejectFlag = emp.can_reject === true
+  const canOverrideApproveFlag = emp.can_override_approve === true
+  const canOverrideRejectFlag = emp.can_override_reject === true
 
-  const willShowOverrideApprove = canUseOverrideActions && (!isLastLayer || useOverrideActionsForLastLayer) && empStatus !== 'Approved'
-  const willShowOverrideReject = canUseOverrideActions && (!isLastLayer || useOverrideActionsForLastLayer) && empStatus !== 'Rejected'
+  // Decide visibility purely from API flags.
+  const showApproveBtn = canApproveFlag
+  const showRejectBtn = canRejectFlag
+  const showOverrideApproveBtn = canOverrideApproveFlag
+  const showOverrideRejectBtn = canOverrideRejectFlag
 
-  // Hide regular Approve if Override Approve is shown
-  const showApproveBtn =
-    shouldUseNormalActions &&
-    (shouldUseOverrideForRevert ? uiPermissions.canOverride : uiPermissions.canApprove) &&
-    (isTimeLimitRevert ? empStatus === 'Rejected' : empStatus !== 'Approved') &&
-    !willShowOverrideApprove
-
-  // Hide regular Reject if Override Reject is shown
-  const showRejectBtn =
-    shouldUseNormalActions &&
-    (shouldUseOverrideForRevert ? uiPermissions.canOverride : uiPermissions.canReject) &&
-    (isTimeLimitRevert ? empStatus === 'Approved' : empStatus !== 'Rejected') &&
-    !willShowOverrideReject
-
-  const approveBtnLabel = shouldUseOverrideForRevert ? 'Override Approve' : 'Approve'
-  const rejectBtnLabel = shouldUseOverrideForRevert ? 'Override Reject' : 'Reject'
-  const approveAction = shouldUseOverrideForRevert ? 'overrideApprove' : 'approve'
-  const rejectAction = shouldUseOverrideForRevert ? 'overrideReject' : 'reject'
+  const approveBtnLabel = 'Approve'
+  const rejectBtnLabel = 'Reject'
+  const approveAction = 'approve'
+  const rejectAction = 'reject'
 
   const recordHistoryModal = useModal()
 
@@ -94,7 +73,7 @@ const EmployeeRow = ({
               size="sm"
               variant="success"
               disabled={actionLoading}
-              onClick={() => onAction(approveAction, shouldUseOverrideForRevert ? null : emp.pk)}
+              onClick={() => onAction(approveAction, emp.pk)}
               style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
               <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
               {approveBtnLabel}
@@ -106,7 +85,7 @@ const EmployeeRow = ({
               size="sm"
               variant="danger"
               disabled={actionLoading}
-              onClick={() => onAction(rejectAction, shouldUseOverrideForRevert ? null : emp.pk)}
+              onClick={() => onAction(rejectAction, emp.pk)}
               style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
               <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
               {rejectBtnLabel}
@@ -114,32 +93,30 @@ const EmployeeRow = ({
           )}
 
           {/* Override buttons based entirely on API can_override */}
-          {shouldUseOverrideForRevert && canUseOverrideActions && (!isLastLayer || useOverrideActionsForLastLayer) && (
-            <>
-              {empStatus !== 'Approved' && (
-                <Button
-                  size="sm"
-                  variant="success"
-                  disabled={actionLoading}
-                  onClick={() => onAction('overrideApprove', null)}
-                  style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                  Override Approve
-                </Button>
-              )}
-              {empStatus !== 'Rejected' && (
-                <Button
-                  size="sm"
-                  variant="danger"
-                  disabled={actionLoading}
-                  onClick={() => onAction('overrideReject', null)}
-                  style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                  <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-                  Override Reject
-                </Button>
-              )}
-            </>
-          )}
+          <>
+            {showOverrideApproveBtn && (
+              <Button
+                size="sm"
+                variant="success"
+                disabled={actionLoading}
+                onClick={() => onAction('overrideApprove', emp.pk)}
+                style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                Override Approve
+              </Button>
+            )}
+            {showOverrideRejectBtn && (
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={actionLoading}
+                onClick={() => onAction('overrideReject', emp.pk)}
+                style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                Override Reject
+              </Button>
+            )}
+          </>
 
           {displayStatus ? (
             <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
