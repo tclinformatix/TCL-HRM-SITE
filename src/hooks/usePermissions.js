@@ -231,75 +231,64 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
     const [permissions, setPermissions] = useState({});
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [initialized, setInitialized] = useState(false);
 
-    // Create stable reference for actionNames to prevent re-runs
+    // Use refs to avoid including unstable values in effect deps
     const actionNamesRef = useRef(actionNames);
     const featureNameRef = useRef(featureName);
+    const initializedRef = useRef(false);
 
-    // Update refs when props change
+    // Keep refs in sync with latest values
     useEffect(() => {
         actionNamesRef.current = actionNames;
-        featureNameRef.current = featureName;
-    }, [actionNames, featureName]);
+    }, [actionNames]);
 
-    // ✅ LOAD ONLY ONCE ON MOUNT
+    // Reset when featureName changes
+    useEffect(() => {
+        if (featureNameRef.current !== featureName) {
+            featureNameRef.current = featureName;
+            initializedRef.current = false;
+            setLoading(true);
+        }
+    }, [featureName]);
+
     useEffect(() => {
         let mounted = true;
 
         const loadPermissions = async () => {
-            // Skip if already initialized for this feature
-            if (initialized && featureNameRef.current === featureName) {
-                return;
-            }
+            if (initializedRef.current) return;
 
             if (!featureName) {
-                if (mounted) {
-                    setLoading(false);
-                    setInitialized(true);
-                }
+                initializedRef.current = true;
+                if (mounted) setLoading(false);
                 return;
             }
 
-            // console.log(`📄 INITIAL LOAD: Page permissions for ${featureName}`);
-
-            // Superuser gets all permissions automatically
             if (isSuperUser()) {
-                // console.log(`👑 SUPERUSER: Auto-granting all permissions for ${featureName}`);
                 const superuserPermissions = {};
-                actionNames.forEach(action => {
+                actionNamesRef.current.forEach(action => {
                     superuserPermissions[action] = true;
                 });
-
+                initializedRef.current = true;
                 if (mounted) {
                     setPermissions(superuserPermissions);
                     setLoading(false);
-                    setInitialized(true);
                 }
                 return;
             }
 
             try {
-                if (mounted) {
-                    setLoading(true);
-                    setError(null);
-                }
-
-                const results = await checkMultiplePermissions(featureName, actionNames);
-
+                const results = await checkMultiplePermissions(featureName, actionNamesRef.current);
+                initializedRef.current = true;
                 if (mounted) {
                     setPermissions(results);
                     setLoading(false);
-                    setInitialized(true);
-                    // console.log(`✅ Page permissions loaded for ${featureName}:`, results);
                 }
             } catch (err) {
-                // console.error(`❌ Failed to load page permissions for ${featureName}:`, err);
+                initializedRef.current = true;
                 if (mounted) {
                     setError(err.message);
                     setPermissions({});
                     setLoading(false);
-                    setInitialized(true);
                 }
             }
         };
@@ -309,15 +298,7 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
         return () => {
             mounted = false;
         };
-    }, [featureName, actionNames, initialized, checkMultiplePermissions, isSuperUser]); // Add all dependencies // ✅ ONLY RUN ONCE ON MOUNT
-
-    // Reset when feature changes
-    useEffect(() => {
-        if (initialized && featureNameRef.current !== featureName) {
-            setInitialized(false);
-            setLoading(true);
-        }
-    }, [featureName, initialized]);
+    }, [featureName, checkMultiplePermissions, isSuperUser]); // actionNames intentionally excluded — managed via ref
 
     return {
         permissions,
@@ -325,13 +306,13 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
         error,
         hasPermission: useCallback((action) => permissions[action] || false, [permissions]),
         hasAnyPermission: useCallback((actions = null) => {
-            const actionsToCheck = actions || actionNames;
+            const actionsToCheck = actions || actionNamesRef.current;
             return actionsToCheck.some(action => permissions[action]);
-        }, [permissions, actionNames]),
+        }, [permissions]),
         hasAllPermissions: useCallback((actions = null) => {
-            const actionsToCheck = actions || actionNames;
+            const actionsToCheck = actions || actionNamesRef.current;
             return actionsToCheck.every(action => permissions[action]);
-        }, [permissions, actionNames]),
+        }, [permissions]),
         isSuperUser: isSuperUser()
     };
 };
