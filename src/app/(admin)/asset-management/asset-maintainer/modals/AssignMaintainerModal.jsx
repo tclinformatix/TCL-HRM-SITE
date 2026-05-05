@@ -1,9 +1,17 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
-import { Alert, Button, Form, Modal } from 'react-bootstrap'
+import { useCallback, useEffect, useState } from 'react'
+import { Alert, Button, Form, Modal, Row, Col } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
+
+const EMPTY_FORM = {
+  company: '',
+  category: '',
+  sub_category: '',
+  employee_id: '',
+}
 
 const AssignMaintainerModal = ({
   show = false,
@@ -20,156 +28,141 @@ const AssignMaintainerModal = ({
   onSubCategoryChange,
   onAssign,
 }) => {
-  const formRef = useRef({
-    company: company || '',
-    category: '',
-    sub_category: '',
-    employee_id: '',
-  })
+  const [formData, setFormData] = useState(EMPTY_FORM)
   const [validationError, setValidationError] = useState('')
-  const [localCategory, setLocalCategory] = useState('')
-  const [localSubCategory, setLocalSubCategory] = useState('')
 
-
-  const handleCategoryChange = useCallback(
-    (value) => {
-      formRef.current.category = value
-      setLocalCategory(value)
-      setLocalSubCategory('')
-      formRef.current.sub_category = ''
+  useEffect(() => {
+    if (show) {
+      setFormData({
+        ...EMPTY_FORM,
+        company: String(company || ''),
+      })
       setValidationError('')
-      if (onCategoryChange) {
-        onCategoryChange(value)
-      }
-    },
-    [onCategoryChange],
-  )
+    }
+  }, [show, company])
 
-  const handleSubCategoryChange = useCallback(
-    (value) => {
-      formRef.current.sub_category = value
-      setLocalSubCategory(value)
-      setValidationError('')
-      if (onSubCategoryChange) {
-        onSubCategoryChange(value)
-      }
-    },
-    [onSubCategoryChange],
-  )
-
-  const handleEmployeeChange = useCallback((value) => {
-    formRef.current.employee_id = value
+  const handleChange = useCallback((key, value) => {
+    setFormData((prev) => ({ ...prev, [key]: value }))
     setValidationError('')
   }, [])
 
-  const handleAssign = useCallback(async () => {
-    if (!String(formRef.current.company || '').trim()) {
-      setValidationError('Company is required.')
-      return
-    }
-    if (!String(formRef.current.category || '').trim()) {
-      setValidationError('Category is required.')
-      return
-    }
-    if (!String(formRef.current.sub_category || '').trim()) {
-      setValidationError('Sub Category is required.')
-      return
-    }
-    if (!String(formRef.current.employee_id || '').trim()) {
-      setValidationError('Employee is required.')
-      return
-    }
-
-    try {
-      await onAssign({
-        employee_id: String(formRef.current.employee_id).trim(),
-        sub_category: Number(formRef.current.sub_category),
-      })
-      formRef.current = { company: '', category: '', sub_category: '', employee_id: '' }
-      setLocalCategory('')
-      setLocalSubCategory('')
-      setValidationError('')
-    } catch (err) {
-      console.error('Error assigning maintainer:', err)
-    }
-  }, [onAssign])
+  const handleCategoryChange = useCallback(
+    (e) => {
+      const value = e.target.value
+      setFormData((prev) => ({
+        ...prev,
+        category: value,
+        sub_category: '',
+      }))
+      if (onCategoryChange) {
+        onCategoryChange(formData.company, value)
+      }
+    },
+    [formData.company, onCategoryChange],
+  )
 
   const handleClose = useCallback(() => {
-    formRef.current = { company: '', category: '', sub_category: '', employee_id: '' }
-    setLocalCategory('')
-    setLocalSubCategory('')
+    setFormData(EMPTY_FORM)
     setValidationError('')
     onHide()
   }, [onHide])
 
+  const handleSubmit = useCallback(
+    async (e) => {
+      e.preventDefault()
+      if (!formData.company) return setValidationError('Company is required.')
+      if (!formData.category) return setValidationError('Category is required.')
+      if (!formData.sub_category) return setValidationError('Sub Category is required.')
+      if (!formData.employee_id) return setValidationError('Employee is required.')
+
+      try {
+        await onAssign({
+          employee_id: String(formData.employee_id).trim(),
+          sub_category: Number(formData.sub_category),
+        })
+        handleClose()
+      } catch (err) {
+        console.error('Error assigning maintainer:', err)
+      }
+    },
+    [formData, onAssign, handleClose],
+  )
+
   return (
     <Modal show={show} onHide={handleClose} centered>
       <Modal.Header closeButton>
-        <Modal.Title>{title}</Modal.Title>
+        <Modal.Title>
+          <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+          {title}
+        </Modal.Title>
       </Modal.Header>
-      <Modal.Body>
-        {error && <Alert variant="danger">{error}</Alert>}
-        {validationError && <Alert variant="warning">{validationError}</Alert>}
+      <Form onSubmit={handleSubmit}>
+        <Modal.Body>
+          {error && <Alert variant="danger">{error}</Alert>}
+          {validationError && <Alert variant="warning">{validationError}</Alert>}
 
-        <Form>
-          <Form.Group className="mb-3">
-            <Form.Label className="fw-medium">
-              Company <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control type="text" value={companyName} readOnly disabled={loading} />
-          </Form.Group>
+          <Row className="g-3">
+            <Col md={12}>
+              <Form.Group>
+                <Form.Label className="fw-medium">
+                  Company <span className="text-danger">*</span>
+                </Form.Label>
+                <Form.Control type="text" value={companyName} readOnly disabled={loading} />
+              </Form.Group>
+            </Col>
 
-          <Form.Group className="mb-3">
-            <Form.Label className="fw-medium">
-              Category <span className="text-danger">*</span>
-            </Form.Label>
-            <UniversalSearchableDropdown
-              options={categoryOptions}
-              value={localCategory}
-              onChange={handleCategoryChange}
-              placeholder="Select category..."
-              isDisabled={loading || !formRef.current.company}
-              isClearable
-            />
-          </Form.Group>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Category"
+                required
+                options={categoryOptions}
+                value={formData.category}
+                onChange={handleCategoryChange}
+                placeholder="Select category..."
+                isDisabled={loading || !formData.company}
+                isClearable
+                showIcon={false}
+              />
+            </Col>
 
-          <Form.Group className="mb-3">
-            <Form.Label className="fw-medium">
-              Sub Category <span className="text-danger">*</span>
-            </Form.Label>
-            <UniversalSearchableDropdown
-              options={subCategoryOptions}
-              value={localSubCategory}
-              onChange={handleSubCategoryChange}
-              placeholder="Select sub category..."
-              isDisabled={loading || !formRef.current.company || !localCategory}
-              isClearable
-            />
-          </Form.Group>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Sub Category"
+                required
+                options={subCategoryOptions}
+                value={formData.sub_category}
+                onChange={(e) => handleChange('sub_category', e.target.value)}
+                placeholder="Select sub category..."
+                isDisabled={loading || !formData.company || !formData.category}
+                isClearable
+                showIcon={false}
+              />
+            </Col>
 
-          <Form.Group className="mb-3">
-            <Form.Label className="fw-medium">
-              Employee <span className="text-danger">*</span>
-            </Form.Label>
-            <UniversalSearchableDropdown
-              options={employeeOptions}
-              value={formRef.current.employee_id}
-              onChange={handleEmployeeChange}
-              placeholder="Search and select employee..."
-              isDisabled={loading}
-              isClearable
-            />
-          </Form.Group>
-        </Form>
-      </Modal.Body>
-      <Modal.Footer>
-        <Button variant="secondary" onClick={handleClose} disabled={loading}>
-          Cancel
-        </Button>
-        <Button variant="primary" onClick={handleAssign} disabled={loading}>
-          {loading ? 'Assigning...' : 'Assign Maintainer'}
-        </Button>
-      </Modal.Footer>
+            <Col md={12}>
+              <UniversalSearchableDropdown
+                label="Employee"
+                required
+                options={employeeOptions}
+                value={formData.employee_id}
+                onChange={(e) => handleChange('employee_id', e.target.value)}
+                placeholder="Search and select employee..."
+                isDisabled={loading}
+                isClearable
+                showIcon={false}
+              />
+            </Col>
+          </Row>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={handleClose} disabled={loading}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" disabled={loading}>
+            {loading ? 'Assigning...' : 'Assign Maintainer'}
+          </Button>
+        </Modal.Footer>
+      </Form>
     </Modal>
   )
 }

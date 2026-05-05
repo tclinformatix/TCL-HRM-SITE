@@ -87,6 +87,8 @@ const AssetMaintainerPage = () => {
   const categoryOptions = useOpt(categories, 'id', 'name')
   const subCategoryOptions = useOpt(subCategories, 'id', 'name')
   const employeeOptions = useOpt(employees, 'id', 'full_name')
+  const modalCategoryOptions = useOpt(assignModalCategories, 'id', 'name')
+  const modalSubCategoryOptions = useOpt(assignModalSubCategories, 'id', 'name')
 
   const companyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.name ?? '', [companies, company])
 
@@ -281,16 +283,16 @@ const AssetMaintainerPage = () => {
     }
   }, [recordHistory, setHistoryError])
 
-  const handleOpenAssignModal = useCallback(() => {
-    setAssignModalCategories([])
+  const handleAssignModalCompanyChange = useCallback(async (value) => {
     setAssignModalSubCategories([])
-    setEmployees([])
-    setAssignError('')
-    assignModal.show()
-
-  }, [assignModal, setAssignError])
-
-
+    try {
+      const utils = await assetMaintainerApi.getUtils(value)
+      setAssignModalCategories(normalizeItems(utils?.categories, 'pk', 'name'))
+    } catch (err) {
+      setAssignModalCategories([])
+      showToast(err.message || 'Failed to load categories.', 'danger')
+    }
+  }, [])
 
   const handleAssignModalCategoryChange = useCallback(async (companyId, categoryId) => {
     try {
@@ -303,6 +305,17 @@ const AssetMaintainerPage = () => {
       showToast(err.message || 'Failed to load sub-categories and employees.', 'danger')
     }
   }, [])
+
+  const handleOpenAssignModal = useCallback(() => {
+    setAssignModalCategories([])
+    setAssignModalSubCategories([])
+    setEmployees([])
+    setAssignError('')
+    assignModal.show()
+    if (company) {
+      handleAssignModalCompanyChange(company)
+    }
+  }, [assignModal, company, handleAssignModalCompanyChange, setAssignError])
 
   const handleAssignMaintainer = useCallback(
     async (data) => {
@@ -397,8 +410,8 @@ const AssetMaintainerPage = () => {
           title="Assign Maintainer to Sub Category"
           company={company}
           companyName={companyName}
-          categoryOptions={assignModalCategories}
-          subCategoryOptions={assignModalSubCategories}
+          categoryOptions={modalCategoryOptions}
+          subCategoryOptions={modalSubCategoryOptions}
           employeeOptions={employeeOptions}
           loading={assigning}
           error={assignError}
