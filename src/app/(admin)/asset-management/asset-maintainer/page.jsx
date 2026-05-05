@@ -255,9 +255,14 @@ const AssetMaintainerPage = () => {
     setCategory('')
     setSubCategory('')
     setSearchText('')
-    await loadUtils(company, category)
+    await loadUtils(company, '')
     await fetchRows(company, 1, pageSize, {})
-  }, [category, company, fetchRows, loadUtils, pageSize])
+  }, [company, fetchRows, loadUtils, pageSize])
+
+  const handleSearchClear = useCallback(() => {
+    setSearchText('')
+    fetchRows(company, 1, pageSize, { category, subCategory, search: '' })
+  }, [category, company, fetchRows, pageSize, subCategory])
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -447,7 +452,7 @@ const AssetMaintainerPage = () => {
           onPageSizeChange={setPageSize}
           searchText={searchText}
           onSearchChange={setSearchText}
-          onClearSearch={() => setSearchText('')}
+          onClearSearch={handleSearchClear}
           companyName={companyName}
           deleteModalShow={deleteModal.open}
           deleteModalHide={deleteModal.hide}
