@@ -725,6 +725,12 @@ export const MENU_ITEMS = [
         parentKey: 'asset-management',
       },
       {
+        key: 'asset-maintainer',
+        label: 'Asset Maintainers',
+        url: '/asset-management/asset-maintainer',
+        parentKey: 'asset-management',
+      },
+      {
         key: 'asset-assignment',
         label: 'Asset Assignments',
         url: '/asset-management/asset-assignment',
