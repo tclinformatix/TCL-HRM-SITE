@@ -19,12 +19,25 @@ import { showToast } from '@/utils/toast'
 import { assetMaintainerApi } from './utils/assetMaintainerApi'
 import AssignMaintainerModal from './modals/AssignMaintainerModal'
 
-
 const normalizeItems = (items = [], idKey = 'id', labelKey = 'name') =>
-  (Array.isArray(items) ? items : []).map((item) => ({
-    id: item?.[idKey] ?? item?.pk ?? item?.id,
-    name: item?.[labelKey] ?? item?.name ?? item?.company_name ?? '',
-  }))
+  (Array.isArray(items) ? items : []).map((item) => {
+    const idValue = typeof idKey === 'function' ? idKey(item) : item?.[idKey]
+    const labelValue = typeof labelKey === 'function' ? labelKey(item) : item?.[labelKey]
+
+    return {
+      id: idValue ?? item?.pk ?? item?.id,
+      name: labelValue ?? item?.name ?? item?.company_name ?? '',
+    }
+  })
+
+const formatEmployeeLabel = (employee) => {
+  if (!employee) return ''
+
+  const name = String(employee.employee_full_name || '').trim()
+  const employeeId = String(employee.employee_id || '').trim()
+
+  return `${name} - (${employeeId})`
+}
 
 const AssetMaintainerPage = () => {
   const router = useRouter()
@@ -87,7 +100,7 @@ const AssetMaintainerPage = () => {
   const companyOptions = useOpt(companies, 'id', 'name')
   const categoryOptions = useOpt(categories, 'id', 'name')
   const subCategoryOptions = useOpt(subCategories, 'id', 'name')
-  const employeeOptions = useOpt(employees, 'id', 'full_name')
+  const employeeOptions = useOpt(employees, 'id', 'name')
   const modalCategoryOptions = useOpt(assignModalCategories, 'id', 'name')
   const modalSubCategoryOptions = useOpt(assignModalSubCategories, 'id', 'name')
 
@@ -110,6 +123,7 @@ const AssetMaintainerPage = () => {
     if (!companyId) {
       setCategories([])
       setSubCategories([])
+      setEmployees([])
       return
     }
 
@@ -117,9 +131,11 @@ const AssetMaintainerPage = () => {
       const utils = await assetMaintainerApi.getUtils(companyId, categoryId)
       setCategories(normalizeItems(utils?.categories, 'pk', 'name'))
       setSubCategories(normalizeItems(utils?.sub_categories, 'pk', 'name'))
+      setEmployees(normalizeItems(utils?.employees, 'employee_id', formatEmployeeLabel))
     } catch (err) {
       setCategories([])
       setSubCategories([])
+      setEmployees([])
       showToast(err.message || 'Failed to load maintainer options.', 'danger')
     }
   }, [])
@@ -148,14 +164,7 @@ const AssetMaintainerPage = () => {
           nextPage: data.next,
           totalRecords: data.count ?? 0,
         })
-        patchUrl({
-          page: String(resolvedPage),
-          page_size: String(size),
-          company: companyId || '',
-          category_id: filters.category || '',
-          sub_category_id: filters.subCategory || '',
-          search: filters.search || '',
-        })
+        updateQuery(resolvedPage, size, { company: companyId, ...filters })
       } catch (err) {
         setRows([])
         setPagination(EMPTY_PAGINATION)
@@ -309,8 +318,10 @@ const AssetMaintainerPage = () => {
     try {
       const utils = await assetMaintainerApi.getUtils(value)
       setAssignModalCategories(normalizeItems(utils?.categories, 'pk', 'name'))
+      setEmployees(normalizeItems(utils?.employees, 'employee_id', formatEmployeeLabel))
     } catch (err) {
       setAssignModalCategories([])
+      setEmployees([])
       showToast(err.message || 'Failed to load categories.', 'danger')
     }
   }, [])
@@ -319,7 +330,7 @@ const AssetMaintainerPage = () => {
     try {
       const utils = await assetMaintainerApi.getUtils(companyId, categoryId)
       setAssignModalSubCategories(normalizeItems(utils?.sub_categories, 'pk', 'name'))
-      setEmployees(normalizeItems(utils?.employees, 'id', 'full_name'))
+      setEmployees(normalizeItems(utils?.employees, 'employee_id', formatEmployeeLabel))
     } catch (err) {
       setAssignModalSubCategories([])
       setEmployees([])
@@ -434,12 +445,14 @@ const AssetMaintainerPage = () => {
           onHide={assignModal.hide}
           title="Assign Maintainer to Sub Category"
           company={company}
+          companyOptions={companyOptions}
           companyName={companyName}
           categoryOptions={modalCategoryOptions}
           subCategoryOptions={modalSubCategoryOptions}
           employeeOptions={employeeOptions}
           loading={assigning}
           error={assignError}
+          onCompanyChange={handleAssignModalCompanyChange}
           onCategoryChange={handleAssignModalCategoryChange}
           onSubCategoryChange={() => {}}
           onAssign={handleAssignMaintainer}
