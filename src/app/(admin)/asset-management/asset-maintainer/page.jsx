@@ -32,7 +32,7 @@ const AssetMaintainerPage = () => {
   const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
   const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-assignment-responsible', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-maintainer', [
     'view',
     'create',
     'update',
@@ -57,7 +57,6 @@ const AssetMaintainerPage = () => {
   const [company, setCompany] = useState(searchParams.get('company') || searchParams.get('company_id') || '')
   const [category, setCategory] = useState(searchParams.get('category_id') || '')
   const [subCategory, setSubCategory] = useState(searchParams.get('sub_category_id') || '')
-  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
   const [rows, setRows] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [pageSize, setPageSize] = useState(initialPageSizeRef.current)
@@ -93,7 +92,6 @@ const AssetMaintainerPage = () => {
         company: filters.company || '',
         category_id: filters.category || '',
         sub_category_id: filters.subCategory || '',
-        search: filters.search || '',
       })
     },
     [patchUrl],
@@ -129,7 +127,6 @@ const AssetMaintainerPage = () => {
           subCategoryId: filters.subCategory || undefined,
           pageSize: size,
           page,
-          search: filters.search || undefined,
         })
 
         const resolvedPage = data.current_page ?? 1
@@ -172,11 +169,9 @@ const AssetMaintainerPage = () => {
           const initialFilters = {
             category: searchParams.get('category_id') || '',
             subCategory: searchParams.get('sub_category_id') || '',
-            search: searchParams.get('search') || '',
           }
           setCategory(initialFilters.category)
           setSubCategory(initialFilters.subCategory)
-          setSearchText(initialFilters.search)
           await fetchRows(resolvedCompanyId, initialPageRef.current, initialPageSizeRef.current, initialFilters)
           if (!urlCompanyId) {
             patchUrl({ company: resolvedCompanyId })
@@ -196,9 +191,9 @@ const AssetMaintainerPage = () => {
       setCategory('')
       setSubCategory('')
       await loadUtils(value)
-      await fetchRows(value, 1, pageSize, { search: searchText })
+      await fetchRows(value, 1, pageSize, {})
     },
-    [fetchRows, loadUtils, pageSize, searchText],
+    [fetchRows, loadUtils, pageSize],
   )
 
   const handleCategoryChange = useCallback(
@@ -206,37 +201,28 @@ const AssetMaintainerPage = () => {
       setCategory(value)
       setSubCategory('')
       await loadUtils(company, value)
-      await fetchRows(company, 1, pageSize, { category: value, search: searchText })
+      await fetchRows(company, 1, pageSize, { category: value })
     },
-    [company, fetchRows, loadUtils, pageSize, searchText],
+    [company, fetchRows, loadUtils, pageSize],
   )
 
   const handleSubCategoryChange = useCallback(
     async (value) => {
       setSubCategory(value)
-      await fetchRows(company, 1, pageSize, { category, subCategory: value, search: searchText })
+      await fetchRows(company, 1, pageSize, { category, subCategory: value })
     },
-    [category, company, fetchRows, pageSize, searchText],
+    [category, company, fetchRows, pageSize],
   )
 
-  const handleSearchSubmit = useCallback(
-    async (value) => {
-      const next = value ?? searchText
-      setSearchText(next)
-      await fetchRows(company, 1, pageSize, { category, subCategory, search: next })
-    },
-    [category, company, fetchRows, pageSize, searchText, subCategory],
-  )
 
   const handleResetFilter = useCallback(async () => {
     setCategory('')
     setSubCategory('')
-    setSearchText('')
     await loadUtils(company, category)
     await fetchRows(company, 1, pageSize, {})
   }, [category, company, fetchRows, loadUtils, pageSize])
 
-  const canResetFilter = Boolean(String(category || '').trim() || String(subCategory || '').trim() || String(searchText || '').trim())
+  const canResetFilter = Boolean(String(category || '').trim() || String(subCategory || '').trim())
 
   const handleOpenCreate = useCallback(() => {
     setCreateError('')
@@ -264,13 +250,13 @@ const AssetMaintainerPage = () => {
       })
       showToast('Asset maintainer created successfully.', 'success')
       setShowCreateModal(false)
-      await fetchRows(company, 1, pageSize, { category, subCategory, search: searchText })
+      await fetchRows(company, 1, pageSize, { category, subCategory })
     } catch (err) {
       setCreateError(err.message || 'Failed to create asset maintainer.')
     } finally {
       setCreating(false)
     }
-  }, [category, company, fetchRows, pageSize, searchText, subCategory, setCreateError])
+  }, [category, company, fetchRows, pageSize, subCategory, setCreateError])
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!selected?.id) return
@@ -281,13 +267,13 @@ const AssetMaintainerPage = () => {
       await assetMaintainerApi.delete(selected.id)
       deleteModal.hide()
       showToast('Asset maintainer deleted successfully.', 'success')
-      await fetchRows(company, pagination.currentPage || 1, pageSize, { category, subCategory, search: searchText })
+      await fetchRows(company, pagination.currentPage || 1, pageSize, { category, subCategory })
     } catch (err) {
       setDeleteError(err.message || 'Failed to delete asset maintainer.')
     } finally {
       setDeleting(false)
     }
-  }, [category, company, deleteModal, fetchRows, pagination.currentPage, pageSize, searchText, selected, setDeleteError, subCategory])
+  }, [category, company, deleteModal, fetchRows, pagination.currentPage, pageSize, selected, setDeleteError, subCategory])
 
   const openHistory = useCallback(
     async (item) => {
@@ -348,9 +334,6 @@ const AssetMaintainerPage = () => {
           subCategoryOptions={subCategoryOptions}
           subCategory={subCategory}
           onSubCategoryChange={handleSubCategoryChange}
-          searchText={searchText}
-          onSearchTextChange={setSearchText}
-          onSearch={handleSearchSubmit}
           onResetFilter={handleResetFilter}
           canResetFilter={canResetFilter}
           canCreate={can.create}
@@ -368,7 +351,6 @@ const AssetMaintainerPage = () => {
           company={company}
           category={category}
           subCategory={subCategory}
-          searchText={searchText}
           permissions={can}
           onView={(row) =>
             router.push(`/asset-management/asset-maintainer/${row.id}?company=${company}&category_id=${category}&sub_category_id=${subCategory}`)
@@ -379,7 +361,7 @@ const AssetMaintainerPage = () => {
             setDeleteError('')
             deleteModal.show()
           }}
-          onPageChange={(nextPage) => fetchRows(company, nextPage, pageSize, { category, subCategory, search: searchText })}
+          onPageChange={(nextPage) => fetchRows(company, nextPage, pageSize, { category, subCategory })}
           onPageSizeChange={setPageSize}
           deleteModalShow={deleteModal.open}
           deleteModalHide={deleteModal.hide}

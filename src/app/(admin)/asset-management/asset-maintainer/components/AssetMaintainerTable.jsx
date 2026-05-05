@@ -23,7 +23,6 @@ const AssetMaintainerTable = ({
   company = '',
   category = '',
   subCategory = '',
-  searchText = '',
   permissions = { view: false, delete: false, auditView: false },
   onView,
   onHistory,

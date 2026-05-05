@@ -14,9 +14,6 @@ const AssetMaintainerFilters = ({
   subCategoryOptions = [],
   subCategory = '',
   onSubCategoryChange,
-  searchText = '',
-  onSearchTextChange,
-  onSearch,
   onResetFilter,
   canResetFilter = false,
   canCreate = false,
@@ -29,7 +26,7 @@ const AssetMaintainerFilters = ({
     <Card className="mb-3">
       <CardBody className="py-2">
         <Row className="align-items-end g-2">
-          <Col xs={12} sm={6} lg={3}>
+          <Col xs={12} sm={6} lg={4}>
             <UniversalSearchableDropdown
               label="Company"
               required
@@ -42,7 +39,7 @@ const AssetMaintainerFilters = ({
             />
           </Col>
 
-          <Col xs={12} sm={6} lg={3}>
+          <Col xs={12} sm={6} lg={4}>
             <UniversalSearchableDropdown
               label="Category"
               options={categoryOptions}
@@ -55,7 +52,7 @@ const AssetMaintainerFilters = ({
             />
           </Col>
 
-          <Col xs={12} sm={6} lg={3}>
+          <Col xs={12} sm={6} lg={4}>
             <UniversalSearchableDropdown
               label="Sub Category"
               options={subCategoryOptions}
@@ -67,21 +64,6 @@ const AssetMaintainerFilters = ({
               isClearable
             />
           </Col>
-
-          <Col xs={12} sm={6} lg={3}>
-            <Form.Group>
-              <Form.Label className="small mb-1">Search</Form.Label>
-              <Form.Control
-                value={searchText}
-                onChange={(e) => onSearchTextChange?.(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') onSearch?.(searchText)
-                }}
-                placeholder="Employee id or name"
-                disabled={disabled || !company}
-              />
-            </Form.Group>
-          </Col>
         </Row>
 
         <Row className="align-items-end g-2 mt-2">
@@ -89,10 +71,7 @@ const AssetMaintainerFilters = ({
             <Button variant="light" size="sm" className="text-nowrap" onClick={onResetFilter} disabled={disabled || !canResetFilter}>
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
-            <Button variant="primary" size="sm" className="text-nowrap" onClick={() => onSearch?.(searchText)} disabled={disabled || !company}>
-              <IconifyIcon icon="solar:search-broken" className="me-1" /> Search
-            </Button>
-            {canCreate && typeof onCreateMaintainer === 'function' && (
+            {canCreate &&  (
               <Button
                 variant="success"
                 size="sm"
@@ -102,7 +81,7 @@ const AssetMaintainerFilters = ({
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Maintainer
               </Button>
             )}
-            {canAuditViewModel && typeof onOpenHistory === 'function' && (
+            {canAuditViewModel && (
               <Button variant="secondary" size="sm" className="text-nowrap" onClick={onOpenHistory} disabled={disabled}>
                 <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
               </Button>
