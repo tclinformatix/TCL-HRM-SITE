@@ -17,6 +17,7 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import { toPositiveInt } from '@/utils/query'
 import { showToast } from '@/utils/toast'
 import { assetMaintainerApi } from './utils/assetMaintainerApi'
+import AssignMaintainerModal from './components/AssignMaintainerModal'
 
 const normalizeItems = (items = [], idKey = 'id', labelKey = 'name') =>
   (Array.isArray(items) ? items : []).map((item) => ({
@@ -62,13 +63,9 @@ const AssetMaintainerPage = () => {
   const [pageSize, setPageSize] = useState(initialPageSizeRef.current)
   const [tableLoading, setTableLoading] = useState(false)
   const [initLoading, setInitLoading] = useState(true)
-  const [showCreateModal, setShowCreateModal] = useState(false)
-  const [createError, setCreateError] = useTimedState('')
-  const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState(null)
   const [deleteError, setDeleteError] = useTimedState('')
   const [deleting, setDeleting] = useState(false)
-  const [modalMode, setModalMode] = useState('create')
   const [historyError, setHistoryError] = useTimedState('')
   const [historyItem, setHistoryItem] = useState(null)
   const [historyLoading, setHistoryLoading] = useState(false)
@@ -77,12 +74,18 @@ const AssetMaintainerPage = () => {
   const historyModal = useModal()
   const deleteModal = useModal()
   const recordHistory = useModal()
+  const assignModal = useModal()
 
-  const createFormRef = useRef({ sub_category: '', employee_id: '' })
+  const [assignModalCategories, setAssignModalCategories] = useState([])
+  const [assignModalSubCategories, setAssignModalSubCategories] = useState([])
+  const [employees, setEmployees] = useState([])
+  const [assigning, setAssigning] = useState(false)
+  const [assignError, setAssignError] = useTimedState('')
 
   const companyOptions = useOpt(companies, 'id', 'name')
   const categoryOptions = useOpt(categories, 'id', 'name')
   const subCategoryOptions = useOpt(subCategories, 'id', 'name')
+  const employeeOptions = useOpt(employees, 'id', 'full_name')
 
   const updateQuery = useCallback(
     (page, size, filters) => {
@@ -214,7 +217,6 @@ const AssetMaintainerPage = () => {
     [category, company, fetchRows, pageSize],
   )
 
-
   const handleResetFilter = useCallback(async () => {
     setCategory('')
     setSubCategory('')
@@ -223,40 +225,6 @@ const AssetMaintainerPage = () => {
   }, [category, company, fetchRows, loadUtils, pageSize])
 
   const canResetFilter = Boolean(String(category || '').trim() || String(subCategory || '').trim())
-
-  const handleOpenCreate = useCallback(() => {
-    setCreateError('')
-    createFormRef.current = { sub_category: subCategory || '', employee_id: '' }
-    setModalMode('create')
-    setShowCreateModal(true)
-  }, [subCategory, setCreateError])
-
-  const handleCreate = useCallback(async () => {
-    if (!String(createFormRef.current.sub_category || '').trim()) {
-      setCreateError('Sub Category is required.')
-      return
-    }
-    if (!String(createFormRef.current.employee_id || '').trim()) {
-      setCreateError('Employee ID is required.')
-      return
-    }
-
-    setCreating(true)
-    setCreateError('')
-    try {
-      await assetMaintainerApi.create({
-        sub_category: Number(createFormRef.current.sub_category),
-        employee_id: String(createFormRef.current.employee_id).trim(),
-      })
-      showToast('Asset maintainer created successfully.', 'success')
-      setShowCreateModal(false)
-      await fetchRows(company, 1, pageSize, { category, subCategory })
-    } catch (err) {
-      setCreateError(err.message || 'Failed to create asset maintainer.')
-    } finally {
-      setCreating(false)
-    }
-  }, [category, company, fetchRows, pageSize, subCategory, setCreateError])
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!selected?.id) return
@@ -310,6 +278,64 @@ const AssetMaintainerPage = () => {
     }
   }, [recordHistory, setHistoryError])
 
+  const handleOpenAssignModal = useCallback(() => {
+    setAssignModalCategories([])
+    setAssignModalSubCategories([])
+    setEmployees([])
+    setAssignError('')
+    assignModal.show()
+  }, [assignModal, setAssignError])
+
+  const handleAssignModalCompanyChange = useCallback(
+    async (value) => {
+      setAssignModalSubCategories([])
+      try {
+        const utils = await assetMaintainerApi.getUtils(value)
+        setAssignModalCategories(normalizeItems(utils?.categories, 'pk', 'name'))
+      } catch (err) {
+        setAssignModalCategories([])
+        showToast(err.message || 'Failed to load categories.', 'danger')
+      }
+    },
+    [],
+  )
+
+  const handleAssignModalCategoryChange = useCallback(
+    async (companyId, categoryId) => {
+      try {
+        const utils = await assetMaintainerApi.getUtils(companyId, categoryId)
+        setAssignModalSubCategories(normalizeItems(utils?.sub_categories, 'pk', 'name'))
+        setEmployees(normalizeItems(utils?.employees, 'id', 'full_name'))
+      } catch (err) {
+        setAssignModalSubCategories([])
+        setEmployees([])
+        showToast(err.message || 'Failed to load sub-categories and employees.', 'danger')
+      }
+    },
+    [],
+  )
+
+  const handleAssignMaintainer = useCallback(
+    async (data) => {
+      setAssigning(true)
+      setAssignError('')
+      try {
+        await assetMaintainerApi.create({
+          sub_category: data.sub_category,
+          employee_id: data.employee_id,
+        })
+        assignModal.hide()
+        showToast('Asset maintainer assigned successfully.', 'success')
+        await fetchRows(company, pagination.currentPage || 1, pageSize, { category, subCategory })
+      } catch (err) {
+        setAssignError(err.message || 'Failed to assign maintainer.')
+      } finally {
+        setAssigning(false)
+      }
+    },
+    [assignModal, category, company, fetchRows, pageSize, pagination.currentPage, setAssignError, subCategory],
+  )
+
   if (permissionsLoading || initLoading) {
     return (
       <LoadingComponent
@@ -338,7 +364,7 @@ const AssetMaintainerPage = () => {
           canResetFilter={canResetFilter}
           canCreate={can.create}
           canAuditViewModel={can.auditViewModel}
-          onCreateMaintainer={handleOpenCreate}
+          onAssignMaintainer={handleOpenAssignModal}
           onOpenHistory={openModelHistory}
           disabled={tableLoading}
         />
@@ -374,6 +400,23 @@ const AssetMaintainerPage = () => {
           historyData={historyData}
           recordHistoryShow={recordHistory.open}
           recordHistoryHide={recordHistory.hide}
+        />
+
+        <AssignMaintainerModal
+          show={assignModal.open}
+          onHide={assignModal.hide}
+          title="Assign Maintainer to Sub Category"
+          company=""
+          companyOptions={companyOptions}
+          categoryOptions={assignModalCategories}
+          subCategoryOptions={assignModalSubCategories}
+          employeeOptions={employeeOptions}
+          loading={assigning}
+          error={assignError}
+          onCompanyChange={handleAssignModalCompanyChange}
+          onCategoryChange={handleAssignModalCategoryChange}
+          onSubCategoryChange={() => {}}
+          onAssign={handleAssignMaintainer}
         />
       </>
     </PageAccessGuard>

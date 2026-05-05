@@ -18,7 +18,7 @@ const AssetMaintainerFilters = ({
   canResetFilter = false,
   canCreate = false,
   canAuditViewModel = false,
-  onCreateMaintainer,
+  onAssignMaintainer,
   onOpenHistory,
   disabled = false,
 }) => {
@@ -71,14 +71,9 @@ const AssetMaintainerFilters = ({
             <Button variant="light" size="sm" className="text-nowrap" onClick={onResetFilter} disabled={disabled || !canResetFilter}>
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
-            {canCreate &&  (
-              <Button
-                variant="success"
-                size="sm"
-                className="text-nowrap"
-                onClick={onCreateMaintainer}
-                disabled={disabled || !company || !subCategory}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Maintainer
+            {canCreate && typeof onAssignMaintainer === 'function' && (
+              <Button variant="success" size="sm" className="text-nowrap" onClick={onAssignMaintainer} disabled={disabled || !company}>
+                <IconifyIcon icon="solar:user-plus-broken" className="me-1" /> Assign Maintainer
               </Button>
             )}
             {canAuditViewModel && (
