@@ -1,7 +1,8 @@
 'use client'
 
-import { useMemo } from 'react'
-import { Card, CardBody } from 'react-bootstrap'
+import { useCallback, useMemo } from 'react'
+import { Badge, Button, Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
@@ -29,7 +30,10 @@ const AssetMaintainerTable = ({
   onDelete,
   onPageChange,
   onPageSizeChange,
-  // Modal props
+  searchText = '',
+  onSearchChange = () => {},
+  onClearSearch = () => {},
+  companyName = '',
   deleteModalShow = false,
   deleteModalHide,
   deleteLoading = false,
@@ -93,9 +97,56 @@ const AssetMaintainerTable = ({
   return (
     <>
       <Card>
-        <CardBody>
-          <TableView columns={columns} rows={rows} loading={loading} actions={actions} />
-          <PaginationBar info={pagination} pageSize={pageSize} onPageSizeChange={onPageSizeChange} onPage={onPageChange} />
+        <CardHeader className="py-2 border-bottom">
+          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <small className="text-muted">
+              {company && !loading && (
+                <>
+                  Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                  <span className="fw-semibold text-dark">{pagination.totalPage}</span> —{' '}
+                  <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record{pagination.totalRecords !== 1 ? 's' : ''}
+                </>
+              )}
+            </small>
+
+            <div style={{ maxWidth: 320, width: '100%' }}>
+              <InputGroup>
+                <InputGroup.Text className="bg-light border-end-0">
+                  <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                </InputGroup.Text>
+                <Form.Control
+                  className="border-start-0 bg-light"
+                  placeholder="Search maintainer..."
+                  value={searchText}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  disabled={!company}
+                />
+                {searchText && (
+                  <Button variant="outline-secondary" onClick={onClearSearch}>
+                    <IconifyIcon icon="solar:close-circle-broken" />
+                  </Button>
+                )}
+              </InputGroup>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardBody className="p-3">
+          <TableView
+            columns={columns}
+            data={rows}
+            loading={loading}
+            actions={actions}
+            emptyText={!company ? 'Select a company to load maintainers.' : 'No maintainers found.'}
+            onRowClick={(row) => onView(row)}
+            rowClassName={() => 'entity-list-row'}
+          />
+
+          {company && !loading && (
+            <div className="mt-3">
+              <PaginationBar info={pagination} pageSize={pageSize} onPageSizeChange={onPageSizeChange} onPage={onPageChange} />
+            </div>
+          )}
         </CardBody>
       </Card>
 

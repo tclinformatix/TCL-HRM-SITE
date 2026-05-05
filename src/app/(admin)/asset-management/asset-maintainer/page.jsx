@@ -71,6 +71,7 @@ const AssetMaintainerPage = () => {
   const [historyItem, setHistoryItem] = useState(null)
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyData, setHistoryData] = useState(null)
+  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
 
   const historyModal = useModal()
   const deleteModal = useModal()
@@ -135,6 +136,7 @@ const AssetMaintainerPage = () => {
           subCategoryId: filters.subCategory || undefined,
           pageSize: size,
           page,
+          search: filters.search || undefined,
         })
 
         const resolvedPage = data.current_page ?? 1
@@ -146,7 +148,14 @@ const AssetMaintainerPage = () => {
           nextPage: data.next,
           totalRecords: data.count ?? 0,
         })
-        updateQuery(resolvedPage, size, { company: companyId, ...filters })
+        patchUrl({
+          page: String(resolvedPage),
+          page_size: String(size),
+          company: companyId || '',
+          category_id: filters.category || '',
+          sub_category_id: filters.subCategory || '',
+          search: filters.search || '',
+        })
       } catch (err) {
         setRows([])
         setPagination(EMPTY_PAGINATION)
@@ -177,9 +186,11 @@ const AssetMaintainerPage = () => {
           const initialFilters = {
             category: searchParams.get('category_id') || '',
             subCategory: searchParams.get('sub_category_id') || '',
+            search: searchParams.get('search') || '',
           }
           setCategory(initialFilters.category)
           setSubCategory(initialFilters.subCategory)
+          setSearchText(initialFilters.search)
           await fetchRows(resolvedCompanyId, initialPageRef.current, initialPageSizeRef.current, initialFilters)
           if (!urlCompanyId) {
             patchUrl({ company: resolvedCompanyId })
@@ -225,9 +236,19 @@ const AssetMaintainerPage = () => {
   const handleResetFilter = useCallback(async () => {
     setCategory('')
     setSubCategory('')
+    setSearchText('')
     await loadUtils(company, category)
     await fetchRows(company, 1, pageSize, {})
   }, [category, company, fetchRows, loadUtils, pageSize])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        fetchRows(company, 1, pageSize, { category, subCategory, search: searchText })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, company, category, subCategory, pageSize, fetchRows, searchParams])
 
   const canResetFilter = Boolean(String(category || '').trim() || String(subCategory || '').trim())
 
@@ -389,8 +410,12 @@ const AssetMaintainerPage = () => {
             setDeleteError('')
             deleteModal.show()
           }}
-          onPageChange={(nextPage) => fetchRows(company, nextPage, pageSize, { category, subCategory })}
+          onPageChange={(nextPage) => fetchRows(company, nextPage, pageSize, { category, subCategory, search: searchText })}
           onPageSizeChange={setPageSize}
+          searchText={searchText}
+          onSearchChange={setSearchText}
+          onClearSearch={() => setSearchText('')}
+          companyName={companyName}
           deleteModalShow={deleteModal.open}
           deleteModalHide={deleteModal.hide}
           deleteLoading={deleting}
