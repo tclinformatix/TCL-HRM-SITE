@@ -1,20 +1,13 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
-import { Badge, Button, Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap'
+import { Button, Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-
-const getEmployeeLabel = (employee) => {
-  if (!employee) return '—'
-  const name = employee.employee_full_name || employee.employee_name || 'Unnamed Employee'
-  const employeeId = employee.employee_id ? ` (${employee.employee_id})` : ''
-  return `${name}${employeeId}`
-}
+import { useAssetMaintainerTableConfig } from '../hooks/useAssetMaintainerTableConfig'
 
 const AssetMaintainerTable = ({
   rows = [],
@@ -46,53 +39,12 @@ const AssetMaintainerTable = ({
   recordHistoryShow = false,
   recordHistoryHide,
 }) => {
-  const columns = useMemo(
-    () => [
-      { key: 'id', label: 'ID' },
-      { key: 'category_name', label: 'Category', render: (value) => <span>{value || '—'}</span> },
-      { key: 'sub_category_name', label: 'Sub Category', render: (value) => <span>{value || '—'}</span> },
-      {
-        key: 'employee',
-        label: 'Employee',
-        render: (value) => (
-          <div>
-            <div className="fw-medium text-dark">{getEmployeeLabel(value)}</div>
-            <div className="text-muted small">{value?.employee_designation_title || '—'}</div>
-          </div>
-        ),
-      },
-    ],
-    [],
-  )
-
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-primary',
-        onClick: onView,
-      },
-      {
-        key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: permissions.auditView,
-        onClick: onHistory,
-      },
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: permissions.delete,
-        onClick: onDelete,
-      },
-    ],
-    [onDelete, onHistory, onView, permissions.auditView, permissions.delete],
-  )
+  const { columns, actions } = useAssetMaintainerTableConfig({
+    permissions,
+    onView,
+    onDelete,
+    onHistory,
+  })
 
   return (
     <>

@@ -19,6 +19,8 @@ const AssignMaintainerModal = ({
   title = 'Assign Maintainer',
   company = '',
   companyName = '',
+  initialCategory = '',
+  initialSubCategory = '',
   categoryOptions = [],
   subCategoryOptions = [],
   employeeOptions = [],
@@ -36,10 +38,12 @@ const AssignMaintainerModal = ({
       setFormData({
         ...EMPTY_FORM,
         company: String(company || ''),
+        category: String(initialCategory || ''),
+        sub_category: String(initialSubCategory || ''),
       })
       setValidationError('')
     }
-  }, [show, company])
+  }, [show, company, initialCategory, initialSubCategory])
 
   const handleChange = useCallback((key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))

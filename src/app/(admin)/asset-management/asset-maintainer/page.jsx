@@ -191,12 +191,12 @@ const AssetMaintainerPage = () => {
 
         if (resolvedCompanyId) {
           setCompany(resolvedCompanyId)
-          await loadUtils(resolvedCompanyId)
           const initialFilters = {
             category: searchParams.get('category_id') || '',
             subCategory: searchParams.get('sub_category_id') || '',
             search: searchParams.get('search') || '',
           }
+          await loadUtils(resolvedCompanyId, initialFilters.category)
           setCategory(initialFilters.category)
           setSubCategory(initialFilters.subCategory)
           setSearchText(initialFilters.search)
@@ -246,9 +246,9 @@ const AssetMaintainerPage = () => {
     setCategory('')
     setSubCategory('')
     setSearchText('')
-    await loadUtils(company, category)
+    await loadUtils(company, '')
     await fetchRows(company, 1, pageSize, {})
-  }, [category, company, fetchRows, loadUtils, pageSize])
+  }, [company, fetchRows, loadUtils, pageSize])
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -346,19 +346,29 @@ const AssetMaintainerPage = () => {
     assignModal.show()
     if (company) {
       handleAssignModalCompanyChange(company)
+      if (category) {
+        handleAssignModalCategoryChange(company, category)
+      }
     }
-  }, [assignModal, company, handleAssignModalCompanyChange, setAssignError])
+  }, [assignModal, company, category, handleAssignModalCompanyChange, handleAssignModalCategoryChange, setAssignError])
 
   const handleAssignMaintainer = useCallback(
     async (data) => {
       setAssigning(true)
       setAssignError('')
       try {
-        await assetMaintainerApi.create({
+        const result = await assetMaintainerApi.create({
           sub_category: data.sub_category,
           employee_id: data.employee_id,
         })
+        const createdId = result?.id
         assignModal.hide()
+        
+        if (createdId) {
+          router.push(`/asset-management/asset-maintainer/${createdId}?company=${company}&category_id=${category}&sub_category_id=${subCategory}`)
+          return
+        }
+
         showToast('Asset maintainer assigned successfully.', 'success')
         await fetchRows(company, pagination.currentPage || 1, pageSize, { category, subCategory })
       } catch (err) {
@@ -367,7 +377,7 @@ const AssetMaintainerPage = () => {
         setAssigning(false)
       }
     },
-    [assignModal, category, company, fetchRows, pageSize, pagination.currentPage, setAssignError, subCategory],
+    [assignModal, category, company, fetchRows, pageSize, pagination.currentPage, router, setAssignError, subCategory],
   )
 
   if (permissionsLoading || initLoading) {
@@ -447,6 +457,8 @@ const AssetMaintainerPage = () => {
           company={company}
           companyOptions={companyOptions}
           companyName={companyName}
+          initialCategory={category}
+          initialSubCategory={subCategory}
           categoryOptions={modalCategoryOptions}
           subCategoryOptions={modalSubCategoryOptions}
           employeeOptions={employeeOptions}
