@@ -69,7 +69,7 @@ const AssetMaintainerPage = () => {
   const [companies, setCompanies] = useState([])
   const [categories, setCategories] = useState([])
   const [subCategories, setSubCategories] = useState([])
-  const [company, setCompany] = useState(searchParams.get('company') || searchParams.get('company_id') || '')
+  const [company, setCompany] = useState(searchParams.get('company') || '')
   const [category, setCategory] = useState(searchParams.get('category_id') || '')
   const [subCategory, setSubCategory] = useState(searchParams.get('sub_category_id') || '')
   const [rows, setRows] = useState([])
@@ -80,9 +80,6 @@ const AssetMaintainerPage = () => {
   const [selected, setSelected] = useState(null)
   const [deleteError, setDeleteError] = useTimedState('')
   const [deleting, setDeleting] = useState(false)
-  const [historyError, setHistoryError] = useTimedState('')
-  const [historyItem, setHistoryItem] = useState(null)
-  const [historyLoading, setHistoryLoading] = useState(false)
   const [historyData, setHistoryData] = useState(null)
   const [searchText, setSearchText] = useState(searchParams.get('search') || '')
 

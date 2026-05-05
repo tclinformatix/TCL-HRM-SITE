@@ -27,7 +27,6 @@ const AssignMaintainerModal = ({
   initialCategory = '',
   initialSubCategory = '',
   onCategoryChange,
-  onSubCategoryChange,
   onAssign,
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
