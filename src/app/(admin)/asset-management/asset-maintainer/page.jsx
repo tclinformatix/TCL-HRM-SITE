@@ -142,7 +142,12 @@ const AssetMaintainerPage = () => {
 
   const fetchRows = useCallback(
     async (companyId, page, size, filters = {}) => {
-      if (!companyId) return
+      if (!companyId || !filters.category || !filters.subCategory) {
+        setRows([])
+        setPagination(EMPTY_PAGINATION)
+        setTableLoading(false)
+        return
+      }
 
       setTableLoading(true)
       try {
@@ -191,16 +196,20 @@ const AssetMaintainerPage = () => {
 
         if (resolvedCompanyId) {
           setCompany(resolvedCompanyId)
-          await loadUtils(resolvedCompanyId)
           const initialFilters = {
             category: searchParams.get('category_id') || '',
             subCategory: searchParams.get('sub_category_id') || '',
             search: searchParams.get('search') || '',
           }
+          await loadUtils(resolvedCompanyId, initialFilters.category)
           setCategory(initialFilters.category)
           setSubCategory(initialFilters.subCategory)
           setSearchText(initialFilters.search)
-          await fetchRows(resolvedCompanyId, initialPageRef.current, initialPageSizeRef.current, initialFilters)
+
+          if (resolvedCompanyId && initialFilters.category && initialFilters.subCategory) {
+            await fetchRows(resolvedCompanyId, initialPageRef.current, initialPageSizeRef.current, initialFilters)
+          }
+
           if (!urlCompanyId) {
             patchUrl({ company: resolvedCompanyId })
           }
@@ -346,8 +355,11 @@ const AssetMaintainerPage = () => {
     assignModal.show()
     if (company) {
       handleAssignModalCompanyChange(company)
+      if (category) {
+        handleAssignModalCategoryChange(company, category)
+      }
     }
-  }, [assignModal, company, handleAssignModalCompanyChange, setAssignError])
+  }, [assignModal, company, category, handleAssignModalCompanyChange, handleAssignModalCategoryChange, setAssignError])
 
   const handleAssignMaintainer = useCallback(
     async (data) => {
@@ -391,6 +403,9 @@ const AssetMaintainerPage = () => {
     <PageAccessGuard featureName="asset-maintainer" requiredAction="view">
       <>
         <PageTitle subName="Asset Management" title="Asset Maintainers" />
+        <div className="alert alert-info">
+          <p><strong>Note:</strong> To view the list of maintainers, please select a <strong>Company</strong>, <strong>Category</strong>, and <strong>Sub Category</strong>.</p>
+        </div>
         <AssetMaintainerFilters
           companyOptions={companyOptions}
           company={company}
@@ -452,6 +467,8 @@ const AssetMaintainerPage = () => {
           onHide={assignModal.hide}
           title="Assign Maintainer to Sub Category"
           company={company}
+          initialCategory={category}
+          initialSubCategory={subCategory}
           companyOptions={companyOptions}
           companyName={companyName}
           categoryOptions={modalCategoryOptions}
