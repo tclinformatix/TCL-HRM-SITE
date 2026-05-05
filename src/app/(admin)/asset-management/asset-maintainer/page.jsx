@@ -17,7 +17,8 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import { toPositiveInt } from '@/utils/query'
 import { showToast } from '@/utils/toast'
 import { assetMaintainerApi } from './utils/assetMaintainerApi'
-import AssignMaintainerModal from './components/AssignMaintainerModal'
+import AssignMaintainerModal from './modals/AssignMaintainerModal'
+
 
 const normalizeItems = (items = [], idKey = 'id', labelKey = 'name') =>
   (Array.isArray(items) ? items : []).map((item) => ({
@@ -86,6 +87,8 @@ const AssetMaintainerPage = () => {
   const categoryOptions = useOpt(categories, 'id', 'name')
   const subCategoryOptions = useOpt(subCategories, 'id', 'name')
   const employeeOptions = useOpt(employees, 'id', 'full_name')
+
+  const companyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.name ?? '', [companies, company])
 
   const updateQuery = useCallback(
     (page, size, filters) => {
@@ -284,36 +287,22 @@ const AssetMaintainerPage = () => {
     setEmployees([])
     setAssignError('')
     assignModal.show()
+
   }, [assignModal, setAssignError])
 
-  const handleAssignModalCompanyChange = useCallback(
-    async (value) => {
-      setAssignModalSubCategories([])
-      try {
-        const utils = await assetMaintainerApi.getUtils(value)
-        setAssignModalCategories(normalizeItems(utils?.categories, 'pk', 'name'))
-      } catch (err) {
-        setAssignModalCategories([])
-        showToast(err.message || 'Failed to load categories.', 'danger')
-      }
-    },
-    [],
-  )
 
-  const handleAssignModalCategoryChange = useCallback(
-    async (companyId, categoryId) => {
-      try {
-        const utils = await assetMaintainerApi.getUtils(companyId, categoryId)
-        setAssignModalSubCategories(normalizeItems(utils?.sub_categories, 'pk', 'name'))
-        setEmployees(normalizeItems(utils?.employees, 'id', 'full_name'))
-      } catch (err) {
-        setAssignModalSubCategories([])
-        setEmployees([])
-        showToast(err.message || 'Failed to load sub-categories and employees.', 'danger')
-      }
-    },
-    [],
-  )
+
+  const handleAssignModalCategoryChange = useCallback(async (companyId, categoryId) => {
+    try {
+      const utils = await assetMaintainerApi.getUtils(companyId, categoryId)
+      setAssignModalSubCategories(normalizeItems(utils?.sub_categories, 'pk', 'name'))
+      setEmployees(normalizeItems(utils?.employees, 'id', 'full_name'))
+    } catch (err) {
+      setAssignModalSubCategories([])
+      setEmployees([])
+      showToast(err.message || 'Failed to load sub-categories and employees.', 'danger')
+    }
+  }, [])
 
   const handleAssignMaintainer = useCallback(
     async (data) => {
@@ -406,14 +395,13 @@ const AssetMaintainerPage = () => {
           show={assignModal.open}
           onHide={assignModal.hide}
           title="Assign Maintainer to Sub Category"
-          company=""
-          companyOptions={companyOptions}
+          company={company}
+          companyName={companyName}
           categoryOptions={assignModalCategories}
           subCategoryOptions={assignModalSubCategories}
           employeeOptions={employeeOptions}
           loading={assigning}
           error={assignError}
-          onCompanyChange={handleAssignModalCompanyChange}
           onCategoryChange={handleAssignModalCategoryChange}
           onSubCategoryChange={() => {}}
           onAssign={handleAssignMaintainer}

@@ -72,7 +72,7 @@ const AssetMaintainerFilters = ({
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
             {canCreate && typeof onAssignMaintainer === 'function' && (
-              <Button variant="success" size="sm" className="text-nowrap" onClick={onAssignMaintainer} disabled={disabled || !company}>
+              <Button variant="primary" size="sm" className="text-nowrap" onClick={onAssignMaintainer} disabled={disabled || !company}>
                 <IconifyIcon icon="solar:user-plus-broken" className="me-1" /> Assign Maintainer
               </Button>
             )}

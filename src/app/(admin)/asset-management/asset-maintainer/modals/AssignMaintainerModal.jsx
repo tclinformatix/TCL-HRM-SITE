@@ -10,13 +10,12 @@ const AssignMaintainerModal = ({
   onHide,
   title = 'Assign Maintainer',
   company = '',
-  companyOptions = [],
+  companyName = '',
   categoryOptions = [],
   subCategoryOptions = [],
   employeeOptions = [],
   loading = false,
   error = '',
-  onCompanyChange,
   onCategoryChange,
   onSubCategoryChange,
   onAssign,
@@ -31,20 +30,6 @@ const AssignMaintainerModal = ({
   const [localCategory, setLocalCategory] = useState('')
   const [localSubCategory, setLocalSubCategory] = useState('')
 
-  const handleCompanyChange = useCallback(
-    (value) => {
-      formRef.current.company = value
-      setValidationError('')
-      setLocalCategory('')
-      setLocalSubCategory('')
-      formRef.current.category = ''
-      formRef.current.sub_category = ''
-      if (onCompanyChange) {
-        onCompanyChange(value)
-      }
-    },
-    [onCompanyChange],
-  )
 
   const handleCategoryChange = useCallback(
     (value) => {
@@ -131,14 +116,7 @@ const AssignMaintainerModal = ({
             <Form.Label className="fw-medium">
               Company <span className="text-danger">*</span>
             </Form.Label>
-            <UniversalSearchableDropdown
-              options={companyOptions}
-              value={formRef.current.company}
-              onChange={handleCompanyChange}
-              placeholder="Select company..."
-              isDisabled={loading}
-              isClearable
-            />
+            <Form.Control type="text" value={companyName} readOnly disabled={loading} />
           </Form.Group>
 
           <Form.Group className="mb-3">
