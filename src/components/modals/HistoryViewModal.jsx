@@ -186,13 +186,13 @@ const HistoryViewModal = ({
                                                                             <IconifyIcon icon="solar:calendar-date-bold" className="me-2" style={{ fontSize: '0.85rem' }} />
                                                                             <span>{month} {day}, {year}</span>
                                                                         </div>
-                                                                        <Badge bg="warning" pill>{records.length} records</Badge>
+                                                                        <Badge bg="warning" pill>{(Array.isArray(records) ? records.length : 0)} records</Badge>
                                                                     </Card.Header>
 
                                                                     <Collapse in={isDayExpanded}>
                                                                         <Card.Body className="p-0">
                                                                             <div className="list-group list-group-flush">
-                                                                                {records.map((record, index) => (
+                                                                                {Array.isArray(records) && records.map((record, index) => (
                                                                                     <div 
                                                                                         key={record.id || index}
                                                                                         className="list-group-item"
