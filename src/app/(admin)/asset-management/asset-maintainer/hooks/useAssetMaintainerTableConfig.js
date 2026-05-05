@@ -17,11 +17,7 @@ export const useAssetMaintainerTableConfig = ({
     () => [
       { key: 'id', label: 'ID' },
       { key: 'category_name', label: 'Category', render: (value) => <span>{value || '—'}</span> },
-      {
-        key: 'sub_category_name',
-        label: 'Sub Category',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{value || '—'}</span>,
-      },
+      { key: 'sub_category_name', label: 'Sub Category', render: (value) => <span>{value || '—'}</span> },
       {
         key: 'employee',
         label: 'Employee',

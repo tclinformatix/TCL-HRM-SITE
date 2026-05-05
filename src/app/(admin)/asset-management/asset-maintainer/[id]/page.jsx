@@ -86,7 +86,7 @@ const AssetMaintainerDetailsPage = () => {
       const details = await assetMaintainerApi.getDetail(maintainerId)
       setMaintainer(details)
       setEditForm({
-        category: String(details?.category || ''),
+        category: String(details?.category || searchParams.get('category_id') || ''),
         sub_category: String(details?.sub_category || ''),
         employee_id: String(details?.employee?.employee_id || ''),
       })
@@ -96,42 +96,39 @@ const AssetMaintainerDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
-  }, [maintainerId, setError])
+  }, [maintainerId, searchParams, setError])
+
+  const companyId = useMemo(() => {
+    const id = maintainer?.company_information?.id
+    return id
+  }, [maintainer])
 
   const handleStartEdit = useCallback(async () => {
     if (!maintainer) return
-    const companyId = searchParams.get('company') || searchParams.get('company_id') || maintainer?.company || maintainer?.company_id
-    
     setEditMode(true)
     try {
-      // First load all categories for the company
-      const companyUtils = await assetMaintainerApi.getUtils(companyId)
-      setCategoryOptions(normalizeItems(companyUtils?.categories, 'pk', 'name'))
-
-      // Then load sub-categories and employees for the current category to enable auto-fill
-      const currentCategory = editForm.category || maintainer.category
-      if (currentCategory) {
-        const categoryUtils = await assetMaintainerApi.getUtils(companyId, currentCategory)
-        setSubCategoryOptions(normalizeItems(categoryUtils?.sub_categories, 'pk', 'name'))
-        setEmployeeOptions(normalizeItems(categoryUtils?.employees, 'employee_id', formatEmployeeLabel))
-      }
+      const categoryId = editForm.category || maintainer?.category || searchParams.get('category_id')
+      const utils = await assetMaintainerApi.getUtils(companyId, categoryId)
+      setCategoryOptions(normalizeItems(utils?.categories, 'pk', 'name'))
+      setSubCategoryOptions(normalizeItems(utils?.sub_categories, 'pk', 'name'))
+      setEmployeeOptions(normalizeItems(utils?.employees, 'employee_id', formatEmployeeLabel))
     } catch (err) {
-      showToast('Failed to load edit options.', 'danger')
+      showToast('Failed to load options.', 'danger')
+      setEditMode(false)
     }
-  }, [maintainer, searchParams, editForm.category])
+  }, [maintainer, companyId, editForm.category, searchParams])
 
   const handleCancelEdit = useCallback(() => {
     setEditMode(false)
     setEditForm({
-      category: String(maintainer?.category || ''),
+      category: String(maintainer?.category || searchParams.get('category_id') || ''),
       sub_category: String(maintainer?.sub_category || ''),
       employee_id: String(maintainer?.employee?.employee_id || ''),
     })
-  }, [maintainer])
+  }, [maintainer, searchParams])
 
   const handleCategoryChange = useCallback(
     async (categoryId) => {
-      const companyId = searchParams.get('company') || searchParams.get('company_id') || maintainer?.company || maintainer?.company_id
       setEditForm((prev) => ({ ...prev, category: categoryId, sub_category: '', employee_id: '' }))
       setSubCategoryOptions([])
       setEmployeeOptions([])
@@ -143,23 +140,21 @@ const AssetMaintainerDetailsPage = () => {
         showToast('Failed to load sub-categories and employees.', 'danger')
       }
     },
-    [maintainer?.company, maintainer?.company_id, searchParams],
+    [companyId],
   )
 
   const handleSubCategoryChange = useCallback(
     async (subCategoryId) => {
-      const companyId = searchParams.get('company') || searchParams.get('company_id') || maintainer?.company || maintainer?.company_id
       setEditForm((prev) => ({ ...prev, sub_category: subCategoryId, employee_id: '' }))
       setEmployeeOptions([])
       try {
         const utils = await assetMaintainerApi.getUtils(companyId, editForm.category)
-        // Note: Filter employees by sub-category if backend supports it, otherwise load all for category
         setEmployeeOptions(normalizeItems(utils?.employees, 'employee_id', formatEmployeeLabel))
       } catch (err) {
         showToast('Failed to load employees.', 'danger')
       }
     },
-    [maintainer?.company, maintainer?.company_id, searchParams, editForm.category],
+    [companyId, editForm.category],
   )
 
   const handleMaintainerUpdate = useCallback(async () => {
@@ -195,22 +190,24 @@ const AssetMaintainerDetailsPage = () => {
     }
   }, [maintainer])
 
-  const infoRows = useMemo(
-    () => [
-      { label: 'ID', value: maintainer?.id },
+  const infoRows = useMemo(() => {
+    const info = maintainer?.company_information
+    const companyName = (Array.isArray(info) ? info[0]?.company_name : info?.company_name) || maintainer?.employee?.company_name
+    return [
+      { label: 'Maintainer ID', value: maintainer?.id },
+      { label: 'Company', value: companyName },
       { label: 'Category', value: maintainer?.category_name },
       { label: 'Sub Category', value: maintainer?.sub_category_name },
-    ],
-    [maintainer],
-  )
+    ]
+  }, [maintainer])
 
   const employeeRows = useMemo(
     () => [
-      { label: 'Name', value: maintainer?.employee?.employee_full_name },
+      { label: 'Full Name', value: maintainer?.employee?.employee_full_name },
       { label: 'Employee ID', value: maintainer?.employee?.employee_id },
-      { label: 'Company', value: maintainer?.employee?.company_name },
-      { label: 'Department', value: maintainer?.employee?.employee_department_name },
       { label: 'Designation', value: maintainer?.employee?.employee_designation_title },
+      { label: 'Department', value: maintainer?.employee?.employee_department_name },
+      { label: 'Company', value: maintainer?.employee?.company_name },
     ],
     [maintainer],
   )
@@ -281,7 +278,7 @@ const AssetMaintainerDetailsPage = () => {
                         updatingMaintainer ||
                         !editForm.sub_category ||
                         !editForm.employee_id ||
-                        (editForm.category === String(maintainer?.category || '') &&
+                        (editForm.category === String(maintainer?.category || searchParams.get('category_id') || '') &&
                           editForm.sub_category === String(maintainer?.sub_category || '') &&
                           editForm.employee_id === String(maintainer?.employee?.employee_id || ''))
                       }>
@@ -326,7 +323,7 @@ const AssetMaintainerDetailsPage = () => {
                     </Col>
                     <Col md={4}>
                       <UniversalSearchableDropdown
-                        label="Sub Category"                       
+                        label="Sub Category"
                         options={subCategoryOptions}
                         value={editForm.sub_category}
                         onChange={(e) => handleSubCategoryChange(e.target.value)}
@@ -337,7 +334,7 @@ const AssetMaintainerDetailsPage = () => {
                     </Col>
                     <Col md={4}>
                       <UniversalSearchableDropdown
-                        label="Assigned Employee"                       
+                        label="Assigned Employee"
                         options={employeeOptions}
                         value={editForm.employee_id}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, employee_id: e.target.value }))}

@@ -191,12 +191,12 @@ const AssetMaintainerPage = () => {
 
         if (resolvedCompanyId) {
           setCompany(resolvedCompanyId)
+          await loadUtils(resolvedCompanyId)
           const initialFilters = {
             category: searchParams.get('category_id') || '',
             subCategory: searchParams.get('sub_category_id') || '',
             search: searchParams.get('search') || '',
           }
-          await loadUtils(resolvedCompanyId, initialFilters.category)
           setCategory(initialFilters.category)
           setSubCategory(initialFilters.subCategory)
           setSearchText(initialFilters.search)
@@ -246,9 +246,9 @@ const AssetMaintainerPage = () => {
     setCategory('')
     setSubCategory('')
     setSearchText('')
-    await loadUtils(company, '')
+    await loadUtils(company, category)
     await fetchRows(company, 1, pageSize, {})
-  }, [company, fetchRows, loadUtils, pageSize])
+  }, [category, company, fetchRows, loadUtils, pageSize])
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -346,11 +346,8 @@ const AssetMaintainerPage = () => {
     assignModal.show()
     if (company) {
       handleAssignModalCompanyChange(company)
-      if (category) {
-        handleAssignModalCategoryChange(company, category)
-      }
     }
-  }, [assignModal, company, category, handleAssignModalCompanyChange, handleAssignModalCategoryChange, setAssignError])
+  }, [assignModal, company, handleAssignModalCompanyChange, setAssignError])
 
   const handleAssignMaintainer = useCallback(
     async (data) => {
@@ -457,8 +454,6 @@ const AssetMaintainerPage = () => {
           company={company}
           companyOptions={companyOptions}
           companyName={companyName}
-          initialCategory={category}
-          initialSubCategory={subCategory}
           categoryOptions={modalCategoryOptions}
           subCategoryOptions={modalSubCategoryOptions}
           employeeOptions={employeeOptions}
