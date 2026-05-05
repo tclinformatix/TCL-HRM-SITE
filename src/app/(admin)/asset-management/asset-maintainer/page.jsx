@@ -82,6 +82,9 @@ const AssetMaintainerPage = () => {
   const [deleting, setDeleting] = useState(false)
   const [historyData, setHistoryData] = useState(null)
   const [searchText, setSearchText] = useState(searchParams.get('search') || '')
+  const [historyError, setHistoryError] = useTimedState('')
+  const [historyItem, setHistoryItem] = useState(null)
+  const [historyLoading, setHistoryLoading] = useState(false)
 
   const historyModal = useModal()
   const deleteModal = useModal()
