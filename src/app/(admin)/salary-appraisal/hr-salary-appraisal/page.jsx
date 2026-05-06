@@ -114,6 +114,7 @@ const HRSalaryAppraisalPage = () => {
         company_id: '',
         appraisal_type: 'increment',
         change_by: '',
+        final_salary: '',
         effective_from: '',
         effective_to: '',
         final_designation_id: '',
@@ -452,6 +453,20 @@ const HRSalaryAppraisalPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    // Recompute change_by when employee details load (e.g., async load in edit mode)
+    useEffect(() => {
+        if (selectedEmployeeDetails && appraisalForm.final_salary) {
+            const computed = computeChangeBy(
+                appraisalForm.final_salary,
+                selectedEmployeeDetails.salaryInfo?.custom_base_salary
+            );
+            if (computed) {
+                setAppraisalForm(prev => ({ ...prev, change_by: computed }));
+            }
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedEmployeeDetails]);
+
     // Fetch data on mount and tab change
     useEffect(() => {
         if (activeTab === 'requests') {
@@ -554,6 +569,7 @@ const HRSalaryAppraisalPage = () => {
             company_id: companies.length > 0 ? companies[0].id : '',
             appraisal_type: 'increment',
             change_by: '',
+            final_salary: '',
             effective_from: '',
             effective_to: '',
             final_designation_id: '',
@@ -575,6 +591,7 @@ const HRSalaryAppraisalPage = () => {
             company_id: appraisal.company?.id || '',
             appraisal_type: appraisal.appraisal_type || 'increment',
             change_by: appraisal.change_by?.replace('%', '') || '',
+            final_salary: appraisal.final_salary?.toString() || '',
             effective_from: appraisal.effective_from || '',
             effective_to: appraisal.effective_to || '',
             final_designation_id: appraisal.final_designation?.id || '',
@@ -591,14 +608,26 @@ const HRSalaryAppraisalPage = () => {
         setShowEditAppraisalModal(true);
     };
 
+    // Compute change_by percentage from final salary (full precision for accuracy)
+    const computeChangeBy = (finalSalary, currentSalary) => {
+        const fs = parseFloat(finalSalary);
+        const cs = parseFloat(currentSalary);
+        if (!fs || !cs) return '';
+        return (Math.abs((fs - cs) / cs) * 100).toString();
+    };
+
     // Handle form input changes
     const handleAppraisalFormChange = (field, value) => {
-        setAppraisalForm(prev => ({
-            ...prev,
-            [field]: value
-        }));
+        const updates = { [field]: value };
 
-        // If employee is changed, fetch their details
+        if (field === 'final_salary' || field === 'appraisal_type') {
+            const currentSalary = selectedEmployeeDetails?.salaryInfo?.custom_base_salary;
+            const finalSalary = field === 'final_salary' ? value : appraisalForm.final_salary;
+            updates.change_by = computeChangeBy(finalSalary, currentSalary);
+        }
+
+        setAppraisalForm(prev => ({ ...prev, ...updates }));
+
         if (field === 'employee_id') {
             fetchEmployeeDetails(value);
         }
@@ -696,8 +725,12 @@ const HRSalaryAppraisalPage = () => {
             setModalError('Please select an employee');
             return;
         }
+        if (!appraisalForm.final_salary) {
+            setModalError('Please enter the final salary');
+            return;
+        }
         if (!appraisalForm.change_by) {
-            setModalError('Please enter change amount');
+            setModalError('Could not compute change percentage — ensure the employee has a current salary loaded');
             return;
         }
         if (!appraisalForm.effective_from) {
@@ -804,8 +837,12 @@ const HRSalaryAppraisalPage = () => {
             setModalError('Please select an employee');
             return;
         }
+        if (!appraisalForm.final_salary) {
+            setModalError('Please enter the final salary');
+            return;
+        }
         if (!appraisalForm.change_by) {
-            setModalError('Please enter change amount');
+            setModalError('Could not compute change percentage — ensure the employee has a current salary loaded');
             return;
         }
         if (!appraisalForm.effective_from) {
@@ -1963,59 +2000,53 @@ const HRSalaryAppraisalPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>
-                                            Change Percentage <span className="text-danger">*</span>
+                                            Final Salary <span className="text-danger">*</span>
                                         </Form.Label>
                                         <InputGroup>
+                                            <InputGroup.Text>৳</InputGroup.Text>
                                             <Form.Control
                                                 type="number"
                                                 step="0.01"
                                                 min="0"
-                                                placeholder="Enter percentage (e.g., 10 for 10%)"
-                                                value={appraisalForm.change_by}
-                                                onChange={(e) => handleAppraisalFormChange('change_by', e.target.value)}
+                                                placeholder="Enter the new final salary"
+                                                value={appraisalForm.final_salary}
+                                                onChange={(e) => handleAppraisalFormChange('final_salary', e.target.value)}
                                                 required
+                                                disabled={!selectedEmployeeDetails}
+                                            />
+                                        </InputGroup>
+                                        {!selectedEmployeeDetails && (
+                                            <Form.Text className="text-muted">Select an employee first</Form.Text>
+                                        )}
+                                    </Form.Group>
+
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Change % (auto-calculated)</Form.Label>
+                                        <InputGroup>
+                                            <Form.Control
+                                                type="text"
+                                                readOnly
+                                                value={appraisalForm.change_by
+                                                    ? parseFloat(parseFloat(appraisalForm.change_by).toFixed(7)).toString()
+                                                    : ''}
+                                                placeholder="—"
+                                                className="bg-light"
                                             />
                                             <InputGroup.Text>%</InputGroup.Text>
                                         </InputGroup>
-                                        <Form.Text className="text-muted">
-                                            Enter the percentage of {appraisalForm.appraisal_type === 'increment' ? 'increment' : 'decrement'}
-                                        </Form.Text>
+                                        {selectedEmployeeDetails && appraisalForm.final_salary && appraisalForm.change_by && (
+                                            <Form.Text className={
+                                                parseFloat(appraisalForm.final_salary) > parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary || 0)
+                                                    ? 'text-success'
+                                                    : 'text-danger'
+                                            }>
+                                                {parseFloat(appraisalForm.final_salary) > parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary || 0)
+                                                    ? `+৳${formatCurrency(parseFloat(appraisalForm.final_salary) - parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary || 0))}`
+                                                    : `-৳${formatCurrency(parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary || 0) - parseFloat(appraisalForm.final_salary))}`
+                                                }
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
-
-                                    {/* Show Calculation Preview */}
-                                    {selectedEmployeeDetails && appraisalForm.change_by && parseFloat(appraisalForm.change_by) > 0 && (
-                                        (() => {
-                                            const currentSalary = parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary) || 0;
-                                            const changePercent = parseFloat(appraisalForm.change_by) || 0;
-                                            const changeAmount = (currentSalary * changePercent) / 100;
-                                            const finalSalary = appraisalForm.appraisal_type === 'increment'
-                                                ? currentSalary + changeAmount
-                                                : currentSalary - changeAmount;
-
-                                            return (
-                                                <Alert variant="info" className="mb-3">
-                                                    <div className="mb-2">
-                                                        <strong>Current Salary:</strong> ৳{formatCurrency(currentSalary)}
-                                                    </div>
-                                                    <div className="mb-2">
-                                                        <strong>
-                                                            {appraisalForm.appraisal_type === 'increment' ? 'Increment' : 'Decrement'} Amount ({changePercent}%):
-                                                        </strong>{' '}
-                                                        <span className={appraisalForm.appraisal_type === 'increment' ? 'text-success' : 'text-danger'}>
-                                                            {appraisalForm.appraisal_type === 'increment' ? '+' : '-'}৳
-                                                            {formatCurrency(changeAmount)}
-                                                        </span>
-                                                    </div>
-                                                    <div>
-                                                        <strong>Final Salary:</strong>{' '}
-                                                        <span className={appraisalForm.appraisal_type === 'increment' ? 'text-success fw-bold' : 'text-danger fw-bold'}>
-                                                            ৳{formatCurrency(finalSalary)}
-                                                        </span>
-                                                    </div>
-                                                </Alert>
-                                            );
-                                        })()
-                                    )}
                                 </Col>
                             </Row>
 
@@ -2264,59 +2295,53 @@ const HRSalaryAppraisalPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>
-                                            Change Percentage <span className="text-danger">*</span>
+                                            Final Salary <span className="text-danger">*</span>
                                         </Form.Label>
                                         <InputGroup>
+                                            <InputGroup.Text>৳</InputGroup.Text>
                                             <Form.Control
                                                 type="number"
                                                 step="0.01"
                                                 min="0"
-                                                placeholder="Enter percentage (e.g., 10 for 10%)"
-                                                value={appraisalForm.change_by}
-                                                onChange={(e) => handleAppraisalFormChange('change_by', e.target.value)}
+                                                placeholder="Enter the new final salary"
+                                                value={appraisalForm.final_salary}
+                                                onChange={(e) => handleAppraisalFormChange('final_salary', e.target.value)}
                                                 required
+                                                disabled={!selectedEmployeeDetails}
+                                            />
+                                        </InputGroup>
+                                        {!selectedEmployeeDetails && (
+                                            <Form.Text className="text-muted">Select an employee first</Form.Text>
+                                        )}
+                                    </Form.Group>
+
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Change % (auto-calculated)</Form.Label>
+                                        <InputGroup>
+                                            <Form.Control
+                                                type="text"
+                                                readOnly
+                                                value={appraisalForm.change_by
+                                                    ? parseFloat(parseFloat(appraisalForm.change_by).toFixed(7)).toString()
+                                                    : ''}
+                                                placeholder="—"
+                                                className="bg-light"
                                             />
                                             <InputGroup.Text>%</InputGroup.Text>
                                         </InputGroup>
-                                        <Form.Text className="text-muted">
-                                            Enter the percentage of {appraisalForm.appraisal_type === 'increment' ? 'increment' : 'decrement'}
-                                        </Form.Text>
+                                        {selectedEmployeeDetails && appraisalForm.final_salary && appraisalForm.change_by && (
+                                            <Form.Text className={
+                                                parseFloat(appraisalForm.final_salary) > parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary || 0)
+                                                    ? 'text-success'
+                                                    : 'text-danger'
+                                            }>
+                                                {parseFloat(appraisalForm.final_salary) > parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary || 0)
+                                                    ? `+৳${formatCurrency(parseFloat(appraisalForm.final_salary) - parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary || 0))}`
+                                                    : `-৳${formatCurrency(parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary || 0) - parseFloat(appraisalForm.final_salary))}`
+                                                }
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
-
-                                    {/* Show Calculation Preview */}
-                                    {selectedEmployeeDetails && appraisalForm.change_by && parseFloat(appraisalForm.change_by) > 0 && (
-                                        (() => {
-                                            const currentSalary = parseFloat(selectedEmployeeDetails.salaryInfo?.custom_base_salary) || 0;
-                                            const changePercent = parseFloat(appraisalForm.change_by) || 0;
-                                            const changeAmount = (currentSalary * changePercent) / 100;
-                                            const finalSalary = appraisalForm.appraisal_type === 'increment'
-                                                ? currentSalary + changeAmount
-                                                : currentSalary - changeAmount;
-
-                                            return (
-                                                <Alert variant="info" className="mb-3">
-                                                    <div className="mb-2">
-                                                        <strong>Current Salary:</strong> ৳{formatCurrency(currentSalary)}
-                                                    </div>
-                                                    <div className="mb-2">
-                                                        <strong>
-                                                            {appraisalForm.appraisal_type === 'increment' ? 'Increment' : 'Decrement'} Amount ({changePercent}%):
-                                                        </strong>{' '}
-                                                        <span className={appraisalForm.appraisal_type === 'increment' ? 'text-success' : 'text-danger'}>
-                                                            {appraisalForm.appraisal_type === 'increment' ? '+' : '-'}৳
-                                                            {formatCurrency(changeAmount)}
-                                                        </span>
-                                                    </div>
-                                                    <div>
-                                                        <strong>Final Salary:</strong>{' '}
-                                                        <span className={appraisalForm.appraisal_type === 'increment' ? 'text-success fw-bold' : 'text-danger fw-bold'}>
-                                                            ৳{formatCurrency(finalSalary)}
-                                                        </span>
-                                                    </div>
-                                                </Alert>
-                                            );
-                                        })()
-                                    )}
                                 </Col>
                             </Row>
 
