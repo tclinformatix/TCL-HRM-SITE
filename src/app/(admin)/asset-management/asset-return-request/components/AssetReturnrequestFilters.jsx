@@ -9,6 +9,12 @@ function AssetReturnrequestFilters({
   categoryOptions = [],
   category,
   handleCategoryChange,
+  subcategoryOptions = [],
+  subcategory,
+  handleSubcategoryChange,
+  statusOptions = [],
+  status,
+  handleStatusChange,
 }) {
   return (
     <Card className="mb-3">
@@ -33,6 +39,30 @@ function AssetReturnrequestFilters({
               value={category}
               placeholder="Select Category"
               onChange={(e) => handleCategoryChange(e.target.value)}
+              required
+              showIcon={false}
+              disabled={disabled}
+            />
+          </Col>
+          <Col>
+            <UniversalSearchableDropdown
+              label={'Sub Category'}
+              options={subcategoryOptions}
+              value={subcategory}
+              placeholder="Select Sub Category"
+              onChange={(e) => handleSubcategoryChange(e.target.value)}
+              required
+              showIcon={false}
+              disabled={disabled}
+            />
+          </Col>
+          <Col>
+            <UniversalSearchableDropdown
+              label={'Status'}
+              options={statusOptions}
+              value={status}
+              placeholder="Select Status"
+              onChange={(e) => handleStatusChange(e.target.value)}
               required
               showIcon={false}
               disabled={disabled}

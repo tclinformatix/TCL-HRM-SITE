@@ -4,23 +4,26 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import { Col, Row } from 'react-bootstrap'
 import AssetReturnrequestFilters from './components/AssetReturnrequestFilters'
-import { use, useCallback, useState } from 'react'
+import { useCallback, useState } from 'react'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
 import { assetReturnRequestApi } from './utils/assetReturnRequest'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import { useSearchParams } from 'next/navigation'
-import { set } from 'react-hook-form'
+import useUrlFilter from '@/hooks/useUrlFilter'
 
 function AssetReturnRequestPage() {
   const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
   const [disabled, setDisabled] = useState(false)
   const [categories, setCategories] = useState([])
   const [category, setCategory] = useState(searchParams.get('category'))
   const [subcategories, setSubcategories] = useState([])
+  const [subcategory, setSubcategory] = useState(searchParams.get('subcategory'))
   const [statuses, setStatuses] = useState([])
+  const [status, setStatus] = useState(searchParams.get('status'))
 
-  const loadUtilsData = useCallback(async (companyId) => {
+  const loadUtilsData = useCallback(async (companyId, categoryId = null) => {
     if (!companyId) {
       setCategories([])
       setSubcategories([])
@@ -28,10 +31,16 @@ function AssetReturnRequestPage() {
       return
     }
     try {
-      const data = await assetReturnRequestApi.getUtils(companyId)
+      const data = await assetReturnRequestApi.getUtils(companyId, categoryId)
       setCategories(data.categories || [])
-      setSubcategories(data.subcategories || [])
-      setStatuses(data.statuses || [])
+      setSubcategories(data.sub_categories || [])
+      const statusMap = data.status || {}
+      const statusArray = Object.entries(statusMap).map(([key, value]) => ({
+        id: key, // This becomes "PENDING", "APPROVED", etc.
+        name: value, // This becomes "Pending", "Approved", etc.
+      }))
+
+      setStatuses(statusArray)
     } catch (err) {
       setCategories([])
       setSubcategories([])
@@ -59,10 +68,21 @@ function AssetReturnRequestPage() {
     async (categoryId) => {
       setCategory(categoryId)
       setSubcategories([]) // Clear subcategories when category changes
+      patchUrl({ category: categoryId || '' }, ['subcategory']) // Update URL and remove subcategory param
       await loadUtilsData(company, categoryId) // Reload utils to get subcategories for the selected category
     },
     [company, loadUtilsData],
   )
+
+  const handleSubcategoryChange = useCallback((subcategoryId) => {
+    setSubcategory(subcategoryId)
+    patchUrl({ subcategory: subcategoryId || '' })
+  }, [])
+
+  const handleStatusChange = useCallback((status) => {
+    setStatus(status)
+    patchUrl({ status: status || '' })
+  }, [])
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const categoryOptions = useOpt(categories, 'id', 'name')
@@ -77,11 +97,17 @@ function AssetReturnRequestPage() {
             <AssetReturnrequestFilters
               companyOptions={companyOptions}
               company={company}
-              onCompanyChange={handleCompanyChange}
+              handleCompanyChange={handleCompanyChange}
               disabled={disabled}
               categoryOptions={categoryOptions}
               category={category}
               handleCategoryChange={handleCategoryChange}
+              subcategoryOptions={subcategoryOptions}
+              subcategory={subcategory}
+              handleSubcategoryChange={handleSubcategoryChange}
+              statusOptions={statusOptions}
+              status={status}
+              handleStatusChange={handleStatusChange}
             />
           </Col>
 
