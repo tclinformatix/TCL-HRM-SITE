@@ -736,6 +736,12 @@ export const MENU_ITEMS = [
         url: '/asset-management/asset-assignment',
         parentKey: 'asset-management',
       },
+      {
+        key: 'asset-return-request',
+        label: 'Asset Return Requests',
+        url: '/asset-management/asset-return-request',
+        parentKey: 'asset-management',
+      },
     ],
   },
   {
