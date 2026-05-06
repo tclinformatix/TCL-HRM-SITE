@@ -4,24 +4,28 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import { Col, Row } from 'react-bootstrap'
 import AssetReturnrequestFilters from './components/AssetReturnrequestFilters'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
 import { assetReturnRequestApi } from './utils/assetReturnRequest'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import { usePagePermissions } from '@/hooks/usePermissions'
+import LoadingComponent from '@/components/LoadingComponent'
+import { useModal } from '@/hooks/useModalView'
 
 function AssetReturnRequestPage() {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const [disabled, setDisabled] = useState(false)
   const [categories, setCategories] = useState([])
   const [category, setCategory] = useState(searchParams.get('category'))
   const [subcategories, setSubcategories] = useState([])
   const [subcategory, setSubcategory] = useState(searchParams.get('subcategory'))
   const [statuses, setStatuses] = useState([])
   const [status, setStatus] = useState(searchParams.get('status'))
+  const [initLoading, setInitLoading] = useState(true)
+  const [modelHistoryData, setModelHistoryData] = useState(null)
 
   const loadUtilsData = useCallback(async (companyId, categoryId = null) => {
     if (!companyId) {
@@ -57,11 +61,33 @@ function AssetReturnRequestPage() {
   } = useCompanyFilter(
     async () => {
       const data = await assetReturnRequestApi.getUtils()
+      setInitLoading(false)
       return data?.companies || []
     },
     {
       onCompanySelected: (id) => loadUtilsData(id),
     },
+  )
+
+  const modelHistoryModal = useModal()
+
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-return-request', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
+
+  const can = useMemo(
+    () => ({
+      create: hasPermission('create'),
+      delete: hasPermission('delete'),
+      auditView: hasPermission('audit-view'),
+      auditViewModel: hasPermission('audit-view-model'),
+    }),
+    [hasPermission],
   )
 
   const handleCategoryChange = useCallback(
@@ -84,10 +110,42 @@ function AssetReturnRequestPage() {
     patchUrl({ status: status || '' })
   }, [])
 
+  const handleResetFilter = useCallback(async () => {
+    patchUrl({}, ['category', 'subcategory', 'status'], [setCategory(null),setSubcategory(null),setStatus(null)])
+    await loadUtilsData(company)
+  }, [])
+
+  const handleReturnAsset = useCallback(() => {}, [])
+
+  const handleOpenModelHistory = useCallback(async () => {
+    try {
+      const data = await assetReturnRequestApi.getModelHistory()
+      setModelHistoryData(data)
+      modelHistoryModal.open()
+    } catch (error) {
+      showToast('Failed to load model history', 'error')
+    }
+  }, [])
+
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const categoryOptions = useOpt(categories, 'id', 'name')
   const subcategoryOptions = useOpt(subcategories, 'id', 'name')
   const statusOptions = useOpt(statuses, 'id', 'name')
+
+  const canResetFilter = useMemo(() => {
+    return !!(category || subcategory || status)
+  }, [category, subcategory, status])
+
+  if (permissionsLoading || initLoading) {
+    return (
+      <LoadingComponent
+        subName="Asset Management"
+        title="Asset Maintainers"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading details...'}
+      />
+    )
+  }
+
   return (
     <PageAccessGuard featureName="asset-return-request" requiredAction="view">
       <>
@@ -98,7 +156,7 @@ function AssetReturnRequestPage() {
               companyOptions={companyOptions}
               company={company}
               handleCompanyChange={handleCompanyChange}
-              disabled={disabled}
+              // disabled={}
               categoryOptions={categoryOptions}
               category={category}
               handleCategoryChange={handleCategoryChange}
@@ -108,6 +166,16 @@ function AssetReturnRequestPage() {
               statusOptions={statusOptions}
               status={status}
               handleStatusChange={handleStatusChange}
+              handleResetFilter={handleResetFilter}
+              canResetFilter={canResetFilter}
+              canCreate={can.create}
+              handleReturnAsset={handleReturnAsset}
+              canAuditViewModel={can.auditViewModel}
+              handleOpenModelHistory={handleOpenModelHistory}
+              modelHistoryData={modelHistoryData}
+              modelHistoryOpen={modelHistoryModal.open}
+              modelHistoryShow={modelHistoryModal.show}
+              modelHistoryHide={modelHistoryModal.hide}
             />
           </Col>
 

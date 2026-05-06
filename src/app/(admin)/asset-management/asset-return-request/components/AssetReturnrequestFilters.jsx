@@ -1,5 +1,8 @@
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { Icon } from '@iconify/react/dist/iconify.js'
+import { Button, Card, CardBody, Col, Row } from 'react-bootstrap'
 
 function AssetReturnrequestFilters({
   companyOptions,
@@ -15,6 +18,15 @@ function AssetReturnrequestFilters({
   statusOptions = [],
   status,
   handleStatusChange,
+  handleResetFilter,
+  canResetFilter,
+  canCreate,
+  handleReturnAsset,
+  canAuditViewModel,
+  modelHistoryData,
+  modelHistoryOpen,
+  modelHistoryShow,
+  modelHistoryHide,
 }) {
   return (
     <Card className="mb-3">
@@ -68,6 +80,24 @@ function AssetReturnrequestFilters({
               disabled={disabled}
             />
           </Col>
+        </Row>
+        <Row className="align-items-end mt-2 g-2">
+          <Col className="d-flex justify-content-end flex-wrap gap-2 pb-1">
+            <Button variant="light" size="sm" className="text-nowrap" onClick={handleResetFilter} disabled={disabled || !canResetFilter}>
+              <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
+            </Button>
+            {canCreate && (
+              <Button variant="primary" size="sm" className="text-nowrap" onClick={handleReturnAsset} disabled={disabled || !company}>
+                <IconifyIcon icon="solar:user-plus-broken" className="me-1" /> Return Asset
+              </Button>
+            )}
+            {canAuditViewModel && (
+              <Button variant="secondary" size="sm" className="text-nowrap" onClick={modelHistoryShow} disabled={disabled}>
+                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
+              </Button>
+            )}
+          </Col>
+          <RecordHistoryModal show={modelHistoryOpen} fetchData={() => modelHistoryData} onHide={modelHistoryHide} />
         </Row>
       </CardBody>
     </Card>

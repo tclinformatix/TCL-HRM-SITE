@@ -76,14 +76,14 @@ export const assetReturnRequestApi = {
   },
 
   getHistory: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/asset-management/asset-return-request/${id}/history/`, {
+    const response = await fetch(`${API_BASE_URL}/asset-management/asset-return-request/${id}/get-asset-return-request-history/`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
   },
 
   getModelHistory: async () => {
-    const response = await fetch(`${API_BASE_URL}/asset-management/asset-return-request/model-history/`, {
+    const response = await fetch(`${API_BASE_URL}/asset-management/asset-return-request/get-asset-return-request-model-history/`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
