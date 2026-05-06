@@ -8,7 +8,7 @@ function AssetReturnrequestFilters({
   companyOptions,
   company = '',
   handleCompanyChange,
-  disabled,
+  disabled = false,
   categoryOptions = [],
   category,
   handleCategoryChange,

@@ -14,6 +14,8 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import LoadingComponent from '@/components/LoadingComponent'
 import { useModal } from '@/hooks/useModalView'
+import AssetReturnRequestTableSelection from './components/AssetReturnRequestTableSelection'
+import { EMPTY_PAGINATION } from '@/utils/pagination'
 
 function AssetReturnRequestPage() {
   const searchParams = useSearchParams()
@@ -26,12 +28,19 @@ function AssetReturnRequestPage() {
   const [status, setStatus] = useState(searchParams.get('status'))
   const [initLoading, setInitLoading] = useState(true)
   const [modelHistoryData, setModelHistoryData] = useState(null)
+  const [tableLoading, setTableLoading] = useState(false)
+  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
+  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
 
   const loadUtilsData = useCallback(async (companyId, categoryId = null) => {
     if (!companyId) {
       setCategories([])
       setSubcategories([])
       setStatuses([])
+      setCategory(null)
+      setSubcategory(null)
+      setStatus(null)
+      setSearchText('')
       return
     }
     try {
@@ -65,7 +74,9 @@ function AssetReturnRequestPage() {
       return data?.companies || []
     },
     {
-      onCompanySelected: (id) => loadUtilsData(id),
+      onCompanySelected: (id) => {
+        loadUtilsData(id)
+      },
     },
   )
 
@@ -94,6 +105,8 @@ function AssetReturnRequestPage() {
     async (categoryId) => {
       setCategory(categoryId)
       setSubcategories([]) // Clear subcategories when category changes
+      setSubcategory(null) // Clear selected subcategory
+      setSearchText('') // Clear search text when category changes
       patchUrl({ category: categoryId || '' }, ['subcategory']) // Update URL and remove subcategory param
       await loadUtilsData(company, categoryId) // Reload utils to get subcategories for the selected category
     },
@@ -102,6 +115,7 @@ function AssetReturnRequestPage() {
 
   const handleSubcategoryChange = useCallback((subcategoryId) => {
     setSubcategory(subcategoryId)
+    setSearchText('') // Clear search text when subcategory changes
     patchUrl({ subcategory: subcategoryId || '' })
   }, [])
 
@@ -111,7 +125,7 @@ function AssetReturnRequestPage() {
   }, [])
 
   const handleResetFilter = useCallback(async () => {
-    patchUrl({}, ['category', 'subcategory', 'status'], [setCategory(null),setSubcategory(null),setStatus(null)])
+    patchUrl({}, ['category', 'subcategory', 'status'], [setCategory(null), setSubcategory(null), setStatus(null), setSearchText('')])
     await loadUtilsData(company)
   }, [])
 
@@ -125,6 +139,14 @@ function AssetReturnRequestPage() {
     } catch (error) {
       showToast('Failed to load model history', 'error')
     }
+  }, [])
+
+  const handleSearchChange = useCallback((text) => {
+    patchUrl('search', text, setSearchText)
+  }, [])
+
+  const handleClearSearch = useCallback(() => {
+    patchUrl('search', '', setSearchText)
   }, [])
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
@@ -180,7 +202,14 @@ function AssetReturnRequestPage() {
           </Col>
 
           <Col md={12}>
-            <p>Asset Return Request Table Content</p>
+            <AssetReturnRequestTableSelection
+              company={company}
+              tableLoading={tableLoading}
+              pagination={pagination}
+              searchText={searchText}
+              handleSearchChange={handleSearchChange}
+              handleClearSearch={handleClearSearch}
+            />
           </Col>
         </Row>
       </>
