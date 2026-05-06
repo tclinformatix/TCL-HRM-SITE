@@ -1872,11 +1872,6 @@ const PayrollRunManagementPage = () => {
     };
 
     const handleDisbursementSave = async () => {
-        if (searchTerm && searchTerm.trim() !== '') {
-            showAlert('Please clear the search filter before disbursing', 'warning');
-            return;
-        }
-
         if (selectedEmployeesForDisbursement.length === 0) {
             showAlert('Please select at least one employee to disburse', 'warning');
             return;
@@ -1911,6 +1906,8 @@ const PayrollRunManagementPage = () => {
 
     const getEmployeeDetailsById = (employeeId) => {
         const record = sortedAndFilteredExcelData.find(r =>
+            (r.employee_id_display || r.employee_id) === employeeId
+        ) || excelData.find(r =>
             (r.employee_id_display || r.employee_id) === employeeId
         );
 
