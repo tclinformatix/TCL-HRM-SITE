@@ -49,7 +49,6 @@ function AssetRequestPage() {
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
 
-
   const handleCompanyChange = (value) => {
     setCompany(value)
     setCategory('')
@@ -62,10 +61,10 @@ function AssetRequestPage() {
     loadUtils(value)
   }
 
-  const handleSubCategoryChange  = (v) => patchUrl('sub_category',  v, setSubCategory)
-  const handleProjectCodeChange   = (v) => patchUrl('project_code',  v, setProjectCode)
-  const handleStatusChange        = (v) => patchUrl('status',        v, setStatus)
-  const handleDurationTypeChange  = (v) => patchUrl('duration_type', v, setDurationType)
+  const handleSubCategoryChange = (v) => patchUrl('sub_category', v, setSubCategory)
+  const handleProjectCodeChange = (v) => patchUrl('project_code', v, setProjectCode)
+  const handleStatusChange = (v) => patchUrl('status', v, setStatus)
+  const handleDurationTypeChange = (v) => patchUrl('duration_type', v, setDurationType)
 
   const handleCreateAssetRequest = () => {
     setSelected(null)
@@ -146,28 +145,25 @@ function AssetRequestPage() {
     loadUtils(company, value)
   }
 
-  const fetchRequests = useCallback(
-    async (compId, page, size, filters) => {
-      if (!compId) return
-      setTableLoading(true)
-      try {
-        const data = await assetRequestApi.get(compId, size, page, filters)
-        setRequests(data.results || [])
-        setPagination({
-          currentPage: data.current_page || 1,
-          totalPage: data.total_pages || 1,
-          totalRecords: data.count || 0,
-          next: data.next,
-          previous: data.previous,
-        })
-      } catch (err) {
-        showToast(err.message || 'Failed to fetch asset requests.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    [],
-  )
+  const fetchRequests = useCallback(async (compId, page, size, filters) => {
+    if (!compId) return
+    setTableLoading(true)
+    try {
+      const data = await assetRequestApi.get(compId, size, page, filters)
+      setRequests(data.results || [])
+      setPagination({
+        currentPage: data.current_page || 1,
+        totalPage: data.total_pages || 1,
+        totalRecords: data.count || 0,
+        next: data.next,
+        previous: data.previous,
+      })
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch asset requests.', 'danger')
+    } finally {
+      setTableLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
     ;(async () => {
@@ -197,7 +193,8 @@ function AssetRequestPage() {
           setDurationType(searchParams.get('duration_type') || '')
           setRequestType(searchParams.get('request_type') || '')
 
-          await Promise.all([loadUtils(targetCompanyId), loadRequestTypes()])
+          await loadUtils(targetCompanyId)
+          await loadRequestTypes()
 
           setPageSize(Number(searchParams.get('page_size')) || 20)
           setSearchInput('')
@@ -258,40 +255,37 @@ function AssetRequestPage() {
     return () => clearTimeout(searchTimerRef.current)
   }, [searchInput, initLoading])
 
-  const loadUtils = useCallback(
-    async (companyId, catId = null) => {
-      if (!companyId) {
-        setCategories([])
-        setSubCategories([])
-        setProjects([])
-        setStatuses([])
-        setDurationTypes([])
-        return
-      }
-      try {
-        const data = await assetRequestApi.getUtils(companyId, catId)
-        setCategories(data.categories || [])
-        setSubCategories(data.sub_categories || [])
-        setProjects(data.projects || [])
+  const loadUtils = useCallback(async (companyId, catId = null) => {
+    if (!companyId) {
+      setCategories([])
+      setSubCategories([])
+      setProjects([])
+      setStatuses([])
+      setDurationTypes([])
+      return
+    }
+    try {
+      const data = await assetRequestApi.getUtils(companyId, catId)
+      setCategories(data.categories || [])
+      setSubCategories(data.sub_categories || [])
+      setProjects(data.projects || [])
 
-        // Transform objects to arrays if they are objects
-        const statusList = typeof data.status === 'object' ? Object.entries(data.status).map(([id, name]) => ({ id, name })) : data.status || []
-        setStatuses(statusList)
+      // Transform objects to arrays if they are objects
+      const statusList = typeof data.status === 'object' ? Object.entries(data.status).map(([id, name]) => ({ id, name })) : data.status || []
+      setStatuses(statusList)
 
-        const durationList =
-          typeof data.duration_type === 'object' ? Object.entries(data.duration_type).map(([id, name]) => ({ id, name })) : data.duration_type || []
-        setDurationTypes(durationList)
-      } catch (err) {
-        setCategories([])
-        setSubCategories([])
-        setProjects([])
-        setStatuses([])
-        setDurationTypes([])
-        showToast(err.message || 'Failed to load asset request options.', 'danger')
-      }
-    },
-    [],
-  )
+      const durationList =
+        typeof data.duration_type === 'object' ? Object.entries(data.duration_type).map(([id, name]) => ({ id, name })) : data.duration_type || []
+      setDurationTypes(durationList)
+    } catch (err) {
+      setCategories([])
+      setSubCategories([])
+      setProjects([])
+      setStatuses([])
+      setDurationTypes([])
+      showToast(err.message || 'Failed to load asset request options.', 'danger')
+    }
+  }, [])
 
   const loadRequestTypes = useCallback(async () => {
     try {
@@ -340,13 +334,13 @@ function AssetRequestPage() {
   const historyModal = useModal()
   const recordHistoryModal = useModal()
 
-  const companyOptions      = useOpt(companies,     'id',           'company_name')
-  const categoryOptions     = useOpt(categories,    'id',           'name')
-  const requestTypeOptions  = useOpt(requestTypes,  'id',           'name')
-  const subCategoryOptions  = useOpt(subCategories, 'id',           'sub_category_name')
-  const projectCodeOptions  = useOpt(projects,      'project_code', 'project_name')
-  const statusOptions       = useOpt(statuses,      'id',           'name')
-  const durationTypeOptions = useOpt(durationTypes, 'id',           'name')
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const categoryOptions = useOpt(categories, 'id', 'name')
+  const requestTypeOptions = useOpt(requestTypes, 'id', 'name')
+  const subCategoryOptions = useOpt(subCategories, 'id', 'sub_category_name')
+  const projectCodeOptions = useOpt(projects, 'project_code', 'project_name')
+  const statusOptions = useOpt(statuses, 'id', 'name')
+  const durationTypeOptions = useOpt(durationTypes, 'id', 'name')
 
   const { columns, actions } = useAssetRequestTableConfig({
     router,

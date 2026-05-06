@@ -4,7 +4,7 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import { Col, Row } from 'react-bootstrap'
 import AssetReturnrequestFilters from './components/AssetReturnrequestFilters'
-import { useCallback, useMemo, useState } from 'react'
+import { use, useCallback, useEffect, useMemo, useState } from 'react'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
 import { assetReturnRequestApi } from './utils/assetReturnRequest'
 import { showToast } from '@/utils/toast'
@@ -16,6 +16,9 @@ import LoadingComponent from '@/components/LoadingComponent'
 import { useModal } from '@/hooks/useModalView'
 import AssetReturnRequestTableSelection from './components/AssetReturnRequestTableSelection'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
+import { useAssetReturnRequestTableConfig } from './hooks/useAssetReturnRequestTableConfig'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import { useRouter } from 'next/navigation'
 
 function AssetReturnRequestPage() {
   const searchParams = useSearchParams()
@@ -31,6 +34,12 @@ function AssetReturnRequestPage() {
   const [tableLoading, setTableLoading] = useState(false)
   const [searchText, setSearchText] = useState(searchParams.get('search') || '')
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
+  const [pageSize, setPageSize] = useState(20)
+  const [page, setPage] = useState(1)
+  const [returnRequestList, setReturnRequestList] = useState([])
+  const [selected, setSelected] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   const loadUtilsData = useCallback(async (companyId, categoryId = null) => {
     if (!companyId) {
@@ -81,6 +90,31 @@ function AssetReturnRequestPage() {
   )
 
   const modelHistoryModal = useModal()
+  const deleteConfirmModal = useModal()
+  const recordHistoryModal = useModal()
+  const router = useRouter()
+
+  const fetchReturnRequests = useCallback(async (companyId, page, size, filters) => {
+    if (!companyId) {
+      setReturnRequestList([])
+      setPagination(EMPTY_PAGINATION)
+      return
+    }
+    setTableLoading(true)
+    try {
+      const data = await assetReturnRequestApi.getList(companyId, page, size, filters)
+      setReturnRequestList(data.results || [])
+      setPagination({
+        page: data.page || 1,
+        size: data.size || size,
+        total: data.total || 0,
+      })
+    } catch (error) {
+      showToast(error.message || 'Failed to load asset return requests', 'error')
+    } finally {
+      setTableLoading(false)
+    }
+  }, [])
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-return-request', [
     'view',
@@ -149,6 +183,58 @@ function AssetReturnRequestPage() {
     patchUrl('search', '', setSearchText)
   }, [])
 
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!selected) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await assetReturnRequestApi.delete(selected.id)
+      deleteConfirmModal.hide()
+      showToast('Asset return request deleted successfully', 'success')
+      fetchReturnRequests(company, page, pageSize, {
+        category: category || '',
+        subcategory: subcategory || '',
+        status: status || '',
+        search: searchText || '',
+      })
+    } catch (error) {
+      setDeleteError(error.message || 'Failed to delete request')
+    } finally {
+      setDeleting(false)
+    }
+  }, [selected, company, page, pageSize, category, subcategory, status, searchText, fetchReturnRequests, deleteConfirmModal])
+
+  useEffect(() => {
+    if (!company) return
+    const filters = {
+      category: category || '',
+      subcategory: subcategory || '',
+      status: status || '',
+      search: searchText || '',
+    }
+    fetchReturnRequests(company, page, pageSize, filters)
+  }, [company, category, subcategory, status, searchText, pageSize, page, fetchReturnRequests])
+
+  const handlePageChange = useCallback((newPage) => {
+    setPage(newPage)
+    patchUrl('page', newPage)
+  }, [])
+
+  const handlePageSizeChange = useCallback((newPageSize) => {
+    setPageSize(newPageSize)
+    patchUrl('page', 1)
+  }, [])
+
+  const { columns, actions } = useAssetReturnRequestTableConfig({
+    router,
+    company,
+    can,
+    setSelected,
+    setDeleteError,
+    deleteConfirmModal,
+    recordHistoryModal,
+  })
+
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const categoryOptions = useOpt(categories, 'id', 'name')
   const subcategoryOptions = useOpt(subcategories, 'id', 'name')
@@ -209,9 +295,26 @@ function AssetReturnRequestPage() {
               searchText={searchText}
               handleSearchChange={handleSearchChange}
               handleClearSearch={handleClearSearch}
+              data={returnRequestList} // Pass the actual data here
+              columns={columns} // Define and pass the actual columns here
+              actions={actions} // Define and pass the actual actions here
+              onRowClick={(row) => router.push(`/asset-management/asset-return-request/${row.id}${company ? `?company=${company}` : ''}`)} // Navigate to details page on row click
+              rowClassName={() => 'entity-list-row'}
+              handlePageChange={handlePageChange}
+              handlePageSizeChange={handlePageSizeChange}
             />
           </Col>
         </Row>
+
+        <DeleteConfirmModal
+          show={deleteConfirmModal.open}
+          onHide={deleteConfirmModal.hide}
+          onConfirm={handleDeleteConfirm}
+          loading={deleting}
+          error={deleteError}
+          title="Delete Return Request"
+          message={`Are you sure you want to delete this return request? This action cannot be undone.`}
+        />
       </>
     </PageAccessGuard>
   )

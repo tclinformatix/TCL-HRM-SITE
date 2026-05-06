@@ -1,3 +1,5 @@
+import PaginationBar from '@/components/PaginationBar'
+import TableView from '@/components/TableView'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { Button, Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap'
 
@@ -8,6 +10,13 @@ function AssetReturnRequestTableSelection({
   searchText,
   handleSearchChange,
   handleClearSearch,
+  data = [],
+  columns = [],
+  actions = [],
+  onRowClick,
+  handlePageChange,
+  handlePageSizeChange,
+  pageSize,
 }) {
   return (
     <Card>
@@ -45,7 +54,19 @@ function AssetReturnRequestTableSelection({
         </div>
       </CardHeader>
       <CardBody>
-        <p>Asset Return Request Table Content</p>
+        <TableView
+          data={data}
+          columns={columns}
+          actions={actions}
+          loading={tableLoading}
+          onRowClick={onRowClick}
+          emptyText={'No Asset Return Requests found'}
+        />
+        {company && data.length > 0 && !tableLoading && (
+          <div className="mt-3">
+            <PaginationBar info={pagination} onPage={handlePageChange} pageSize={pageSize} onPageSizeChange={handlePageSizeChange} />
+          </div>
+        )}
       </CardBody>
     </Card>
   )

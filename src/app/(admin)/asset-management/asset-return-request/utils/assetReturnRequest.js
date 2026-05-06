@@ -29,6 +29,20 @@ const handleApiError = async (response) => {
 }
 
 export const assetReturnRequestApi = {
+  getList: async (companyId, page = 1, pageSize = 10, filters = {}) => {
+    let url = `${API_BASE_URL}/asset-management/asset-return-request/list/?company_id=${companyId}&page=${page}&page_size=${pageSize}`
+    Object.keys(filters).forEach((key) => {
+      if (filters[key]) {
+        url += `&${key}=${filters[key]}`
+      }
+    })
+
+    const response = await fetch(url, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
   getDetail: async (id) => {
     const response = await fetch(`${API_BASE_URL}/asset-management/asset-return-request/${id}/details/`, {
       headers: getHeaders(),
