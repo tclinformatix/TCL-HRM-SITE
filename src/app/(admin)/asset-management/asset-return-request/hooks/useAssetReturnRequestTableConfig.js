@@ -1,4 +1,3 @@
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useMemo } from 'react'
 
 export const useAssetReturnRequestTableConfig = ({
@@ -13,25 +12,39 @@ export const useAssetReturnRequestTableConfig = ({
   const columns = useMemo(
     () => [
       {
-        header: 'Asset Name',
-        accessorKey: 'asset_name',
-      },
-      {
-        header: 'Employee',
-        accessorKey: 'employee_name',
-      },
-      {
-        header: 'Return Date',
-        accessorKey: 'return_date',
-      },
-      {
-        header: 'Status',
-        accessorKey: 'status_name',
-        cell: ({ row }) => (
-          <span className={`badge bg-${row.original.status_color}-subtle text-${row.original.status_color}`}>
-            {row.original.status_name}
-          </span>
+        label: 'Asset',
+        key: 'asset_name',
+        render: (_, record) => (
+          <div>
+            <div className="fw-semibold text-dark">{record.assignment?.asset_name || '—'}</div>
+            <small className="text-muted">{record.assignment?.asset_code || '—'}</small>
+          </div>
         ),
+      },
+      {
+        label: 'Employee',
+        key: 'employee_name',
+        render: (_, record) => record.assignment?.operator_information?.employee_full_name || '—',
+      },
+      {
+        label: 'Reason',
+        key: 'reason',
+      },
+      {
+        label: 'Condition',
+        key: 'condition',
+      },
+      {
+        label: 'Status',
+        key: 'status',
+        render: (value) => {
+          const colors = {
+            Pending: 'warning',
+            Approved: 'success',
+            Rejected: 'danger',
+          }
+          return <span className={`badge bg-${colors[value] || 'secondary'}-subtle text-${colors[value] || 'secondary'}`}>{value}</span>
+        },
       },
     ],
     [],
@@ -40,16 +53,18 @@ export const useAssetReturnRequestTableConfig = ({
   const actions = useMemo(
     () => [
       {
+        key: 'view',
+        label: 'View Details',
         icon: 'solar:eye-broken',
         variant: 'soft-info',
-        tooltip: 'View Details',
         onClick: (row) => router.push(`/asset-management/asset-return-request/${row.id}${company ? `?company=${company}` : ''}`),
       },
       {
+        key: 'delete',
+        label: 'Delete Request',
         icon: 'solar:trash-bin-trash-broken',
         variant: 'soft-danger',
-        tooltip: 'Delete Request',
-        show: can.delete,
+        visible: can.delete,
         onClick: (row) => {
           setSelected(row)
           setDeleteError('')
@@ -57,10 +72,11 @@ export const useAssetReturnRequestTableConfig = ({
         },
       },
       {
+        key: 'history',
+        label: 'View History',
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
-        tooltip: 'View History',
-        show: can.auditView,
+        visible: can.auditView,
         onClick: (row) => {
           setSelected(row)
           recordHistoryModal.show()

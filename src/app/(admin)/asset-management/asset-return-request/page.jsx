@@ -4,7 +4,7 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import { Col, Row } from 'react-bootstrap'
 import AssetReturnrequestFilters from './components/AssetReturnrequestFilters'
-import { use, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
 import { assetReturnRequestApi } from './utils/assetReturnRequest'
 import { showToast } from '@/utils/toast'
@@ -75,7 +75,6 @@ function AssetReturnRequestPage() {
     companies,
     companyId: company,
     handleCompanyChange,
-    loading: companyLoading,
   } = useCompanyFilter(
     async () => {
       const data = await assetReturnRequestApi.getUtils()
@@ -105,9 +104,9 @@ function AssetReturnRequestPage() {
       const data = await assetReturnRequestApi.getList(companyId, page, size, filters)
       setReturnRequestList(data.results || [])
       setPagination({
-        page: data.page || 1,
-        size: data.size || size,
-        total: data.total || 0,
+        currentPage: data.current_page || 1,
+        totalPage: data.total_pages || 1,
+        totalRecords: data.count || 0,
       })
     } catch (error) {
       showToast(error.message || 'Failed to load asset return requests', 'error')
