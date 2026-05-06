@@ -690,6 +690,19 @@ export const MENU_ITEMS = [
     ],
   },
   {
+    key: 'requisition-management',
+    label: 'Requisition Management',
+    icon: 'ri:lock-line',
+    children: [
+      {
+        key: 'requisition-list',
+        label: 'Requisition List',
+        url: '/requisition-management/requisition-list',
+        parentKey: 'permissions',
+      },
+    ],
+  },
+  {
     key: 'asset-management',
     label: 'Asset Management',
     icon: 'ri:archive-line',
@@ -788,6 +801,7 @@ export const MENU_ITEMS = [
       },
     ],
   },
+  
   {
     key: 'settings',
     label: 'Settings',
