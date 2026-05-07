@@ -20,7 +20,6 @@ function AssetReturnRequestTableSelection({
   pageSize,
   searchDisabled = false,
 }) {
-  console.log({ columns, actions })
   return (
     <Card>
       <CardHeader className="py-2 border-bottom">
