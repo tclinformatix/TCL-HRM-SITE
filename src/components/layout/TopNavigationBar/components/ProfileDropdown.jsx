@@ -1,4 +1,4 @@
-// components/ProfileDropdown.jsx (Updated)
+// components/ProfileDropdown.jsx
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -7,58 +7,33 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Dropdown, DropdownHeader, DropdownItem, DropdownMenu, DropdownToggle, Spinner } from 'react-bootstrap';
 import { authUtils } from '@/utils/api';
-import { useUnifiedUserSimple } from '@/hooks/useUnifiedUserSimple';
+import { useBranding } from '@/context/BrandingContext';
 
 const ProfileDropdown = () => {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const {
-    data,
-    computed,
+    user,
     loading,
-    displayName,
-    profileImageUrl,
-    designationTitle
-  } = useUnifiedUserSimple();
+  } = useBranding();
 
   const handleLogout = async () => {
     setLoggingOut(true);
 
     try {
-      // Call the API logout (includes backend call + local clearing)
       await authUtils.logout();
-      // Note: authUtils.logout() already redirects, so code below won't execute
     } catch (error) {
       console.error('Logout error:', error);
-      // Force clear everything and redirect manually
       authUtils.clearAuthData();
-
-      // Small delay to ensure localStorage clears
       await new Promise(resolve => setTimeout(resolve, 100));
-
       window.location.href = '/auth/sign-in';
     }
   };
 
-  // Get user display name with fallbacks
+  // Get user display name
   const getUserDisplayName = () => {
     if (loading) return 'Loading...';
-    return displayName;
-  };
-
-  // Get user designation
-  const getUserDesignation = () => {
-    return designationTitle;
-  };
-
-  // Get profile image
-  const getProfileImage = () => {
-    return profileImageUrl;
-  };
-
-  // Get employee ID
-  const getEmployeeId = () => {
-    return data?.employee_id;
+    return user?.full_name || 'User';
   };
 
   return (
@@ -73,12 +48,12 @@ const ProfileDropdown = () => {
         aria-expanded="false"
       >
         <span className="d-flex align-items-center">
-          {getProfileImage() ? (
+          {user?.profile_photo_url ? (
             <Image
               className="rounded-circle"
               width={32}
               height={32}
-              src={getProfileImage()}
+              src={user.profile_photo_url}
               alt="avatar"
               style={{ objectFit: 'cover' }}
             />
@@ -97,11 +72,11 @@ const ProfileDropdown = () => {
         <DropdownHeader as={'h6'} className="dropdown-header">
           <div className="d-flex flex-column">
             <span className="fw-semibold">Welcome {getUserDisplayName()}!</span>
-            {getUserDesignation() && (
-              <small className="text-muted">{getUserDesignation()}</small>
+            {user?.designation && (
+              <small className="text-muted">{user.designation}</small>
             )}
-            {getEmployeeId() && (
-              <small className="text-muted">ID: {getEmployeeId()}</small>
+            {user?.employee_id && (
+              <small className="text-muted">ID: {user.employee_id}</small>
             )}
           </div>
         </DropdownHeader>

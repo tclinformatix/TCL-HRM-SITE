@@ -1,10 +1,33 @@
 // hooks/useProfileDetails.js
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import profileAPI from '@/utils/profileApi';
-import { useUnifiedUserSimple } from '@/hooks/useUnifiedUserSimple';
+import { useBranding } from '@/context/BrandingContext';
 
 export const useProfileDetails = () => {
-    const { data: userData, loading: userLoading, error: userError } = useUnifiedUserSimple();
+    const { user: brandingUser, loading: brandingLoading, error: brandingError } = useBranding();
+    
+    const [detailedUserData, setDetailedUserData] = useState(null);
+    const [detailedUserLoading, setDetailedUserLoading] = useState(false);
+    const [detailedUserError, setDetailedUserError] = useState(null);
+
+    // Map branding user to the format expected by this hook, 
+    // merging with detailed data when it arrives
+    const userData = useMemo(() => {
+        const base = detailedUserData || brandingUser;
+        if (!base) return null;
+
+        return {
+            ...base,
+            employee_full_name: base.full_name || base.employee_full_name,
+            employee_photo: base.profile_photo_url || base.employee_photo,
+            employee_department: base.department_id || base.employee_department, 
+            employee_designation: typeof base.employee_designation === 'object' 
+                ? base.employee_designation 
+                : { id: base.designation_id, title: base.designation },
+            employee_appointment_location: base.appointment_location_id || base.employee_appointment_location,
+            employee_working_location: base.working_location_id || base.employee_working_location,
+        };
+    }, [brandingUser, detailedUserData]);
 
     const [departmentDetails, setDepartmentDetails] = useState(null);
     const [designationDetails, setDesignationDetails] = useState(null);
@@ -20,6 +43,23 @@ export const useProfileDetails = () => {
     const [designationError, setDesignationError] = useState(null);
     const [appointmentLocationError, setAppointmentLocationError] = useState(null);
     const [workingLocationError, setWorkingLocationError] = useState(null);
+
+    // Fetch full user details (only on this hook's mount)
+    useEffect(() => {
+        const fetchFullDetails = async () => {
+            setDetailedUserLoading(true);
+            try {
+                const data = await profileAPI.getUserDetails();
+                setDetailedUserData(data);
+            } catch (err) {
+                setDetailedUserError(err.message);
+            } finally {
+                setDetailedUserLoading(false);
+            }
+        };
+
+        fetchFullDetails();
+    }, []);
 
     // Fetch department details
     const fetchDepartmentDetails = useCallback(async (departmentId) => {
@@ -89,36 +129,28 @@ export const useProfileDetails = () => {
         }
     }, []);
 
-    // Effect to fetch details when user data is available
+    // Effect to fetch sub-details when user data is available
     useEffect(() => {
-        if (userData && !userLoading) {
-            // Fetch department details
-            if (userData.employee_department) {
-                fetchDepartmentDetails(userData.employee_department);
-            }
+        // Use branding data to trigger sub-fetches immediately if available,
+        // or wait for detailedUserData
+        const activeUser = detailedUserData || brandingUser;
+        if (activeUser) {
+            const deptId = activeUser.department_id || activeUser.employee_department;
+            const desgId = activeUser.designation_id || activeUser.employee_designation?.id;
+            const apptLocId = activeUser.appointment_location_id || activeUser.employee_appointment_location;
+            const workLocId = activeUser.working_location_id || activeUser.employee_working_location;
 
-            // Fetch designation details
-            if (userData.employee_designation && userData.employee_designation.id) {
-                fetchDesignationDetails(userData.employee_designation.id);
-            }
-
-            // Fetch appointment location details
-            if (userData.employee_appointment_location) {
-                fetchAppointmentLocationDetails(userData.employee_appointment_location);
-            }
-
-            // Fetch working location details
-            if (userData.employee_working_location) {
-                fetchWorkingLocationDetails(userData.employee_working_location);
-            }
+            if (deptId) fetchDepartmentDetails(deptId);
+            if (desgId) fetchDesignationDetails(desgId);
+            if (apptLocId) fetchAppointmentLocationDetails(apptLocId);
+            if (workLocId) fetchWorkingLocationDetails(workLocId);
         }
-    }, [userData, userLoading, fetchDepartmentDetails, fetchDesignationDetails, fetchAppointmentLocationDetails, fetchWorkingLocationDetails]);
+    }, [brandingUser, detailedUserData, fetchDepartmentDetails, fetchDesignationDetails, fetchAppointmentLocationDetails, fetchWorkingLocationDetails]);
 
     // Update profile function
     const updateProfile = useCallback(async (profileData) => {
         try {
             const updatedData = await profileAPI.updateProfile(profileData);
-            // Trigger a refresh of user data
             return updatedData;
         } catch (error) {
             throw error;
@@ -135,8 +167,11 @@ export const useProfileDetails = () => {
         }
     }, []);
 
-    const loading = userLoading || departmentLoading || designationLoading ||
+    const loading = brandingLoading || detailedUserLoading || departmentLoading || designationLoading ||
         appointmentLocationLoading || workingLocationLoading;
+
+    const userLoading = brandingLoading || detailedUserLoading;
+    const userError = brandingError || detailedUserError;
 
     const hasError = userError || departmentError || designationError ||
         appointmentLocationError || workingLocationError;
@@ -175,9 +210,9 @@ export const useProfileDetails = () => {
         changePassword,
 
         // Refresh functions
-        refetchDepartment: () => userData?.employee_department && fetchDepartmentDetails(userData.employee_department),
-        refetchDesignation: () => userData?.employee_designation?.id && fetchDesignationDetails(userData.employee_designation.id),
-        refetchAppointmentLocation: () => userData?.employee_appointment_location && fetchAppointmentLocationDetails(userData.employee_appointment_location),
-        refetchWorkingLocation: () => userData?.employee_working_location && fetchWorkingLocationDetails(userData.employee_working_location),
+        refetchDepartment: () => (userData?.department_id || userData?.employee_department) && fetchDepartmentDetails(userData.department_id || userData.employee_department),
+        refetchDesignation: () => (userData?.designation_id || userData?.employee_designation?.id) && fetchDesignationDetails(userData.designation_id || userData.employee_designation.id),
+        refetchAppointmentLocation: () => (userData?.appointment_location_id || userData?.employee_appointment_location) && fetchAppointmentLocationDetails(userData.appointment_location_id || userData.employee_appointment_location),
+        refetchWorkingLocation: () => (userData?.working_location_id || userData?.employee_working_location) && fetchWorkingLocationDetails(userData.working_location_id || userData.employee_working_location),
     };
 };

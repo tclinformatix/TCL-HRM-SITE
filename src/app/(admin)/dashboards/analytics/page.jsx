@@ -8,46 +8,59 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
 import Image from 'next/image';
-import { useProfileDetails } from '@/hooks/useProfileDetails';
-import { getEmployeeWorkSchedule } from '@/helpers/employeeData';
-import EmployeeWorkSchedule from '../../employees/[employeeId]/components/EmployeeWorkSchedule';
-import { secureTokenManager } from '@/utils/secureTokenManager';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/PageAccessGuard';
-import formatTimeHours from '@/utils/formatTimeHours';
-import formatTime from '@/utils/formatTime';
+  import { useBranding } from '@/context/BrandingContext';
+  import { getEmployeeWorkSchedule } from '@/helpers/employeeData';
+  import EmployeeWorkSchedule from '../../employees/[employeeId]/components/EmployeeWorkSchedule';
+  import { secureTokenManager } from '@/utils/secureTokenManager';
+  import { usePagePermissions } from '@/hooks/usePermissions';
+  import PageAccessGuard from '@/components/PageAccessGuard';
+  import formatTimeHours from '@/utils/formatTimeHours';
+  import formatTime from '@/utils/formatTime';
+  
+  const EmployeeDashboardPage = () => {
+    const {
+      permissions,
+      loading: permissionsLoading,
+      hasPermission,
+      hasAnyPermission,
+      isSuperUser
+    } = usePagePermissions('analytics', ['view']);
+  
+    // ✅ PERMISSIONS: UI permissions object
+    const uiPermissions = useMemo(() => ({
+      canView: hasPermission('view'),
+      isReadOnly: true, // Employee dashboard is view-only
+      isSuperUser: isSuperUser
+    }), [hasPermission, isSuperUser]);
+  
+    // Optimized: Use global branding context instead of heavy profile details
+    const {
+      user: brandingUser,
+      loading: userLoading,
+      error: userError
+    } = useBranding();
 
-const EmployeeDashboardPage = () => {
-  const {
-    permissions,
-    loading: permissionsLoading,
-    hasPermission,
-    hasAnyPermission,
-    isSuperUser
-  } = usePagePermissions('analytics', ['view']);
-
-  // ✅ PERMISSIONS: UI permissions object
-  const uiPermissions = useMemo(() => ({
-    canView: hasPermission('view'),
-    isReadOnly: true, // Employee dashboard is view-only
-    isSuperUser: isSuperUser
-  }), [hasPermission, isSuperUser]);
-
-  // Use profile details hook like MyProfilePage
-  const {
-    userData: profileData,
-    userLoading,
-    userError,
-    departmentDetails,
-    departmentLoading,
-    designationDetails,
-    designationLoading,
-    appointmentLocationDetails,
-    appointmentLocationLoading,
-    workingLocationDetails,
-    workingLocationLoading,
-    hasError
-  } = useProfileDetails();
+    // Map branding user to the format expected by this page's UI
+    const profileData = useMemo(() => brandingUser ? {
+      ...brandingUser,
+      employee_id: brandingUser.employee_id,
+      employee_full_name: brandingUser.full_name,
+      employee_photo: brandingUser.profile_photo_url,
+      employee_status: 'Active', // Default status for shell data
+      employee_company: brandingUser.company?.id || 1, // Fallback to 1 if not provided
+    } : null, [brandingUser]);
+    
+    // Fallback values for sub-details that aren't needed for IDs
+    const designationDetails = profileData?.designation ? { title: profileData.designation } : null;
+    const departmentDetails = null;
+    const appointmentLocationDetails = null;
+    const workingLocationDetails = null;
+    
+    const departmentLoading = false;
+    const designationLoading = false;
+    const appointmentLocationLoading = false;
+    const workingLocationLoading = false;
+    const hasError = false;
 
   // State management
   const [loading, setLoading] = useState(true);

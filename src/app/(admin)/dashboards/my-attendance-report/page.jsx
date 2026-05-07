@@ -5,7 +5,7 @@ import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
-import { useProfileDetails } from '@/hooks/useProfileDetails';
+import { useBranding } from '@/context/BrandingContext';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { Line, Bar, Doughnut } from 'react-chartjs-2';
@@ -37,13 +37,22 @@ ChartJS.register(
 );
 
 const EmployeeAttendanceReportPage = () => {
-    // Use profile details hook
+    // Optimized: Use global branding context
     const {
-        userData: profileData,
-        userLoading,
-        userError,
-        hasError
-    } = useProfileDetails();
+        user: brandingUser,
+        loading: userLoading,
+        error: userError
+    } = useBranding();
+    
+    // Map branding user to the format expected by this page's UI
+    const profileData = useMemo(() => brandingUser ? {
+        ...brandingUser,
+        employee_id: brandingUser.employee_id,
+        employee_full_name: brandingUser.full_name,
+        employee_photo: brandingUser.profile_photo_url,
+    } : null, [brandingUser]);
+
+    const hasError = !!userError;
 
     // ✅ PERMISSIONS: Hook for employee attendance report permissions
     const {
