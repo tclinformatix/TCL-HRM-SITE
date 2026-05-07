@@ -1,0 +1,49 @@
+name: Deploy Client to Production
+
+on:
+  push:
+    branches:
+      - production_hrm
+
+jobs:
+  deploy:
+    name: SSH Deploy to VPS
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script_stop: true
+          script: |
+            set -e
+
+            MAX_RETRIES=3
+            RETRY_DELAY=600
+            ATTEMPT=0
+
+
+            deploy() {
+              export NVM_DIR="$HOME/.nvm"
+              [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+              cd /root/hrm.tclinformatix
+              git pull origin production_hrm
+              npm ci
+              npm run build
+              pm2 reload hrm.tclinformatix
+              echo "Client deployment complete!"
+            }
+
+            until deploy; do
+              ATTEMPT=$((ATTEMPT + 1))
+              if [ "$ATTEMPT" -ge "$MAX_RETRIES" ]; then
+                echo "All $MAX_RETRIES attempts failed. Deployment aborted."
+                exit 1
+              fi
+              echo "Attempt $ATTEMPT failed. Retrying in 10 minutes..."
+              sleep $RETRY_DELAY
+            done

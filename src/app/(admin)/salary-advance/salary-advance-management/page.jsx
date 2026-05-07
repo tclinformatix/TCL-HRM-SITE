@@ -233,9 +233,10 @@ const SalaryAdvanceManagementPage = () => {
 
     // Filter states
     const [filters, setFilters] = useState({
-        status: 'PENDING',
+        status: '',
         employeeId: '',
-        advanceDate: '',
+        startDate: '',
+        endDate: '',
         companyId: ''
     });
 
@@ -293,6 +294,13 @@ const SalaryAdvanceManagementPage = () => {
 
     // Search
     const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+
+    // Server-side pagination
+    const [totalCount, setTotalCount] = useState(0);
+    const [backendPageSize, setBackendPageSize] = useState(10);
+    const [tableRefreshing, setTableRefreshing] = useState(false);
+    const [dataReady, setDataReady] = useState(false);
 
     // ==================== API FUNCTIONS ====================
     const showAlert = useCallback((message, type) => {
@@ -338,35 +346,47 @@ const SalaryAdvanceManagementPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchSalaryAdvances = useCallback(async () => {
+    const fetchSalaryAdvances = useCallback(async (page = 1) => {
         try {
-            setLoading(true);
-            // Build URL with status filter if present
-            let url = `${API_BASE_URL}/api/service_payroll/salary-advances/fetch-all/`;
-            if (filters.status !== 'null') {
-                url += `?status=${filters.status}`;
-            }
+            setTableRefreshing(true);
+            const params = new URLSearchParams();
+            if (filters.status) params.append('status', filters.status);
+            if (filters.employeeId) params.append('employee_id', filters.employeeId);
+            if (filters.startDate) params.append('start_date', filters.startDate);
+            if (filters.endDate) params.append('end_date', filters.endDate);
+            if (filters.companyId) params.append('company_id', filters.companyId);
+            if (debouncedSearch.trim()) params.append('search', debouncedSearch.trim());
+            params.append('page', page);
 
-            const response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/salary-advances/fetch-all/?${params.toString()}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
 
             if (response.ok) {
                 const data = await response.json();
-                setSalaryAdvances(data);
+                setSalaryAdvances(data.results || []);
+                setTotalCount(data.count || 0);
+                // Detect actual backend page size from a non-last page response
+                if (data.next && data.results?.length > 0) {
+                    setBackendPageSize(data.results.length);
+                }
             } else {
                 throw new Error('Failed to fetch salary advances');
             }
         } catch (error) {
             showAlert('Failed to fetch salary advances', 'danger');
         } finally {
-            setLoading(false);
+            setTableRefreshing(false);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert, filters.status]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [API_BASE_URL, API_TOKEN, showAlert, filters, debouncedSearch]);
 
     const fetchEmployees = useCallback(async () => {
         try {
@@ -510,20 +530,18 @@ const SalaryAdvanceManagementPage = () => {
         try {
             setLoading(true);
             await Promise.all([
-                fetchSalaryAdvances(),
                 fetchEmployees(),
                 fetchCompanies(),
                 fetchPayPeriods(),
                 fetchStatistics(),
-                fetchLocations()  // ✅ Add this
+                fetchLocations()
             ]);
         } catch (error) {
-            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
         }
-    }, [fetchSalaryAdvances, fetchEmployees, fetchCompanies, fetchPayPeriods, fetchStatistics, fetchLocations, showAlert]);
+    }, [fetchEmployees, fetchCompanies, fetchPayPeriods, fetchStatistics, fetchLocations, showAlert]);
 
     const createSalaryAdvance = async () => {
         if (!uiPermissions.canCreate) {
@@ -1061,8 +1079,9 @@ const SalaryAdvanceManagementPage = () => {
         setFilters({
             status: '',
             employeeId: '',
-            advanceDate: '',
-            companyId: ''
+            startDate: '',
+            endDate: '',
+            companyId: companies.length > 0 ? String(companies[0].id) : ''
         });
         setSearchTerm('');
         setEmployeeSearchTerm('');
@@ -1281,48 +1300,44 @@ const SalaryAdvanceManagementPage = () => {
         return 0;
     };
 
-    // Filter data
-    const filteredAdvances = useMemo(() => {
-        let filtered = salaryAdvances;
-
-        if (filters.employeeId) {
-            filtered = filtered.filter(advance => advance.employee_id === filters.employeeId);
-        }
-
-        if (filters.advanceDate) {
-            filtered = filtered.filter(advance => {
-                const advanceDate = new Date(advance.advance_date).toISOString().split('T')[0];
-                return advanceDate === filters.advanceDate;
-            });
-        }
-
-        if (searchTerm.trim()) {
-            const searchLower = searchTerm.toLowerCase().trim();
-            filtered = filtered.filter(advance =>
-                advance.employee_name?.toLowerCase().includes(searchLower) ||
-                advance.employee_id?.toLowerCase().includes(searchLower)
-            );
-        }
-
-        return filtered;
-    }, [salaryAdvances, filters, searchTerm]);
-
-    // Pagination
-    const totalPages = Math.ceil(filteredAdvances.length / itemsPerPage);
-    const currentData = useMemo(() => {
-        const start = (currentPage - 1) * itemsPerPage;
-        const end = start + itemsPerPage;
-        return filteredAdvances.slice(start, end);
-    }, [filteredAdvances, currentPage, itemsPerPage]);
+    // Server-side pagination — use backend's actual page size to avoid showing non-existent pages
+    const totalPages = Math.ceil(totalCount / backendPageSize);
+    const hasActiveFilters = !!(filters.status || filters.employeeId || filters.startDate || filters.endDate || debouncedSearch.trim());
 
     // Effects
+
+    // Initial page load: fetch employees, companies, etc. (once)
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            fetchInitialData();
+            fetchInitialData().then(() => setDataReady(true));
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [filters.status, permissionsLoading, uiPermissions.canView, fetchInitialData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [permissionsLoading, uiPermissions.canView]);
+
+    // Auto-select first company after companies load
+    useEffect(() => {
+        if (companies.length > 0 && !filters.companyId) {
+            setFilters(prev => ({ ...prev, companyId: String(companies[0].id) }));
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [companies]);
+
+    // Debounce search input
+    useEffect(() => {
+        const timer = setTimeout(() => setDebouncedSearch(searchTerm), 400);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
+
+    // Reload only the table when any filter or debounced search changes
+    useEffect(() => {
+        if (dataReady) {
+            setCurrentPage(1);
+            fetchSalaryAdvances(1);
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dataReady, filters.status, filters.employeeId, filters.startDate, filters.endDate, filters.companyId, debouncedSearch]);
 
     useEffect(() => {
         if (periodicExportFilters.company && showPeriodicExportModal) {
@@ -1495,7 +1510,7 @@ const SalaryAdvanceManagementPage = () => {
                                     </div>
                                 </div>
 
-                                {/* Filters */}
+                                {/* Filters - Row 1 */}
                                 <Row className="g-3 mt-3">
                                     <Col md={2}>
                                         <Form.Group>
@@ -1514,8 +1529,8 @@ const SalaryAdvanceManagementPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
+                                    <Col md={3}>
+                                        <Form.Group>
                                             <Form.Label className="small text-muted">Employee</Form.Label>
                                             <SearchableEmployeeDropdown
                                                 employees={employees}
@@ -1526,15 +1541,27 @@ const SalaryAdvanceManagementPage = () => {
                                             />
                                         </Form.Group>
                                     </Col>
-
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label>Advance Date</Form.Label>
+                                            <Form.Label>Start Date</Form.Label>
                                             <Form.Control
                                                 type="date"
-                                                name="advanceDate"
-                                                value={filters.advanceDate}
+                                                name="startDate"
+                                                value={filters.startDate}
                                                 onChange={handleFilterChange}
+                                                max={filters.endDate || undefined}
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label>End Date</Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                name="endDate"
+                                                value={filters.endDate}
+                                                onChange={handleFilterChange}
+                                                min={filters.startDate || undefined}
                                             />
                                         </Form.Group>
                                     </Col>
@@ -1546,8 +1573,8 @@ const SalaryAdvanceManagementPage = () => {
                                                 value={filters.status}
                                                 onChange={handleFilterChange}
                                             >
+                                                <option value="">All Status</option>
                                                 <option value="PENDING">Pending</option>
-                                                <option value="null">All Status</option>
                                                 <option value="APPROVED">Approved</option>
                                                 <option value="PAID">Paid</option>
                                                 <option value="RECOVERED">Recovered</option>
@@ -1556,33 +1583,56 @@ const SalaryAdvanceManagementPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={2}>
+                                    <Col md={1}>
                                         <Form.Group>
                                             <Form.Label>&nbsp;</Form.Label>
                                             <div className="d-grid">
                                                 <Button
                                                     variant="outline-secondary"
                                                     onClick={clearFilters}
-                                                    disabled={!filters.status && !filters.employeeId && !filters.advanceDate && !searchTerm.trim()}
+                                                    disabled={!filters.status && !filters.employeeId && !filters.startDate && !filters.endDate && !searchTerm.trim()}
+                                                    title="Clear Filters"
                                                 >
-                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                    Clear Filters
+                                                    <IconifyIcon icon="solar:refresh-broken" />
                                                 </Button>
                                             </div>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+                                {/* Filters - Row 2: Search */}
+                                <Row className="g-3 mt-1">
+                                    <Col md={4}>
+                                        <Form.Group>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search by name or employee ID..."
+                                                    value={searchTerm}
+                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                />
+                                            </InputGroup>
                                         </Form.Group>
                                     </Col>
                                 </Row>
                             </CardHeader>
 
                             <CardBody>
-                                {currentData.length === 0 ? (
+                                {tableRefreshing ? (
+                                    <div className="text-center py-5">
+                                        <Spinner animation="border" variant="primary" size="sm" />
+                                        <span className="ms-2">Loading...</span>
+                                    </div>
+                                ) : salaryAdvances.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:money-bag-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Salary Advances Found</h5>
                                         <p className="text-muted">
-                                            {filteredAdvances.length === 0
-                                                ? 'No salary advances have been created yet.'
-                                                : 'No salary advances match your current filters.'
+                                            {hasActiveFilters
+                                                ? 'No salary advances match your current filters.'
+                                                : 'No salary advances have been created yet.'
                                             }
                                         </p>
                                         {uiPermissions.canCreate && (
@@ -1612,7 +1662,7 @@ const SalaryAdvanceManagementPage = () => {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {currentData.map((advance) => (
+                                                    {salaryAdvances.map((advance) => (
                                                         <tr key={advance.id}>
                                                             <td>
                                                                 <div>
@@ -1746,7 +1796,7 @@ const SalaryAdvanceManagementPage = () => {
                                                         <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
                                                             <button
                                                                 className="page-link"
-                                                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                                                onClick={() => { const p = Math.max(currentPage - 1, 1); setCurrentPage(p); fetchSalaryAdvances(p); }}
                                                                 disabled={currentPage === 1}
                                                             >
                                                                 Previous
@@ -1756,7 +1806,7 @@ const SalaryAdvanceManagementPage = () => {
                                                             <li key={index} className={`page-item ${currentPage === index + 1 ? 'active' : ''}`}>
                                                                 <button
                                                                     className="page-link"
-                                                                    onClick={() => setCurrentPage(index + 1)}
+                                                                    onClick={() => { setCurrentPage(index + 1); fetchSalaryAdvances(index + 1); }}
                                                                 >
                                                                     {index + 1}
                                                                 </button>
@@ -1765,7 +1815,7 @@ const SalaryAdvanceManagementPage = () => {
                                                         <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
                                                             <button
                                                                 className="page-link"
-                                                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                                                onClick={() => { const p = Math.min(currentPage + 1, totalPages); setCurrentPage(p); fetchSalaryAdvances(p); }}
                                                                 disabled={currentPage === totalPages}
                                                             >
                                                                 Next

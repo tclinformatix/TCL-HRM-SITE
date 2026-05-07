@@ -75,13 +75,14 @@ const EmployeeDetailsPage = () => {
     const employeeId = params.employeeId;
 
     // ✅ PERMISSIONS: Hook for employee-list permissions
+    const permissionActions = useMemo(() => ['view', 'update', 'delete', 'export', 'excel_export'], []);
     const {
         permissions,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-list', ['view', 'update', 'delete', 'export', 'excel_export']);
+    } = usePagePermissions('employee-list', permissionActions);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({

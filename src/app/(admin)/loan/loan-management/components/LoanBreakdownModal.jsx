@@ -1,6 +1,6 @@
 'use client';
 
-import { Modal, Table, Spinner, Badge, Tab, Tabs } from 'react-bootstrap';
+import { Modal, Table, Spinner, Tab, Tabs, Alert } from 'react-bootstrap';
 
 const LoanBreakdownModal = ({ show, onHide, breakdownData, loading, formatCurrency, formatDate }) => {
     return (
@@ -91,6 +91,11 @@ const LoanBreakdownModal = ({ show, onHide, breakdownData, loading, formatCurren
 
                             {/* Upcoming Payments Tab */}
                             <Tab eventKey="upcoming" title={`Upcoming Payments (${breakdownData.upcoming_payments?.length || 0})`}>
+                                {breakdownData.loan_skipped_in_period && (
+                                    <Alert variant="warning" className="py-2 mb-3">
+                                        Loan deduction is <strong>skipped</strong> for the selected pay period. The installment will carry forward to the next period.
+                                    </Alert>
+                                )}
                                 {breakdownData.upcoming_payments?.length > 0 ? (
                                     <div className="table-responsive">
                                         <Table striped hover size="sm">
@@ -107,13 +112,22 @@ const LoanBreakdownModal = ({ show, onHide, breakdownData, loading, formatCurren
                                             </thead>
                                             <tbody>
                                                 {breakdownData.upcoming_payments.map((p) => (
-                                                    <tr key={p.sn}>
+                                                    <tr key={p.sn} className={p.loan_skipped ? 'table-warning' : ''}>
                                                         <td>{p.sn}</td>
-                                                        <td>{p.pay_period}</td>
+                                                        <td>
+                                                            {p.pay_period}
+                                                            {p.loan_skipped && (
+                                                                <span className="badge bg-warning text-dark ms-2" style={{ fontSize: '0.7em' }}>
+                                                                    Skipped
+                                                                </span>
+                                                            )}
+                                                        </td>
                                                         <td>{formatDate(p.expected_date)}</td>
-                                                        <td>{formatCurrency(p.principal_amount)}</td>
-                                                        <td>{formatCurrency(p.interest_amount)}</td>
-                                                        <td className="fw-medium text-primary">{formatCurrency(p.expected_amount)}</td>
+                                                        <td>{p.loan_skipped ? <s className="text-muted">{formatCurrency(p.principal_amount)}</s> : formatCurrency(p.principal_amount)}</td>
+                                                        <td>{p.loan_skipped ? <s className="text-muted">{formatCurrency(p.interest_amount)}</s> : formatCurrency(p.interest_amount)}</td>
+                                                        <td className={p.loan_skipped ? 'text-muted' : 'fw-medium text-primary'}>
+                                                            {p.loan_skipped ? <s>{formatCurrency(p.expected_amount)}</s> : formatCurrency(p.expected_amount)}
+                                                        </td>
                                                         <td className="text-warning">{formatCurrency(p.remaining_balance)}</td>
                                                     </tr>
                                                 ))}
