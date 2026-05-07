@@ -57,7 +57,7 @@ export const useAssetReturnRequestTableConfig = ({
         label: 'View Details',
         icon: 'solar:eye-broken',
         variant: 'soft-info',
-        onClick: (row) => router.push(`/asset-management/asset-return-request/${row.pk ?? row.id}${company ? `?company=${company}` : ''}`),
+        onClick: (row) => router.push(`/asset-management/asset-return-request/${row.pk}${company ? `?company=${company}` : ''}`),
       },
       {
         key: 'delete',

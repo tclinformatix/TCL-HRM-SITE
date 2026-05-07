@@ -32,7 +32,7 @@ const getStatusBadgeVariant = (status) => {
 }
 
 const buildEditForm = (detail) => ({
-  assignment: detail?.assignment?.pk ?? detail?.assignment?.id ?? '',
+  assignment: detail?.assignment?.pk ?? '',
   reason: detail?.reason ?? '',
   condition: detail?.condition ?? '',
 })
@@ -189,7 +189,7 @@ const AssetReturnRequestDetailsPage = () => {
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
                 </Button>
-                <h5 className="mb-0">Return Request #{toText(detail?.pk || detail?.id)}</h5>
+                <h5 className="mb-0">Return Request #{toText(detail?.pk)}</h5>
               </div>
 
               <div className="d-flex align-items-center gap-2">

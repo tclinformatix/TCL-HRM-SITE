@@ -253,7 +253,7 @@ function AssetReturnRequestPage() {
   const handleOpenRecordHistory = useCallback(async () => {
     if (!selected) return
     try {
-      return await assetReturnRequestApi.getHistory(selected.pk ?? selected.id)
+      return await assetReturnRequestApi.getHistory(selected.pk)
     } catch (error) {
       showToast('Failed to load record history', 'error')
     }
