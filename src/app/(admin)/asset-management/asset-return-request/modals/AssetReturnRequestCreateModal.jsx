@@ -106,7 +106,7 @@ function AssetReturnRequestCreateModal({
             </Col>
 
             <Col md={12}>
-              <Form.Label htmlFor="return_reason">Reason</Form.Label>
+              <Form.Label htmlFor="return_reason">Reason <span className="text-danger">*</span></Form.Label>
               <Form.Control
                 id="return_reason"
                 name="return_reason"
@@ -120,7 +120,7 @@ function AssetReturnRequestCreateModal({
             </Col>
 
             <Col md={12}>
-              <Form.Label htmlFor="return_condition">Condition</Form.Label>
+              <Form.Label htmlFor="return_condition">Condition <span className="text-danger">*</span></Form.Label>
               <Form.Control
                 id="return_condition"
                 name="return_condition"

@@ -136,6 +136,14 @@ const AssetReturnRequestDetailsPage = () => {
       setEditError('Assignment is required.')
       return
     }
+    if (!String(editForm.reason).trim()) {
+      setEditError('Reason is required.')
+      return
+    }
+    if (!String(editForm.condition).trim()) {
+      setEditError('Condition is required.')
+      return
+    }
 
     const payload = {
       assignment: Number(editForm.assignment),
@@ -280,7 +288,7 @@ const AssetReturnRequestDetailsPage = () => {
                       </Col>
                       <Col md={12}>
                         <Form.Group>
-                          <Form.Label>Reason for Return</Form.Label>
+                          <Form.Label>Reason for Return <span className="text-danger">*</span></Form.Label>
                           <Form.Control
                             as="textarea"
                             rows={3}
@@ -288,18 +296,20 @@ const AssetReturnRequestDetailsPage = () => {
                             onChange={(e) => setEditForm((prev) => ({ ...prev, reason: e.target.value }))}
                             disabled={savingEdit}
                             placeholder="Enter reason..."
+                            required
                           />
                         </Form.Group>
                       </Col>
                       <Col md={12}>
                         <Form.Group>
-                          <Form.Label>Asset Condition</Form.Label>
+                          <Form.Label>Asset Condition <span className="text-danger">*</span></Form.Label>
                           <Form.Control
                             type="text"
                             value={editForm.condition}
                             onChange={(e) => setEditForm((prev) => ({ ...prev, condition: e.target.value }))}
                             disabled={savingEdit}
                             placeholder="Enter condition..."
+                            required
                           />
                         </Form.Group>
                       </Col>
