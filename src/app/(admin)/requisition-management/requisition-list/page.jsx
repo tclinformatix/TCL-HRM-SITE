@@ -32,13 +32,12 @@ const useDebounce = (value, delay = 450) => {
 }
 
 // ── Auto page size based on viewport height ────────────────────────
+// Must only return values present in PaginationBar's PAGE_SIZE_OPTIONS [5, 10, 20, 50, 100]
 const calcAutoPageSize = () => {
   if (typeof window === 'undefined') return 20
   const h = window.innerHeight
   if (h < 600) return 5
-  if (h < 750) return 8
   if (h < 900) return 10
-  if (h < 1100) return 15
   return 20
 }
 
