@@ -73,7 +73,7 @@ export const assetReturnRequestApi = {
   },
 
   update: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/asset-management/asset-return-request/${id}/`, {
+    const response = await fetch(`${API_BASE_URL}/asset-management/asset-return-request/${id}/update/`, {
       method: 'PATCH',
       headers: getHeaders(),
       body: JSON.stringify(data),

@@ -15,12 +15,18 @@ export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiApprover }) => {
   const approver = emp.sequence_approver_informtion ?? {}
   const empStatus = emp.status
+  const layerFinalStatus = emp.layer_final_status
 
   const actionById = emp.action_by_information?.id
   const approverId = emp.sequence_approver_informtion?.id
   const didAction = actionById && approverId && actionById === approverId
 
-  const displayStatus = isMultiApprover && (empStatus === 'Approved' || empStatus === 'Rejected') ? (didAction ? empStatus : null) : empStatus
+  let displayStatus = empStatus
+
+  // For layers with multiple members, only show the badge for the person who actually acted
+  if (isMultiApprover && layerFinalStatus !== 'Pending' && !didAction) {
+    displayStatus = null
+  }
 
   const { bg, text, icon } = getStatus(displayStatus)
 
