@@ -14,9 +14,11 @@ function AssetReturnRequestTableSelection({
   columns = [],
   actions = [],
   onRowClick,
+  rowClassName,
   handlePageChange,
   handlePageSizeChange,
   pageSize,
+  searchDisabled = false,
 }) {
   console.log({ columns, actions })
   return (
@@ -43,7 +45,7 @@ function AssetReturnRequestTableSelection({
                 placeholder="Name, code, category name..."
                 value={searchText}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                disabled={!company}
+                disabled={!company || searchDisabled}
               />
               {searchText && (
                 <Button variant="outline-secondary" onClick={handleClearSearch}>
@@ -61,6 +63,8 @@ function AssetReturnRequestTableSelection({
           actions={actions}
           loading={tableLoading}
           onRowClick={onRowClick}
+          rowClassName={rowClassName}
+          srStartsFrom={(pagination.currentPage - 1) * pageSize}
           emptyText={'No Asset Return Requests found'}
         />
         {company && data.length > 0 && !tableLoading && (

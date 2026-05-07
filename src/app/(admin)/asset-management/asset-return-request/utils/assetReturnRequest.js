@@ -64,7 +64,7 @@ export const assetReturnRequestApi = {
   },
 
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/asset-management/asset-return-request/`, {
+    const response = await fetch(`${API_BASE_URL}/asset-management/asset-return-request/create/`, {
       method: 'POST',
       headers: getHeaders(),
       body: JSON.stringify(data),
@@ -82,7 +82,7 @@ export const assetReturnRequestApi = {
   },
 
   delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/asset-management/asset-return-request/${id}/`, {
+    const response = await fetch(`${API_BASE_URL}/asset-management/asset-return-request/${id}/delete/`, {
       method: 'DELETE',
       headers: getHeaders(),
     })

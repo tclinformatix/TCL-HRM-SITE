@@ -19,6 +19,8 @@ import { EMPTY_PAGINATION } from '@/utils/pagination'
 import { useAssetReturnRequestTableConfig } from './hooks/useAssetReturnRequestTableConfig'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { useRouter } from 'next/navigation'
+import AssetReturnRequestCreateModal from './modals/AssetReturnRequestCreateModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 
 function AssetReturnRequestPage() {
   const searchParams = useSearchParams()
@@ -32,11 +34,16 @@ function AssetReturnRequestPage() {
   const [initLoading, setInitLoading] = useState(true)
   const [modelHistoryData, setModelHistoryData] = useState(null)
   const [tableLoading, setTableLoading] = useState(false)
-  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
+  const [localSearchText, setLocalSearchText] = useState(searchParams.get('search') || '')
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [pageSize, setPageSize] = useState(20)
-  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(Number(searchParams.get('page_size')) || 20)
+  const [page, setPage] = useState(Number(searchParams.get('page')) || 1)
   const [returnRequestList, setReturnRequestList] = useState([])
+  const [assignments, setAssignments] = useState([])
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [createSubmitting, setCreateSubmitting] = useState(false)
+  const [loadingModalAssignments, setLoadingModalAssignments] = useState(false)
+  const [createError, setCreateError] = useState('')
   const [selected, setSelected] = useState(null)
   const [deleteError, setDeleteError] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -49,13 +56,14 @@ function AssetReturnRequestPage() {
       setCategory(null)
       setSubcategory(null)
       setStatus(null)
-      setSearchText('')
+      setLocalSearchText('')
       return
     }
     try {
       const data = await assetReturnRequestApi.getUtils(companyId, categoryId)
       setCategories(data.categories || [])
       setSubcategories(data.sub_categories || [])
+      setAssignments(data.assignments || [])
       const statusMap = data.status || {}
       const statusArray = Object.entries(statusMap).map(([key, value]) => ({
         id: key, // This becomes "PENDING", "APPROVED", etc.
@@ -68,6 +76,19 @@ function AssetReturnRequestPage() {
       setSubcategories([])
       setStatuses([])
       showToast(err.message || 'Failed to load filter options', 'error')
+    }
+  }, [])
+
+  const loadModalAssignmentsData = useCallback(async (companyId, categoryId = null) => {
+    if (!companyId) {
+      setAssignments([])
+      return
+    }
+    try {
+      const data = await assetReturnRequestApi.getUtils(companyId, categoryId)
+      setAssignments(data.assignments || [])
+    } catch (err) {
+      showToast(err.message || 'Failed to load assignments', 'error')
     }
   }, [])
 
@@ -139,30 +160,85 @@ function AssetReturnRequestPage() {
       setCategory(categoryId)
       setSubcategories([]) // Clear subcategories when category changes
       setSubcategory(null) // Clear selected subcategory
-      setSearchText('') // Clear search text when category changes
-      patchUrl({ category: categoryId || '' }, ['subcategory']) // Update URL and remove subcategory param
+      setLocalSearchText('') // Clear search text when category changes
+      setPage(1)
+      patchUrl({ category: categoryId || '', page: 1 }, ['subcategory']) // Update URL and remove subcategory param
       await loadUtilsData(company, categoryId) // Reload utils to get subcategories for the selected category
     },
-    [company, loadUtilsData],
+    [company, loadUtilsData, patchUrl],
   )
 
   const handleSubcategoryChange = useCallback((subcategoryId) => {
     setSubcategory(subcategoryId)
-    setSearchText('') // Clear search text when subcategory changes
-    patchUrl({ subcategory: subcategoryId || '' })
-  }, [])
+    setLocalSearchText('') // Clear search text when subcategory changes
+    setPage(1)
+    patchUrl({ subcategory: subcategoryId || '', page: 1 })
+  }, [patchUrl])
 
   const handleStatusChange = useCallback((status) => {
     setStatus(status)
-    patchUrl({ status: status || '' })
-  }, [])
+    setPage(1)
+    patchUrl({ status: status || '', page: 1 })
+  }, [patchUrl])
 
   const handleResetFilter = useCallback(async () => {
-    patchUrl({}, ['category', 'subcategory', 'status'], [setCategory(null), setSubcategory(null), setStatus(null), setSearchText('')])
+    setCategory(null)
+    setSubcategory(null)
+    setStatus(null)
+    setLocalSearchText('')
+    setPage(1)
+    patchUrl({}, ['category', 'subcategory', 'status', 'search', 'page'])
     await loadUtilsData(company)
-  }, [])
+  }, [company, loadUtilsData, patchUrl])
 
-  const handleReturnAsset = useCallback(() => {}, [])
+  const handleReturnAsset = useCallback(async () => {
+    setShowCreateModal(true)
+    setCreateError('')
+    if (company) {
+      setLoadingModalAssignments(true)
+      try {
+        await loadModalAssignmentsData(company)
+      } finally {
+        setLoadingModalAssignments(false)
+      }
+    }
+  }, [company, loadModalAssignmentsData])
+
+  const handleCreateReturnRequest = useCallback(
+    async (payload) => {
+      setCreateSubmitting(true)
+      setCreateError('')
+      try {
+        await assetReturnRequestApi.create(payload)
+        setShowCreateModal(false)
+        showToast('Asset return request created successfully', 'success')
+        fetchReturnRequests(company, page, pageSize, {
+          category: category || '',
+          subcategory: subcategory || '',
+          status: status || '',
+          search: searchParams.get('search') || '',
+        })
+      } catch (error) {
+        setCreateError(error.message || 'Failed to create return request')
+      } finally {
+        setCreateSubmitting(false)
+      }
+    },
+    [company, page, pageSize, category, subcategory, status, searchParams, fetchReturnRequests],
+  )
+
+  const handleModalCategoryChange = useCallback(
+    async (categoryId) => {
+      if (!company) return
+      setLoadingModalAssignments(true)
+      try {
+        await loadModalAssignmentsData(company, categoryId)
+      } finally {
+        setLoadingModalAssignments(false)
+      }
+    },
+    [company, loadModalAssignmentsData],
+  )
 
   const handleOpenModelHistory = useCallback(async () => {
     try {
@@ -174,34 +250,54 @@ function AssetReturnRequestPage() {
     }
   }, [])
 
+  const handleOpenRecordHistory = useCallback(async () => {
+    if (!selected) return
+    try {
+      return await assetReturnRequestApi.getHistory(selected.pk ?? selected.id)
+    } catch (error) {
+      showToast('Failed to load record history', 'error')
+    }
+  }, [selected])
+
   const handleSearchChange = useCallback((text) => {
-    patchUrl('search', text, setSearchText)
+    setLocalSearchText(text)
   }, [])
 
   const handleClearSearch = useCallback(() => {
-    patchUrl('search', '', setSearchText)
-  }, [])
+    setLocalSearchText('')
+    patchUrl({ search: '', page: 1 })
+  }, [patchUrl])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      const searchInUrl = searchParams.get('search') || ''
+      if (localSearchText !== searchInUrl) {
+        patchUrl({ search: localSearchText, page: 1 })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [localSearchText, patchUrl, searchParams])
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!selected) return
     setDeleting(true)
     setDeleteError('')
     try {
-      await assetReturnRequestApi.delete(selected.id)
+      await assetReturnRequestApi.delete(selected.pk)
       deleteConfirmModal.hide()
       showToast('Asset return request deleted successfully', 'success')
       fetchReturnRequests(company, page, pageSize, {
         category: category || '',
         subcategory: subcategory || '',
         status: status || '',
-        search: searchText || '',
+        search: searchParams.get('search') || '',
       })
     } catch (error) {
       setDeleteError(error.message || 'Failed to delete request')
     } finally {
       setDeleting(false)
     }
-  }, [selected, company, page, pageSize, category, subcategory, status, searchText, fetchReturnRequests, deleteConfirmModal])
+  }, [selected, company, page, pageSize, category, subcategory, status, searchParams, fetchReturnRequests, deleteConfirmModal])
 
   useEffect(() => {
     if (!company) return
@@ -209,10 +305,10 @@ function AssetReturnRequestPage() {
       category: category || '',
       subcategory: subcategory || '',
       status: status || '',
-      search: searchText || '',
+      search: searchParams.get('search') || '',
     }
     fetchReturnRequests(company, page, pageSize, filters)
-  }, [company, category, subcategory, status, searchText, pageSize, page, fetchReturnRequests])
+  }, [company, category, subcategory, status, searchParams, pageSize, page, fetchReturnRequests])
 
   const handlePageChange = useCallback((newPage) => {
     setPage(newPage)
@@ -221,7 +317,7 @@ function AssetReturnRequestPage() {
 
   const handlePageSizeChange = useCallback((newPageSize) => {
     setPageSize(newPageSize)
-    patchUrl('page', 1)
+    patchUrl({ page: 1, page_size: newPageSize })
   }, [])
 
   const { columns, actions } = useAssetReturnRequestTableConfig({
@@ -238,6 +334,11 @@ function AssetReturnRequestPage() {
   const categoryOptions = useOpt(categories, 'id', 'name')
   const subcategoryOptions = useOpt(subcategories, 'id', 'name')
   const statusOptions = useOpt(statuses, 'id', 'name')
+  const assignmentOptions = useOpt(
+    assignments,
+    'pk',
+    (item) => `${item.asset_name} (${item.asset_code}) - ${item.operator_information?.employee_full_name || ''}`,
+  )
 
   const canResetFilter = useMemo(() => {
     return !!(category || subcategory || status)
@@ -263,7 +364,7 @@ function AssetReturnRequestPage() {
               companyOptions={companyOptions}
               company={company}
               handleCompanyChange={handleCompanyChange}
-              // disabled={}
+              disabled={showCreateModal}
               categoryOptions={categoryOptions}
               category={category}
               handleCategoryChange={handleCategoryChange}
@@ -291,14 +392,16 @@ function AssetReturnRequestPage() {
               company={company}
               tableLoading={tableLoading}
               pagination={pagination}
-              searchText={searchText}
+              searchText={localSearchText}
               handleSearchChange={handleSearchChange}
               handleClearSearch={handleClearSearch}
               data={returnRequestList} // Pass the actual data here
               columns={columns} // Define and pass the actual columns here
               actions={actions} // Define and pass the actual actions here
-              onRowClick={(row) => router.push(`/asset-management/asset-return-request/${row.id}${company ? `?company=${company}` : ''}`)} // Navigate to details page on row click
+              onRowClick={(row) => router.push(`/asset-management/asset-return-request/${row.pk ?? row.id}${company ? `?company=${company}` : ''}`)} // Navigate to details page on row click
               rowClassName={() => 'entity-list-row'}
+              pageSize={pageSize}
+              searchDisabled={showCreateModal}
               handlePageChange={handlePageChange}
               handlePageSizeChange={handlePageSizeChange}
             />
@@ -313,6 +416,25 @@ function AssetReturnRequestPage() {
           error={deleteError}
           title="Delete Return Request"
           message={`Are you sure you want to delete this return request? This action cannot be undone.`}
+        />
+
+        <AssetReturnRequestCreateModal
+          show={showCreateModal}
+          onHide={() => setShowCreateModal(false)}
+          onSave={handleCreateReturnRequest}
+          submitting={createSubmitting}
+          error={createError}
+          companyName={companyOptions.find((item) => item.value === company)?.label || ''}
+          categoryOptions={categoryOptions}
+          assignments={assignments}
+          onCategoryChange={handleModalCategoryChange}
+          loadingAssignments={loadingModalAssignments}
+        />
+
+        <RecordHistoryModal
+          show={recordHistoryModal.open}
+          fetchData={handleOpenRecordHistory}
+          onHide={recordHistoryModal.hide}
         />
       </>
     </PageAccessGuard>

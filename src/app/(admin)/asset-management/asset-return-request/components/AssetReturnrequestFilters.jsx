@@ -34,6 +34,7 @@ function AssetReturnrequestFilters({
         <Row className="">
           <Col>
             <UniversalSearchableDropdown
+              name="filter_company"
               label={'Company'}
               options={companyOptions}
               value={company}
@@ -46,6 +47,7 @@ function AssetReturnrequestFilters({
           </Col>
           <Col>
             <UniversalSearchableDropdown
+              name="filter_category"
               label={'Category'}
               options={categoryOptions}
               value={category}
@@ -58,6 +60,7 @@ function AssetReturnrequestFilters({
           </Col>
           <Col>
             <UniversalSearchableDropdown
+              name="filter_subcategory"
               label={'Sub Category'}
               options={subcategoryOptions}
               value={subcategory}
@@ -70,6 +73,7 @@ function AssetReturnrequestFilters({
           </Col>
           <Col>
             <UniversalSearchableDropdown
+              name="filter_status"
               label={'Status'}
               options={statusOptions}
               value={status}
@@ -88,7 +92,7 @@ function AssetReturnrequestFilters({
             </Button>
             {canCreate && (
               <Button variant="primary" size="sm" className="text-nowrap" onClick={handleReturnAsset} disabled={disabled || !company}>
-                <IconifyIcon icon="solar:user-plus-broken" className="me-1" /> Return Asset
+                <IconifyIcon icon="solar:undo-left-round-broken" className="me-1" /> Return Asset
               </Button>
             )}
             {canAuditViewModel && (

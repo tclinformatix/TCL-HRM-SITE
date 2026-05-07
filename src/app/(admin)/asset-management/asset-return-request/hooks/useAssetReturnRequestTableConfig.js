@@ -16,7 +16,7 @@ export const useAssetReturnRequestTableConfig = ({
         key: 'asset_name',
         render: (_, record) => (
           <div>
-            <div className="fw-semibold text-dark">{record.assignment?.asset_name || '—'}</div>
+            <div className="entity-name-link fw-semibold text-dark">{record.assignment?.asset_name || '—'}</div>
             <small className="text-muted">{record.assignment?.asset_code || '—'}</small>
           </div>
         ),
@@ -57,7 +57,7 @@ export const useAssetReturnRequestTableConfig = ({
         label: 'View Details',
         icon: 'solar:eye-broken',
         variant: 'soft-info',
-        onClick: (row) => router.push(`/asset-management/asset-return-request/${row.id}${company ? `?company=${company}` : ''}`),
+        onClick: (row) => router.push(`/asset-management/asset-return-request/${row.pk ?? row.id}${company ? `?company=${company}` : ''}`),
       },
       {
         key: 'delete',
