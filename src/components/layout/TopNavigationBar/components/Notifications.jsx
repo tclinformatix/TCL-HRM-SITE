@@ -166,7 +166,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
       return;
     }
 
-    window.location.href = notification.link;
+    window.open(notification.link, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -255,6 +255,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
 const Notifications = () => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [markingAsRead, setMarkingAsRead] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -263,13 +264,14 @@ const Notifications = () => {
   const fetchNotifications = useCallback(async () => {
     setLoading(true);
     try {
-      const [allNotifications, unreadNotifications] = await Promise.all([
+      const [allData, unreadData] = await Promise.all([
         notificationAPI.getUserNotifications(),
         notificationAPI.getUnreadNotifications()
       ]);
 
-      setNotifications(allNotifications);
-      setUnreadCount(unreadNotifications.length);
+      setNotifications(allData?.results ?? []);
+      setTotalCount(allData?.count ?? 0);
+      setUnreadCount(unreadData?.count ?? 0);
     } catch (error) {
       console.error('Error fetching notifications:', error);
     } finally {
@@ -362,7 +364,7 @@ const Notifications = () => {
                   Notifications
                   {loading && <Spinner size="sm" className="ms-2" />}
                 </h6>
-                {notifications.length > 0 && (
+                {totalCount > 0 && (
                   <div className="d-flex gap-1">
                     {unreadCount > 0 && (
                       <span className="badge bg-primary px-2 py-1" style={{ fontSize: '10px' }}>
@@ -370,7 +372,7 @@ const Notifications = () => {
                       </span>
                     )}
                     <span className="badge bg-light text-muted px-2 py-1" style={{ fontSize: '10px' }}>
-                      {notifications.length} TOTAL
+                      {totalCount} TOTAL
                     </span>
                   </div>
                 )}
@@ -425,7 +427,7 @@ const Notifications = () => {
         </SimplebarReactClient>
 
         {/* Footer */}
-        {notifications.length > 0 && (
+        {totalCount > 0 && (
           <div className="text-center py-3 border-top">
             <Link href="/notifications" className="btn btn-primary btn-sm">
               View All Notifications
