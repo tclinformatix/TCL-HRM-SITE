@@ -28,7 +28,7 @@ const RequisitionTableSection = ({
   return (
     <>
       {/* ── Toolbar ─────────────────────────────────────────────────────── */}
-      <div className="d-flex justify-content-between align-items-center mb-2 gap-3">
+      <div className="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
         <span className="fw-medium">
           All Requisitions
           <span className="text-muted ms-2 small">
@@ -36,8 +36,8 @@ const RequisitionTableSection = ({
           </span>
         </span>
 
-        <div className="d-flex gap-2">
-          <InputGroup style={{ width: 300 }}>
+        <div className="d-flex gap-2 flex-wrap align-items-center">
+          <InputGroup className="req-search-input">
             <InputGroup.Text className="bg-light border-end-0">
               <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
             </InputGroup.Text>
@@ -55,7 +55,7 @@ const RequisitionTableSection = ({
           </InputGroup>
 
           {canCreate && (
-            <Button variant="primary" size="sm" onClick={onCreateRequisition}>
+            <Button variant="primary" size="sm" onClick={onCreateRequisition} style={{ whiteSpace: 'nowrap' }}>
               <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
               Create Requisition
             </Button>

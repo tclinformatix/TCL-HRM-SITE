@@ -31,23 +31,45 @@ const useDebounce = (value, delay = 450) => {
   return debounced
 }
 
+// ── Auto page size based on viewport height ────────────────────────
+const calcAutoPageSize = () => {
+  if (typeof window === 'undefined') return 20
+  const h = window.innerHeight
+  if (h < 600) return 5
+  if (h < 750) return 8
+  if (h < 900) return 10
+  if (h < 1100) return 15
+  return 20
+}
+
 // ── Column definitions ─────────────────────────────────────────────
 const COLUMNS = [
   {
     key: 'requisition_no',
-    label: 'Requisition No',
+    label: 'Requisition No.',
     render: (v) => (
       <span className="fw-semibold requisition-no-link d-inline-block w-100">{v || '—'}</span>
     ),
   },
   {
-    key: 'project_code',
-    label: 'Project',
+    key: 'project_name',
+    label: 'Project Name',
     render: (v, r) => (
       <span>
         <span className="fw-medium">{v || '—'}</span>
-        {r.project_name && <small className="d-block text-muted">{r.project_name}</small>}
+        {r.project_short_name && (
+          <span className="d-block text-muted small">{r.project_short_name}</span>
+        )}
       </span>
+    ),
+  },
+  {
+    key: 'description',
+    label: 'Description',
+    render: (v) => (
+      <small className="text-muted text-truncate d-inline-block" style={{ maxWidth: 220 }}>
+        {v || '—'}
+      </small>
     ),
   },
   {
@@ -61,32 +83,9 @@ const COLUMNS = [
     render: (v) => <small className="text-muted">{fmtDate(v)}</small>,
   },
   {
-    key: 'priority',
-    label: 'Priority',
-    render: (v) => (
-      <Badge bg={PRIORITY_COLORS[v] ?? 'secondary'} className="text-uppercase">
-        {v || '—'}
-      </Badge>
-    ),
-  },
-  {
-    key: 'requisition_status',
-    label: 'Status',
-    render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v || '—'}</Badge>,
-  },
-  {
     key: 'created_by_name',
     label: 'Creator',
     render: (v) => <small className="text-muted">{v || '—'}</small>,
-  },
-  {
-    key: 'description',
-    label: 'Description',
-    render: (v) => (
-      <small className="text-muted text-truncate d-inline-block" style={{ maxWidth: 200 }}>
-        {v || '—'}
-      </small>
-    ),
   },
   {
     key: 'line_item_count',
@@ -103,6 +102,20 @@ const COLUMNS = [
     label: 'Total Amount',
     align: 'end',
     render: (v) => fmt(v),
+  },
+  {
+    key: 'priority',
+    label: 'Priority',
+    render: (v) => (
+      <Badge bg={PRIORITY_COLORS[v] ?? 'secondary'} className="text-uppercase">
+        {v || '—'}
+      </Badge>
+    ),
+  },
+  {
+    key: 'requisition_status',
+    label: 'Status',
+    render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v || '—'}</Badge>,
   },
 ]
 
@@ -129,6 +142,7 @@ const RequisitionListPage = () => {
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useTimedState('')
   const [searchText, setSearchText] = useState(searchParams.get('search') || '')
+  const [autoPageSize, setAutoPageSize] = useState(20) // SSR-safe; updated on client mount
 
   const debouncedSearch = useDebounce(searchText)
 
@@ -142,7 +156,10 @@ const RequisitionListPage = () => {
   }), [searchParams])
 
   const page     = useMemo(() => Number(searchParams.get('page')      || 1),  [searchParams])
-  const pageSize = useMemo(() => Number(searchParams.get('page_size') || 20), [searchParams])
+  const pageSize = useMemo(
+    () => Number(searchParams.get('page_size') || autoPageSize),
+    [searchParams, autoPageSize],
+  )
 
   // Sync debounced search input -> URL param
   useEffect(() => {
@@ -151,6 +168,25 @@ const RequisitionListPage = () => {
       patchUrl({ search: debouncedSearch, page: '1' })
     }
   }, [debouncedSearch]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto page size: set on mount and update on resize (only when user hasn't pinned page_size in URL)
+  useEffect(() => {
+    setAutoPageSize(calcAutoPageSize())
+    let timer
+    const onResize = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        if (!window.location.search.includes('page_size=')) {
+          setAutoPageSize(calcAutoPageSize())
+        }
+      }, 300)
+    }
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      clearTimeout(timer)
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Re-fetch whenever URL filters change (after init)
   useEffect(() => {
@@ -387,6 +423,16 @@ const RequisitionListPage = () => {
           .requisition-list-table tbody tr:hover .requisition-no-link {
             text-decoration: underline;
             cursor: pointer;
+          }
+          .req-search-input {
+            width: 300px;
+            max-width: 100%;
+          }
+          @media (max-width: 576px) {
+            .req-search-input {
+              width: 100%;
+              min-width: 180px;
+            }
           }
         `}</style>
 
