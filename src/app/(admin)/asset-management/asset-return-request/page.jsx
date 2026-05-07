@@ -398,7 +398,7 @@ function AssetReturnRequestPage() {
               data={returnRequestList} // Pass the actual data here
               columns={columns} // Define and pass the actual columns here
               actions={actions} // Define and pass the actual actions here
-              onRowClick={(row) => router.push(`/asset-management/asset-return-request/${row.pk ?? row.id}${company ? `?company=${company}` : ''}`)} // Navigate to details page on row click
+              onRowClick={(row) => router.push(`/asset-management/asset-return-request/${row.pk}${company ? `?company=${company}` : ''}`)} // Navigate to details page on row click
               rowClassName={() => 'entity-list-row'}
               pageSize={pageSize}
               searchDisabled={showCreateModal}
