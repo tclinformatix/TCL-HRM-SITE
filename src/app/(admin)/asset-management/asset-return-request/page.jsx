@@ -348,7 +348,7 @@ function AssetReturnRequestPage() {
     return (
       <LoadingComponent
         subName="Asset Management"
-        title="Asset Maintainers"
+        title="Asset Return Requests"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading details...'}
       />
     )

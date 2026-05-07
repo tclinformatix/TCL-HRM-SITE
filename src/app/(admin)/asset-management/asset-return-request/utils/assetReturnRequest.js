@@ -13,9 +13,9 @@ const getHeaders = () => {
 
 const handleApiError = async (response) => {
   if (!response.ok) {
-    const error = await response.json().catch(() => {
-      error: 'Unknown error occurred'
-    })
+    const error = await response.json().catch(() => ({
+      error: 'Unknown error occurred',
+    }))
     const message = error.error || error.detail || 'Api request failed'
     const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
     throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
