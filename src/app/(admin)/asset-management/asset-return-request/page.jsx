@@ -21,6 +21,7 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { useRouter } from 'next/navigation'
 import AssetReturnRequestCreateModal from './modals/AssetReturnRequestCreateModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import useTimedState from '@/hooks/useTimedState'
 
 function AssetReturnRequestPage() {
   const searchParams = useSearchParams()
@@ -43,9 +44,9 @@ function AssetReturnRequestPage() {
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [createSubmitting, setCreateSubmitting] = useState(false)
   const [loadingModalAssignments, setLoadingModalAssignments] = useState(false)
-  const [createError, setCreateError] = useState('')
+  const [createError, setCreateError] = useTimedState('')
   const [selected, setSelected] = useState(null)
-  const [deleteError, setDeleteError] = useState('')
+  const [deleteError, setDeleteError] = useTimedState('')
   const [deleting, setDeleting] = useState(false)
 
   const loadUtilsData = useCallback(async (companyId, categoryId = null) => {
