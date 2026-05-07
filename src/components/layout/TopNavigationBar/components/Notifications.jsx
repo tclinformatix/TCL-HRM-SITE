@@ -7,6 +7,10 @@ import Link from 'next/link'
 import React, { useState, useEffect, useCallback } from 'react'
 import { Col, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Row, Spinner } from 'react-bootstrap'
 import BaseURL from '@/components/BaseURL'
+import { secureTokenManager } from '@/utils/secureTokenManager'
+import { useNotificationContext } from '@/context/useNotificationContext'
+
+const token = secureTokenManager.getToken('access_token')
 
 // API service functions
 const notificationAPI = {
@@ -94,6 +98,51 @@ const getNotificationStyle = (type) => {
 const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const { notification, read, time_ago, id } = userNotification
   const style = getNotificationStyle(notification.notification_type)
+  const { showNotification } = useNotificationContext()
+
+  const handleDownloadLink = async (url) => {
+    try {
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      if (response.ok) {
+        const blob = await response.blob()
+        const objectUrl = window.URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = objectUrl
+
+        const contentDisposition = response.headers.get('content-disposition')
+        let filename = 'report.xlsx'
+        if (contentDisposition) {
+          const match = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
+          if (match && match[1]) filename = match[1].replace(/['"]/g, '')
+        }
+
+        a.download = filename
+        document.body.appendChild(a)
+        a.click()
+        window.URL.revokeObjectURL(objectUrl)
+        document.body.removeChild(a)
+      } else {
+        const data = await response.json().catch(() => ({}))
+        showNotification({
+          title: 'Download Failed',
+          message: data.detail || 'File not found or already downloaded.',
+          variant: 'danger',
+          delay: 5000,
+        })
+      }
+    } catch (error) {
+      console.error('Failed to download file:', error)
+      showNotification({
+        title: 'Download Failed',
+        message: 'An error occurred while downloading the file.',
+        variant: 'danger',
+        delay: 5000,
+      })
+    }
+  }
 
   const handleClick = async (e) => {
     e.preventDefault()
@@ -107,10 +156,15 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
       }
     }
 
-    // Navigate to link if provided
-    if (notification.link) {
-      window.location.href = notification.link // Changed from window.open(..., '_blank')
+    if (!notification.link) return
+
+    // Handle download-temp links with auth headers instead of plain navigation
+    if (notification.link.includes('download-temp')) {
+      await handleDownloadLink(notification.link)
+      return
     }
+
+    window.open(notification.link, '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -194,6 +248,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
 const Notifications = () => {
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
+  const [totalCount, setTotalCount] = useState(0)
   const [loading, setLoading] = useState(false)
   const [markingAsRead, setMarkingAsRead] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
@@ -202,13 +257,11 @@ const Notifications = () => {
   const fetchNotifications = useCallback(async () => {
     setLoading(true)
     try {
-      const [allNotifications, unreadNotifications] = await Promise.all([
-        notificationAPI.getUserNotifications(),
-        notificationAPI.getUnreadNotifications(),
-      ])
+      const [allData, unreadData] = await Promise.all([notificationAPI.getUserNotifications(), notificationAPI.getUnreadNotifications()])
 
-      setNotifications(allNotifications)
-      setUnreadCount(unreadNotifications.length)
+      setNotifications(allData?.results ?? [])
+      setTotalCount(allData?.count ?? 0)
+      setUnreadCount(unreadData?.count ?? 0)
     } catch (error) {
       console.error('Error fetching notifications:', error)
     } finally {
@@ -301,7 +354,7 @@ const Notifications = () => {
                   Notifications
                   {loading && <Spinner size="sm" className="ms-2" />}
                 </h6>
-                {notifications.length > 0 && (
+                {totalCount > 0 && (
                   <div className="d-flex gap-1">
                     {unreadCount > 0 && (
                       <span className="badge bg-primary px-2 py-1" style={{ fontSize: '10px' }}>
@@ -309,7 +362,7 @@ const Notifications = () => {
                       </span>
                     )}
                     <span className="badge bg-light text-muted px-2 py-1" style={{ fontSize: '10px' }}>
-                      {notifications.length} TOTAL
+                      {totalCount} TOTAL
                     </span>
                   </div>
                 )}
@@ -359,7 +412,7 @@ const Notifications = () => {
         </SimplebarReactClient>
 
         {/* Footer */}
-        {notifications.length > 0 && (
+        {totalCount > 0 && (
           <div className="text-center py-3 border-top">
             <Link href="/notifications" className="btn btn-primary btn-sm">
               View All Notifications
