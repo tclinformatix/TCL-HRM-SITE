@@ -302,9 +302,9 @@ const AttendanceRecordPage = () => {
     }, []);
 
     // Optimized alert function
-    const showAlert = useCallback((message, type) => {
+    const showAlert = useCallback((message, type, duration = 4000) => {
         setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), duration);
     }, []);
 
     // Only abort for attendance records (when filters change rapidly)
@@ -1557,7 +1557,10 @@ const AttendanceRecordPage = () => {
                 headers: { 'Authorization': `Bearer ${API_TOKEN}` },
             });
 
-            if (response.ok) {
+            if (response.status === 202) {
+                const data = await response.json();
+                showAlert(data.detail || 'File is being processed. You will be notified when it is completed.', 'info', 8000);
+            } else if (response.ok) {
                 const blob = await response.blob();
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');

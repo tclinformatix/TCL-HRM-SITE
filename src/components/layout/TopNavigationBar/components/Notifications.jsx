@@ -8,6 +8,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Col, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Row, Spinner } from 'react-bootstrap';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { useNotificationContext } from '@/context/useNotificationContext';
 
 const token = secureTokenManager.getToken('access_token');
 
@@ -99,6 +100,51 @@ const getNotificationStyle = (type) => {
 const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const { notification, read, time_ago, id } = userNotification;
   const style = getNotificationStyle(notification.notification_type);
+  const { showNotification } = useNotificationContext();
+
+  const handleDownloadLink = async (url) => {
+    try {
+      const response = await fetch(url, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const objectUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objectUrl;
+
+        const contentDisposition = response.headers.get('content-disposition');
+        let filename = 'report.xlsx';
+        if (contentDisposition) {
+          const match = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+          if (match && match[1]) filename = match[1].replace(/['"]/g, '');
+        }
+
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(objectUrl);
+        document.body.removeChild(a);
+      } else {
+        const data = await response.json().catch(() => ({}));
+        showNotification({
+          title: 'Download Failed',
+          message: data.detail || 'File not found or already downloaded.',
+          variant: 'danger',
+          delay: 5000,
+        });
+      }
+    } catch (error) {
+      console.error('Failed to download file:', error);
+      showNotification({
+        title: 'Download Failed',
+        message: 'An error occurred while downloading the file.',
+        variant: 'danger',
+        delay: 5000,
+      });
+    }
+  };
 
   const handleClick = async (e) => {
     e.preventDefault();
@@ -112,10 +158,15 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
       }
     }
 
-    // Navigate to link if provided
-    if (notification.link) {
-      window.location.href = notification.link; // Changed from window.open(..., '_blank')
+    if (!notification.link) return;
+
+    // Handle download-temp links with auth headers instead of plain navigation
+    if (notification.link.includes('download-temp')) {
+      await handleDownloadLink(notification.link);
+      return;
     }
+
+    window.location.href = notification.link;
   };
 
   return (
