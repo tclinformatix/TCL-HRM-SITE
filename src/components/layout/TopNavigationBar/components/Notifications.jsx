@@ -328,7 +328,7 @@ const Notifications = () => {
                 userNotification={notification}
                 onMarkAsRead={handleMarkAsRead}
               />
-            ))}
+            )))}
         </SimplebarReactClient>
 
         {/* Footer */}

@@ -67,7 +67,7 @@ const AppProvidersWrapper = ({ children }) => {
                 {children}
               </MenuPermissionProvider>
             </AppNotificationProvider>
-            <ToastContainer theme="colored" />
+            <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 5000 }} />
           </NotificationProvider>
         </LayoutProvider>
       </BrandingProvider>
