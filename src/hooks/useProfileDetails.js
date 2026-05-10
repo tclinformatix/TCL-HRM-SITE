@@ -11,23 +11,35 @@ export const useProfileDetails = () => {
     const [detailedUserError, setDetailedUserError] = useState(null);
 
     // Map branding user to the format expected by this hook, 
-    // merging with detailed data when it arrives
+    // Merge Branding (Shell) data with Detailed (Lazy) data
     const userData = useMemo(() => {
-        const base = detailedUserData || brandingUser;
-        if (!base) return null;
+        if (!detailedUserData && !brandingUser) return null;
+
+        // Capitalize gender if present
+        const rawGender = detailedUserData?.employee_gender || '';
+        const formattedGender = rawGender ? rawGender.charAt(0).toUpperCase() + rawGender.slice(1) : '';
 
         return {
-            ...base,
-            employee_full_name: base.full_name || base.employee_full_name,
-            employee_photo: base.profile_photo_url || base.employee_photo,
-            employee_department: base.department_id || base.employee_department, 
-            employee_designation: typeof base.employee_designation === 'object' 
-                ? base.employee_designation 
-                : { id: base.designation_id, title: base.designation },
-            employee_appointment_location: base.appointment_location_id || base.employee_appointment_location,
-            employee_working_location: base.working_location_id || base.employee_working_location,
+            // Base: all detailed user data
+            ...detailedUserData,
+            // Formatted fields
+            employee_gender: formattedGender,
+            // Priority Mapping: Detailed > Branding
+            employee_id: detailedUserData?.employee_id || brandingUser?.employee_id || '',
+            employee_full_name: detailedUserData?.employee_full_name || brandingUser?.full_name || '',
+            employee_photo: detailedUserData?.employee_photo || brandingUser?.profile_photo_url || '',
+            // Company branding info (from shell context)
+            employee_company_details: brandingUser?.company || null,
+            
+            // Existing mappings for legacy compatibility
+            employee_department: detailedUserData?.employee_department || brandingUser?.department_id,
+            employee_designation: typeof detailedUserData?.employee_designation === 'object' 
+                ? detailedUserData.employee_designation 
+                : { id: detailedUserData?.designation_id || brandingUser?.designation_id, title: detailedUserData?.designation || brandingUser?.designation },
+            employee_appointment_location: detailedUserData?.employee_appointment_location || brandingUser?.appointment_location_id,
+            employee_working_location: detailedUserData?.employee_working_location || brandingUser?.working_location_id,
         };
-    }, [brandingUser, detailedUserData]);
+    }, [detailedUserData, brandingUser]);
 
     const [departmentDetails, setDepartmentDetails] = useState(null);
     const [designationDetails, setDesignationDetails] = useState(null);
@@ -49,7 +61,9 @@ export const useProfileDetails = () => {
         const fetchFullDetails = async () => {
             setDetailedUserLoading(true);
             try {
-                const data = await profileAPI.getUserDetails();
+                const responseData = await profileAPI.getUserDetails();
+                // Extract from the new 'user_information' wrapper
+                const data = responseData?.user_information || responseData;
                 setDetailedUserData(data);
             } catch (err) {
                 setDetailedUserError(err.message);
