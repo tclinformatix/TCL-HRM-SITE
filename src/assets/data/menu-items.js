@@ -346,6 +346,20 @@ export const MENU_ITEMS = [
       },
     ],
   },
+    {
+    key: 'mess-fooding',
+    label: 'Mess Fooding',
+    icon: 'ri:restaurant-2-line',
+    children: [
+      {
+        key: 'mess-fooding-settings',
+        label: 'Mess Fooding',
+        url: '/mess-fooding/mess-fooding',
+        parentKey: 'mess-fooding',
+      },
+
+    ],
+  },
   {
     key: 'payroll',
     label: 'Payroll',
@@ -401,20 +415,7 @@ export const MENU_ITEMS = [
       },
     ],
   },
-  {
-    key: 'mess-fooding',
-    label: 'Mess Fooding',
-    icon: 'ri:fork-line',
-    children: [
-      {
-        key: 'mess-fooding-settings',
-        label: 'Mess Fooding',
-        url: '/mess-fooding/mess-fooding',
-        parentKey: 'mess-fooding',
-      },
 
-    ],
-  },
   {
     key: 'salary',
     label: 'Salary',

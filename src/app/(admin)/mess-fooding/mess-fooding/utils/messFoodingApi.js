@@ -28,7 +28,7 @@ export const messFoodingApi = {
     const params = new URLSearchParams()
     if (companyId) params.set('company_id', companyId)
 
-    const url = `${API_BASE_URL}/api/mess-fooding/utils/mess-fooding/utils/${params.toString() ? `?${params.toString()}` : ''}`
+    const url = `${API_BASE_URL}/api/mess-fooding/mess-fooding-util/util/${params.toString() ? `?${params.toString()}` : ''}`
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiError(response)
   },
