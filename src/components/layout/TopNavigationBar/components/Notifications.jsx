@@ -196,7 +196,7 @@ const Notifications = () => {
     allNotifications,
     loading, 
     markAsRead, 
-    fetchInitialDataFromAPI 
+    fetchUnread 
   } = useAppNotifications();
   
   const [markingAsRead, setMarkingAsRead] = useState(false);
@@ -225,9 +225,9 @@ const Notifications = () => {
   const handleToggle = useCallback((isOpen) => {
     setIsOpen(isOpen);
     if (isOpen) {
-      fetchInitialDataFromAPI();
+      fetchUnread();
     }
-  }, [fetchInitialDataFromAPI]);
+  }, [fetchUnread]);
 
   // We show unread notifications in the dropdown, or all if none unread? 
   // Let's show unread and recent ones up to 10

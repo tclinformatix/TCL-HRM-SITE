@@ -254,6 +254,7 @@ const AllNotificationsPage = () => {
         unreadNotificationsData, 
         loading: wsLoading, 
         authError: wsAuthError,
+        fetchAll,
         fetchInitialDataFromAPI,
         markAsRead
     } = useAppNotifications();
@@ -518,7 +519,7 @@ const AllNotificationsPage = () => {
                         <div className="d-flex gap-2">
                             <Button
                                 variant="outline-primary"
-                                onClick={() => currentPage === 1 ? fetchInitialDataFromAPI() : fetchNotificationsFromAPI(currentPage)}
+                                onClick={() => currentPage === 1 ? fetchAll() : fetchNotificationsFromAPI(currentPage)}
                                 disabled={loading}
                             >
                                 <IconifyIcon icon="ri:refresh-line" className="me-1" />
