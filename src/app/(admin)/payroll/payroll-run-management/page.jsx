@@ -189,6 +189,8 @@ const PayrollRunManagementPage = () => {
     const [showApprovalStatusModal, setShowApprovalStatusModal] = useState(false);
     const [approvalStatusData, setApprovalStatusData] = useState(null);
     const [loadingApprovalStatus, setLoadingApprovalStatus] = useState(false);
+    const [editingRecordId, setEditingRecordId] = useState(null);
+    const [editingBaseSalary, setEditingBaseSalary] = useState('');
 
     // Alert state
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -1870,11 +1872,6 @@ const PayrollRunManagementPage = () => {
     };
 
     const handleDisbursementSave = async () => {
-        if (searchTerm && searchTerm.trim() !== '') {
-            showAlert('Please clear the search filter before disbursing', 'warning');
-            return;
-        }
-
         if (selectedEmployeesForDisbursement.length === 0) {
             showAlert('Please select at least one employee to disburse', 'warning');
             return;
@@ -1909,6 +1906,8 @@ const PayrollRunManagementPage = () => {
 
     const getEmployeeDetailsById = (employeeId) => {
         const record = sortedAndFilteredExcelData.find(r =>
+            (r.employee_id_display || r.employee_id) === employeeId
+        ) || excelData.find(r =>
             (r.employee_id_display || r.employee_id) === employeeId
         );
 
@@ -3899,26 +3898,58 @@ const PayrollRunManagementPage = () => {
                                                             padding: '6px',
                                                             verticalAlign: 'middle'
                                                         }}>
-                                                            <Form.Control
-                                                                type="number"
-                                                                size="sm"
-                                                                value={record.base_salary || 0}
-                                                                onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'base_salary', e.target.value)}
-                                                                disabled={true}
-                                                                autoComplete="off"
-                                                                spellCheck={false}
-                                                                style={{
-                                                                    fontSize: '13px',
-                                                                    border: '1px solid var(--bs-border-color)',
-                                                                    borderRadius: '4px',
-                                                                    textAlign: 'right',
-                                                                    height: '36px',
-                                                                    backgroundColor: 'var(--bs-secondary-bg)',
-                                                                    color: 'var(--bs-body-color)'
-                                                                }}
-                                                                step="0.01"
-                                                                min="0"
-                                                            />
+                                                            {editingRecordId === record.id ? (
+                                                                <Form.Control
+                                                                    type="number"
+                                                                    size="sm"
+                                                                    value={editingBaseSalary}
+                                                                    onChange={(e) => {
+                                                                        setEditingBaseSalary(e.target.value);
+                                                                        handleExcelDataUpdateEnhanced(record.id, 'base_salary', e.target.value);
+                                                                    }}
+                                                                    onBlur={() => setEditingRecordId(null)}
+                                                                    onKeyDown={(e) => {
+                                                                        if (e.key === 'Enter' || e.key === 'Escape') setEditingRecordId(null);
+                                                                    }}
+                                                                    autoFocus
+                                                                    autoComplete="off"
+                                                                    style={{
+                                                                        fontSize: '13px',
+                                                                        border: '1px solid var(--bs-primary)',
+                                                                        borderRadius: '4px',
+                                                                        textAlign: 'right',
+                                                                        height: '36px',
+                                                                        backgroundColor: 'var(--bs-body-bg)',
+                                                                        color: 'var(--bs-body-color)'
+                                                                    }}
+                                                                    step="0.01"
+                                                                    min="0"
+                                                                />
+                                                            ) : (
+                                                                <div
+                                                                    title={!uiPermissions.isReadOnly && !isPaid && !isApproved ? 'Click to edit' : ''}
+                                                                    style={{
+                                                                        fontSize: '13px',
+                                                                        textAlign: 'right',
+                                                                        padding: '8px',
+                                                                        cursor: !uiPermissions.isReadOnly && !isPaid && !isApproved ? 'pointer' : 'default',
+                                                                        borderBottom: !uiPermissions.isReadOnly && !isPaid && !isApproved ? '1px dashed #aaa' : 'none',
+                                                                        backgroundColor: 'var(--bs-secondary-bg)',
+                                                                        borderRadius: '4px',
+                                                                        minHeight: '36px',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'flex-end'
+                                                                    }}
+                                                                    onClick={() => {
+                                                                        if (uiPermissions.isReadOnly || isPaid || isApproved) return;
+                                                                        setEditingRecordId(record.id);
+                                                                        setEditingBaseSalary(record.base_salary || 0);
+                                                                    }}
+                                                                >
+                                                                    {record.base_salary || 0}
+                                                                </div>
+                                                            )}
                                                         </td>
 
                                                         {/* Total Days in Month */}

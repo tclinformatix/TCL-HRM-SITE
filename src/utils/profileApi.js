@@ -11,6 +11,22 @@ const getAuthHeaders = () => {
 };
 
 export const profileAPI = {
+    // Get full user profile details
+    async getUserDetails() {
+        try {
+            const response = await fetch(`${BaseURL}/api/auth/get-user-details/`, {
+                headers: getAuthHeaders(),
+            });
+
+            if (response.ok) {
+                return await response.json();
+            }
+            throw new Error('Failed to fetch user details');
+        } catch (error) {
+            throw error;
+        }
+    },
+
     // Get department details
     async getDepartmentDetails(departmentId) {
         try {

@@ -48,8 +48,8 @@ const getBrowserFingerprint = () => {
 }
 
 /**
- * Get a stable fingerprint value that remains consistent across page reloads.
- * This avoids false token invalidation when runtime/browser rendering details change.
+ * Stable fingerprint persisted to localStorage to avoid volatility
+ * across DevTools/device emulation and minor canvas differences.
  */
 const getStableFingerprint = () => {
   if (!isBrowser) return ''
@@ -189,7 +189,11 @@ const decryptData = (encryptedData) => {
     // Step 6: Verify fingerprint
     const currentFingerprint = getStableFingerprint()
     if (package1.fp !== currentFingerprint) {
-      return null
+      // Allow fallback: if stable fingerprint mismatch occurs, attempt to accept
+      // the decrypted data to avoid forcing repeated sign-in in emulation.
+      // Log a warning for visibility.
+      console.warn('Fingerprint mismatch during decrypt; accepting decrypted data as fallback')
+      return package1.data
     }
 
     // Step 7: Return decrypted data

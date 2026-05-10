@@ -6,11 +6,13 @@ import { Toaster } from 'react-hot-toast'
 import { DEFAULT_PAGE_TITLE } from '@/context/constants'
 import dynamic from 'next/dynamic'
 
-const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then((mod) => mod.LayoutProvider), {
-  ssr: false,
-})
-import { NotificationProvider } from '@/context/useNotificationContext'
-import { MenuPermissionProvider } from '@/context/MenuPermissionContext'
+const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then(mod => mod.LayoutProvider), {
+  ssr: false
+});
+import { NotificationProvider } from '@/context/useNotificationContext';
+import { MenuPermissionProvider } from '@/context/MenuPermissionContext';
+import { BrandingProvider } from '@/context/BrandingContext';
+import { AppNotificationProvider } from '@/context/AppNotificationContext';
 
 const AppProvidersWrapper = ({ children }) => {
   const handleChangeTitle = () => {
@@ -57,12 +59,18 @@ const AppProvidersWrapper = ({ children }) => {
 
   return (
     <SessionProvider>
-      <LayoutProvider>
-        <NotificationProvider>
-          <MenuPermissionProvider>{children}</MenuPermissionProvider>
-          <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 5000 }} />
-        </NotificationProvider>
-      </LayoutProvider>
+      <BrandingProvider>
+        <LayoutProvider>
+          <NotificationProvider>
+            <AppNotificationProvider>
+              <MenuPermissionProvider>
+                {children}
+              </MenuPermissionProvider>
+            </AppNotificationProvider>
+            <ToastContainer theme="colored" />
+          </NotificationProvider>
+        </LayoutProvider>
+      </BrandingProvider>
     </SessionProvider>
   )
 }

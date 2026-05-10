@@ -63,7 +63,6 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <head>
         <style suppressHydrationWarning>{splashScreenStyles}</style>
-        <DynamicFaviconLoader />
       </head>
       <body className={figtree.className}>
         <div id="splash-screen">
@@ -78,6 +77,7 @@ export default function RootLayout({ children }) {
         <NextTopLoader color="#604ae3" showSpinner={false} />
         <div id="__next_splash">
           <AppProvidersWrapper>
+            <DynamicFaviconLoader />
             {/* Monitor and maintain authentication session */}
             <SessionChecker />
             {/* Initialize Menu API on app startup */}

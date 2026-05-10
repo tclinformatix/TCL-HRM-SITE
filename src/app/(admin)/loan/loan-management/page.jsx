@@ -80,12 +80,13 @@ const LoanManagementPage = () => {
 
     // Filter states
     const [filters, setFilters] = useState({
-        status: 'PENDING',
+        status: '',
         employeeId: '',
-        startDate: '',      
-        endDate: '',       
+        startDate: '',
+        endDate: '',
         companyId: '',
-        loanTypeId: ''
+        loanTypeId: '',
+        search: ''
     });
 
     // Modal states
@@ -209,7 +210,7 @@ const LoanManagementPage = () => {
     };
 
     const clearFilters = () => {
-        setFilters({ status: '', employeeId: '', startDate: '', endDate: '', companyId: '', loanTypeId: '' });
+        setFilters({ status: '', employeeId: '', startDate: '', endDate: '', companyId: '', loanTypeId: '', search: '' });
         setSearchTerm('');
         setCurrentPage(1);
     };
@@ -230,12 +231,13 @@ const LoanManagementPage = () => {
         try {
             setTableLoading(true);
             const filterParams = {
-                status: filters.status !== 'null' ? filters.status : '',
+                status: filters.status,
                 employee_id: filters.employeeId,
                 start_date: filters.startDate,
                 end_date: filters.endDate,
                 company_id: filters.companyId,
                 loan_type_id: filters.loanTypeId,
+                search: filters.search,
                 page: page,
             };
 
@@ -254,90 +256,31 @@ const LoanManagementPage = () => {
         } finally {
             setTableLoading(false);
         }
-    }, [filters.status, filters.employeeId, filters.startDate, filters.endDate, filters.companyId, filters.loanTypeId, showAlert]);
-
-    const fetchEmployees = useCallback(async () => {
-        try {
-            const response = await fetchUtilsAPI();
-            if (response.ok) {
-                const data = await response.json();
-                setEmployees(data.employees || []);
-            }
-        } catch (error) {
-            console.error('Error fetching employees:', error);
-        }
-    }, [API_BASE_URL]);
-
-    const fetchCompanies = useCallback(async () => {
-        try {
-            const response = await fetchUtilsAPI()
-            if (response.ok) {
-                const data = await response.json();
-                setCompanies(data.companies || []);
-            }
-        } catch (error) {
-            console.error('Error fetching companies:', error);
-        }
-    }, [API_BASE_URL]);
-
-    const fetchLocations = useCallback(async () => {
-        try {
-            const response = await fetchUtilsAPI()
-            if (response.ok) {
-                const data = await response.json();
-                setLocations(data.locations || []);
-            }
-        } catch (error) {
-            console.error('Error fetching locations:', error);
-        }
-    }, [API_BASE_URL]);
-
-    const fetchLoanTypes = useCallback(async () => {
-        try {
-            const response = await fetchUtilsAPI();
-            if (response.ok) {
-                const data = await response.json();
-                setLoanTypes(data.loan_types || []);
-            }
-        } catch (error) {
-            console.error('Error fetching loan types:', error);
-        }
-    }, []);
+    }, [filters.status, filters.employeeId, filters.startDate, filters.endDate, filters.companyId, filters.loanTypeId, filters.search, showAlert]);
 
     const fetchStaticData = useCallback(async () => {
         try {
             setLoading(true);
-            await Promise.all([
-                fetchEmployees(),
-                fetchCompanies(),
-                fetchLoanTypes(),
-                fetchLocations()
-            ]);
+            const response = await fetchUtilsAPI();
+            if (response.ok) {
+                const data = await response.json();
+                setEmployees(data.employees || []);
+                setCompanies(data.companies || []);
+                setLocations(data.locations || []);
+                setLoanTypes(data.loan_types || []);
+                setPeriodicPayPeriods(data.pay_periods || []);
+                const firstCompany = data.companies?.[0];
+                if (firstCompany) {
+                    setFilters(prev => ({ ...prev, companyId: String(firstCompany.id) }));
+                }
+            }
         } catch (error) {
             console.error('Error fetching static data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
         }
-    }, [fetchEmployees, fetchCompanies, fetchLoanTypes, fetchLocations, showAlert]);
-
-    const fetchPayPeriods = useCallback(async (companyId) => {
-        if (!companyId) return;
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/employee/utils/`, {
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setPeriodicPayPeriods(data.pay_periods || []); // Note: pay_periods not payperiods
-            }
-        } catch (error) {
-            console.error('Error fetching pay periods:', error);
-        }
-    }, [API_BASE_URL]);
+    }, [showAlert]);
 
     const fetchLoanDetail = async (loanId) => {
         try {
@@ -777,7 +720,6 @@ const LoanManagementPage = () => {
     const handlePeriodicExportModalClose = () => {
         setShowPeriodicExportModal(false);
         setPeriodicExportError('');
-        setPeriodicPayPeriods([]);
         setPeriodicExportFilters({
             company: '',
             status: '',
@@ -849,43 +791,32 @@ const LoanManagementPage = () => {
     };
 
     // ==================== FILTERED DATA & PAGINATION ====================
-    const filteredLoans = useMemo(() => {
-        if (!searchTerm.trim()) return loans;
-        
-        const searchLower = searchTerm.toLowerCase().trim();
-        return loans.filter(loan =>
-            loan.employee_name?.toLowerCase().includes(searchLower) ||
-            loan.employee?.toLowerCase().includes(searchLower) ||
-            loan.loan_type_name?.toLowerCase().includes(searchLower)
-        );
-    }, [loans, searchTerm]);
-
+    const filteredLoans = useMemo(() => loans, [loans]);
 
     // ==================== EFFECTS ====================
     useEffect(() => {
-    if (!permissionsLoading && uiPermissions.canView) {
-        fetchStaticData();
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchStaticData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchStaticData]);
 
     useEffect(() => {
-    if (!permissionsLoading && uiPermissions.canView) {
-            setCurrentPage(1);   
-            fetchLoans(1);        
+        if (!permissionsLoading && uiPermissions.canView) {
+            setCurrentPage(1);
+            fetchLoans(1);
         }
-    }, [filters.status, filters.companyId, filters.startDate, filters.endDate, filters.loanTypeId, filters.employeeId, permissionsLoading, uiPermissions.canView, fetchLoans]);
+    }, [filters.status, filters.companyId, filters.startDate, filters.endDate, filters.loanTypeId, filters.employeeId, filters.search, permissionsLoading, uiPermissions.canView, fetchLoans]);
 
     useEffect(() => {
-        if (periodicExportFilters.company && showPeriodicExportModal) {
-            fetchPayPeriods(periodicExportFilters.company);
-        } else {
-            setPeriodicPayPeriods([]);
-        }
-    }, [periodicExportFilters.company, showPeriodicExportModal, fetchPayPeriods]);
+        const timer = setTimeout(() => {
+            setFilters(prev => ({ ...prev, search: searchTerm }));
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
 
-    // ==================== LOADING STATES ====================
+// ==================== LOADING STATES ====================
     if (permissionsLoading) {
         return (
             <>
@@ -996,9 +927,9 @@ const LoanManagementPage = () => {
                                     </div>
                                 </div>
 
-                                {/* Filters */}
+                                {/* Filters — Row 1 */}
                                 <Row className="g-3 mt-3">
-                                    <Col md={2}>
+                                    <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Company</Form.Label>
                                             <Form.Select
@@ -1015,7 +946,7 @@ const LoanManagementPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={2}>
+                                    <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Employee</Form.Label>
                                             <SearchableEmployeeDropdown
@@ -1027,7 +958,7 @@ const LoanManagementPage = () => {
                                             />
                                         </Form.Group>
                                     </Col>
-                                    <Col md={2}>
+                                    <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Loan Type</Form.Label>
                                             <Form.Select
@@ -1044,7 +975,28 @@ const LoanManagementPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={2}>
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>Status</Form.Label>
+                                            <Form.Select
+                                                name="status"
+                                                value={filters.status}
+                                                onChange={handleFilterChange}
+                                            >
+                                                <option value="">All Status</option>
+                                                <option value="PENDING">Pending</option>
+                                                <option value="APPROVED">Approved</option>
+                                                <option value="REJECTED">Rejected</option>
+                                                <option value="ACTIVE">Active</option>
+                                                <option value="COMPLETED">Completed</option>
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Filters — Row 2 */}
+                                <Row className="g-3 mt-2">
+                                    <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Start Date</Form.Label>
                                             <Form.Control
@@ -1055,7 +1007,7 @@ const LoanManagementPage = () => {
                                             />
                                         </Form.Group>
                                     </Col>
-                                    <Col md={2}>
+                                    <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>End Date</Form.Label>
                                             <Form.Control
@@ -1067,21 +1019,15 @@ const LoanManagementPage = () => {
                                             />
                                         </Form.Group>
                                     </Col>
-                                    <Col md={1}>
+                                    <Col md={5}>
                                         <Form.Group>
-                                            <Form.Label>Status</Form.Label>
-                                            <Form.Select
-                                                name="status"
-                                                value={filters.status}
-                                                onChange={handleFilterChange}
-                                            >
-                                                <option value="PENDING">Pending</option>
-                                                <option value="APPROVED">Approved</option>
-                                                <option value="REJECTED">Rejected</option>
-                                                <option value="ACTIVE">Active</option>
-                                                <option value="COMPLETED">Completed</option>
-                                                <option value="null">All Status</option>
-                                            </Form.Select>
+                                            <Form.Label>Search</Form.Label>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search by employee ID, name, loan type..."
+                                                value={searchTerm}
+                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                            />
                                         </Form.Group>
                                     </Col>
                                     <Col md={1}>
@@ -1091,7 +1037,8 @@ const LoanManagementPage = () => {
                                                 <Button
                                                     variant="outline-secondary"
                                                     onClick={clearFilters}
-                                                    disabled={!filters.status && !filters.employeeId && !filters.startDate && !filters.endDate && !filters.companyId && !filters.loanTypeId && !searchTerm.trim()}
+                                                    title="Clear filters"
+                                                    disabled={!filters.status && !filters.employeeId && !filters.startDate && !filters.endDate && !filters.loanTypeId && !searchTerm.trim()}
                                                 >
                                                     <IconifyIcon icon="solar:refresh-broken" />
                                                 </Button>
