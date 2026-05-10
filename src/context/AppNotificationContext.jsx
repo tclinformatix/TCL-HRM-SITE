@@ -226,6 +226,11 @@ export const AppNotificationProvider = ({ children }) => {
                     results: prev.results.map(n => notificationIds.includes(n.id) ? { ...n, read: true, read_at: n.read_at || now } : n) 
                 } : prev);
             }
+            
+            // Re-fetch updated data from server via WebSocket
+            fetchAll();
+            fetchUnread();
+            
             return await response.json();
         } catch (error) {
             console.error('Error marking as read', error);
