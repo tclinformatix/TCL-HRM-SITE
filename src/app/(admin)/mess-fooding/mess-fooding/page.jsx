@@ -16,10 +16,10 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import useTimedState from '@/hooks/useTimedState'
 import { useMessFoodingTableConfig } from './hooks/useMessFoodingTableConfig'
 
-// Future components
-// import MessFoodingFilters from './components/MessFoodingFilters'
-// import MessFoodingTableSection from './components/MessFoodingTableSection'
-// import MessFoodingModal from './modals/MessFoodingModal'
+// Components
+import MessFoodingFilters from './components/MessFoodingFilters'
+import MessFoodingTableSection from './components/MessFoodingTableSection'
+import MessFoodingModal from './modals/MessFoodingModal'
 
 function MessFoodingPage() {
   const [companies, setCompanies] = useState([])
@@ -235,7 +235,7 @@ function MessFoodingPage() {
   const messFoodingModal = useModal()
   const deleteConfirmModal = useModal()
 
-  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const companyOptions = useOpt(companies, 'id', 'name')
   const locationOptions = useOpt(locations, 'id', 'name')
 
   const { columns, actions } = useMessFoodingTableConfig({
@@ -258,11 +258,49 @@ function MessFoodingPage() {
 
         <Row>
           <Col xl={12}>
-             <div className="card">
-                <div className="card-body">
-                    <p className="text-muted">Table and Filters will be implemented next.</p>
-                </div>
-             </div>
+            <MessFoodingFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              locationOptions={locationOptions}
+              location={location}
+              onLocationChange={handleLocationChange}
+              onResetFilter={handleResetFilter}
+              canCreate={can.create}
+              onCreateRecord={handleCreateRecord}
+            />
+
+            <MessFoodingModal
+              show={messFoodingModal.open}
+              onHide={messFoodingModal.hide}
+              onSave={handleSaveRecord}
+              submitting={submitting}
+              error={modalError}
+              companyOptions={companies}
+              mode={modalMode}
+              initialData={selected}
+            />
+
+            <MessFoodingTableSection
+              data={records}
+              columns={columns}
+              actions={actions}
+              loading={tableLoading}
+              pagination={pagination}
+              onPageChange={(page) => {
+                setPagination((p) => ({ ...p, currentPage: page }))
+                patchUrl('page', String(page))
+              }}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size)
+                setPagination((p) => ({ ...p, currentPage: 1 }))
+                patchUrl({ page_size: String(size), page: '1' })
+              }}
+              searchInput={searchInput}
+              onSearchChange={setSearchInput}
+              company={company}
+            />
           </Col>
         </Row>
 
