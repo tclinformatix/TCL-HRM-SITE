@@ -41,7 +41,8 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
 
   const handleDownloadLink = async (url) => {
     try {
-      const response = await fetch(url, {
+      const fullUrl = url.startsWith('http') ? url : `${BaseURL}${url.startsWith('/') ? '' : '/'}${url}`;
+      const response = await fetch(fullUrl, {
         headers: { 'Authorization': `Bearer ${getToken()}` },
       });
 
@@ -103,7 +104,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
       return;
     }
 
-    window.open(notification.link, '_blank', 'noopener,noreferrer');
+    window.location.href = notification.link;
   };
 
   return (
