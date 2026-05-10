@@ -255,6 +255,7 @@ const AllNotificationsPage = () => {
         loading: wsLoading, 
         authError: wsAuthError,
         fetchAll,
+        fetchInitialDataFromAPI,
         markAsRead
     } = useAppNotifications();
 
@@ -267,12 +268,10 @@ const AllNotificationsPage = () => {
     const [authError, setAuthError] = useState(false);
     // 'unread' is default; '' means all notifications
     const [statusFilter, setStatusFilter] = useState('unread');
-    const [typeFilter, setTypeFilter] = useState('');
     const [searchFilter, setSearchFilter] = useState('');
 
-    // Client-side type + search applied on current page results
+    // Client-side search applied on current page results
     const displayedNotifications = notifications.filter(n => {
-        if (typeFilter && n.notification.notification_type !== typeFilter) return false;
         if (searchFilter) {
             const s = searchFilter.toLowerCase();
             if (
@@ -283,17 +282,15 @@ const AllNotificationsPage = () => {
         return true;
     });
 
-    const notificationTypes = [...new Set(notifications.map(n => n.notification.notification_type))];
+
 
     useEffect(() => {
         setIsClient(true);
         if (!getToken()) {
             setAuthError(true);
             setLoading(false);
-        } else {
-            fetchAll(); // Fetch all on page load
         }
-    }, [fetchAll]);
+    }, []);
 
     const fetchNotificationsFromAPI = useCallback(async (page = 1) => {
         if (!isClient) return;
@@ -522,7 +519,7 @@ const AllNotificationsPage = () => {
                         <div className="d-flex gap-2">
                             <Button
                                 variant="outline-primary"
-                                onClick={() => currentPage === 1 ? fetchAll() : fetchNotificationsFromAPI(currentPage)}
+                                onClick={() => currentPage === 1 ? fetchInitialDataFromAPI() : fetchNotificationsFromAPI(currentPage)}
                                 disabled={loading}
                             >
                                 <IconifyIcon icon="ri:refresh-line" className="me-1" />
@@ -553,21 +550,7 @@ const AllNotificationsPage = () => {
                                 <option value="">All Notifications</option>
                             </Form.Select>
                         </Col>
-                        <Col md={4}>
-                            <Form.Label>Type</Form.Label>
-                            <Form.Select
-                                value={typeFilter}
-                                onChange={(e) => setTypeFilter(e.target.value)}
-                            >
-                                <option value="">All Types</option>
-                                {notificationTypes.map(type => (
-                                    <option key={type} value={type}>
-                                        {getNotificationConfig(type).label}
-                                    </option>
-                                ))}
-                            </Form.Select>
-                        </Col>
-                        <Col md={4}>
+                        <Col md={8}>
                             <Form.Label>Search</Form.Label>
                             <Form.Control
                                 type="text"
@@ -601,8 +584,8 @@ const AllNotificationsPage = () => {
                         <IconifyIcon icon="ri:notification-off-line" className="fs-1 text-muted mb-3" />
                         <h5>No notifications found</h5>
                         <p className="text-muted">
-                            {typeFilter || searchFilter
-                                ? 'Try adjusting your filters'
+                            {searchFilter
+                                ? 'Try adjusting your search query'
                                 : statusFilter === 'unread'
                                     ? 'You have no unread notifications'
                                     : 'You have no notifications yet'

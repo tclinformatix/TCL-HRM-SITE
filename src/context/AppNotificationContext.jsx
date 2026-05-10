@@ -53,8 +53,8 @@ export const AppNotificationProvider = ({ children }) => {
         ws.onopen = () => {
             setIsConnected(true);
             setAuthError(false);
-            ws.send(JSON.stringify({ action: 'fetch_all' }));
-            ws.send(JSON.stringify({ action: 'fetch_unread' }));
+            // We no longer send fetch_all and fetch_unread via WS here
+            // because we are using REST API for initial load as requested.
             if (reconnectTimeoutRef.current) {
                 clearTimeout(reconnectTimeoutRef.current);
             }
@@ -115,7 +115,41 @@ export const AppNotificationProvider = ({ children }) => {
         };
     }, []);
 
+    const fetchInitialDataFromAPI = useCallback(async () => {
+        const token = getToken();
+        if (!token) return;
+
+        setLoading(true);
+        try {
+            const [allResp, unreadResp] = await Promise.all([
+                fetch(`${BaseURL}/api/service_notification/notification/fetch-user-notifications/?page=1`, {
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+                }),
+                fetch(`${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/?page=1`, {
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+                })
+            ]);
+
+            if (allResp.ok && unreadResp.ok) {
+                const allData = await allResp.json();
+                const unreadData = await unreadResp.json();
+
+                setAllNotificationsData(allData);
+                setAllNotifications(allData.results || []);
+                
+                setUnreadNotificationsData(unreadData);
+                setUnreadNotifications(unreadData.results || []);
+                setUnreadCount(unreadData.count || (unreadData.results ? unreadData.results.length : 0));
+            }
+        } catch (error) {
+            console.error('Error fetching initial notifications via REST:', error);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
     useEffect(() => {
+        fetchInitialDataFromAPI();
         connect();
         return () => {
             if (wsRef.current) {
@@ -125,7 +159,7 @@ export const AppNotificationProvider = ({ children }) => {
                 clearTimeout(reconnectTimeoutRef.current);
             }
         };
-    }, [connect]);
+    }, [connect, fetchInitialDataFromAPI]);
 
     const fetchAll = useCallback(() => {
         if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -209,6 +243,7 @@ export const AppNotificationProvider = ({ children }) => {
             authError,
             fetchAll,
             fetchUnread,
+            fetchInitialDataFromAPI,
             markAsRead,
         }}>
             {children}
