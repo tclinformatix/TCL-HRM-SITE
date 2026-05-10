@@ -108,6 +108,7 @@ const AssetRequestModal = ({
     setFormError('')
 
     // Basic Validation
+    if (!formData.category) return setFormError('Category is required.')
     if (!formData.sub_category) return setFormError('Sub Category is required.')
     if (!formData.quantity || formData.quantity < 1) return setFormError('Quantity must be at least 1.')
     if (!formData.required_date) return setFormError('Required Date is required.')
@@ -178,7 +179,7 @@ const AssetRequestModal = ({
                 <UniversalSearchableDropdown
                   label="Project"
                   required
-                  options={projectOptions.map((p) => ({ value: p.id, label: `${p.name} (${p.id})` }))}
+                  options={projectOptions.map((p) => ({ value: p.project_code, label: `${p.project_name} (${p.project_code})` }))}
                   value={formData.project}
                   onChange={(e) => handleChange('project', e.target.value)}
                   placeholder="Select Project..."
@@ -190,6 +191,7 @@ const AssetRequestModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 label="Category"
+                required
                 options={categoryOptions.map((c) => ({ value: c.id, label: c.name }))}
                 value={formData.category}
                 onChange={(e) => handleChange('category', e.target.value)}
