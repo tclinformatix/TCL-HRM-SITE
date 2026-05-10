@@ -1,7 +1,8 @@
-import { ERP_BASE_URL } from '@/components/BaseURL'
+
+import BaseURL from '@/components/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
-const API_BASE_URL = ERP_BASE_URL
+const API_BASE_URL = BaseURL
 
 const getHeaders = () => {
   const token = secureTokenManager.getToken('access_token')
