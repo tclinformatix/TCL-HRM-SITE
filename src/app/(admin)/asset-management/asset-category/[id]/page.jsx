@@ -688,7 +688,7 @@ const AssetCategoryDetailsPage = () => {
                                 <td>
                                   {can.update ? (
                                     <Form.Select
-                                      value={item.requirement || 'OPTIONAL'}
+                                      value={(item.requirement || 'OPTIONAL').toUpperCase()}
                                       onChange={(e) => handleUpdateRequirementInline(item.id, e.target.value)}
                                       disabled={savingRequirementId === item.id || deletingRequirementId === item.id}>
                                       {requirementOptions.map((option) => (
@@ -699,7 +699,7 @@ const AssetCategoryDetailsPage = () => {
                                     </Form.Select>
                                   ) : (
                                     <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                      {item.requirement || 'OPTIONAL'}
+                                      {requirementLevels[String(item.requirement).toUpperCase()] || item.requirement || 'OPTIONAL'}
                                     </Badge>
                                   )}
                                 </td>

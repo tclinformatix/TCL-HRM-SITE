@@ -217,8 +217,12 @@ const Notifications = () => {
         notificationAPI.getUnreadNotifications()
       ]);
 
-      setNotifications(allNotifications);
-      setUnreadCount(unreadNotifications.length);
+      // Handle both plain array and paginated response { results: [] }
+      const allList = Array.isArray(allNotifications) ? allNotifications : (allNotifications?.results || []);
+      const unreadList = Array.isArray(unreadNotifications) ? unreadNotifications : (unreadNotifications?.results || []);
+
+      setNotifications(allList);
+      setUnreadCount(unreadList.length);
     } catch (error) {
       console.error('Error fetching notifications:', error);
     } finally {
@@ -362,15 +366,13 @@ const Notifications = () => {
               <IconifyIcon icon="ri:notification-off-line" className="fs-48 text-muted mb-2" />
               <p className="text-muted">No notifications yet</p>
             </div>
-          ) : (
-            notifications.map((notification) => (
+          ) : (Array.isArray(notifications) ? notifications : []).map((notification) => (
               <NotificationItem
                 key={notification.id}
                 userNotification={notification}
                 onMarkAsRead={handleMarkAsRead}
               />
-            ))
-          )}
+            ))}
         </SimplebarReactClient>
 
         {/* Footer */}

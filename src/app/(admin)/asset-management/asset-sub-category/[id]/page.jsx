@@ -685,7 +685,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                                   <td>{item.field_name || '-'}</td>
                                   <td>
                                     <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                      {requirementLevels[item.requirement] || item.requirement || '-'}
+                                      {requirementLevels[String(item.requirement).toUpperCase()] || item.requirement || '-'}
                                     </Badge>
                                   </td>
                                 </tr>
@@ -713,7 +713,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                                 <td>
                                   {can.update ? (
                                     <Form.Select
-                                      value={item.requirement || 'OPTIONAL'}
+                                      value={(item.requirement || 'OPTIONAL').toUpperCase()}
                                       onChange={(e) => handleUpdateFieldRequirement(item.id, { requirement: e.target.value })}
                                       disabled={savingRequirementId === item.id || deletingRequirementId === item.id}>
                                       {requirementOptions.map((option) => (
@@ -724,7 +724,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                                     </Form.Select>
                                   ) : (
                                     <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                      {item.requirement || 'OPTIONAL'}
+                                      {requirementLevels[String(item.requirement).toUpperCase()] || item.requirement || 'OPTIONAL'}
                                     </Badge>
                                   )}
                                 </td>
