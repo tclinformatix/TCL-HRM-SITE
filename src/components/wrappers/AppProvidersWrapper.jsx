@@ -12,6 +12,7 @@ const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then(m
 import { NotificationProvider } from '@/context/useNotificationContext';
 import { MenuPermissionProvider } from '@/context/MenuPermissionContext';
 import { BrandingProvider } from '@/context/BrandingContext';
+import { AppNotificationProvider } from '@/context/AppNotificationContext';
 
 const AppProvidersWrapper = ({ children }) => {
   const handleChangeTitle = () => {
@@ -63,9 +64,11 @@ const AppProvidersWrapper = ({ children }) => {
       <BrandingProvider>
         <LayoutProvider>
           <NotificationProvider>
-            <MenuPermissionProvider>
-              {children}
-            </MenuPermissionProvider>
+            <AppNotificationProvider>
+              <MenuPermissionProvider>
+                {children}
+              </MenuPermissionProvider>
+            </AppNotificationProvider>
             <ToastContainer theme="colored" />
           </NotificationProvider>
         </LayoutProvider>

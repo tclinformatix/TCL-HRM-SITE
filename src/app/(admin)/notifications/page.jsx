@@ -17,6 +17,7 @@ import {
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { useAppNotifications } from '@/context/AppNotificationContext';
 
 const getToken = () => {
     if (typeof window !== 'undefined') {
@@ -59,6 +60,7 @@ const notificationAPI = {
     },
 
     markAsRead: async (notificationIds, markAll = false) => {
+        // Now handled by Context, this is just for reference or fallback
         if (!getToken()) throw new Error('No authentication token found');
         const formData = new FormData();
         if (markAll) {
@@ -247,6 +249,15 @@ const BulkActions = ({ selectedNotifications, onMarkAsRead, onClearSelection, to
 };
 
 const AllNotificationsPage = () => {
+    const { 
+        allNotificationsData, 
+        unreadNotificationsData, 
+        loading: wsLoading, 
+        authError: wsAuthError,
+        fetchAll,
+        markAsRead
+    } = useAppNotifications();
+
     const [notifications, setNotifications] = useState([]);
     const [pagination, setPagination] = useState({ count: 0, total_pages: 0, current_page: 1, page_size: 20 });
     const [loading, setLoading] = useState(true);
@@ -279,10 +290,12 @@ const AllNotificationsPage = () => {
         if (!getToken()) {
             setAuthError(true);
             setLoading(false);
+        } else {
+            fetchAll(); // Fetch all on page load
         }
-    }, []);
+    }, [fetchAll]);
 
-    const fetchNotifications = useCallback(async (page = 1) => {
+    const fetchNotificationsFromAPI = useCallback(async (page = 1) => {
         if (!isClient) return;
         if (!getToken()) { setAuthError(true); setLoading(false); return; }
 
@@ -308,10 +321,39 @@ const AllNotificationsPage = () => {
         }
     }, [isClient, statusFilter]);
 
-    // Re-fetch when page changes
+    // Re-fetch when page changes or data updates
     useEffect(() => {
-        if (isClient) fetchNotifications(currentPage);
-    }, [isClient, currentPage, fetchNotifications]);
+        if (!isClient) return;
+        if (wsAuthError) {
+            setAuthError(true);
+            return;
+        }
+
+        if (currentPage === 1) {
+            const activeData = statusFilter === 'unread' ? unreadNotificationsData : allNotificationsData;
+            if (activeData) {
+                setNotifications(Array.isArray(activeData) ? activeData : (activeData.results || []));
+                setPagination(Array.isArray(activeData) ? {
+                    count: activeData.length,
+                    total_pages: 1,
+                    current_page: 1,
+                    page_size: activeData.length || 20
+                } : {
+                    count: activeData.count || 0,
+                    total_pages: activeData.total_pages || 1,
+                    current_page: activeData.current_page || 1,
+                    page_size: activeData.page_size || 20
+                });
+                setLoading(false);
+            } else if (!wsLoading) {
+                fetchNotificationsFromAPI(1);
+            } else {
+                setLoading(true);
+            }
+        } else {
+            fetchNotificationsFromAPI(currentPage);
+        }
+    }, [isClient, currentPage, fetchNotificationsFromAPI, statusFilter, unreadNotificationsData, allNotificationsData, wsLoading, wsAuthError]);
 
     // Reset to page 1 when status filter changes (triggers re-fetch via currentPage effect)
     const handleStatusChange = (value) => {
@@ -320,7 +362,7 @@ const AllNotificationsPage = () => {
         setSelectedNotifications(new Set());
     };
 
-    const handleMarkAsRead = useCallback(async (notificationIds) => {
+    const handleMarkAsReadLocal = useCallback(async (notificationIds) => {
         const unreadIds = notificationIds.filter(id => {
             const n = notifications.find(n => n.id === id);
             return n && !n.read;
@@ -328,43 +370,48 @@ const AllNotificationsPage = () => {
         if (unreadIds.length === 0) return;
 
         try {
-            await notificationAPI.markAsRead(unreadIds);
-            // If showing unread, refetch since marked items disappear; otherwise update locally
-            if (statusFilter === 'unread') {
-                await fetchNotifications(currentPage);
-            } else {
-                setNotifications(prev =>
-                    prev.map(n =>
-                        unreadIds.includes(n.id)
-                            ? { ...n, read: true, read_at: new Date().toISOString() }
-                            : n
-                    )
-                );
+            await markAsRead(unreadIds);
+            
+            // If on page > 1, update local state since context updates won't affect it
+            if (currentPage > 1) {
+                if (statusFilter === 'unread') {
+                    await fetchNotificationsFromAPI(currentPage);
+                } else {
+                    setNotifications(prev =>
+                        prev.map(n =>
+                            unreadIds.includes(n.id)
+                                ? { ...n, read: true, read_at: new Date().toISOString() }
+                                : n
+                        )
+                    );
+                }
             }
         } catch (error) {
             console.error('Error marking notifications as read:', error);
             throw error;
         }
-    }, [notifications, statusFilter, currentPage, fetchNotifications]);
+    }, [notifications, statusFilter, currentPage, fetchNotificationsFromAPI, markAsRead]);
 
-    const handleMarkAllAsRead = useCallback(async () => {
+    const handleMarkAllAsReadLocal = useCallback(async () => {
         const hasUnread = notifications.some(n => !n.read);
         if (!hasUnread) return;
         try {
-            await notificationAPI.markAsRead([], true);
-            if (statusFilter === 'unread') {
-                await fetchNotifications(1);
-                setCurrentPage(1);
-            } else {
-                setNotifications(prev =>
-                    prev.map(n => ({ ...n, read: true, read_at: new Date().toISOString() }))
-                );
+            await markAsRead([], true);
+            if (currentPage > 1) {
+                if (statusFilter === 'unread') {
+                    await fetchNotificationsFromAPI(currentPage);
+                    setCurrentPage(1);
+                } else {
+                    setNotifications(prev =>
+                        prev.map(n => ({ ...n, read: true, read_at: new Date().toISOString() }))
+                    );
+                }
             }
             setSelectedNotifications(new Set());
         } catch (error) {
             console.error('Error marking all as read:', error);
         }
-    }, [notifications, statusFilter, currentPage, fetchNotifications]);
+    }, [notifications, statusFilter, currentPage, fetchNotificationsFromAPI, markAsRead]);
 
     const handleNotificationSelect = useCallback((id) => {
         setSelectedNotifications(prev => {
@@ -475,14 +522,14 @@ const AllNotificationsPage = () => {
                         <div className="d-flex gap-2">
                             <Button
                                 variant="outline-primary"
-                                onClick={() => fetchNotifications(currentPage)}
+                                onClick={() => currentPage === 1 ? fetchAll() : fetchNotificationsFromAPI(currentPage)}
                                 disabled={loading}
                             >
                                 <IconifyIcon icon="ri:refresh-line" className="me-1" />
                                 Refresh
                             </Button>
                             {notifications.some(n => !n.read) && (
-                                <Button variant="primary" onClick={handleMarkAllAsRead}>
+                                <Button variant="primary" onClick={handleMarkAllAsReadLocal}>
                                     <IconifyIcon icon="ri:check-double-line" className="me-1" />
                                     Mark All Read
                                 </Button>
@@ -536,7 +583,7 @@ const AllNotificationsPage = () => {
             {/* Bulk Actions */}
             <BulkActions
                 selectedNotifications={[...selectedNotifications]}
-                onMarkAsRead={handleMarkAsRead}
+                onMarkAsRead={handleMarkAsReadLocal}
                 onClearSelection={handleClearSelection}
                 totalSelected={selectedNotifications.size}
                 notifications={notifications}
@@ -582,7 +629,7 @@ const AllNotificationsPage = () => {
                         <NotificationCard
                             key={notification.id}
                             userNotification={notification}
-                            onMarkAsRead={handleMarkAsRead}
+                            onMarkAsRead={handleMarkAsReadLocal}
                             onSelect={handleNotificationSelect}
                             isSelected={selectedNotifications.has(notification.id)}
                         />

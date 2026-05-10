@@ -9,76 +9,13 @@ import { Col, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Row, Spinner
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useNotificationContext } from '@/context/useNotificationContext';
+import { useAppNotifications } from '@/context/AppNotificationContext';
 
-const token = secureTokenManager.getToken('access_token');
-
-// API service functions
-const notificationAPI = {
-  // Get user notifications
-  getUserNotifications: async () => {
-    try {
-      const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-notifications/`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      if (!response.ok) throw new Error('Failed to fetch notifications');
-      return await response.json();
-    } catch (error) {
-      console.error('Error fetching notifications:', error);
-      return [];
+const getToken = () => {
+    if (typeof window !== 'undefined') {
+        return secureTokenManager.getToken('access_token');
     }
-  },
-
-  // Get unread notifications
-  getUnreadNotifications: async () => {
-    try {
-      const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      if (!response.ok) throw new Error('Failed to fetch unread notifications');
-      return await response.json();
-    } catch (error) {
-      console.error('Error fetching unread notifications:', error);
-      return [];
-    }
-  },
-
-  // Mark notifications as read
-  markAsRead: async (notificationIds, markAll = false) => {
-    try {
-      const formData = new FormData();
-
-      if (markAll) {
-        formData.append('mark_all', 'true');
-        formData.append('notification_ids', []); // Empty array but required by backend
-      } else {
-        notificationIds.forEach(id => {
-          formData.append('notification_ids', id);
-        });
-      }
-
-      const response = await fetch(`${BaseURL}/api/service_notification/notification/mark-as-read/`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-        body: formData,
-      });
-
-      if (!response.ok) throw new Error('Failed to mark notifications as read');
-      return await response.json();
-    } catch (error) {
-      console.error('Error marking notifications as read:', error);
-      throw error;
-    }
-  }
+    return null;
 };
 
 // Notification type icons and colors
@@ -105,7 +42,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const handleDownloadLink = async (url) => {
     try {
       const response = await fetch(url, {
-        headers: { 'Authorization': `Bearer ${token}` },
+        headers: { 'Authorization': `Bearer ${getToken()}` },
       });
 
       if (response.ok) {
@@ -253,58 +190,29 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
 
 // Main notifications component
 const Notifications = () => {
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const { 
+    unreadNotifications, 
+    unreadCount, 
+    allNotifications,
+    loading, 
+    markAsRead, 
+    fetchUnread 
+  } = useAppNotifications();
+  
   const [markingAsRead, setMarkingAsRead] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-
-  // Fetch notifications
-  const fetchNotifications = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [allData, unreadData] = await Promise.all([
-        notificationAPI.getUserNotifications(),
-        notificationAPI.getUnreadNotifications()
-      ]);
-
-      setNotifications(allData?.results ?? []);
-      setTotalCount(allData?.count ?? 0);
-      setUnreadCount(unreadData?.count ?? 0);
-    } catch (error) {
-      console.error('Error fetching notifications:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
 
   // Mark notifications as read
   const handleMarkAsRead = useCallback(async (notificationIds, markAll = false) => {
     setMarkingAsRead(true);
     try {
-      await notificationAPI.markAsRead(notificationIds, markAll);
-
-      // Update local state
-      setNotifications(prev =>
-        prev.map(notification =>
-          (markAll || notificationIds.includes(notification.id))
-            ? { ...notification, read: true, read_at: new Date().toISOString() }
-            : notification
-        )
-      );
-
-      if (markAll) {
-        setUnreadCount(0);
-      } else {
-        setUnreadCount(prev => Math.max(0, prev - notificationIds.length));
-      }
+      await markAsRead(notificationIds, markAll);
     } catch (error) {
       console.error('Error marking notifications as read:', error);
     } finally {
       setMarkingAsRead(false);
     }
-  }, []);
+  }, [markAsRead]);
 
   // Mark all as read
   const handleMarkAllAsRead = useCallback(async (e) => {
@@ -313,24 +221,21 @@ const Notifications = () => {
     await handleMarkAsRead([], true);
   }, [handleMarkAsRead]);
 
-  // Load notifications on component mount
-  useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
-
-  // Auto-refresh notifications every 30 seconds
-  useEffect(() => {
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
-  }, [fetchNotifications]);
-
   // Refresh when dropdown opens
   const handleToggle = useCallback((isOpen) => {
     setIsOpen(isOpen);
     if (isOpen) {
-      fetchNotifications();
+      fetchUnread();
     }
-  }, [fetchNotifications]);
+  }, [fetchUnread]);
+
+  // We show unread notifications in the dropdown, or all if none unread? 
+  // Let's show unread and recent ones up to 10
+  const notificationsToShow = unreadNotifications.length > 0 
+    ? unreadNotifications.slice(0, 10) 
+    : allNotifications.slice(0, 10);
+
+  const totalCount = allNotifications.length;
 
   return (
     <Dropdown className="topbar-item" onToggle={handleToggle}>
@@ -405,18 +310,18 @@ const Notifications = () => {
 
         {/* Notifications List */}
         <SimplebarReactClient style={{ maxHeight: 350 }}>
-          {loading && notifications.length === 0 ? (
+          {loading && notificationsToShow.length === 0 ? (
             <div className="text-center py-4">
               <Spinner />
               <p className="mt-2 text-muted">Loading notifications...</p>
             </div>
-          ) : notifications.length === 0 ? (
+          ) : notificationsToShow.length === 0 ? (
             <div className="text-center py-4">
               <IconifyIcon icon="ri:notification-off-line" className="fs-48 text-muted mb-2" />
               <p className="text-muted">No notifications yet</p>
             </div>
           ) : (
-            notifications.map((notification) => (
+            notificationsToShow.map((notification) => (
               <NotificationItem
                 key={notification.id}
                 userNotification={notification}
