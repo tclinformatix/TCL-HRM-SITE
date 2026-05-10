@@ -76,15 +76,6 @@ export const AppNotificationProvider = ({ children }) => {
                         setUnreadCount(notificationsData.count || notificationsData.results.length);
                     }
                     setLoading(false);
-                } else if (data.type === 'all_notifications') {
-                    const notificationsData = data.data || data.notifications || data;
-                    setAllNotificationsData(notificationsData);
-                    
-                    if (Array.isArray(notificationsData)) {
-                        setAllNotifications(notificationsData);
-                    } else if (notificationsData && Array.isArray(notificationsData.results)) {
-                        setAllNotifications(notificationsData.results);
-                    }
                 } else if (data.type === 'new_notification') {
                     const newNotif = data.notification || data.data;
                     if (newNotif) {
@@ -161,21 +152,7 @@ export const AppNotificationProvider = ({ children }) => {
         };
     }, [connect, fetchInitialDataFromAPI]);
 
-    const fetchAll = useCallback(() => {
-        if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-            wsRef.current.send(JSON.stringify({ action: 'fetch_all' }));
-        } else {
-            connect();
-        }
-    }, [connect]);
 
-    const fetchUnread = useCallback(() => {
-        if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-            wsRef.current.send(JSON.stringify({ action: 'fetch_unread' }));
-        } else {
-            connect();
-        }
-    }, [connect]);
 
     const markAsRead = useCallback(async (notificationIds, markAll = false) => {
         try {
@@ -241,8 +218,6 @@ export const AppNotificationProvider = ({ children }) => {
             loading,
             isConnected,
             authError,
-            fetchAll,
-            fetchUnread,
             fetchInitialDataFromAPI,
             markAsRead,
         }}>

@@ -254,7 +254,6 @@ const AllNotificationsPage = () => {
         unreadNotificationsData, 
         loading: wsLoading, 
         authError: wsAuthError,
-        fetchAll,
         fetchInitialDataFromAPI,
         markAsRead
     } = useAppNotifications();
