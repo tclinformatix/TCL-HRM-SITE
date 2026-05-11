@@ -282,8 +282,7 @@ function MessFoodingDebitedPage() {
     messFoodingDebitedModal.show()
   }
 
-  const handleOpenDetails = async (item, mode = 'view') => {
-    setTableLoading(true)
+  const handleOpenDetails = useCallback(async (item, mode = 'view') => {
     try {
       const data = await messFoodingDebitedApi.getDetail(item.pk)
       setSelected(data)
@@ -291,10 +290,8 @@ function MessFoodingDebitedPage() {
       messFoodingDebitedModal.show()
     } catch (err) {
       showToast(err.message || 'Failed to fetch details.', 'danger')
-    } finally {
-      setTableLoading(false)
     }
-  }
+  }, [messFoodingDebitedModal])
 
   const handleSaveQuickAdd = async (data) => {
     if (!header) {
@@ -320,7 +317,7 @@ function MessFoodingDebitedPage() {
     }
   }
 
-  const handleSaveInline = async (id) => {
+  const handleSaveInline = useCallback(async (id) => {
     if (!editingAmount || isNaN(editingAmount)) {
       showToast('Please enter a valid amount.', 'warning')
       return
@@ -336,7 +333,7 @@ function MessFoodingDebitedPage() {
     } finally {
       setSubmittingInline(false)
     }
-  }
+  }, [editingAmount, company, page, pageSize, activeFilters, fetchRecords])
 
   const handleSaveModal = async (data) => {
     setSubmittingModal(true)
@@ -373,6 +370,13 @@ function MessFoodingDebitedPage() {
       setDeleting(false)
     }
   }
+
+  const handleRowClick = useCallback((row) => {
+    // If not editing, show modal with details
+    if (editingId !== row.pk) {
+      handleOpenDetails(row, 'view')
+    }
+  }, [editingId, handleOpenDetails])
 
   const { columns, actions } = useMessFoodingDebitedTableConfig({
     can,
@@ -454,12 +458,7 @@ function MessFoodingDebitedPage() {
               payPeriod={payPeriod}
               selectedPeriodDetails={selectedPeriodDetails}
               grandTotalDebited={grandTotalDebited}
-              onRowClick={(row) => {
-                // If not editing, show modal with details
-                if (editingId !== row.pk) {
-                  handleOpenDetails(row, 'view')
-                }
-              }}
+              onRowClick={handleRowClick}
               rowClassName={(row) => `cursor-pointer ${editingId === row.pk ? 'bg-soft-primary' : ''}`}
               emptyAction={
                 can.create
