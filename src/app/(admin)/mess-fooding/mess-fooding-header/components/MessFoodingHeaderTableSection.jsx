@@ -6,6 +6,15 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
 
+const TableStyles = () => (
+  <style jsx global>{`
+    .text-underline-hover:hover {
+      text-decoration: underline !important;
+      text-underline-offset: 4px;
+    }
+  `}</style>
+)
+
 function MessFoodingHeaderTableSection({
   data,
   columns,
@@ -26,7 +35,9 @@ function MessFoodingHeaderTableSection({
   emptyAction = null,
 }) {
   return (
-    <Card className="border-0 shadow-sm">
+    <>
+      <TableStyles />
+      <Card className="border-0 shadow-sm">
       <CardHeader className="py-2 border-bottom bg-white">
         <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <small className="text-muted">
@@ -83,7 +94,8 @@ function MessFoodingHeaderTableSection({
           </div>
         )}
       </CardBody>
-    </Card>
+      </Card>
+    </>
   )
 }
 

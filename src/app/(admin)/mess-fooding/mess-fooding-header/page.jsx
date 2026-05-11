@@ -300,6 +300,7 @@ function MessFoodingHeaderPage() {
               onClearSearch={() => setSearchText('')}
               company={company}
               onRowClick={(row) => router.push(`/mess-fooding/mess-fooding-header/${row.pk}`)}
+              rowClassName="cursor-pointer"
               emptyAction={
                 can.create
                   ? {

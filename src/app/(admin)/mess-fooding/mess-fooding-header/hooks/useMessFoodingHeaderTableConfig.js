@@ -12,11 +12,6 @@ export const useMessFoodingHeaderTableConfig = ({
   const columns = useMemo(
     () => [
       {
-        key: 'mess_fooding_company',
-        label: 'Company',
-        render: (val) => <div className="fw-medium text-dark">{val || 'N/A'}</div>,
-      },
-      {
         key: 'mess_fooding_location',
         label: 'Location',
         render: (val) => <div className="fw-medium text-dark">{val || 'N/A'}</div>,
@@ -24,7 +19,11 @@ export const useMessFoodingHeaderTableConfig = ({
       {
         key: 'pay_period_name',
         label: 'Pay Period',
-        render: (val) => <div className="fw-medium text-dark">{val || 'N/A'}</div>,
+        render: (val) => (
+          <div className="fw-medium text-dark text-decoration-none-hover cursor-pointer text-underline-hover">
+            {val || 'N/A'}
+          </div>
+        ),
       },
     ],
     [],
