@@ -62,7 +62,8 @@ function MessFoodingDebitedTableSection({
     setQuickAddData(prev => ({ ...prev, [field]: value }))
   }
 
-  const handleSave = async () => {
+  const handleSave = async (e) => {
+    if (e) e.preventDefault()
     if (!quickAddData.employee || !quickAddData.date || !quickAddData.amount) return
     const success = await onSaveQuickAdd(quickAddData)
     if (success) {
@@ -128,53 +129,58 @@ function MessFoodingDebitedTableSection({
       <CardBody className="p-0">
           {showQuickAdd && (
             <div className="quick-add-row px-3 py-2 border-bottom">
-              <Row className="g-2 align-items-center">
-                <Col md={5}>
-                  <UniversalSearchableDropdown
-                    options={employeeOptions}
-                    value={quickAddData.employee}
-                    onChange={(e) => handleQuickAddChange('employee', e.target.value)}
-                    placeholder="Select Employee"
-                    showIcon={false}
-                    size="sm"
-                    hideLabel
-                  />
-                </Col>
-                <Col md={3}>
-                  <Form.Control
-                    type="date"
-                    size="sm"
-                    value={quickAddData.date}
-                    onChange={(e) => handleQuickAddChange('date', e.target.value)}
-                    min={selectedPeriodDetails?.start_date}
-                    max={selectedPeriodDetails?.end_date}
-                  />
-                </Col>
-                <Col md={2}>
-                  <Form.Control
-                    type="number"
-                    size="sm"
-                    placeholder="Amount"
-                    value={quickAddData.amount}
-                    onChange={(e) => handleQuickAddChange('amount', e.target.value)}
-                  />
-                </Col>
-                <Col md={2}>
-                  <Button 
-                    variant="success" 
-                    size="sm" 
-                    className="w-100 fw-bold py-1" 
-                    onClick={handleSave}
-                    disabled={submittingQuickAdd || !quickAddData.employee || !quickAddData.date || !quickAddData.amount}
-                  >
-                    {submittingQuickAdd ? (
-                      <span className="spinner-border spinner-border-sm" />
-                    ) : (
-                      "Save"
-                    )}
-                  </Button>
-                </Col>
-              </Row>
+              <Form onSubmit={handleSave}>
+                <Row className="g-2 align-items-center">
+                  <Col md={5}>
+                    <UniversalSearchableDropdown
+                      options={employeeOptions}
+                      value={quickAddData.employee}
+                      onChange={(e) => handleQuickAddChange('employee', e.target.value)}
+                      placeholder="Select Employee"
+                      showIcon={false}
+                      size="sm"
+                      hideLabel
+                    />
+                  </Col>
+                  <Col md={3}>
+                    <Form.Control
+                      type="date"
+                      size="sm"
+                      value={quickAddData.date}
+                      onChange={(e) => handleQuickAddChange('date', e.target.value)}
+                      min={selectedPeriodDetails?.start_date}
+                      max={selectedPeriodDetails?.end_date}
+                      required
+                    />
+                  </Col>
+                  <Col md={2}>
+                    <Form.Control
+                      type="number"
+                      size="sm"
+                      placeholder="Amount"
+                      value={quickAddData.amount}
+                      onChange={(e) => handleQuickAddChange('amount', e.target.value)}
+                      required
+                      min="0"
+                    />
+                  </Col>
+                  <Col md={2}>
+                    <Button 
+                      type="submit"
+                      variant="success" 
+                      size="sm" 
+                      className="w-100 fw-bold py-1" 
+                      disabled={submittingQuickAdd || !quickAddData.employee || !quickAddData.date || !quickAddData.amount}
+                    >
+                      {submittingQuickAdd ? (
+                        <span className="spinner-border spinner-border-sm" />
+                      ) : (
+                        "Save"
+                      )}
+                    </Button>
+                  </Col>
+                </Row>
+              </Form>
             </div>
           )}
 
