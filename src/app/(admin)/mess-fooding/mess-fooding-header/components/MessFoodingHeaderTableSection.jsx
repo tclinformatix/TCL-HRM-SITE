@@ -1,0 +1,90 @@
+'use client'
+
+import React from 'react'
+import { Card, CardBody, CardHeader, Button, InputGroup, Form } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import TableView from '@/components/TableView'
+import PaginationBar from '@/components/PaginationBar'
+
+function MessFoodingHeaderTableSection({
+  data,
+  columns,
+  actions,
+  loading,
+  pagination,
+  onPageChange,
+  pageSize,
+  onPageSizeChange,
+  searchText = '',
+  onSearchChange = () => {},
+  onClearSearch = () => {},
+  onRowClick,
+  rowClassName,
+  company,
+  searchDisabled = false,
+  hideSearch = false,
+  emptyAction = null,
+}) {
+  return (
+    <Card className="border-0 shadow-sm">
+      <CardHeader className="py-2 border-bottom bg-white">
+        <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+          <small className="text-muted">
+            {company && !loading && (
+              <>
+                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                <span className="fw-semibold text-dark">{pagination.totalPage}</span> -{' '}
+                <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record{pagination.totalRecords !== 1 ? 's' : ''}
+              </>
+            )}
+          </small>
+
+          {!hideSearch && (
+            <div style={{ maxWidth: 320, width: '100%' }}>
+              <InputGroup size="sm">
+                <InputGroup.Text className="bg-light border-end-0">
+                  <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                </InputGroup.Text>
+                <Form.Control
+                  className="border-start-0 bg-light"
+                  type="text"
+                  placeholder="Search by Company, Location or Period..."
+                  value={searchText}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  disabled={!company || searchDisabled}
+                  autoComplete="off"
+                />
+                {searchText && (
+                  <Button variant="outline-secondary" onClick={onClearSearch}>
+                    <IconifyIcon icon="solar:close-circle-broken" />
+                  </Button>
+                )}
+              </InputGroup>
+            </div>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardBody className="p-3">
+        <TableView
+          data={data}
+          columns={columns}
+          actions={actions}
+          loading={loading}
+          onRowClick={onRowClick}
+          rowClassName={rowClassName}
+          emptyText={!company ? 'Select a company to load records.' : 'No mess fooding header records found.'}
+          emptyAction={company && !loading ? emptyAction : null}
+        />
+
+        {company && !loading && (
+          <div className="mt-3">
+            <PaginationBar info={pagination} onPageChange={onPageChange} pageSize={pageSize} onPageSizeChange={onPageSizeChange} />
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+export default MessFoodingHeaderTableSection
