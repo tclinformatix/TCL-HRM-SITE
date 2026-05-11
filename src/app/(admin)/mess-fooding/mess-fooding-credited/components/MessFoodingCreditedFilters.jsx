@@ -80,6 +80,7 @@ const MessFoodingCreditedFilters = ({
                     size="sm"
                     value={endDate}
                     onChange={(e) => onEndDateChange(e.target.value)}
+                    min={startDate}
                   />
                 </Form.Group>
               </Col>

@@ -206,15 +206,37 @@ function MessFoodingCreditedPage() {
   }
 
   const handlePayPeriodChange = (v) => {
-    patchUrl('pay_period_id', v, setPayPeriod)
+    setPayPeriod(v)
     setHeader('')
-    patchUrl('mess_fooding_header_id', '', setHeader)
+    
+    // Find the period details to autofill dates
+    const selectedPeriod = payPeriods.find(p => String(p.id) === String(v))
+    const sDate = selectedPeriod?.start_date || ''
+    const eDate = selectedPeriod?.end_date || ''
+    
+    setStartDate(sDate)
+    setEndDate(eDate)
+
+    patchUrl({
+      pay_period_id: v,
+      mess_fooding_header_id: '',
+      start_date: sDate,
+      end_date: eDate,
+      page: '1'
+    })
+    
     loadUtils(company, v)
   }
 
   const handleHeaderChange = (v) => patchUrl('mess_fooding_header_id', v, setHeader)
   const handleStartDateChange = (v) => patchUrl('start_date', v, setStartDate)
-  const handleEndDateChange = (v) => patchUrl('end_date', v, setEndDate)
+  const handleEndDateChange = (v) => {
+    if (startDate && v && v < startDate) {
+      showToast('End date cannot be before start date.', 'warning')
+      return
+    }
+    patchUrl('end_date', v, setEndDate)
+  }
 
   const handleResetFilter = () => {
     setPayPeriod('')

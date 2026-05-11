@@ -46,9 +46,10 @@ const MessFoodingCreditedModal = ({
       } else {
         setCompany(defaultCompany || '')
         setPayPeriodId(defaultPayPeriod || '')
+        const today = new Date().toISOString().split('T')[0]
         setFormData({
           mess_fooding_header: defaultHeader || '',
-          date: '',
+          date: today,
           amount: '',
         })
         setSelectedHeaderDetail(null)
@@ -111,6 +112,13 @@ const MessFoodingCreditedModal = ({
     setSelectedPayPeriodDetail(period)
 
   }, [formData.mess_fooding_header, payPeriodId, headerList, payPeriods])
+
+  // Update date based on selected period in create mode
+  useEffect(() => {
+    if (mode === 'create' && selectedPayPeriodDetail?.start_date) {
+      setFormData(prev => ({ ...prev, date: selectedPayPeriodDetail.start_date }))
+    }
+  }, [selectedPayPeriodDetail, mode])
 
   const isPeriodOpen = selectedPayPeriodDetail?.status === 'OPEN'
 
