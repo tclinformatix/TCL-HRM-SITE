@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Form, Button } from 'react-bootstrap'
+import { Form, Button, InputGroup } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 export const useMessFoodingDebitedTableConfig = ({
@@ -62,35 +62,29 @@ export const useMessFoodingDebitedTableConfig = ({
         render: (val, item) => {
           if (editingId === item.pk) {
             return (
-              <div className="d-flex align-items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                <Form.Control
-                  type="number"
-                  size="sm"
-                  className="bg-white border-primary"
-                  style={{ width: '80px', height: '28px', fontSize: '12px' }}
-                  value={editingAmount}
-                  onChange={(e) => setEditingAmount(e.target.value)}
-                  autoFocus
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') onSaveInline(item.pk)
-                    if (e.key === 'Escape') setEditingId(null)
-                  }}
-                />
-                <Button 
-                  variant="link" 
-                  className="p-0 text-success" 
-                  disabled={submittingInline}
-                  onClick={() => onSaveInline(item.pk)}
-                >
-                  <IconifyIcon icon="solar:check-read-broken" width={18} />
-                </Button>
-                <Button 
-                  variant="link" 
-                  className="p-0 text-secondary" 
-                  onClick={() => setEditingId(null)}
-                >
-                  <IconifyIcon icon="solar:close-circle-broken" width={18} />
-                </Button>
+              <div onClick={(e) => e.stopPropagation()}>
+                <InputGroup size="sm" style={{ width: '120px' }}>
+                  <Form.Control
+                    type="number"
+                    className="bg-white border-primary"
+                    style={{ fontSize: '12px' }}
+                    value={editingAmount}
+                    onChange={(e) => setEditingAmount(e.target.value)}
+                    autoFocus
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') onSaveInline(item.pk)
+                      if (e.key === 'Escape') setEditingId(null)
+                    }}
+                  />
+                  <Button 
+                    variant="primary"
+                    disabled={submittingInline}
+                    onClick={() => onSaveInline(item.pk)}
+                    title="Save"
+                  >
+                    <IconifyIcon icon="solar:check-read-bold" width={16} />
+                  </Button>
+                </InputGroup>
               </div>
             )
           }
@@ -121,8 +115,12 @@ export const useMessFoodingDebitedTableConfig = ({
         variant: 'soft-primary',
         visible: (item) => can.update,
         onClick: (item) => {
-          setEditingId(item.pk)
-          setEditingAmount(item.amount)
+          if (editingId === item.pk) {
+            setEditingId(null)
+          } else {
+            setEditingId(item.pk)
+            setEditingAmount(item.amount)
+          }
         },
       },
       {
