@@ -15,17 +15,18 @@ function MessFoodingTableSection({
   onPageChange,
   pageSize,
   onPageSizeChange,
-  searchInput,
+  searchText = '',
+  onSearchChange = () => {},
+  onClearSearch = () => {},
   onRowClick,
   rowClassName,
-  onSearchChange,
   company,
   searchDisabled = false,
   hideSearch = false,
 }) {
   return (
-    <Card className="border-0 shadow-sm">
-      <CardHeader className="py-2 border-bottom bg-transparent">
+    <Card>
+      <CardHeader className="py-2 border-bottom">
         <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <small className="text-muted">
             {company && !loading && (
@@ -39,21 +40,21 @@ function MessFoodingTableSection({
 
           {!hideSearch && (
             <div style={{ maxWidth: 320, width: '100%' }}>
-              <InputGroup size="sm">
-                <InputGroup.Text className="bg-light border-end-0 border-0">
+              <InputGroup>
+                <InputGroup.Text className="bg-light border-end-0">
                   <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
                 </InputGroup.Text>
                 <Form.Control
-                  className="border-start-0 bg-light border-0"
+                  className="border-start-0 bg-light"
                   type="text"
                   placeholder="Search mess fooding..."
-                  value={searchInput}
+                  value={searchText}
                   onChange={(e) => onSearchChange(e.target.value)}
                   disabled={!company || searchDisabled}
                   autoComplete="off"
                 />
-                {searchInput && (
-                  <Button variant="link" className="text-muted p-0 pe-2 bg-light border-0" onClick={() => onSearchChange('')}>
+                {searchText && (
+                  <Button variant="outline-secondary" onClick={onClearSearch}>
                     <IconifyIcon icon="solar:close-circle-broken" />
                   </Button>
                 )}
@@ -63,7 +64,7 @@ function MessFoodingTableSection({
         </div>
       </CardHeader>
 
-      <CardBody className="p-0">
+      <CardBody className="p-3">
         <TableView
           data={data}
           columns={columns}
@@ -74,9 +75,9 @@ function MessFoodingTableSection({
           emptyText={!company ? 'Select a company to load records.' : 'No mess fooding records found.'}
         />
 
-        {company && data.length > 0 && !loading && (
-          <div className="p-3 border-top">
-            <PaginationBar info={pagination} onPageChange={onPageChange} pageSize={pageSize} onPageSizeChange={onPageSizeChange} />
+        {company && !loading && (
+          <div className="mt-3">
+            <PaginationBar info={pagination} onPage={onPageChange} pageSize={pageSize} onPageSizeChange={onPageSizeChange} />
           </div>
         )}
       </CardBody>

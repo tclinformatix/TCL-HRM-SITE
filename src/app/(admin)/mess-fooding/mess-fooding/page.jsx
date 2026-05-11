@@ -22,6 +22,14 @@ import MessFoodingTableSection from './components/MessFoodingTableSection'
 import MessFoodingModal from './modals/MessFoodingModal'
 
 function MessFoodingPage() {
+
+
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  const patchUrl = useUrlFilter()
+
+  
   const [companies, setCompanies] = useState([])
   const [locations, setLocations] = useState([])
   
@@ -30,14 +38,11 @@ function MessFoodingPage() {
   const [initLoading, setInitLoading] = useState(true)
   const [records, setRecords] = useState([])
   const [tableLoading, setTableLoading] = useState(false)
-  const [pageSize, setPageSize] = useState(20)
+  const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
+  const pageSize = useMemo(() => Number(searchParams.get('page_size')) || 20, [searchParams])
   const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
-  const [searchInput, setSearchInput] = useState('')
+  const [searchText, setSearchText] = useState('')
 
-  const searchParams = useSearchParams()
-  const router = useRouter()
-  const pathname = usePathname()
-  const patchUrl = useUrlFilter()
 
   const handleCompanyChange = (value) => {
     setCompany(value)
@@ -68,10 +73,7 @@ function MessFoodingPage() {
         showToast('Mess Fooding record updated successfully.', 'success')
       }
       messFoodingModal.hide()
-      fetchRecords(company, pagination.currentPage, pageSize, {
-        location_id: location,
-        search: searchInput,
-      })
+      fetchRecords(company, page, pageSize, activeFilters)
     } catch (err) {
       setModalError(err.message || 'Failed to save record.')
     } finally {
@@ -86,10 +88,7 @@ function MessFoodingPage() {
       await messFoodingApi.delete(selected.pk)
       showToast('Mess Fooding record deleted successfully.', 'success')
       deleteConfirmModal.hide()
-      fetchRecords(company, pagination.currentPage, pageSize, {
-        location_id: location,
-        search: searchInput,
-      })
+      fetchRecords(company, page, pageSize, activeFilters)
     } catch (err) {
       setDeleteError(err.message || 'Failed to delete record.')
     } finally {
@@ -99,7 +98,7 @@ function MessFoodingPage() {
 
   const handleResetFilter = () => {
     setLocation('')
-    setSearchInput('')
+    setSearchText('')
     patchUrl({}, ['location', 'search'])
   }
 
@@ -146,8 +145,7 @@ function MessFoodingPage() {
           
           await loadUtils(targetCompanyId)
 
-          setPageSize(Number(searchParams.get('page_size')) || 20)
-          setSearchInput(searchParams.get('search') || '')
+          setSearchText(searchParams.get('search') || '')
 
           if (!urlCompanyId) {
             const params = new URLSearchParams(searchParams.toString())
@@ -163,36 +161,33 @@ function MessFoodingPage() {
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [filtersVersion, setFiltersVersion] = useState(0)
+  const searchTextFromUrl = searchParams.get('search') || ''
+
+  const activeFilters = useMemo(() => {
+    const filters = {}
+    if (location) filters.location_id = location
+    if (searchTextFromUrl) filters.search = searchTextFromUrl
+    return filters
+  }, [location, searchTextFromUrl])
 
   useEffect(() => {
-    if (initLoading || !company) return
+    if (!company || initLoading) return
 
-    fetchRecords(company, pagination.currentPage, pageSize, {
-      location_id: location,
-      search: searchInput,
-    })
-  }, [
-    company,
-    pagination.currentPage,
-    pageSize,
-    location,
-    filtersVersion,
-    initLoading,
-    searchInput,
-    fetchRecords,
-  ])
+    const debounce = setTimeout(() => {
+      fetchRecords(company, page, pageSize, activeFilters)
+    }, 350)
 
-  const searchTimerRef = useRef(null)
+    return () => clearTimeout(debounce)
+  }, [company, page, pageSize, activeFilters, fetchRecords, initLoading])
+
   useEffect(() => {
-    if (initLoading) return
-    clearTimeout(searchTimerRef.current)
-    searchTimerRef.current = setTimeout(() => {
-      setFiltersVersion((v) => v + 1)
-      setPagination((p) => ({ ...p, currentPage: 1 }))
-    }, 500)
-    return () => clearTimeout(searchTimerRef.current)
-  }, [searchInput, initLoading])
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
 
   const loadUtils = useCallback(async (companyId) => {
     if (!companyId) {
@@ -287,18 +282,16 @@ function MessFoodingPage() {
               actions={actions}
               loading={tableLoading}
               pagination={pagination}
-              onPageChange={(page) => {
-                setPagination((p) => ({ ...p, currentPage: page }))
-                patchUrl('page', String(page))
+              onPageChange={(p) => {
+                patchUrl('page', String(p))
               }}
               pageSize={pageSize}
               onPageSizeChange={(size) => {
-                setPageSize(size)
-                setPagination((p) => ({ ...p, currentPage: 1 }))
                 patchUrl({ page_size: String(size), page: '1' })
               }}
-              searchInput={searchInput}
-              onSearchChange={setSearchInput}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onClearSearch={() => setSearchText('')}
               company={company}
             />
           </Col>
