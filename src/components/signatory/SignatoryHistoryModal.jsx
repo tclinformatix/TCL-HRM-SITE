@@ -14,10 +14,8 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
     }
   }, [show])
   
-  if (!history || history.length === 0) return null
-
-  const currentRound = history[index]
-  const totalRounds = history.length
+  const totalRounds = history?.length || 0
+  const currentRound = totalRounds > 0 ? history[index] : null
 
   const handleNext = () => {
     if (index < totalRounds - 1) {
@@ -33,7 +31,7 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
     }
   }
 
-  const layers = Object.entries(currentRound.layers || {}).sort(([a], [b]) => Number(a) - Number(b))
+  const layers = currentRound ? Object.entries(currentRound.layers || {}).sort(([a], [b]) => Number(a) - Number(b)) : []
 
   return (
     <Modal show={show} onHide={onHide} size="lg" centered scrollable>
@@ -62,35 +60,43 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
       <Modal.Header closeButton className="py-2 bg-light">
         <Modal.Title className="fs-16 d-flex align-items-center gap-2">
           <IconifyIcon icon="solar:history-broken" className="text-primary" />
-          Signatory History — Round {currentRound.round}
+          Signatory History {currentRound ? `— Round ${currentRound.round}` : ''}
         </Modal.Title>
       </Modal.Header>
       <Modal.Body className="bg-light bg-opacity-25 history-container">
-        <div 
-          key={index} 
-          className={`d-flex flex-column gap-2 ${direction === 'forward' ? 'history-animate-forward' : direction === 'backward' ? 'history-animate-backward' : ''}`}
-        >
-          {layers.map(([seq, employees]) => (
-            <LayerCard
-              key={seq}
-              seq={seq}
-              employees={employees}
-              uiPermissions={{}} // History is read-only
-              onAction={() => {}}
-            />
-          ))}
-        </div>
+        {totalRounds === 0 ? (
+          <div className="d-flex flex-column align-items-center justify-content-center py-5 text-muted">
+            <IconifyIcon icon="solar:document-text-broken" width={48} className="mb-2 opacity-50" />
+            <h6 className="fw-medium">No history data available</h6>
+            <p className="small mb-0">This record has no previous approval rounds.</p>
+          </div>
+        ) : (
+          <div 
+            key={index} 
+            className={`d-flex flex-column gap-2 ${direction === 'forward' ? 'history-animate-forward' : direction === 'backward' ? 'history-animate-backward' : ''}`}
+          >
+            {layers.map(([seq, employees]) => (
+              <LayerCard
+                key={seq}
+                seq={seq}
+                employees={employees}
+                uiPermissions={{}} // History is read-only
+                onAction={() => {}}
+              />
+            ))}
+          </div>
+        )}
       </Modal.Body>
       <Modal.Footer className="py-2 d-flex align-items-center justify-content-between">
         <div className="text-muted small">
-          Round {totalRounds - index} of {totalRounds}
+          {totalRounds > 0 ? `Round ${totalRounds - index} of ${totalRounds}` : '0 rounds found'}
         </div>
         <div className="d-flex gap-2">
           <Button 
             variant="outline-primary" 
             size="sm" 
             onClick={handleNext} 
-            disabled={index === totalRounds - 1}
+            disabled={totalRounds === 0 || index === totalRounds - 1}
             className="d-flex align-items-center gap-1"
           >
             <IconifyIcon icon="solar:alt-arrow-left-broken" />
@@ -100,7 +106,7 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
             variant="primary" 
             size="sm" 
             onClick={handlePrev} 
-            disabled={index === 0}
+            disabled={totalRounds === 0 || index === 0}
             className="d-flex align-items-center gap-1"
           >
             Next Round

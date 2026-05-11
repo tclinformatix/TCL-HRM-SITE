@@ -131,18 +131,16 @@ const SignatoryCard = ({
                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
                 Signatories
               </span>
-              {hasHistory && (
-                <Button 
-                  variant="soft-secondary" 
-                  size="sm" 
-                  className="rounded-pill px-2 py-0 border-0" 
-                  style={{ fontSize: 10, height: 20 }}
-                  onClick={() => setHistoryModalOpen(true)}
-                >
-                  <IconifyIcon icon="solar:history-broken" className="me-1" />
-                  History
-                </Button>
-              )}
+              <Button 
+                variant="soft-secondary" 
+                size="sm" 
+                className="rounded-pill px-2 py-0 border-0" 
+                style={{ fontSize: 10, height: 20 }}
+                onClick={() => setHistoryModalOpen(true)}
+              >
+                <IconifyIcon icon="solar:history-broken" className="me-1" />
+                History
+              </Button>
             </div>
             {totalLayers > 0 && (
               <span className="text-muted small">
