@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { Badge, Button, Card, CardBody, CardHeader, Col, Row, Spinner } from 'react-bootstrap'
 
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -23,6 +23,7 @@ const EMPTY_EDIT_FORM = {
 function MessFoodingHeaderDetailsPage() {
   const { pk } = useParams()
   const router = useRouter()
+  const searchParams = useSearchParams()
   
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -134,7 +135,13 @@ function MessFoodingHeaderDetailsPage() {
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <Button variant="outline-secondary" size="sm" onClick={() => router.push('/mess-fooding/mess-fooding-header')}>
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
+                  onClick={() => {
+                    const params = new URLSearchParams(searchParams.toString())
+                    router.push(`/mess-fooding/mess-fooding-header?${params.toString()}`)
+                  }}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
                 </Button>
