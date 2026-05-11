@@ -357,10 +357,16 @@ export const MENU_ITEMS = [
         url: '/mess-fooding/mess-fooding',
         parentKey: 'mess-fooding',
       },
-            {
+      {
         key: 'mess-fooding-header',
         label: 'Mess Fooding Header',
         url: '/mess-fooding/mess-fooding-header',
+        parentKey: 'mess-fooding',
+      },
+      {
+        key: 'mess-fooding-credited',
+        label: 'Mess Fooding Credited',
+        url: '/mess-fooding/mess-fooding-credited',
         parentKey: 'mess-fooding',
       },
 
