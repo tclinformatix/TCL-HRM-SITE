@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Badge } from 'react-bootstrap'
 
 export const useMessFoodingTableConfig = ({
   can,
@@ -6,19 +7,25 @@ export const useMessFoodingTableConfig = ({
   setDeleteError,
   deleteConfirmModal,
   messFoodingModal,
+  recordHistory,
   setModalMode,
+  router,
 }) => {
   const columns = useMemo(
     () => [
       {
         key: 'pk',
         label: 'ID',
-        render: (val) => <span className="fw-semibold text-primary">#{val}</span>,
+        render: (val) => (
+          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+            #{val}
+          </Badge>
+        ),
       },
       {
         key: 'company_name',
         label: 'Company',
-        render: (val) => <div className="fw-medium text-dark">{val || 'N/A'}</div>,
+        render: (val) => <div className="entity-name-link fw-medium text-dark">{val || 'N/A'}</div>,
       },
       {
         key: 'location_name',
@@ -32,15 +39,13 @@ export const useMessFoodingTableConfig = ({
   const actions = useMemo(
     () => [
       {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-new-square-broken',
-        variant: 'soft-primary',
-        visible: can.update,
+        key: 'view',
+        label: 'View Details',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        visible: true,
         onClick: (item) => {
-          setSelected(item)
-          setModalMode('edit')
-          messFoodingModal.show()
+          router.push(`/mess-fooding/mess-fooding/${item.pk}`)
         },
       },
       {
@@ -56,7 +61,7 @@ export const useMessFoodingTableConfig = ({
         },
       },
     ],
-    [can, deleteConfirmModal, messFoodingModal, setSelected, setDeleteError, setModalMode],
+    [can, deleteConfirmModal, setSelected, setDeleteError, router],
   )
 
   return { columns, actions }

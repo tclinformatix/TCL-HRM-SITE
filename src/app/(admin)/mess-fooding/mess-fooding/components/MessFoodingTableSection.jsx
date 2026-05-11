@@ -23,6 +23,7 @@ function MessFoodingTableSection({
   company,
   searchDisabled = false,
   hideSearch = false,
+  emptyAction = null,
 }) {
   return (
     <Card>
@@ -73,6 +74,7 @@ function MessFoodingTableSection({
           onRowClick={onRowClick}
           rowClassName={rowClassName}
           emptyText={!company ? 'Select a company to load records.' : 'No mess fooding records found.'}
+          emptyAction={company && !loading ? emptyAction : null}
         />
 
         {company && !loading && (

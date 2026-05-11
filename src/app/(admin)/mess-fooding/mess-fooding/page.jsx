@@ -240,6 +240,7 @@ function MessFoodingPage() {
     deleteConfirmModal,
     messFoodingModal,
     setModalMode,
+    router,
   })
 
   if (permissionsLoading || initLoading) {
@@ -261,6 +262,7 @@ function MessFoodingPage() {
               location={location}
               onLocationChange={handleLocationChange}
               onResetFilter={handleResetFilter}
+              canResetFilter={Boolean(location || searchTextFromUrl)}
               canCreate={can.create}
               onCreateRecord={handleCreateRecord}
             />
@@ -293,6 +295,20 @@ function MessFoodingPage() {
               onSearchChange={setSearchText}
               onClearSearch={() => setSearchText('')}
               company={company}
+              onRowClick={(row) => {
+                router.push(`/mess-fooding/mess-fooding/${row.pk}`)
+              }}
+              rowClassName={() => 'entity-list-row'}
+              emptyAction={
+                can.create
+                  ? {
+                      label: 'Create Mess Fooding',
+                      icon: 'solar:add-circle-broken',
+                      variant: 'primary',
+                      onClick: handleCreateRecord,
+                    }
+                  : null
+              }
             />
           </Col>
         </Row>
