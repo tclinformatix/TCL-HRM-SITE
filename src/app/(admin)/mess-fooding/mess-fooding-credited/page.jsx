@@ -312,9 +312,11 @@ function MessFoodingCreditedPage() {
       <>
         <PageTitle subName="Mess Fooding" title="Mess Fooding Credited" />
 
-        <div className="alert alert-info">
-          <p><strong>Note:</strong> To view the list of Mess fooding Credits, please select a <strong>Pay Period</strong>.</p>
-        </div>
+        {!payPeriod && (
+          <div className="alert alert-info">
+            <p><strong>Note:</strong> To view the list of Mess fooding Credits, please select a <strong>Pay Period</strong>.</p>
+          </div>
+        )}
 
         <Row>
           <Col xl={12}>
