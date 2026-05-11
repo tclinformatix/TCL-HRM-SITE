@@ -129,4 +129,22 @@ export const detailsApi = {
     ).then(handleResponse)
     return Array.isArray(data) ? data : (data.results ?? [])
   },
+
+  /**
+   * Items for a given requisition_item_type, optionally scoped to a project.
+   *
+   * item_type  : RAW_MATERIAL | SERVICE | CONSUMABLE | OVERHEAD | EQUIPMENT
+   * projectCode: required for RAW_MATERIAL / SERVICE / CONSUMABLE
+   *
+   * Returns items including boq_planned_quantity when item comes from BOQ.
+   */
+  getItemsByType: async (itemType, projectCode = null) => {
+    const qs = new URLSearchParams({ item_type: itemType })
+    if (projectCode) qs.set('project_code', projectCode)
+    const data = await fetch(
+      `${API_BASE}/api/requisition-management/requisition-management-utils/items-by-type/?${qs}`,
+      { headers: getHeaders() },
+    ).then(handleResponse)
+    return Array.isArray(data) ? data : (data.results ?? [])
+  },
 }

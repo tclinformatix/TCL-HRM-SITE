@@ -17,6 +17,7 @@ import useTimedState from '@/hooks/useTimedState'
 
 import RequisitionFilters from './components/RequisitionFilters'
 import RequisitionTableSection from './components/RequisitionTableSection'
+import CreateRequisitionModal from './components/CreateRequisitionModal'
 import { requisitionApi } from './utils/requisitionApi'
 import { usePageSetup } from './utils/usePageSetup'
 import { STATUS_COLORS, PRIORITY_COLORS, EMPTY_PAGINATION, fmtDate, fmt } from './utils/helper'
@@ -126,10 +127,11 @@ const RequisitionListPage = () => {
 
   const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup()
 
-  const deleteModal = useModal()
+  const deleteModal  = useModal()
   const historyModal = useModal()
   const recordHistory = useModal()
-  const submitModal = useModal()
+  const submitModal  = useModal()
+  const createModal  = useModal()
 
   const [requisitions, setRequisitions] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
@@ -403,14 +405,14 @@ const RequisitionListPage = () => {
               onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={handleRowClick}
               canCreate={uiPermissions.canCreate}
-              onCreateRequisition={() => router.push('/requisition-management/create-requisition')}
+              onCreateRequisition={createModal.show}
               emptyAction={
                 uiPermissions.canCreate
                   ? {
                       label: 'Create Requisition',
                       icon: 'solar:add-circle-broken',
                       variant: 'primary',
-                      onClick: () => router.push('/requisition-management/create-requisition'),
+                      onClick: createModal.show,
                     }
                   : null
               }
@@ -434,6 +436,15 @@ const RequisitionListPage = () => {
             }
           }
         `}</style>
+
+        <CreateRequisitionModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          onCreated={(id) => {
+            createModal.hide()
+            router.push(`/requisition-management/requisition-details/${id}`)
+          }}
+        />
 
         <DeleteConfirmModal
           show={deleteModal.open}

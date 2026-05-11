@@ -153,4 +153,47 @@ export const requisitionApi = {
         );
         return handleApiError(response);
     },
+
+    // ── Create-requisition form lookups ──────────────────────────────────────
+
+    /** Projects accessible to the current user's company. */
+    getProjects: async () => {
+        const res = await fetch(
+            `${API_BASE_URL}/api/requisition-management/requisition-management-utils/projects/`,
+            { headers: getHeaders() }
+        );
+        const data = await handleApiError(res);
+        return Array.isArray(data) ? data : (data.results ?? []);
+    },
+
+    /** Active employees for the current user's company. */
+    getEmployees: async () => {
+        const res = await fetch(
+            `${API_BASE_URL}/api/requisition-management/requisition-management-utils/employees/`,
+            { headers: getHeaders() }
+        );
+        const data = await handleApiError(res);
+        return Array.isArray(data) ? data : (data.results ?? []);
+    },
+
+    /** Cost centres, optionally scoped to a project UUID. */
+    getCostCenters: async (projectId = null) => {
+        const qs = projectId ? `?project=${projectId}` : '';
+        const res = await fetch(
+            `${API_BASE_URL}/api/requisition-management/requisition-management-utils/cost-centers/${qs}`,
+            { headers: getHeaders() }
+        );
+        const data = await handleApiError(res);
+        return Array.isArray(data) ? data : (data.results ?? []);
+    },
+
+    /** All active warehouses (from/to store dropdowns). */
+    getWarehouses: async () => {
+        const res = await fetch(
+            `${API_BASE_URL}/api/inventory-management/warehouses/fetch-warehouses/`,
+            { headers: getHeaders() }
+        );
+        const data = await handleApiError(res);
+        return Array.isArray(data) ? data : (data.results ?? []);
+    },
 };

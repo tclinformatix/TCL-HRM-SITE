@@ -28,7 +28,6 @@ const RequisitionDetailsPage = () => {
 
   // ── Modals ─────────────────────────────────────────────────────────────
   const editReqModal    = useModal()
-  const addItemModal    = useModal()
   const editItemModal   = useModal()
   const deleteItemModal = useModal()
   const submitReqModal  = useModal()
@@ -46,6 +45,9 @@ const RequisitionDetailsPage = () => {
   const [modalError,     setModalError]     = useTimedState('')
   const [selectedItem,   setSelectedItem]   = useState(null)
   const [lineItemSearch, setLineItemSearch] = useState('')
+  const [pendingRows,    setPendingRows]    = useState([])
+  const [projectWorks,   setProjectWorks]   = useState([])
+  const [uoms,           setUoms]           = useState([])
 
   // ── Derived permissions ────────────────────────────────────────────────
   const isDraft = requisition?.requisition_status === 'DRAFT'
@@ -76,6 +78,20 @@ const RequisitionDetailsPage = () => {
       setLoadingItems(false)
     }
   }, [id, showAlert])
+
+  // ── Load UOMs once ─────────────────────────────────────────────────────
+  useEffect(() => {
+    detailsApi.getUoms().then(setUoms).catch(() => setUoms([]))
+  }, [])
+
+  // ── Load project works when requisition is available ───────────────────
+  useEffect(() => {
+    if (!requisition?.project_code) return
+    detailsApi
+      .getProjectWorks(requisition.project_code)
+      .then(setProjectWorks)
+      .catch(() => setProjectWorks([]))
+  }, [requisition?.project_code])
 
   // ── Initial load ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -118,20 +134,30 @@ const RequisitionDetailsPage = () => {
     }
   }, [id, editReqModal, showAlert]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleAddLineItem = useCallback(async (payload) => {
-    setSubmitting(true)
-    setModalError('')
+  const handleAddInlineRow = useCallback(() => {
+    setPendingRows((rows) => [...rows, { key: Date.now().toString(), submitting: false }])
+  }, [])
+
+  const handleSaveInlineRow = useCallback(async (rowKey, payload) => {
+    setPendingRows((rows) =>
+      rows.map((r) => (r.key === rowKey ? { ...r, submitting: true } : r)),
+    )
     try {
       await detailsApi.createLineItem({ ...payload, requisition: id })
-      addItemModal.hide()
+      setPendingRows((rows) => rows.filter((r) => r.key !== rowKey))
       showAlert('Line item added successfully.', 'success')
       await Promise.all([fetchLineItems(), fetchRequisition()])
     } catch (err) {
-      setModalError(err.message || 'Failed to add line item.')
-    } finally {
-      setSubmitting(false)
+      setPendingRows((rows) =>
+        rows.map((r) => (r.key === rowKey ? { ...r, submitting: false } : r)),
+      )
+      showAlert(err.message || 'Failed to add line item.', 'danger')
     }
-  }, [id, addItemModal, showAlert, fetchLineItems, fetchRequisition])
+  }, [id, showAlert, fetchLineItems, fetchRequisition])
+
+  const handleCancelInlineRow = useCallback((rowKey) => {
+    setPendingRows((rows) => rows.filter((r) => r.key !== rowKey))
+  }, [])
 
   const handleEditLineItem = useCallback(async (payload) => {
     if (!selectedItem?.id) return
@@ -249,10 +275,16 @@ const RequisitionDetailsPage = () => {
               searchText={lineItemSearch}
               onSearchChange={setLineItemSearch}
               onClearSearch={() => setLineItemSearch('')}
-              onAddItem={addItemModal.show}
+              onAddItem={handleAddInlineRow}
               onEditItem={(item) => { setSelectedItem(item); setModalError(''); editItemModal.show() }}
               onDeleteItem={(item) => { setSelectedItem(item); setModalError(''); deleteItemModal.show() }}
               onViewHistory={(item) => { setSelectedItem(item); lineItemHistoryModal.show() }}
+              pendingRows={pendingRows}
+              requisition={requisition}
+              projectWorks={projectWorks}
+              uoms={uoms}
+              onSaveInlineRow={handleSaveInlineRow}
+              onCancelInlineRow={handleCancelInlineRow}
             />
           </>
         )}
@@ -262,17 +294,6 @@ const RequisitionDetailsPage = () => {
           show={editReqModal.open}
           onHide={() => { editReqModal.hide(); setModalError('') }}
           onSave={handleEditRequisition}
-          requisition={requisition}
-          submitting={submitting}
-          error={modalError}
-        />
-
-        {/* ── Add Line Item ────────────────────────────────────────────── */}
-        <AddEditLineItemModal
-          show={addItemModal.open}
-          onHide={() => { addItemModal.hide(); setModalError('') }}
-          onSave={handleAddLineItem}
-          mode="add"
           requisition={requisition}
           submitting={submitting}
           error={modalError}
