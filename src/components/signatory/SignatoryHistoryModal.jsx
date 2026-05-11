@@ -27,6 +27,17 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
 
   return (
     <Modal show={show} onHide={onHide} size="lg" centered scrollable>
+      <style>
+        {`
+          @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          .history-animate-content {
+            animation: fadeInSlide 0.5s ease-out forwards;
+          }
+        `}
+      </style>
       <Modal.Header closeButton className="py-2 bg-light">
         <Modal.Title className="fs-16 d-flex align-items-center gap-2">
           <IconifyIcon icon="solar:history-broken" className="text-primary" />
@@ -34,7 +45,7 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
         </Modal.Title>
       </Modal.Header>
       <Modal.Body className="bg-light bg-opacity-25">
-        <div className="d-flex flex-column gap-2">
+        <div key={index} className="d-flex flex-column gap-2 history-animate-content">
           {layers.map(([seq, employees]) => (
             <LayerCard
               key={seq}
