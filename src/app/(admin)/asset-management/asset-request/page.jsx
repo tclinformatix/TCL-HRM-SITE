@@ -353,13 +353,13 @@ function AssetRequestPage() {
   })
 
   if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Asset Request" title="Asset Request" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    return <LoadingComponent subName="Asset Management" title="Asset Request" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
   }
 
   return (
     <PageAccessGuard featureName="asset-request" requiredAction="view">
       <>
-        <PageTitle subName="Asset Request" title="Asset Request" />
+        <PageTitle subName="Asset Management" title="Asset Request" />
 
         <Row>
           <Col xl={12}>
