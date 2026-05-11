@@ -5,9 +5,13 @@ import LayerCard from './LayerCard'
 
 const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
   const [index, setIndex] = useState(0)
+  const [direction, setDirection] = useState('none')
 
   React.useEffect(() => {
-    if (show) setIndex(0)
+    if (show) {
+      setIndex(0)
+      setDirection('none')
+    }
   }, [show])
   
   if (!history || history.length === 0) return null
@@ -16,11 +20,17 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
   const totalRounds = history.length
 
   const handleNext = () => {
-    if (index < totalRounds - 1) setIndex(index + 1)
+    if (index < totalRounds - 1) {
+      setDirection('backward')
+      setIndex(index + 1)
+    }
   }
 
   const handlePrev = () => {
-    if (index > 0) setIndex(index - 1)
+    if (index > 0) {
+      setDirection('forward')
+      setIndex(index - 1)
+    }
   }
 
   const layers = Object.entries(currentRound.layers || {}).sort(([a], [b]) => Number(a) - Number(b))
@@ -29,12 +39,23 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
     <Modal show={show} onHide={onHide} size="lg" centered scrollable>
       <style>
         {`
-          @keyframes fadeInSlide {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+          @keyframes softSlideForward {
+            0% { opacity: 0; transform: translateX(30px) scale(0.99); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
           }
-          .history-animate-content {
-            animation: fadeInSlide 0.5s ease-out forwards;
+          @keyframes softSlideBackward {
+            0% { opacity: 0; transform: translateX(-30px) scale(0.99); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
+          }
+          .history-animate-forward {
+            animation: softSlideForward 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+          }
+          .history-animate-backward {
+            animation: softSlideBackward 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+          }
+          .history-container {
+            overflow: hidden;
+            position: relative;
           }
         `}
       </style>
@@ -44,8 +65,11 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
           Signatory History — Round {currentRound.round}
         </Modal.Title>
       </Modal.Header>
-      <Modal.Body className="bg-light bg-opacity-25">
-        <div key={index} className="d-flex flex-column gap-2 history-animate-content">
+      <Modal.Body className="bg-light bg-opacity-25 history-container">
+        <div 
+          key={index} 
+          className={`d-flex flex-column gap-2 ${direction === 'forward' ? 'history-animate-forward' : direction === 'backward' ? 'history-animate-backward' : ''}`}
+        >
           {layers.map(([seq, employees]) => (
             <LayerCard
               key={seq}
