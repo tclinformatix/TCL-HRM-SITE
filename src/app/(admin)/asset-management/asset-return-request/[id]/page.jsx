@@ -398,6 +398,7 @@ const AssetReturnRequestDetailsPage = () => {
           <Col xl={12}>
             <SignatoryCard
               signatory_details={detail?.signatory_details || {}}
+              signatory_history={detail?.signatory_history || {}}
               objectId={requestId}
               modelName="AssetReturnRequest"
               status={detail?.status}

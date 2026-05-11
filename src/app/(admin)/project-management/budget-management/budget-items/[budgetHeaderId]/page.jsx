@@ -138,6 +138,7 @@ const BudgetItemsPage = () => {
                                     <Col xl={12}>
                                         <SignatoryCard
                                             signatory_details={data.signatory_details}
+                                            signatory_history={data.signatory_history || {}}
                                             objectId={data.boq_budget_latest_version_pk}
                                             // taskId={data.id}
                                             modelName={'boqbudgetversion'}

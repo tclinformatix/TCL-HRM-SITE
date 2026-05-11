@@ -452,6 +452,7 @@ const AssetRequestDetailsPage = () => {
         <div className="mb-4">
           <SignatoryCard
             signatory_details={request?.signatory_details || {}}
+            signatory_history={request?.signatory_history || {}}
             objectId={requestId}
             modelName="assetrequest"
             status={request?.status}

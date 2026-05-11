@@ -13,12 +13,12 @@ const STATUS_MAP = {
 export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
 const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiApprover }) => {
-  const approver = emp.sequence_approver_informtion ?? {}
+  const approver = emp.sequence_approver_informtion ?? emp.sequence_approver_information ?? {}
   const empStatus = emp.status
   const layerFinalStatus = emp.layer_final_status
 
   const actionById = emp.action_by_information?.id
-  const approverId = emp.sequence_approver_informtion?.id
+  const approverId = (emp.sequence_approver_informtion ?? emp.sequence_approver_information)?.id
   const didAction = actionById && approverId && actionById === approverId
 
   let displayStatus = empStatus
