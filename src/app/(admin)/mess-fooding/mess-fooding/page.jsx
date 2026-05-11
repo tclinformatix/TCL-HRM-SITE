@@ -42,6 +42,8 @@ function MessFoodingPage() {
   const pageSize = useMemo(() => Number(searchParams.get('page_size')) || 20, [searchParams])
   const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
   const [searchText, setSearchText] = useState('')
+  const [deleteError, setDeleteError] = useTimedState('')
+  const [deleting, setDeleting] = useState(false)
 
 
   const handleCompanyChange = (value) => {
@@ -82,6 +84,7 @@ function MessFoodingPage() {
   }
 
   const handleDeleteConfirm = async () => {
+    if (!selected) return
     setDeleting(true)
     setDeleteError('')
     try {
@@ -203,7 +206,7 @@ function MessFoodingPage() {
     }
   }, [])
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-settings', [
     'view',
     'create',
     'update',
@@ -222,9 +225,7 @@ function MessFoodingPage() {
 
   const [modalMode, setModalMode] = useState('create')
   const [modalError, setModalError] = useTimedState('')
-  const [deleteError, setDeleteError] = useTimedState('')
   const [submitting, setSubmitting] = useState(false)
-  const [deleting, setDeleting] = useState(false)
   const [selected, setSelected] = useState(null)
 
   const messFoodingModal = useModal()
@@ -248,7 +249,7 @@ function MessFoodingPage() {
   }
 
   return (
-    <PageAccessGuard featureName="mess-fooding" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-settings" requiredAction="view">
       <>
         <PageTitle subName="Mess Fooding" title="Mess Fooding" />
 
