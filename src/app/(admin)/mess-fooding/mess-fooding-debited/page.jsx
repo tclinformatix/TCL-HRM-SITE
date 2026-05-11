@@ -400,9 +400,11 @@ function MessFoodingDebitedPage() {
       <>
         <PageTitle subName="Mess Fooding" title="Mess Fooding Debited" />
 
-        <div className="alert alert-info">
-          <p><strong>Note:</strong> To view the list of Mess fooding Debits, please select a <strong>Pay Period</strong>.</p>
-        </div>
+        {!payPeriod && (
+          <div className="alert alert-info">
+            <p><strong>Note:</strong> To view the list of Mess fooding Debits, please select a <strong>Pay Period</strong>.</p>
+          </div>
+        )}
 
         <Row>
           <Col xl={12}>
