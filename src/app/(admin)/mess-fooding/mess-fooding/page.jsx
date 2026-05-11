@@ -300,7 +300,8 @@ function MessFoodingPage() {
               onClearSearch={() => setSearchText('')}
               company={company}
               onRowClick={(row) => {
-                router.push(`/mess-fooding/mess-fooding/${row.pk}`)
+                const params = new URLSearchParams(searchParams.toString())
+                router.push(`/mess-fooding/mess-fooding/${row.pk}?${params.toString()}`)
               }}
               rowClassName={() => 'entity-list-row'}
               emptyAction={
