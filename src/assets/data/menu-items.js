@@ -369,7 +369,12 @@ export const MENU_ITEMS = [
         url: '/mess-fooding/mess-fooding-credited',
         parentKey: 'mess-fooding',
       },
-
+       {
+        key: 'mess-fooding-debited',
+        label: 'Mess Fooding Debited',
+        url: '/mess-fooding/mess-fooding-debited',
+        parentKey: 'mess-fooding',
+      },
     ],
   },
   {
