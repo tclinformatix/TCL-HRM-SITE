@@ -206,14 +206,16 @@ function MessFoodingHeaderPage() {
     setModalError('')
     try {
       if (modalMode === 'create') {
-        await messFoodingHeaderApi.create(payload)
+        const res = await messFoodingHeaderApi.create(payload)
         showToast('Mess Fooding Header created successfully.', 'success')
+        messFoodingHeaderModal.hide()
+        router.push(`/mess-fooding/mess-fooding-header/${res.pk}`)
       } else {
         await messFoodingHeaderApi.update(selected.pk, payload)
         showToast('Mess Fooding Header updated successfully.', 'success')
+        messFoodingHeaderModal.hide()
+        fetchRecords(company, page, pageSize, activeFilters)
       }
-      messFoodingHeaderModal.hide()
-      fetchRecords(company, page, pageSize, activeFilters)
     } catch (err) {
       setModalError(err.message || 'Failed to save record.')
     } finally {
