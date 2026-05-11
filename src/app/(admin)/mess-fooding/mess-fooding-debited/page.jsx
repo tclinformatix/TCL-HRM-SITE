@@ -23,6 +23,7 @@ import { useMessFoodingDebitedTableConfig } from './hooks/useMessFoodingDebitedT
 import MessFoodingDebitedFilters from './components/MessFoodingDebitedFilters'
 import MessFoodingDebitedSummary from './components/MessFoodingDebitedSummary'
 import MessFoodingDebitedTableSection from './components/MessFoodingDebitedTableSection'
+import MessFoodingDebitedModal from './modals/MessFoodingDebitedModal'
 
 function MessFoodingDebitedPage() {
   const searchParams = useSearchParams()
@@ -58,6 +59,8 @@ function MessFoodingDebitedPage() {
   const [selected, setSelected] = useState(null)
   const [modalMode, setModalMode] = useState('create')
   const [submittingQuickAdd, setSubmittingQuickAdd] = useState(false)
+  const [submittingModal, setSubmittingModal] = useState(false)
+  const [modalError, setModalError] = useTimedState('')
 
   // Inline edit state
   const [editingId, setEditingId] = useState(null)
@@ -279,6 +282,20 @@ function MessFoodingDebitedPage() {
     messFoodingDebitedModal.show()
   }
 
+  const handleOpenDetails = async (item, mode = 'view') => {
+    setTableLoading(true)
+    try {
+      const data = await messFoodingDebitedApi.getDetail(item.pk)
+      setSelected(data)
+      setModalMode(mode)
+      messFoodingDebitedModal.show()
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch details.', 'danger')
+    } finally {
+      setTableLoading(false)
+    }
+  }
+
   const handleSaveQuickAdd = async (data) => {
     if (!header) {
       showToast('Please select a Mess Fooding Header first.', 'warning')
@@ -321,6 +338,26 @@ function MessFoodingDebitedPage() {
     }
   }
 
+  const handleSaveModal = async (data) => {
+    setSubmittingModal(true)
+    setModalError('')
+    try {
+      if (modalMode === 'edit') {
+        await messFoodingDebitedApi.update(selected.pk, data)
+        showToast('Debited entry updated successfully.', 'success')
+      } else {
+        await messFoodingDebitedApi.create(data)
+        showToast('Debited entry created successfully.', 'success')
+      }
+      messFoodingDebitedModal.hide()
+      fetchRecords(company, page, pageSize, activeFilters)
+    } catch (err) {
+      setModalError(err.message || 'Failed to save record.')
+    } finally {
+      setSubmittingModal(false)
+    }
+  }
+
   const handleDeleteConfirm = async () => {
     if (!selected) return
     setDeleting(true)
@@ -351,6 +388,7 @@ function MessFoodingDebitedPage() {
     setEditingAmount,
     onSaveInline: handleSaveInline,
     submittingInline,
+    onOpenDetails: handleOpenDetails,
   })
 
   if (permissionsLoading || initLoading) {
@@ -415,10 +453,9 @@ function MessFoodingDebitedPage() {
               selectedPeriodDetails={selectedPeriodDetails}
               grandTotalDebited={grandTotalDebited}
               onRowClick={(row) => {
-                // Only navigate if not editing
+                // If not editing, show modal with details
                 if (editingId !== row.pk) {
-                  const params = new URLSearchParams(searchParams.toString())
-                  router.push(`/mess-fooding/mess-fooding-debited/${row.pk}?${params.toString()}`)
+                  handleOpenDetails(row, 'view')
                 }
               }}
               rowClassName={(row) => `cursor-pointer ${editingId === row.pk ? 'bg-soft-primary' : ''}`}
@@ -439,13 +476,27 @@ function MessFoodingDebitedPage() {
           </Col>
         </Row>
 
+        <MessFoodingDebitedModal
+          show={messFoodingDebitedModal.open}
+          onHide={messFoodingDebitedModal.hide}
+          mode={modalMode}
+          initialData={selected}
+          onSave={handleSaveModal}
+          submitting={submittingModal}
+          error={modalError}
+          companyOptions={companies}
+          defaultCompany={company}
+          defaultPayPeriod={payPeriod}
+          defaultHeader={header}
+        />
+
         <DeleteConfirmModal
           show={deleteConfirmModal.open}
           onHide={deleteConfirmModal.hide}
           onConfirm={handleDeleteConfirm}
           title="Delete Debited Entry"
           message="Are you sure you want to delete this debit entry?"
-          itemName={`${selected?.employee_name} - ${selected?.amount}`}
+          itemName={`${selected?.employee_name || selected?.employee_information?.employee_full_name} - ${selected?.amount}`}
           submitting={deleting}
           error={deleteError}
         />

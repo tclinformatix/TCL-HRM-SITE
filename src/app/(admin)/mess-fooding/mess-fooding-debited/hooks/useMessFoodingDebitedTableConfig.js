@@ -17,6 +17,7 @@ export const useMessFoodingDebitedTableConfig = ({
   setEditingAmount,
   onSaveInline,
   submittingInline,
+  onOpenDetails,
 }) => {
   const columns = useMemo(
     () => [
@@ -24,8 +25,14 @@ export const useMessFoodingDebitedTableConfig = ({
         key: 'employee_name',
         label: 'Employee',
         render: (val, item) => (
-          <div>
-            <div className="fw-medium text-dark">{val || 'N/A'}</div>
+          <div 
+            className="cursor-pointer" 
+            onClick={(e) => {
+              e.stopPropagation()
+              onOpenDetails(item, 'view')
+            }}
+          >
+            <div className="fw-medium text-dark text-underline-hover">{val || 'N/A'}</div>
             <div className="fs-12 text-muted">{item.employee_id_display}</div>
           </div>
         ),
@@ -78,7 +85,7 @@ export const useMessFoodingDebitedTableConfig = ({
         },
       },
     ],
-    [editingId, editingAmount, setEditingAmount, onSaveInline, setEditingId],
+    [editingId, editingAmount, setEditingAmount, onSaveInline, setEditingId, onOpenDetails],
   )
 
   const actions = useMemo(
@@ -106,10 +113,7 @@ export const useMessFoodingDebitedTableConfig = ({
         icon: 'solar:eye-broken',
         variant: 'soft-info',
         visible: (item) => editingId !== item.pk,
-        onClick: (item) => {
-          const params = new URLSearchParams(window.location.search)
-          router.push(`/mess-fooding/mess-fooding-debited/${item.pk}?${params.toString()}`)
-        },
+        onClick: (item) => onOpenDetails(item, 'view'),
       },
       {
         key: 'edit',
@@ -117,10 +121,7 @@ export const useMessFoodingDebitedTableConfig = ({
         icon: 'solar:pen-new-square-broken',
         variant: 'soft-primary',
         visible: (item) => can.update && editingId !== item.pk,
-        onClick: (item) => {
-          setEditingId(item.pk)
-          setEditingAmount(item.amount)
-        },
+        onClick: (item) => onOpenDetails(item, 'edit'),
       },
       {
         key: 'delete',
@@ -135,7 +136,7 @@ export const useMessFoodingDebitedTableConfig = ({
         },
       },
     ],
-    [can, deleteConfirmModal, setSelected, setDeleteError, messFoodingDebitedModal, setModalMode, router, editingId, onSaveInline, setEditingId, setEditingAmount, submittingInline],
+    [can, deleteConfirmModal, setSelected, setDeleteError, messFoodingDebitedModal, setModalMode, router, editingId, onSaveInline, setEditingId, setEditingAmount, submittingInline, onOpenDetails],
   )
 
   return { columns, actions }
