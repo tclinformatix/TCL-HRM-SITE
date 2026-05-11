@@ -107,11 +107,6 @@ const MessFoodingDebitedFilters = ({
             <Button variant="light" size="sm" onClick={onResetFilter} disabled={!canResetFilter}>
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
-            {canCreate && (
-              <Button variant="primary" size="sm" onClick={onCreateRecord} disabled={!company}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Debit
-              </Button>
-            )}
           </Col>
         </Row>
       </Card.Body>

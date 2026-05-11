@@ -57,6 +57,7 @@ function MessFoodingDebitedPage() {
   const [deleting, setDeleting] = useState(false)
   const [selected, setSelected] = useState(null)
   const [modalMode, setModalMode] = useState('create')
+  const [submittingQuickAdd, setSubmittingQuickAdd] = useState(false)
 
   const messFoodingDebitedModal = useModal()
   const deleteConfirmModal = useModal()
@@ -82,6 +83,11 @@ function MessFoodingDebitedPage() {
   const payPeriodOptions = useOpt(payPeriods, 'id', 'period_name')
   const headerOptions = useOpt(headers, 'pk', (h) => `${h.mess_fooding_location} - ${h.pay_period_name}`)
   const employeeOptions = useOpt(employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+
+  const selectedPeriodDetails = useMemo(() => {
+    if (!payPeriod) return null
+    return payPeriods.find(p => String(p.id) === String(payPeriod)) || null
+  }, [payPeriod, payPeriods])
 
   const fetchRecords = useCallback(async (compId, pageNum, size, filters) => {
     if (!compId || !filters.pay_period_id) {
@@ -268,6 +274,30 @@ function MessFoodingDebitedPage() {
     messFoodingDebitedModal.show()
   }
 
+  const handleSaveQuickAdd = async (data) => {
+    if (!header) {
+      showToast('Please select a Mess Fooding Header first.', 'warning')
+      return false
+    }
+    setSubmittingQuickAdd(true)
+    try {
+      await messFoodingDebitedApi.create({
+        mess_fooding_header: header,
+        employee: data.employee,
+        date: data.date,
+        amount: data.amount,
+      })
+      showToast('Debited entry added successfully.', 'success')
+      fetchRecords(company, page, pageSize, activeFilters)
+      return true
+    } catch (err) {
+      showToast(err.message || 'Failed to add debited entry.', 'danger')
+      return false
+    } finally {
+      setSubmittingQuickAdd(false)
+    }
+  }
+
   const handleDeleteConfirm = async () => {
     if (!selected) return
     setDeleting(true)
@@ -353,6 +383,7 @@ function MessFoodingDebitedPage() {
               onClearSearch={() => setSearchText('')}
               company={company}
               payPeriod={payPeriod}
+              selectedPeriodDetails={selectedPeriodDetails}
               grandTotalDebited={grandTotalDebited}
               onRowClick={(row) => {
                 const params = new URLSearchParams(searchParams.toString())
@@ -369,6 +400,10 @@ function MessFoodingDebitedPage() {
                     }
                   : null
               }
+              // Inline add props
+              employeeOptions={employeeOptions}
+              onSaveQuickAdd={handleSaveQuickAdd}
+              submittingQuickAdd={submittingQuickAdd}
             />
           </Col>
         </Row>
