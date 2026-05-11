@@ -7,17 +7,22 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 import { usePagePermissions } from '@/hooks/usePermissions'
+import { useModal } from '@/hooks/useModalView'
+import useTimedState from '@/hooks/useTimedState'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 
 import { messFoodingDebitedApi } from './utils/messFoodingDebitedApi'
+import { useMessFoodingDebitedTableConfig } from './hooks/useMessFoodingDebitedTableConfig'
 
 // Components
 import MessFoodingDebitedFilters from './components/MessFoodingDebitedFilters'
 import MessFoodingDebitedSummary from './components/MessFoodingDebitedSummary'
+import MessFoodingDebitedTableSection from './components/MessFoodingDebitedTableSection'
 
 function MessFoodingDebitedPage() {
   const searchParams = useSearchParams()
@@ -38,10 +43,23 @@ function MessFoodingDebitedPage() {
   const [endDate, setEndDate] = useState('')
 
   const [initLoading, setInitLoading] = useState(true)
-  const [searchText, setSearchText] = useState('')
+  const [records, setRecords] = useState([])
   const [grandTotalCredited, setGrandTotalCredited] = useState(0)
   const [grandTotalDebited, setGrandTotalDebited] = useState(0)
   const [tableLoading, setTableLoading] = useState(false)
+  
+  const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
+  const pageSize = useMemo(() => Number(searchParams.get('page_size')) || 20, [searchParams])
+  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [searchText, setSearchText] = useState('')
+
+  const [deleteError, setDeleteError] = useTimedState('')
+  const [deleting, setDeleting] = useState(false)
+  const [selected, setSelected] = useState(null)
+  const [modalMode, setModalMode] = useState('create')
+
+  const messFoodingDebitedModal = useModal()
+  const deleteConfirmModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-settings', [
     'view',
@@ -65,22 +83,30 @@ function MessFoodingDebitedPage() {
   const headerOptions = useOpt(headers, 'pk', (h) => `${h.mess_fooding_location} - ${h.pay_period_name}`)
   const employeeOptions = useOpt(employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
 
-  const fetchSummary = useCallback(async (compId, filters) => {
-    if (!compId || !filters.mess_fooding_header_id) {
+  const fetchRecords = useCallback(async (compId, pageNum, size, filters) => {
+    if (!compId || !filters.pay_period_id) {
+      setRecords([])
       setGrandTotalCredited(0)
       setGrandTotalDebited(0)
+      setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 })
       return
     }
     setTableLoading(true)
     try {
-      const data = await messFoodingDebitedApi.list(1, 1, {
+      const data = await messFoodingDebitedApi.list(size, pageNum, {
         company_id: compId,
         ...filters,
       })
+      setRecords(data.results || [])
       setGrandTotalCredited(data.grand_total_credited || 0)
       setGrandTotalDebited(data.grand_total_debited || 0)
+      setPagination({
+        currentPage: data.current_page || 1,
+        totalPage: data.total_pages || 1,
+        totalRecords: data.count || 0,
+      })
     } catch (err) {
-      showToast(err.message || 'Failed to fetch summary data.', 'danger')
+      showToast(err.message || 'Failed to fetch records.', 'danger')
     } finally {
       setTableLoading(false)
     }
@@ -148,6 +174,8 @@ function MessFoodingDebitedPage() {
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const searchTextFromUrl = searchParams.get('search') || ''
+
   const activeFilters = useMemo(() => {
     const filters = {}
     if (payPeriod) filters.pay_period_id = payPeriod
@@ -155,21 +183,21 @@ function MessFoodingDebitedPage() {
     if (employee) filters.employee_id = employee
     if (startDate) filters.start_date = startDate
     if (endDate) filters.end_date = endDate
-    if (searchParams.get('search')) filters.search = searchParams.get('search')
+    if (searchTextFromUrl) filters.search = searchTextFromUrl
     return filters
-  }, [payPeriod, header, employee, startDate, endDate, searchParams])
+  }, [payPeriod, header, employee, startDate, endDate, searchTextFromUrl])
 
   useEffect(() => {
-    if (!company || !header || initLoading) {
-      setGrandTotalCredited(0)
-      setGrandTotalDebited(0)
+    if (!company || !payPeriod || initLoading) {
+      setRecords([])
+      setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 })
       return
     }
     const debounce = setTimeout(() => {
-      fetchSummary(company, activeFilters)
+      fetchRecords(company, page, pageSize, activeFilters)
     }, 350)
     return () => clearTimeout(debounce)
-  }, [company, header, activeFilters, fetchSummary, initLoading])
+  }, [company, payPeriod, page, pageSize, activeFilters, fetchRecords, initLoading])
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -235,11 +263,36 @@ function MessFoodingDebitedPage() {
   }
 
   const handleCreateRecord = () => {
-    // Placeholder for create record action
-    showToast('Create Debit modal will be implemented soon.', 'info')
+    setSelected(null)
+    setModalMode('create')
+    messFoodingDebitedModal.show()
   }
 
-  const searchTextFromUrl = searchParams.get('search') || ''
+  const handleDeleteConfirm = async () => {
+    if (!selected) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await messFoodingDebitedApi.delete(selected.pk)
+      showToast('Debited entry deleted successfully.', 'success')
+      deleteConfirmModal.hide()
+      fetchRecords(company, page, pageSize, activeFilters)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const { columns, actions } = useMessFoodingDebitedTableConfig({
+    can,
+    setSelected,
+    setDeleteError,
+    deleteConfirmModal,
+    messFoodingDebitedModal,
+    setModalMode,
+    router,
+  })
 
   if (permissionsLoading || initLoading) {
     return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Debited" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
@@ -277,7 +330,6 @@ function MessFoodingDebitedPage() {
               canResetFilter={Boolean(payPeriod || header || employee || startDate || endDate || searchTextFromUrl)}
               canCreate={can.create}
               onCreateRecord={handleCreateRecord}
-              employeeOptions={employeeOptions}
             />
 
             {header && (
@@ -287,11 +339,50 @@ function MessFoodingDebitedPage() {
               />
             )}
 
-            <div className="text-center py-5">
-              <p className="text-muted">Table section will be implemented in the next step.</p>
-            </div>
+            <MessFoodingDebitedTableSection
+              data={records}
+              columns={columns}
+              actions={actions}
+              loading={tableLoading}
+              pagination={pagination}
+              onPageChange={(p) => patchUrl('page', String(p))}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onClearSearch={() => setSearchText('')}
+              company={company}
+              payPeriod={payPeriod}
+              grandTotalDebited={grandTotalDebited}
+              onRowClick={(row) => {
+                const params = new URLSearchParams(searchParams.toString())
+                router.push(`/mess-fooding/mess-fooding-debited/${row.pk}?${params.toString()}`)
+              }}
+              rowClassName="cursor-pointer"
+              emptyAction={
+                can.create
+                  ? {
+                      label: 'Add Debit',
+                      icon: 'solar:add-circle-broken',
+                      variant: 'primary',
+                      onClick: handleCreateRecord,
+                    }
+                  : null
+              }
+            />
           </Col>
         </Row>
+
+        <DeleteConfirmModal
+          show={deleteConfirmModal.open}
+          onHide={deleteConfirmModal.hide}
+          onConfirm={handleDeleteConfirm}
+          title="Delete Debited Entry"
+          message="Are you sure you want to delete this debit entry?"
+          itemName={`${selected?.employee_name} - ${selected?.amount}`}
+          submitting={deleting}
+          error={deleteError}
+        />
       </>
     </PageAccessGuard>
   )
