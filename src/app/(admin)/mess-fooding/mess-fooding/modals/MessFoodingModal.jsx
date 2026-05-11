@@ -20,6 +20,7 @@ const MessFoodingModal = ({
   companyOptions = [],
   initialData = null,
   mode = 'create',
+  defaultCompany = '',
 }) => {
   const [formData, setFormData] = useState(INITIAL_FORM)
   const [formError, setFormError] = useTimedState('')
@@ -34,7 +35,10 @@ const MessFoodingModal = ({
           location: initialData.location_information?.id || initialData.location || '',
         })
       } else {
-        setFormData(INITIAL_FORM)
+        setFormData({
+          ...INITIAL_FORM,
+          company: defaultCompany || '',
+        })
       }
       setFormError('')
     }
@@ -100,7 +104,7 @@ const MessFoodingModal = ({
                 value={formData.company}
                 onChange={(e) => handleChange('company', e.target.value)}
                 placeholder="Select Company..."
-                disabled={mode === 'edit'}
+                disabled={mode === 'edit' || Boolean(defaultCompany)}
               />
             </Col>
             <Col md={12}>

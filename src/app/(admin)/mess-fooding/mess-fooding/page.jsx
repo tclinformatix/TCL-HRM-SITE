@@ -277,6 +277,7 @@ function MessFoodingPage() {
               companyOptions={companies}
               mode={modalMode}
               initialData={selected}
+              defaultCompany={company}
             />
 
             <MessFoodingTableSection
