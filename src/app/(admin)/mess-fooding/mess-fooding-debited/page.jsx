@@ -59,6 +59,11 @@ function MessFoodingDebitedPage() {
   const [modalMode, setModalMode] = useState('create')
   const [submittingQuickAdd, setSubmittingQuickAdd] = useState(false)
 
+  // Inline edit state
+  const [editingId, setEditingId] = useState(null)
+  const [editingAmount, setEditingAmount] = useState('')
+  const [submittingInline, setSubmittingInline] = useState(false)
+
   const messFoodingDebitedModal = useModal()
   const deleteConfirmModal = useModal()
 
@@ -298,6 +303,24 @@ function MessFoodingDebitedPage() {
     }
   }
 
+  const handleSaveInline = async (id) => {
+    if (!editingAmount || isNaN(editingAmount)) {
+      showToast('Please enter a valid amount.', 'warning')
+      return
+    }
+    setSubmittingInline(true)
+    try {
+      await messFoodingDebitedApi.update(id, { amount: editingAmount })
+      showToast('Amount updated successfully.', 'success')
+      setEditingId(null)
+      fetchRecords(company, page, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to update amount.', 'danger')
+    } finally {
+      setSubmittingInline(false)
+    }
+  }
+
   const handleDeleteConfirm = async () => {
     if (!selected) return
     setDeleting(true)
@@ -322,6 +345,12 @@ function MessFoodingDebitedPage() {
     messFoodingDebitedModal,
     setModalMode,
     router,
+    editingId,
+    setEditingId,
+    editingAmount,
+    setEditingAmount,
+    onSaveInline: handleSaveInline,
+    submittingInline,
   })
 
   if (permissionsLoading || initLoading) {
@@ -386,10 +415,13 @@ function MessFoodingDebitedPage() {
               selectedPeriodDetails={selectedPeriodDetails}
               grandTotalDebited={grandTotalDebited}
               onRowClick={(row) => {
-                const params = new URLSearchParams(searchParams.toString())
-                router.push(`/mess-fooding/mess-fooding-debited/${row.pk}?${params.toString()}`)
+                // Only navigate if not editing
+                if (editingId !== row.pk) {
+                  const params = new URLSearchParams(searchParams.toString())
+                  router.push(`/mess-fooding/mess-fooding-debited/${row.pk}?${params.toString()}`)
+                }
               }}
-              rowClassName="cursor-pointer"
+              rowClassName={(row) => `cursor-pointer ${editingId === row.pk ? 'bg-soft-primary' : ''}`}
               emptyAction={
                 can.create
                   ? {
@@ -400,7 +432,6 @@ function MessFoodingDebitedPage() {
                     }
                   : null
               }
-              // Inline add props
               employeeOptions={employeeOptions}
               onSaveQuickAdd={handleSaveQuickAdd}
               submittingQuickAdd={submittingQuickAdd}
