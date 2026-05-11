@@ -58,14 +58,16 @@ export const useMessFoodingDebitedTableConfig = ({
       {
         key: 'amount',
         label: 'Amount',
+        width: 160,
         render: (val, item) => {
           if (editingId === item.pk) {
             return (
-              <div className="d-flex align-items-center gap-2" onClick={(e) => e.stopPropagation()}>
+              <div className="d-flex align-items-center gap-1" onClick={(e) => e.stopPropagation()}>
                 <Form.Control
                   type="number"
                   size="sm"
-                  style={{ width: '100px' }}
+                  className="bg-white border-primary"
+                  style={{ width: '80px', height: '28px', fontSize: '12px' }}
                   value={editingAmount}
                   onChange={(e) => setEditingAmount(e.target.value)}
                   autoFocus
@@ -74,6 +76,21 @@ export const useMessFoodingDebitedTableConfig = ({
                     if (e.key === 'Escape') setEditingId(null)
                   }}
                 />
+                <Button 
+                  variant="link" 
+                  className="p-0 text-success" 
+                  disabled={submittingInline}
+                  onClick={() => onSaveInline(item.pk)}
+                >
+                  <IconifyIcon icon="solar:check-read-broken" width={18} />
+                </Button>
+                <Button 
+                  variant="link" 
+                  className="p-0 text-secondary" 
+                  onClick={() => setEditingId(null)}
+                >
+                  <IconifyIcon icon="solar:close-circle-broken" width={18} />
+                </Button>
               </div>
             )
           }
@@ -85,34 +102,16 @@ export const useMessFoodingDebitedTableConfig = ({
         },
       },
     ],
-    [editingId, editingAmount, setEditingAmount, onSaveInline, setEditingId, onOpenDetails],
+    [editingId, editingAmount, setEditingAmount, onSaveInline, setEditingId, onOpenDetails, submittingInline],
   )
 
   const actions = useMemo(
     () => [
       {
-        key: 'save-inline',
-        label: 'Save',
-        icon: 'solar:check-read-broken',
-        variant: 'soft-success',
-        visible: (item) => editingId === item.pk,
-        onClick: (item) => onSaveInline(item.pk),
-        disabled: submittingInline,
-      },
-      {
-        key: 'cancel-inline',
-        label: 'Cancel',
-        icon: 'solar:close-circle-broken',
-        variant: 'soft-secondary',
-        visible: (item) => editingId === item.pk,
-        onClick: () => setEditingId(null),
-      },
-      {
         key: 'view',
         label: 'View Details',
         icon: 'solar:eye-broken',
         variant: 'soft-info',
-        visible: (item) => editingId !== item.pk,
         onClick: (item) => onOpenDetails(item, 'view'),
       },
       {
@@ -120,15 +119,18 @@ export const useMessFoodingDebitedTableConfig = ({
         label: 'Edit',
         icon: 'solar:pen-new-square-broken',
         variant: 'soft-primary',
-        visible: (item) => can.update && editingId !== item.pk,
-        onClick: (item) => onOpenDetails(item, 'edit'),
+        visible: (item) => can.update,
+        onClick: (item) => {
+          setEditingId(item.pk)
+          setEditingAmount(item.amount)
+        },
       },
       {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
-        visible: (item) => can.delete && editingId !== item.pk,
+        visible: (item) => can.delete,
         onClick: (item) => {
           setSelected(item)
           setDeleteError('')
@@ -136,7 +138,7 @@ export const useMessFoodingDebitedTableConfig = ({
         },
       },
     ],
-    [can, deleteConfirmModal, setSelected, setDeleteError, messFoodingDebitedModal, setModalMode, router, editingId, onSaveInline, setEditingId, setEditingAmount, submittingInline, onOpenDetails],
+    [can, deleteConfirmModal, setSelected, setDeleteError, onOpenDetails, setEditingId, setEditingAmount],
   )
 
   return { columns, actions }
