@@ -42,6 +42,7 @@ function MessFoodingCreditedPage() {
 
   const [initLoading, setInitLoading] = useState(true)
   const [records, setRecords] = useState([])
+  const [grandTotal, setGrandTotal] = useState(0)
   const [tableLoading, setTableLoading] = useState(false)
   const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
   const pageSize = useMemo(() => Number(searchParams.get('page_size')) || 20, [searchParams])
@@ -83,11 +84,12 @@ function MessFoodingCreditedPage() {
     if (!compId) return
     setTableLoading(true)
     try {
-      const data = await messFoodingCreditedApi.get(size, pageNum, {
+      const data = await messFoodingCreditedApi.list(size, pageNum, {
         company_id: compId,
         ...filters,
       })
       setRecords(data.results || [])
+      setGrandTotal(data.grand_total_credited || 0)
       setPagination({
         currentPage: data.current_page || 1,
         totalPage: data.total_pages || 1,
@@ -110,10 +112,8 @@ function MessFoodingCreditedPage() {
       if (!compId) {
         setCompanies(data.companies || [])
       } else {
-        // Only update pay periods if we didn't filter by one (to keep the full list)
-        // OR keep the full list regardless for the dropdown.
-        if (!payPeriodId) {
-           setPayPeriods(data.pay_periods || [])
+        if (data.pay_periods) {
+          setPayPeriods(data.pay_periods)
         }
         setHeaders(data.mess_fooding_header || [])
       }
@@ -366,6 +366,7 @@ function MessFoodingCreditedPage() {
               onClearSearch={() => setSearchText('')}
               company={company}
               payPeriod={payPeriod}
+              grandTotal={grandTotal}
               onRowClick={(row) => {
                 const params = new URLSearchParams(searchParams.toString())
                 router.push(`/mess-fooding/mess-fooding-credited/${row.pk}?${params.toString()}`)

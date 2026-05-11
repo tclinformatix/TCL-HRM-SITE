@@ -34,22 +34,30 @@ function MessFoodingCreditedTableSection({
   searchDisabled = false,
   hideSearch = false,
   emptyAction = null,
+  grandTotal = 0,
 }) {
   return (
-    <>
+    <Card className="border-0 shadow-sm">
       <TableStyles />
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="py-2 border-bottom bg-white">
-          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-            <small className="text-muted">
-              {company && !loading && (
+      <CardHeader className="py-2 border-bottom bg-light bg-opacity-50">
+        <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+          <div className="d-flex align-items-center gap-3">
+             <small className="text-muted">
+                {company && payPeriod && !loading && (
                 <>
-                  Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-                  <span className="fw-semibold text-dark">{pagination.totalPage}</span> -{' '}
-                  <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record{pagination.totalRecords !== 1 ? 's' : ''}
+                    Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                    <span className="fw-semibold text-dark">{pagination.totalPage}</span> -{' '}
+                    <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record{pagination.totalRecords !== 1 ? 's' : ''}
                 </>
-              )}
+                )}
             </small>
+            {company && payPeriod && !loading && data.length > 0 && (
+               <div className="d-flex align-items-center gap-1 border-start ps-3 ms-1">
+                 <span className="text-muted fs-12">Grand Total:</span>
+                 <span className="fw-bold text-primary fs-13">{Number(grandTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+               </div>
+            )}
+          </div>
 
             {!hideSearch && (
               <div style={{ maxWidth: 320, width: '100%' }}>
@@ -102,7 +110,6 @@ function MessFoodingCreditedTableSection({
           )}
         </CardBody>
       </Card>
-    </>
   )
 }
 

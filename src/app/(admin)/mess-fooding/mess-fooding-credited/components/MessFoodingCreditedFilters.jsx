@@ -43,7 +43,7 @@ const MessFoodingCreditedFilters = ({
               options={payPeriodOptions}
               value={payPeriod}
               onChange={(e) => onPayPeriodChange(e.target.value)}
-              placeholder="All Periods"
+              placeholder="Select Pay Period"
               showIcon={false}
               disabled={!company}
             />
@@ -54,7 +54,7 @@ const MessFoodingCreditedFilters = ({
               options={headerOptions}
               value={header}
               onChange={(e) => onHeaderChange(e.target.value)}
-              placeholder="All Headers"
+              placeholder="Select Header"
               showIcon={false}
               disabled={!company}
             />

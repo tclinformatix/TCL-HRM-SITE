@@ -286,6 +286,8 @@ function MessFoodingHeaderPage() {
               mode={modalMode}
               initialData={selected}
               defaultCompany={company}
+              defaultPayPeriod={payPeriod}
+              defaultMessFooding={messFooding}
             />
 
             <MessFoodingHeaderTableSection

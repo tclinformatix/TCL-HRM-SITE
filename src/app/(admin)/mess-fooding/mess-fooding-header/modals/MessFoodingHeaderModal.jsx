@@ -15,6 +15,8 @@ const MessFoodingHeaderModal = ({
   initialData = null,
   mode = 'create',
   defaultCompany = '',
+  defaultPayPeriod = '',
+  defaultMessFooding = '',
 }) => {
   const [formData, setFormData] = useState({
     mess_fooding: '',
@@ -38,13 +40,13 @@ const MessFoodingHeaderModal = ({
       } else {
         setCompany(defaultCompany || '')
         setFormData({
-          mess_fooding: '',
-          pay_period: '',
+          mess_fooding: defaultMessFooding || '',
+          pay_period: defaultPayPeriod || '',
         })
       }
       setFormError('')
     }
-  }, [show, initialData, defaultCompany])
+  }, [show, initialData, defaultCompany, defaultPayPeriod, defaultMessFooding])
 
   // Effect to load Setups and Pay Periods when Company changes
   useEffect(() => {

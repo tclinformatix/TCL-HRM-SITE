@@ -37,7 +37,7 @@ export const messFoodingCreditedApi = {
     return handleApiError(response)
   },
 
-  get: async (pageSize, page = 1, filters = {}) => {
+  list: async (pageSize, page = 1, filters = {}) => {
     const params = new URLSearchParams({
       page_size: String(pageSize),
       page: String(page),
