@@ -17,6 +17,7 @@ import { messFoodingDebitedApi } from './utils/messFoodingDebitedApi'
 
 // Components
 import MessFoodingDebitedFilters from './components/MessFoodingDebitedFilters'
+import MessFoodingDebitedSummary from './components/MessFoodingDebitedSummary'
 
 function MessFoodingDebitedPage() {
   const searchParams = useSearchParams()
@@ -38,6 +39,9 @@ function MessFoodingDebitedPage() {
 
   const [initLoading, setInitLoading] = useState(true)
   const [searchText, setSearchText] = useState('')
+  const [grandTotalCredited, setGrandTotalCredited] = useState(0)
+  const [grandTotalDebited, setGrandTotalDebited] = useState(0)
+  const [tableLoading, setTableLoading] = useState(false)
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-settings', [
     'view',
@@ -60,6 +64,27 @@ function MessFoodingDebitedPage() {
   const payPeriodOptions = useOpt(payPeriods, 'id', 'period_name')
   const headerOptions = useOpt(headers, 'pk', (h) => `${h.mess_fooding_location} - ${h.pay_period_name}`)
   const employeeOptions = useOpt(employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+
+  const fetchSummary = useCallback(async (compId, filters) => {
+    if (!compId || !filters.mess_fooding_header_id) {
+      setGrandTotalCredited(0)
+      setGrandTotalDebited(0)
+      return
+    }
+    setTableLoading(true)
+    try {
+      const data = await messFoodingDebitedApi.list(1, 1, {
+        company_id: compId,
+        ...filters,
+      })
+      setGrandTotalCredited(data.grand_total_credited || 0)
+      setGrandTotalDebited(data.grand_total_debited || 0)
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch summary data.', 'danger')
+    } finally {
+      setTableLoading(false)
+    }
+  }, [])
 
   const loadUtils = useCallback(async (compId = null, payPeriodId = null) => {
     try {
@@ -122,6 +147,29 @@ function MessFoodingDebitedPage() {
       }
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const activeFilters = useMemo(() => {
+    const filters = {}
+    if (payPeriod) filters.pay_period_id = payPeriod
+    if (header) filters.mess_fooding_header_id = header
+    if (employee) filters.employee_id = employee
+    if (startDate) filters.start_date = startDate
+    if (endDate) filters.end_date = endDate
+    if (searchParams.get('search')) filters.search = searchParams.get('search')
+    return filters
+  }, [payPeriod, header, employee, startDate, endDate, searchParams])
+
+  useEffect(() => {
+    if (!company || !header || initLoading) {
+      setGrandTotalCredited(0)
+      setGrandTotalDebited(0)
+      return
+    }
+    const debounce = setTimeout(() => {
+      fetchSummary(company, activeFilters)
+    }, 350)
+    return () => clearTimeout(debounce)
+  }, [company, header, activeFilters, fetchSummary, initLoading])
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -229,7 +277,15 @@ function MessFoodingDebitedPage() {
               canResetFilter={Boolean(payPeriod || header || employee || startDate || endDate || searchTextFromUrl)}
               canCreate={can.create}
               onCreateRecord={handleCreateRecord}
+              employeeOptions={employeeOptions}
             />
+
+            {header && (
+              <MessFoodingDebitedSummary 
+                credited={grandTotalCredited} 
+                debited={grandTotalDebited} 
+              />
+            )}
 
             <div className="text-center py-5">
               <p className="text-muted">Table section will be implemented in the next step.</p>
