@@ -44,7 +44,7 @@ const MessFoodingDebitedSummary = ({ credited = 0, debited = 0 }) => {
         <SummaryCard 
           title="Remaining Balance" 
           value={remaining} 
-          icon="solar:mask-h-broken" 
+          icon="solar:safe-2-broken" 
           color={remainingColor} 
         />
       </Col>
