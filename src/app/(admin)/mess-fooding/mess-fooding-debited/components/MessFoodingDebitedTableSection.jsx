@@ -106,19 +106,25 @@ function MessFoodingDebitedTableSection({
             )}
 
             {!hideSearch && (
-              <div style={{ width: 280 }}>
+              <div style={{ width: 320 }}>
                 <InputGroup size="sm">
-                  <InputGroup.Text className="bg-white border-end-0 text-muted">
-                    <IconifyIcon icon="solar:magnifer-broken" />
+                  <InputGroup.Text className="bg-light border-end-0">
+                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
                   </InputGroup.Text>
                   <Form.Control
-                    className="border-start-0"
+                    className="border-start-0 bg-light"
                     type="text"
-                    placeholder="Search..."
+                    placeholder="Search by Employee..."
                     value={searchText}
                     onChange={(e) => onSearchChange(e.target.value)}
                     disabled={!company || searchDisabled}
+                    autoComplete="off"
                   />
+                  {searchText && (
+                    <Button variant="outline-secondary" onClick={onClearSearch}>
+                      <IconifyIcon icon="solar:close-circle-broken" />
+                    </Button>
+                  )}
                 </InputGroup>
               </div>
             )}
