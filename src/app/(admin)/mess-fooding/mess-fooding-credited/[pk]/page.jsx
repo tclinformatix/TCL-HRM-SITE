@@ -241,7 +241,7 @@ function MessFoodingCreditedDetailsPage() {
             </Col>
 
             {/* Credit Details */}
-            <Col md={6}>
+            <Col md={12}>
               <Card className="border-0 shadow-sm h-100">
                 <CardHeader className="bg-white border-bottom py-3">
                   <h6 className="mb-0 fw-bold d-flex align-items-center gap-2 text-success">
@@ -260,30 +260,6 @@ function MessFoodingCreditedDetailsPage() {
                       <span className="fw-bold fs-18 text-success">
                         {record?.amount ? Number(record?.amount).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '0.00'}
                       </span>
-                    </div>
-                  </div>
-                </CardBody>
-              </Card>
-            </Col>
-
-            {/* Pay Period Context */}
-            <Col md={6}>
-              <Card className="border-0 shadow-sm h-100">
-                <CardHeader className="bg-white border-bottom py-3">
-                  <h6 className="mb-0 fw-bold d-flex align-items-center gap-2 text-info">
-                    <IconifyIcon icon="solar:calendar-date-bold-duotone" />
-                    Pay Period Context
-                  </h6>
-                </CardHeader>
-                <CardBody className="p-4">
-                  <div className="d-flex flex-column gap-3">
-                    <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                      <span className="text-muted small text-uppercase fw-medium">Status</span>
-                      <Badge bg={isPeriodOpen ? 'success' : 'secondary'}>{payPeriod.status}</Badge>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                      <span className="text-muted small text-uppercase fw-medium">Date Range</span>
-                      <span className="fw-bold small">{payPeriod.start_date} to {payPeriod.end_date}</span>
                     </div>
                   </div>
                 </CardBody>

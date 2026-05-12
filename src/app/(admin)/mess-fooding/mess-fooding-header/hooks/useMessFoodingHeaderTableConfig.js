@@ -14,7 +14,11 @@ export const useMessFoodingHeaderTableConfig = ({
       {
         key: 'mess_fooding_location',
         label: 'Location',
-        render: (val) => <div className="fw-medium text-dark">{val || 'N/A'}</div>,
+        render: (val) => (
+          <div className="fw-medium text-dark text-decoration-none-hover cursor-pointer text-underline-hover">
+            {val || 'N/A'}
+          </div>
+        ),
       },
       {
         key: 'pay_period_name',
