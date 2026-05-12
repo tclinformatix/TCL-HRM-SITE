@@ -24,9 +24,60 @@ const MessFoodingDisbursementFilters = ({
   headerStatus,
   isLocked,
 }) => {
+  const getStatusBadge = (status) => {
+    if (!status) return null
+    let variant = 'secondary'
+    let icon = 'solar:info-circle-broken'
+    
+    if (status === 'Draft') {
+      variant = 'warning'
+      icon = 'solar:pen-new-square-broken'
+    } else if (status === 'Submitted') {
+      variant = 'info'
+      icon = 'solar:document-add-broken'
+    } else if (status === 'Finalized') {
+      variant = 'success'
+      icon = 'solar:check-circle-broken'
+    }
+
+    return (
+      <div className={`d-flex align-items-center bg-${variant} text-white fs-12 ms-2 px-2 py-1 rounded-pill shadow-sm animate__animated animate__fadeIn`}>
+        <IconifyIcon icon={icon} className="me-1 fs-14" />
+        <span className="fw-bold text-uppercase" style={{ letterSpacing: '0.5px' }}>{status}</span>
+      </div>
+    )
+  }
+
   return (
-    <Card className="mb-3">
+    <Card className="mb-3 shadow-none border">
       <Card.Body className="py-2">
+        <Row className="align-items-center g-2 mb-2">
+          <Col md={4}>
+            <div className="d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:filter-broken" className="fs-20 text-primary" />
+              <span className="fw-semibold text-dark">Filters</span>
+              {headerStatus && getStatusBadge(headerStatus)}
+            </div>
+          </Col>
+          <Col md={8} className="d-flex justify-content-end gap-2">
+            <Button variant="light" size="sm" onClick={onResetFilter} disabled={!canResetFilter}>
+              <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
+            </Button>
+            {canCreate !== undefined && (
+              <Button 
+                variant="primary" 
+                size="sm" 
+                onClick={onCreateRecord} 
+                disabled={!company || isLocked}
+              >
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Disbursement
+              </Button>
+            )}
+          </Col>
+        </Row>
+
+        <hr className="my-2 opacity-10" />
+
         <Row className="align-items-end g-2">
           <Col md={3}>
             <UniversalSearchableDropdown
@@ -51,19 +102,15 @@ const MessFoodingDisbursementFilters = ({
             />
           </Col>
           <Col md={3}>
-            <div className="d-flex align-items-center gap-2">
-              <div className="flex-grow-1">
-                <UniversalSearchableDropdown
-                  label="Mess Fooding Header"
-                  options={headerOptions}
-                  value={header}
-                  onChange={(e) => onHeaderChange(e.target.value)}
-                  placeholder="Select Header"
-                  showIcon={false}
-                  disabled={!company}
-                />
-              </div>
-            </div>
+            <UniversalSearchableDropdown
+              label="Mess Fooding Header"
+              options={headerOptions}
+              value={header}
+              onChange={(e) => onHeaderChange(e.target.value)}
+              placeholder="Select Header"
+              showIcon={false}
+              disabled={!company}
+            />
           </Col>
           <Col md={3}>
             <Row className="g-2">
@@ -91,24 +138,6 @@ const MessFoodingDisbursementFilters = ({
                 </Form.Group>
               </Col>
             </Row>
-          </Col>
-        </Row>
-
-        <Row className="mt-1 g-2">
-          <Col xs={12} className="d-flex flex-wrap justify-content-start justify-content-lg-end gap-2 pb-1">
-            <Button variant="light" size="sm" onClick={onResetFilter} disabled={!canResetFilter}>
-              <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
-            </Button>
-            {canCreate !== undefined && (
-              <Button 
-                variant="primary" 
-                size="sm" 
-                onClick={onCreateRecord} 
-                disabled={!company || isLocked}
-              >
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Disbursement
-              </Button>
-            )}
           </Col>
         </Row>
       </Card.Body>
