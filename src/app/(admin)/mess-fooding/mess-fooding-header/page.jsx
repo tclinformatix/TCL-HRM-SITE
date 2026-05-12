@@ -130,14 +130,25 @@ function MessFoodingHeaderPage() {
 
           setCompany(targetCompanyId)
           setMessFooding(searchParams.get('mess_fooding_id') || '')
-          setPayPeriod(searchParams.get('pay_period_id') || '')
+          
+          let urlPayPeriodId = searchParams.get('pay_period_id') || ''
+          const utilsData = await loadUtils(targetCompanyId)
+          const payPeriodList = utilsData.pay_periods || []
+
+          // Auto-select current month's pay period if not in URL
+          if (!urlPayPeriodId && payPeriodList.length > 0) {
+            const today = new Date().toISOString().split('T')[0]
+            const currentPeriod = payPeriodList.find((p) => today >= p.start_date && today <= p.end_date)
+            urlPayPeriodId = currentPeriod ? currentPeriod.id.toString() : payPeriodList[0].id.toString()
+          }
+
+          setPayPeriod(urlPayPeriodId)
           setSearchText(searchParams.get('search') || '')
 
-          await loadUtils(targetCompanyId)
-
-          if (!urlCompanyId) {
+          if (!urlCompanyId || !searchParams.get('pay_period_id')) {
             const params = new URLSearchParams(searchParams.toString())
             params.set('company', targetCompanyId)
+            params.set('pay_period_id', urlPayPeriodId)
             router.replace(`${pathname}?${params.toString()}`)
           }
         }
