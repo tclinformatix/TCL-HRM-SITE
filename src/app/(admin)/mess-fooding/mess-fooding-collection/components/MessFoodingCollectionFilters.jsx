@@ -114,7 +114,7 @@ const MessFoodingCollectionFilters = ({
               </Button>
             )}
             {canBulkUpload && (
-              <Button variant="info" size="sm" className="text-nowrap" onClick={onBulkUpload} disabled={!isFiltersSelected || isBulkSubmitting}>
+              <Button variant="primary" size="sm" className="text-nowrap" onClick={onBulkUpload} disabled={!isFiltersSelected || isBulkSubmitting}>
                 {isBulkSubmitting ? (
                   <><span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Uploading...</>
                 ) : (
@@ -122,11 +122,7 @@ const MessFoodingCollectionFilters = ({
                 )}
               </Button>
             )}
-            {canCreate && (
-              <Button variant="primary" size="sm" className="text-nowrap" onClick={onCreateRecord} disabled={!isFiltersSelected}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Record
-              </Button>
-            )}
+
           </Col>
         </Row>
 

@@ -24,6 +24,7 @@ import MessFoodingCollectionFilters from './components/MessFoodingCollectionFilt
 import MessFoodingCollectionSummary from './components/MessFoodingCollectionSummary'
 import MessFoodingCollectionTableSection from './components/MessFoodingCollectionTableSection'
 import MessFoodingCollectionModal from './modals/MessFoodingCollectionModal'
+import MessFoodingBulkUploadModal from './modals/MessFoodingBulkUploadModal'
 
 function MessFoodingCollectionPage() {
   const searchParams = useSearchParams()
@@ -46,8 +47,8 @@ function MessFoodingCollectionPage() {
 
   const [initLoading, setInitLoading] = useState(true)
   const [records, setRecords] = useState([])
-  const [grandTotalDisbursement, setGrandTotalDisbursement] = useState(0)
-  const [grandTotalCollection, setGrandTotalCollection] = useState(0)
+  const [grandTotalDebited, setGrandTotalDebited] = useState(0)
+  const [grandTotalCredited, setGrandTotalCredited] = useState(0)
   const [tableLoading, setTableLoading] = useState(false)
   
   const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
@@ -72,6 +73,7 @@ function MessFoodingCollectionPage() {
 
   const messFoodingCollectionModal = useModal()
   const deleteConfirmModal = useModal()
+  const bulkUploadModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-collection', [
     'view',
@@ -113,8 +115,8 @@ function MessFoodingCollectionPage() {
   const fetchRecords = useCallback(async (compId, pageNum, size, filters) => {
     if (!compId || !filters.pay_period_id) {
       setRecords([])
-      setGrandTotalDisbursement(0)
-      setGrandTotalCollection(0)
+      setGrandTotalDebited(0)
+      setGrandTotalCredited(0)
       setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 })
       return
     }
@@ -125,8 +127,8 @@ function MessFoodingCollectionPage() {
         ...filters,
       })
       setRecords(data.results || [])
-      setGrandTotalDisbursement(data.grand_total_disbursement || 0)
-      setGrandTotalCollection(data.grand_total_collection || 0)
+      setGrandTotalDebited(data.grand_total_debited || 0)
+      setGrandTotalCredited(data.grand_total_credited || 0)
       setPagination({
         currentPage: data.current_page || 1,
         totalPage: data.total_pages || 1,
@@ -337,11 +339,7 @@ function MessFoodingCollectionPage() {
     patchUrl({}, ['pay_period_id', 'mess_fooding_header_id', 'employee_id', 'start_date', 'end_date', 'search', 'page'])
   }
 
-  const handleCreateRecord = () => {
-    setSelected(null)
-    setModalMode('create')
-    messFoodingCollectionModal.show()
-  }
+
 
   const handleOpenDetails = useCallback(async (item, mode = 'view') => {
     try {
@@ -426,10 +424,7 @@ function MessFoodingCollectionPage() {
     }
   }
 
-  const fileInputRef = React.useRef(null)
-
-  const handleBulkUpload = async (e) => {
-    const file = e.target.files?.[0]
+  const handleBulkUpload = async (file) => {
     if (!file) return
 
     if (!company || !payPeriod || !header) {
@@ -453,7 +448,7 @@ function MessFoodingCollectionPage() {
       showToast(err.message || 'Failed to perform bulk upload.', 'danger')
     } finally {
       setSubmittingBulk(false)
-      e.target.value = ''
+      bulkUploadModal.hide()
     }
   }
 
@@ -596,11 +591,10 @@ function MessFoodingCollectionPage() {
               onEndDateChange={handleEndDateChange}
               onResetFilter={handleResetFilter}
               canResetFilter={Boolean(payPeriod || header || employee || startDate || endDate || searchTextFromUrl)}
-              canCreate={can.create}
-              onCreateRecord={handleCreateRecord}
+
               canBulkUpload={can.bulkUpload}
-              onBulkUpload={() => fileInputRef.current?.click()}
-              onExport={can.bulkUpload ? handleExport : null}
+              onBulkUpload={bulkUploadModal.show}
+              onExport={null} // Now handled inside the bulk upload modal
               isBulkSubmitting={submittingBulk}
               isFiltersSelected={Boolean(company && payPeriod)}
               canSubmitHeader={can.submitHeader}
@@ -611,18 +605,12 @@ function MessFoodingCollectionPage() {
               onExportPdf={handleExportPdf}
             />
 
-            <input
-              type="file"
-              ref={fileInputRef}
-              style={{ display: 'none' }}
-              accept=".xlsx, .xls"
-              onChange={handleBulkUpload}
-            />
+
 
             {header && (
               <MessFoodingCollectionSummary 
-                disbursement={grandTotalDisbursement} 
-                collection={grandTotalCollection} 
+                debited={grandTotalDebited} 
+                credited={grandTotalCredited} 
               />
             )}
 
@@ -642,19 +630,10 @@ function MessFoodingCollectionPage() {
               payPeriod={payPeriod}
               header={header}
               selectedPeriodDetails={selectedPeriodDetails}
-              grandTotalCollection={grandTotalCollection}
+              grandTotalCollection={grandTotalDebited}
               onRowClick={handleRowClick}
               rowClassName={(row) => `cursor-pointer ${editingId === row.pk ? 'bg-soft-primary' : ''}`}
-              emptyAction={
-                can.create
-                  ? {
-                      label: 'Add Debit',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: handleCreateRecord,
-                    }
-                  : null
-              }
+              emptyAction={null}
               employeeOptions={employeeOptions}
               onSaveQuickAdd={handleSaveQuickAdd}
               submittingQuickAdd={submittingQuickAdd}
@@ -686,6 +665,14 @@ function MessFoodingCollectionPage() {
           itemName={`${selected?.employee_name || selected?.employee_information?.employee_full_name} - ${selected?.amount}`}
           submitting={deleting}
           error={deleteError}
+        />
+        <MessFoodingBulkUploadModal
+          show={bulkUploadModal.open}
+          onHide={bulkUploadModal.hide}
+          onDownloadTemplate={handleExport}
+          onUpload={handleBulkUpload}
+          submitting={submittingBulk}
+          error={modalError}
         />
       </>
     </PageAccessGuard>
