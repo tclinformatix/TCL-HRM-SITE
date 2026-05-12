@@ -32,7 +32,7 @@ export const messFoodingDisbursementApi = {
       }
     })
 
-    const url = `${API_BASE_URL}/api/mess-fooding/mess-fooding-util/mess-fooding-disbursement-util/${query.toString() ? `?${query.toString()}` : ''}`
+    const url = `${API_BASE_URL}/api/mess-fooding/mess-fooding-util/mess-fooding-credited-util/${query.toString() ? `?${query.toString()}` : ''}`
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiError(response)
   },
@@ -48,7 +48,7 @@ export const messFoodingDisbursementApi = {
       params.set(key, String(value))
     })
 
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-disbursement/list/?${params.toString()}`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-credited/list/?${params.toString()}`, {
       headers: getHeaders(),
     })
 
@@ -56,14 +56,14 @@ export const messFoodingDisbursementApi = {
   },
 
   getDetail: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-disbursement/${id}/details/`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-credited/${id}/details/`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
   },
 
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-disbursement/create/`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-credited/create/`, {
       method: 'POST',
       headers: getHeaders(),
       body: JSON.stringify(data),
@@ -72,7 +72,7 @@ export const messFoodingDisbursementApi = {
   },
 
   update: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-disbursement/${id}/update/`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-credited/${id}/update/`, {
       method: 'PATCH',
       headers: getHeaders(),
       body: JSON.stringify(data),
@@ -81,7 +81,7 @@ export const messFoodingDisbursementApi = {
   },
 
   delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-disbursement/${id}/delete/`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-credited/${id}/delete/`, {
       method: 'DELETE',
       headers: getHeaders(),
     })

@@ -41,7 +41,7 @@ export const messFoodingCollectionApi = {
       }
     })
 
-    const url = `${API_BASE_URL}/api/mess-fooding/mess-fooding-util/mess-fooding-collection-util/${query.toString() ? `?${query.toString()}` : ''}`
+    const url = `${API_BASE_URL}/api/mess-fooding/mess-fooding-util/mess-fooding-debited-util/${query.toString() ? `?${query.toString()}` : ''}`
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiError(response)
   },
@@ -57,7 +57,7 @@ export const messFoodingCollectionApi = {
       params.set(key, String(value))
     })
 
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-collection/list/?${params.toString()}`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/list/?${params.toString()}`, {
       headers: getHeaders(),
     })
 
@@ -65,14 +65,14 @@ export const messFoodingCollectionApi = {
   },
 
   getDetail: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-collection/${id}/details/`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${id}/details/`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
   },
 
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-collection/create/`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/create/`, {
       method: 'POST',
       headers: getHeaders(),
       body: JSON.stringify(data),
@@ -81,7 +81,7 @@ export const messFoodingCollectionApi = {
   },
 
   update: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-collection/${id}/update/`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${id}/update/`, {
       method: 'PATCH',
       headers: getHeaders(),
       body: JSON.stringify(data),
@@ -90,7 +90,7 @@ export const messFoodingCollectionApi = {
   },
 
   delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-collection/${id}/delete/`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${id}/delete/`, {
       method: 'DELETE',
       headers: getHeaders(),
     })
@@ -102,7 +102,7 @@ export const messFoodingCollectionApi = {
     const headers = getHeaders()
     delete headers['Content-Type']
 
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-collection/bulk-upload/`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/bulk-upload/`, {
       method: 'POST',
       headers,
       body: formData,
@@ -111,7 +111,7 @@ export const messFoodingCollectionApi = {
   },
 
   submitHeader: async (headerId) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-collection/${headerId}/submit/`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${headerId}/submit/`, {
       method: 'PATCH',
       headers: getHeaders(),
     })
@@ -119,7 +119,7 @@ export const messFoodingCollectionApi = {
   },
 
   finalizeHeader: async (headerId) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-collection/${headerId}/finalize/`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${headerId}/finalize/`, {
       method: 'PATCH',
       headers: getHeaders(),
     })
@@ -131,7 +131,7 @@ export const messFoodingCollectionApi = {
     Object.entries(params).forEach(([key, value]) => {
       if (value) query.set(key, String(value))
     })
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-collection/bulk-download-template/?${query.toString()}`, {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/bulk-download-template/?${query.toString()}`, {
       headers: getHeaders(),
     })
     
