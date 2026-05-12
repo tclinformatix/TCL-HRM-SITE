@@ -2,10 +2,10 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { Modal, Button, Form, Row, Col, Spinner, Badge } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useTimedState from '@/hooks/useTimedState'
-import { messFoodingCreditedApi } from '../utils/messFoodingCreditedApi'
+import { messFoodingDisbursementApi } from '../utils/messFoodingDisbursementApi'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
-const MessFoodingCreditedModal = ({
+const MessFoodingDisbursementModal = ({
   show,
   onHide,
   onSave,
@@ -72,7 +72,7 @@ const MessFoodingCreditedModal = ({
         const params = { company_id: company }
         if (payPeriodId) params.pay_period_id = payPeriodId
 
-        const data = await messFoodingCreditedApi.getUtils(params)
+        const data = await messFoodingDisbursementApi.getUtils(params)
         if (active) {
           setHeaderList(data.mess_fooding_header || [])
           // Always populate pay periods if we got them, 
@@ -147,7 +147,7 @@ const MessFoodingCreditedModal = ({
     <Modal show={show} onHide={onHide} backdrop="static" centered size="lg">
       <Modal.Header closeButton className="bg-light">
         <Modal.Title className="fs-16 fw-bold">
-          {mode === 'edit' ? 'Edit Credited Entry' : 'Add Credited Entry'}
+          {mode === 'edit' ? 'Edit Disbursement Entry' : 'Add Disbursement Entry'}
         </Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit} autoComplete="off">
@@ -280,4 +280,4 @@ const MessFoodingCreditedModal = ({
   )
 }
 
-export default MessFoodingCreditedModal
+export default MessFoodingDisbursementModal

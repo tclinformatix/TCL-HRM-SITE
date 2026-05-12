@@ -2,12 +2,12 @@ import { useMemo } from 'react'
 import { Form, Button, InputGroup } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
-export const useMessFoodingDebitedTableConfig = ({
+export const useMessFoodingCollectionTableConfig = ({
   can,
   setSelected,
   setDeleteError,
   deleteConfirmModal,
-  messFoodingDebitedModal,
+  messFoodingCollectionModal,
   setModalMode,
   router,
   // Inline edit props

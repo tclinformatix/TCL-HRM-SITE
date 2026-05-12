@@ -32,7 +32,7 @@ const handleApiError = async (response) => {
   return response.json()
 }
 
-export const messFoodingDebitedApi = {
+export const messFoodingCollectionApi = {
   getUtils: async (params = {}) => {
     const query = new URLSearchParams()
     Object.entries(params).forEach(([key, value]) => {
@@ -110,6 +110,22 @@ export const messFoodingDebitedApi = {
     return handleApiError(response)
   },
 
+  submitHeader: async (headerId) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${headerId}/submit/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  finalizeHeader: async (headerId) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${headerId}/finalize/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
   bulkDownloadTemplate: async (params) => {
     const query = new URLSearchParams()
     Object.entries(params).forEach(([key, value]) => {
@@ -122,6 +138,19 @@ export const messFoodingDebitedApi = {
     if (!response.ok) {
       const error = await response.json().catch(() => ({ error: 'Failed to download template' }))
       throw new Error(error.error || error.detail || 'Failed to download template')
+    }
+
+    return response.blob()
+  },
+  
+  exportPdf: async (payPeriodId) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/export-pdf/?pay_period_id=${payPeriodId}`, {
+      headers: getHeaders(),
+    })
+    
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to export PDF' }))
+      throw new Error(error.error || error.detail || 'Failed to export PDF')
     }
 
     return response.blob()

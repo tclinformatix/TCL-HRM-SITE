@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { Modal, Button, Form, Row, Col, Spinner, Badge } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useTimedState from '@/hooks/useTimedState'
-import { messFoodingDebitedApi } from '../utils/messFoodingDebitedApi'
+import { messFoodingCollectionApi } from '../utils/messFoodingCollectionApi'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const DataField = ({ label, value, icon, col = 6 }) => (
@@ -17,7 +17,7 @@ const DataField = ({ label, value, icon, col = 6 }) => (
   </Col>
 )
 
-const MessFoodingDebitedModal = ({
+const MessFoodingCollectionModal = ({
   show,
   onHide,
   onSave,
@@ -91,7 +91,7 @@ const MessFoodingDebitedModal = ({
         const params = { company_id: company }
         if (payPeriodId) params.pay_period_id = payPeriodId
 
-        const data = await messFoodingDebitedApi.getUtils(params)
+        const data = await messFoodingCollectionApi.getUtils(params)
         if (active) {
           setHeaderList(data.mess_fooding_header || [])
           if (data.pay_periods) setPayPeriods(data.pay_periods)
@@ -161,7 +161,7 @@ const MessFoodingDebitedModal = ({
     <Modal show={show} onHide={onHide} backdrop="static" centered size="lg">
       <Modal.Header closeButton className="bg-light">
         <Modal.Title className="fs-16 fw-bold">
-          {isView ? 'Debited Entry Details' : mode === 'edit' ? 'Edit Debited Entry' : 'Add Debited Entry'}
+          {isView ? 'Collection Entry Details' : mode === 'edit' ? 'Edit Collection Entry' : 'Add Collection Entry'}
         </Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit} autoComplete="off">
@@ -353,4 +353,4 @@ const MessFoodingDebitedModal = ({
   )
 }
 
-export default MessFoodingDebitedModal
+export default MessFoodingCollectionModal

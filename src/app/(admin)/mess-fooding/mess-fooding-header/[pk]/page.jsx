@@ -36,7 +36,7 @@ function MessFoodingHeaderDetailsPage() {
   const [payPeriods, setPayPeriods] = useState([])
   const [utilsLoading, setUtilsLoading] = useState(false)
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-settings', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-config', [
     'view',
     'update',
   ])
@@ -126,7 +126,7 @@ function MessFoodingHeaderDetailsPage() {
   const payPeriodInfo = record?.pay_period_information || {}
 
   return (
-    <PageAccessGuard featureName="mess-fooding-settings" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-config" requiredAction="view">
       <div className="animate__animated animate__fadeIn">
         <PageTitle subName="Mess Fooding" title="Header Details" />
 

@@ -27,7 +27,7 @@ const MessFoodingDetailsPage = () => {
   const pk = params?.pk
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-settings', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-config', [
     'view',
     'update',
   ])
@@ -136,7 +136,7 @@ const MessFoodingDetailsPage = () => {
   }
 
   return (
-    <PageAccessGuard featureName="mess-fooding-settings" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-config" requiredAction="view">
       <div className="mess-fooding-details-container animate__animated animate__fadeIn">
         <PageTitle subName="Mess Fooding" title="Record Details" />
 
@@ -150,7 +150,7 @@ const MessFoodingDetailsPage = () => {
                   size="sm"
                   onClick={() => {
                     const params = new URLSearchParams(searchParams.toString())
-                    router.push(`/mess-fooding/mess-fooding?${params.toString()}`)
+                    router.push(`/mess-fooding/mess-fooding-config?${params.toString()}`)
                   }}
                 >
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />

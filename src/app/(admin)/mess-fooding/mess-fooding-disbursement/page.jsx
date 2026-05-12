@@ -16,15 +16,15 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 
-import { messFoodingCreditedApi } from './utils/messFoodingCreditedApi'
-import { useMessFoodingCreditedTableConfig } from './hooks/useMessFoodingCreditedTableConfig'
+import { messFoodingDisbursementApi } from './utils/messFoodingDisbursementApi'
+import { useMessFoodingDisbursementTableConfig } from './hooks/useMessFoodingDisbursementTableConfig'
 
 // Components
-import MessFoodingCreditedFilters from './components/MessFoodingCreditedFilters'
-import MessFoodingCreditedTableSection from './components/MessFoodingCreditedTableSection'
-import MessFoodingCreditedModal from './modals/MessFoodingCreditedModal'
+import MessFoodingDisbursementFilters from './components/MessFoodingDisbursementFilters'
+import MessFoodingDisbursementTableSection from './components/MessFoodingDisbursementTableSection'
+import MessFoodingDisbursementModal from './modals/MessFoodingDisbursementModal'
 
-function MessFoodingCreditedPage() {
+function MessFoodingDisbursementPage() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -33,6 +33,7 @@ function MessFoodingCreditedPage() {
   const [companies, setCompanies] = useState([])
   const [payPeriods, setPayPeriods] = useState([])
   const [headers, setHeaders] = useState([])
+  const [headerStatus, setHeaderStatus] = useState(null)
 
   const [company, setCompany] = useState('')
   const [payPeriod, setPayPeriod] = useState('')
@@ -56,24 +57,25 @@ function MessFoodingCreditedPage() {
   const [modalError, setModalError] = useTimedState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const messFoodingCreditedModal = useModal()
+  const messFoodingDisbursementModal = useModal()
   const deleteConfirmModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-credited', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-disbursement', [
     'view',
     'create',
     'update',
     'delete',
   ])
 
+  const isLocked = useMemo(() => headerStatus === 'Finalized', [headerStatus])
   const can = useMemo(
     () => ({
-      create: hasPermission('create'),
+      create: hasPermission('create') && !isLocked,
       view: hasPermission('view'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
+      update: hasPermission('update') && !isLocked,
+      delete: hasPermission('delete') && !isLocked,
     }),
-    [hasPermission],
+    [hasPermission, isLocked],
   )
 
   const companyOptions = useOpt(companies, 'id', 'name')
@@ -84,12 +86,19 @@ function MessFoodingCreditedPage() {
     if (!compId) return
     setTableLoading(true)
     try {
-      const data = await messFoodingCreditedApi.list(size, pageNum, {
+      const data = await messFoodingDisbursementApi.list(size, pageNum, {
         company_id: compId,
         ...filters,
       })
-      setRecords(data.results || [])
-      setGrandTotal(data.grand_total_credited || 0)
+      const results = data.results || []
+      setRecords(results)
+      setGrandTotal(data.grand_total_credited || data.grand_total_disbursement || 0)
+      
+      // If header is selected, update headerStatus from first record if available
+      if (filters.mess_fooding_header_id && results.length > 0) {
+        setHeaderStatus(results[0].header_status)
+      }
+
       setPagination({
         currentPage: data.current_page || 1,
         totalPage: data.total_pages || 1,
@@ -108,7 +117,7 @@ function MessFoodingCreditedPage() {
       if (compId) params.company_id = compId
       if (payPeriodId) params.pay_period_id = payPeriodId
       
-      const data = await messFoodingCreditedApi.getUtils(params)
+      const data = await messFoodingDisbursementApi.getUtils(params)
       if (!compId) {
         setCompanies(data.companies || [])
       } else {
@@ -116,6 +125,13 @@ function MessFoodingCreditedPage() {
           setPayPeriods(data.pay_periods)
         }
         setHeaders(data.mess_fooding_header || [])
+        
+        const filteredHeader = data.mess_fooding_header_filtered?.[0]
+        if (filteredHeader) {
+          setHeaderStatus(filteredHeader.status)
+        } else {
+          setHeaderStatus(null)
+        }
       }
       return data
     } catch (err) {
@@ -141,7 +157,8 @@ function MessFoodingCreditedPage() {
           setCompany(targetCompanyId)
           
           let urlPayPeriodId = searchParams.get('pay_period_id') || ''
-          const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId)
+          let urlHeaderId = searchParams.get('mess_fooding_header_id') || ''
+          const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
           const payPeriodList = utilsData.pay_periods || []
 
           // Auto-select current month's pay period if not in URL
@@ -151,7 +168,7 @@ function MessFoodingCreditedPage() {
             urlPayPeriodId = currentPeriod ? currentPeriod.id.toString() : payPeriodList[0].id.toString()
             
             // Re-load utils to get headers for the auto-selected period
-            await loadUtils(targetCompanyId, urlPayPeriodId)
+            await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
           }
 
           setPayPeriod(urlPayPeriodId)
@@ -243,9 +260,17 @@ function MessFoodingCreditedPage() {
     })
     
     loadUtils(company, v)
+    setHeaderStatus(null)
   }
 
-  const handleHeaderChange = (v) => patchUrl('mess_fooding_header_id', v, setHeader)
+  const handleHeaderChange = async (v) => {
+    patchUrl('mess_fooding_header_id', v, setHeader)
+    if (v) {
+      await loadUtils(company, payPeriod, v)
+    } else {
+      setHeaderStatus(null)
+    }
+  }
   const handleStartDateChange = (v) => patchUrl('start_date', v, setStartDate)
   const handleEndDateChange = (v) => {
     if (startDate && v && v < startDate) {
@@ -258,6 +283,7 @@ function MessFoodingCreditedPage() {
   const handleResetFilter = () => {
     setPayPeriod('')
     setHeader('')
+    setHeaderStatus(null)
     setStartDate('')
     setEndDate('')
     setSearchText('')
@@ -268,7 +294,7 @@ function MessFoodingCreditedPage() {
     setSelected(null)
     setModalMode('create')
     setModalError('')
-    messFoodingCreditedModal.show()
+    messFoodingDisbursementModal.show()
   }
 
   const handleSaveRecord = async (payload) => {
@@ -276,15 +302,15 @@ function MessFoodingCreditedPage() {
     setModalError('')
     try {
       if (modalMode === 'create') {
-        const res = await messFoodingCreditedApi.create(payload)
-        showToast('Credited entry created successfully.', 'success')
-        messFoodingCreditedModal.hide()
+        const res = await messFoodingDisbursementApi.create(payload)
+        showToast('Disbursement entry created successfully.', 'success')
+        messFoodingDisbursementModal.hide()
         const params = new URLSearchParams(searchParams.toString())
-        router.push(`/mess-fooding/mess-fooding-credited/${res.pk}?${params.toString()}`)
+        router.push(`/mess-fooding/mess-fooding-disbursement/${res.pk}?${params.toString()}`)
       } else {
-        await messFoodingCreditedApi.update(selected.pk, payload)
-        showToast('Credited entry updated successfully.', 'success')
-        messFoodingCreditedModal.hide()
+        await messFoodingDisbursementApi.update(selected.pk, payload)
+        showToast('Disbursement entry updated successfully.', 'success')
+        messFoodingDisbursementModal.hide()
         fetchRecords(company, page, pageSize, activeFilters)
       }
     } catch (err) {
@@ -299,8 +325,8 @@ function MessFoodingCreditedPage() {
     setDeleting(true)
     setDeleteError('')
     try {
-      await messFoodingCreditedApi.delete(selected.pk)
-      showToast('Credited entry deleted successfully.', 'success')
+      await messFoodingDisbursementApi.delete(selected.pk)
+      showToast('Disbursement entry deleted successfully.', 'success')
       deleteConfirmModal.hide()
       fetchRecords(company, page, pageSize, activeFilters)
     } catch (err) {
@@ -310,34 +336,34 @@ function MessFoodingCreditedPage() {
     }
   }
 
-  const { columns, actions } = useMessFoodingCreditedTableConfig({
+  const { columns, actions } = useMessFoodingDisbursementTableConfig({
     can,
     setSelected,
     setDeleteError,
     deleteConfirmModal,
-    messFoodingCreditedModal,
+    messFoodingDisbursementModal,
     setModalMode,
     router,
   })
 
   if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Credited" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Disbursement" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
   }
 
   return (
-    <PageAccessGuard featureName="mess-fooding-credited" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-disbursement" requiredAction="view">
       <>
-        <PageTitle subName="Mess Fooding" title="Mess Fooding Credited" />
+        <PageTitle subName="Mess Fooding" title="Mess Fooding Disbursement" />
 
         {!payPeriod && (
           <div className="alert alert-info">
-            <p><strong>Note:</strong> To view the list of Mess fooding Credits, please select a <strong>Pay Period</strong>.</p>
+            <p><strong>Note:</strong> To view the list of Mess fooding Disbursements, please select a <strong>Pay Period</strong>.</p>
           </div>
         )}
 
         <Row>
           <Col xl={12}>
-            <MessFoodingCreditedFilters
+            <MessFoodingDisbursementFilters
               companyOptions={companyOptions}
               company={company}
               onCompanyChange={handleCompanyChange}
@@ -353,13 +379,17 @@ function MessFoodingCreditedPage() {
               onEndDateChange={handleEndDateChange}
               onResetFilter={handleResetFilter}
               canResetFilter={Boolean(payPeriod || header || startDate || endDate || searchTextFromUrl)}
-              canCreate={can.create}
+              canCreate={hasPermission('create')}
               onCreateRecord={handleCreateRecord}
+              headerStatus={headerStatus}
+              isLocked={isLocked}
             />
 
-            <MessFoodingCreditedModal
-              show={messFoodingCreditedModal.open}
-              onHide={messFoodingCreditedModal.hide}
+
+
+            <MessFoodingDisbursementModal
+              show={messFoodingDisbursementModal.open}
+              onHide={messFoodingDisbursementModal.hide}
               onSave={handleSaveRecord}
               submitting={submitting}
               error={modalError}
@@ -371,7 +401,7 @@ function MessFoodingCreditedPage() {
               defaultHeader={header}
             />
 
-            <MessFoodingCreditedTableSection
+            <MessFoodingDisbursementTableSection
               data={records}
               columns={columns}
               actions={actions}
@@ -388,13 +418,13 @@ function MessFoodingCreditedPage() {
               grandTotal={grandTotal}
               onRowClick={(row) => {
                 const params = new URLSearchParams(searchParams.toString())
-                router.push(`/mess-fooding/mess-fooding-credited/${row.pk}?${params.toString()}`)
+                router.push(`/mess-fooding/mess-fooding-disbursement/${row.pk}?${params.toString()}`)
               }}
               rowClassName="cursor-pointer"
               emptyAction={
                 can.create
                   ? {
-                      label: 'Add Credit',
+                      label: 'Add Disbursement',
                       icon: 'solar:add-circle-broken',
                       variant: 'primary',
                       onClick: handleCreateRecord,
@@ -409,8 +439,8 @@ function MessFoodingCreditedPage() {
           show={deleteConfirmModal.open}
           onHide={deleteConfirmModal.hide}
           onConfirm={handleDeleteConfirm}
-          title="Delete Credited Entry"
-          message="Are you sure you want to delete this credit entry?"
+          title="Delete Disbursement Entry"
+          message="Are you sure you want to delete this disbursement entry?"
           itemName={`${selected?.mess_fooding_location} - ${selected?.amount}`}
           submitting={deleting}
           error={deleteError}
@@ -420,4 +450,4 @@ function MessFoodingCreditedPage() {
   )
 }
 
-export default MessFoodingCreditedPage
+export default MessFoodingDisbursementPage

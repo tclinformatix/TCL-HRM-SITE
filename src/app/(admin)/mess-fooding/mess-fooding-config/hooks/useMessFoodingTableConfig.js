@@ -45,7 +45,7 @@ export const useMessFoodingTableConfig = ({
         variant: 'soft-info',
         visible: true,
         onClick: (item) => {
-          router.push(`/mess-fooding/mess-fooding/${item.pk}`)
+          router.push(`/mess-fooding/mess-fooding-config/${item.pk}`)
         },
       },
       {

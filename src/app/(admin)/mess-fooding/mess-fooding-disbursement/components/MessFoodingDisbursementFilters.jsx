@@ -3,7 +3,7 @@ import { Button, Card, Col, Row, Form } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
-const MessFoodingCreditedFilters = ({
+const MessFoodingDisbursementFilters = ({
   companyOptions = [],
   company,
   onCompanyChange,
@@ -21,6 +21,8 @@ const MessFoodingCreditedFilters = ({
   canResetFilter,
   canCreate,
   onCreateRecord,
+  headerStatus,
+  isLocked,
 }) => {
   return (
     <Card className="mb-3">
@@ -49,15 +51,19 @@ const MessFoodingCreditedFilters = ({
             />
           </Col>
           <Col md={3}>
-            <UniversalSearchableDropdown
-              label="Mess Fooding Header"
-              options={headerOptions}
-              value={header}
-              onChange={(e) => onHeaderChange(e.target.value)}
-              placeholder="Select Header"
-              showIcon={false}
-              disabled={!company}
-            />
+            <div className="d-flex align-items-center gap-2">
+              <div className="flex-grow-1">
+                <UniversalSearchableDropdown
+                  label="Mess Fooding Header"
+                  options={headerOptions}
+                  value={header}
+                  onChange={(e) => onHeaderChange(e.target.value)}
+                  placeholder="Select Header"
+                  showIcon={false}
+                  disabled={!company}
+                />
+              </div>
+            </div>
           </Col>
           <Col md={3}>
             <Row className="g-2">
@@ -93,9 +99,14 @@ const MessFoodingCreditedFilters = ({
             <Button variant="light" size="sm" onClick={onResetFilter} disabled={!canResetFilter}>
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
-            {canCreate && (
-              <Button variant="primary" size="sm" onClick={onCreateRecord} disabled={!company}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Credit
+            {canCreate !== undefined && (
+              <Button 
+                variant="primary" 
+                size="sm" 
+                onClick={onCreateRecord} 
+                disabled={!company || isLocked}
+              >
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Disbursement
               </Button>
             )}
           </Col>
@@ -105,4 +116,4 @@ const MessFoodingCreditedFilters = ({
   )
 }
 
-export default MessFoodingCreditedFilters
+export default MessFoodingDisbursementFilters

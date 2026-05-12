@@ -23,7 +23,7 @@ const handleApiError = async (response) => {
   return response.json()
 }
 
-export const messFoodingCreditedApi = {
+export const messFoodingDisbursementApi = {
   getUtils: async (params = {}) => {
     const query = new URLSearchParams()
     Object.entries(params).forEach(([key, value]) => {

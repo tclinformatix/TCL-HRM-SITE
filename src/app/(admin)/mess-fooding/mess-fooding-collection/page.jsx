@@ -16,16 +16,16 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 
-import { messFoodingDebitedApi } from './utils/messFoodingDebitedApi'
-import { useMessFoodingDebitedTableConfig } from './hooks/useMessFoodingDebitedTableConfig'
+import { messFoodingCollectionApi } from './utils/messFoodingCollectionApi'
+import { useMessFoodingCollectionTableConfig } from './hooks/useMessFoodingCollectionTableConfig'
 
 // Components
-import MessFoodingDebitedFilters from './components/MessFoodingDebitedFilters'
-import MessFoodingDebitedSummary from './components/MessFoodingDebitedSummary'
-import MessFoodingDebitedTableSection from './components/MessFoodingDebitedTableSection'
-import MessFoodingDebitedModal from './modals/MessFoodingDebitedModal'
+import MessFoodingCollectionFilters from './components/MessFoodingCollectionFilters'
+import MessFoodingCollectionSummary from './components/MessFoodingCollectionSummary'
+import MessFoodingCollectionTableSection from './components/MessFoodingCollectionTableSection'
+import MessFoodingCollectionModal from './modals/MessFoodingCollectionModal'
 
-function MessFoodingDebitedPage() {
+function MessFoodingCollectionPage() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -35,6 +35,7 @@ function MessFoodingDebitedPage() {
   const [payPeriods, setPayPeriods] = useState([])
   const [headers, setHeaders] = useState([])
   const [employees, setEmployees] = useState([])
+  const [headerStatus, setHeaderStatus] = useState(null)
 
   const [company, setCompany] = useState('')
   const [payPeriod, setPayPeriod] = useState('')
@@ -45,8 +46,8 @@ function MessFoodingDebitedPage() {
 
   const [initLoading, setInitLoading] = useState(true)
   const [records, setRecords] = useState([])
-  const [grandTotalCredited, setGrandTotalCredited] = useState(0)
-  const [grandTotalDebited, setGrandTotalDebited] = useState(0)
+  const [grandTotalDisbursement, setGrandTotalDisbursement] = useState(0)
+  const [grandTotalCollection, setGrandTotalCollection] = useState(0)
   const [tableLoading, setTableLoading] = useState(false)
   
   const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
@@ -61,6 +62,7 @@ function MessFoodingDebitedPage() {
   const [submittingQuickAdd, setSubmittingQuickAdd] = useState(false)
   const [submittingModal, setSubmittingModal] = useState(false)
   const [submittingBulk, setSubmittingBulk] = useState(false)
+  const [submittingStatus, setSubmittingStatus] = useState(false)
   const [modalError, setModalError] = useTimedState('')
 
   // Inline edit state
@@ -68,10 +70,10 @@ function MessFoodingDebitedPage() {
   const [editingAmount, setEditingAmount] = useState('')
   const [submittingInline, setSubmittingInline] = useState(false)
 
-  const messFoodingDebitedModal = useModal()
+  const messFoodingCollectionModal = useModal()
   const deleteConfirmModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-debited', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-collection', [
     'view',
     'create',
     'update',
@@ -79,15 +81,23 @@ function MessFoodingDebitedPage() {
     'bulk_upload',
   ])
 
+  const { hasPermission: hasHeaderPermission } = usePagePermissions('mess-fooding-header', [
+    'submit',
+    'finalize',
+  ])
+
+  const isLocked = useMemo(() => headerStatus === 'Finalized', [headerStatus])
   const can = useMemo(
     () => ({
-      create: hasPermission('create'),
+      create: hasPermission('create') && !isLocked,
       view: hasPermission('view'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
-      bulkUpload: hasPermission('bulk_upload'),
+      update: hasPermission('update') && !isLocked,
+      delete: hasPermission('delete') && !isLocked,
+      bulkUpload: hasPermission('bulk_upload') && !isLocked,
+      submitHeader: hasHeaderPermission('submit'),
+      finalizeHeader: hasHeaderPermission('finalize'),
     }),
-    [hasPermission],
+    [hasPermission, hasHeaderPermission, isLocked],
   )
 
   const companyOptions = useOpt(companies, 'id', 'name')
@@ -103,20 +113,20 @@ function MessFoodingDebitedPage() {
   const fetchRecords = useCallback(async (compId, pageNum, size, filters) => {
     if (!compId || !filters.pay_period_id) {
       setRecords([])
-      setGrandTotalCredited(0)
-      setGrandTotalDebited(0)
+      setGrandTotalDisbursement(0)
+      setGrandTotalCollection(0)
       setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 })
       return
     }
     setTableLoading(true)
     try {
-      const data = await messFoodingDebitedApi.list(size, pageNum, {
+      const data = await messFoodingCollectionApi.list(size, pageNum, {
         company_id: compId,
         ...filters,
       })
       setRecords(data.results || [])
-      setGrandTotalCredited(data.grand_total_credited || 0)
-      setGrandTotalDebited(data.grand_total_debited || 0)
+      setGrandTotalDisbursement(data.grand_total_disbursement || 0)
+      setGrandTotalCollection(data.grand_total_collection || 0)
       setPagination({
         currentPage: data.current_page || 1,
         totalPage: data.total_pages || 1,
@@ -129,13 +139,14 @@ function MessFoodingDebitedPage() {
     }
   }, [])
 
-  const loadUtils = useCallback(async (compId = null, payPeriodId = null) => {
+  const loadUtils = useCallback(async (compId = null, payPeriodId = null, headerId = null) => {
     try {
       const params = {}
       if (compId) params.company_id = compId
       if (payPeriodId) params.pay_period_id = payPeriodId
+      if (headerId) params.mess_fooding_header_id = headerId
       
-      const data = await messFoodingDebitedApi.getUtils(params)
+      const data = await messFoodingCollectionApi.getUtils(params)
       if (!compId) {
         setCompanies(data.companies || [])
       } else {
@@ -144,6 +155,13 @@ function MessFoodingDebitedPage() {
         }
         setHeaders(data.mess_fooding_header || [])
         setEmployees(data.employees || [])
+        
+        const filteredHeader = data.mess_fooding_header_filtered?.[0]
+        if (filteredHeader) {
+          setHeaderStatus(filteredHeader.status)
+        } else {
+          setHeaderStatus(null)
+        }
       }
       return data
     } catch (err) {
@@ -170,7 +188,7 @@ function MessFoodingDebitedPage() {
           let urlPayPeriodId = searchParams.get('pay_period_id') || ''
           let urlHeaderId = searchParams.get('mess_fooding_header_id') || ''
 
-          const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId)
+          const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
           const payPeriodList = utilsData.pay_periods || []
           let headerList = utilsData.mess_fooding_header || []
 
@@ -179,7 +197,7 @@ function MessFoodingDebitedPage() {
             const currentPeriod = payPeriodList.find((p) => today >= p.start_date && today <= p.end_date)
             urlPayPeriodId = currentPeriod ? currentPeriod.id.toString() : payPeriodList[0].id.toString()
 
-            const periodUtils = await loadUtils(targetCompanyId, urlPayPeriodId)
+            const periodUtils = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
             headerList = periodUtils.mess_fooding_header || []
           }
 
@@ -273,6 +291,11 @@ function MessFoodingDebitedPage() {
     const headerList = utilsData.mess_fooding_header || []
     const firstHeaderId = headerList[0]?.pk?.toString() || ''
     setHeader(firstHeaderId)
+    if (firstHeaderId) {
+      await loadUtils(company, v, firstHeaderId)
+    } else {
+      setHeaderStatus(null)
+    }
 
     patchUrl({
       pay_period_id: v,
@@ -283,7 +306,14 @@ function MessFoodingDebitedPage() {
     })
   }
 
-  const handleHeaderChange = (v) => patchUrl('mess_fooding_header_id', v, setHeader)
+  const handleHeaderChange = async (v) => {
+    patchUrl('mess_fooding_header_id', v, setHeader)
+    if (v) {
+      await loadUtils(company, payPeriod, v)
+    } else {
+      setHeaderStatus(null)
+    }
+  }
   const handleEmployeeChange = (v) => patchUrl('employee_id', v, setEmployee)
   const handleStartDateChange = (v) => patchUrl('start_date', v, setStartDate)
   const handleEndDateChange = (v) => {
@@ -297,6 +327,7 @@ function MessFoodingDebitedPage() {
   const handleResetFilter = () => {
     setPayPeriod('')
     setHeader('')
+    setHeaderStatus(null)
     setEmployee('')
     setStartDate('')
     setEndDate('')
@@ -307,19 +338,19 @@ function MessFoodingDebitedPage() {
   const handleCreateRecord = () => {
     setSelected(null)
     setModalMode('create')
-    messFoodingDebitedModal.show()
+    messFoodingCollectionModal.show()
   }
 
   const handleOpenDetails = useCallback(async (item, mode = 'view') => {
     try {
-      const data = await messFoodingDebitedApi.getDetail(item.pk)
+      const data = await messFoodingCollectionApi.getDetail(item.pk)
       setSelected(data)
       setModalMode(mode)
-      messFoodingDebitedModal.show()
+      messFoodingCollectionModal.show()
     } catch (err) {
       showToast(err.message || 'Failed to fetch details.', 'danger')
     }
-  }, [messFoodingDebitedModal])
+  }, [messFoodingCollectionModal])
 
   const handleSaveQuickAdd = async (data) => {
     if (!header) {
@@ -328,17 +359,17 @@ function MessFoodingDebitedPage() {
     }
     setSubmittingQuickAdd(true)
     try {
-      await messFoodingDebitedApi.create({
+      await messFoodingCollectionApi.create({
         mess_fooding_header: header,
         employee: data.employee,
         date: data.date,
         amount: data.amount,
       })
-      showToast('Debited entry added successfully.', 'success')
+      showToast('Collection entry added successfully.', 'success')
       fetchRecords(company, page, pageSize, activeFilters)
       return true
     } catch (err) {
-      showToast(err.message || 'Failed to add debited entry.', 'danger')
+      showToast(err.message || 'Failed to add collection entry.', 'danger')
       return false
     } finally {
       setSubmittingQuickAdd(false)
@@ -346,16 +377,16 @@ function MessFoodingDebitedPage() {
   }
 
   const handleExport = async () => {
-    if (!company || !payPeriod || !header) {
-      showToast('Please select Company, Pay Period and Header to export template.', 'warning')
+    if (!company || !payPeriod) {
+      showToast('Please select Company and Pay Period to export template.', 'warning')
       return
     }
     
     try {
-      const blob = await messFoodingDebitedApi.bulkDownloadTemplate({
+      const blob = await messFoodingCollectionApi.bulkDownloadTemplate({
         company_id: company,
         pay_period_id: payPeriod,
-        mess_fooding_header_id: header,
+        mess_fooding_header_id: header || '',
       })
       
       const url = window.URL.createObjectURL(blob)
@@ -368,6 +399,28 @@ function MessFoodingDebitedPage() {
       document.body.removeChild(a)
     } catch (err) {
       showToast(err.message || 'Failed to download template.', 'danger')
+    }
+  }
+
+  const handleExportPdf = async () => {
+    if (!payPeriod) {
+      showToast('Please select a Pay Period to export PDF.', 'warning')
+      return
+    }
+    
+    try {
+      const blob = await messFoodingCollectionApi.exportPdf(payPeriod)
+      
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `mess_fooding_collection_${new Date().getTime()}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+    } catch (err) {
+      showToast(err.message || 'Failed to export PDF.', 'danger')
     }
   }
 
@@ -391,7 +444,7 @@ function MessFoodingDebitedPage() {
 
     setSubmittingBulk(true)
     try {
-      const res = await messFoodingDebitedApi.bulkUpload(formData)
+      const res = await messFoodingCollectionApi.bulkUpload(formData)
       showToast(res.message || 'Bulk upload completed successfully.', 'success')
       fetchRecords(company, page, pageSize, activeFilters)
     } catch (err) {
@@ -409,7 +462,7 @@ function MessFoodingDebitedPage() {
     }
     setSubmittingInline(true)
     try {
-      await messFoodingDebitedApi.update(id, { amount: editingAmount })
+      await messFoodingCollectionApi.update(id, { amount: editingAmount })
       showToast('Amount updated successfully.', 'success')
       setEditingId(null)
       fetchRecords(company, page, pageSize, activeFilters)
@@ -420,18 +473,46 @@ function MessFoodingDebitedPage() {
     }
   }, [editingAmount, company, page, pageSize, activeFilters, fetchRecords])
 
+  const handleHeaderSubmit = async () => {
+    if (!header) return
+    setSubmittingStatus(true)
+    try {
+      await messFoodingCollectionApi.submitHeader(header)
+      showToast('Header submitted successfully.', 'success')
+      await loadUtils(company, payPeriod, header)
+    } catch (err) {
+      showToast(err.message || 'Failed to submit header.', 'danger')
+    } finally {
+      setSubmittingStatus(false)
+    }
+  }
+
+  const handleHeaderFinalize = async () => {
+    if (!header) return
+    setSubmittingStatus(true)
+    try {
+      await messFoodingCollectionApi.finalizeHeader(header)
+      showToast('Header finalized successfully.', 'success')
+      await loadUtils(company, payPeriod, header)
+    } catch (err) {
+      showToast(err.message || 'Failed to finalize header.', 'danger')
+    } finally {
+      setSubmittingStatus(false)
+    }
+  }
+
   const handleSaveModal = async (data) => {
     setSubmittingModal(true)
     setModalError('')
     try {
       if (modalMode === 'edit') {
-        await messFoodingDebitedApi.update(selected.pk, data)
-        showToast('Debited entry updated successfully.', 'success')
+        await messFoodingCollectionApi.update(selected.pk, data)
+        showToast('Collection entry updated successfully.', 'success')
       } else {
-        await messFoodingDebitedApi.create(data)
-        showToast('Debited entry created successfully.', 'success')
+        await messFoodingCollectionApi.create(data)
+        showToast('Collection entry created successfully.', 'success')
       }
-      messFoodingDebitedModal.hide()
+      messFoodingCollectionModal.hide()
       fetchRecords(company, page, pageSize, activeFilters)
     } catch (err) {
       setModalError(err.message || 'Failed to save record.')
@@ -445,8 +526,8 @@ function MessFoodingDebitedPage() {
     setDeleting(true)
     setDeleteError('')
     try {
-      await messFoodingDebitedApi.delete(selected.pk)
-      showToast('Debited entry deleted successfully.', 'success')
+      await messFoodingCollectionApi.delete(selected.pk)
+      showToast('Collection entry deleted successfully.', 'success')
       deleteConfirmModal.hide()
       fetchRecords(company, page, pageSize, activeFilters)
     } catch (err) {
@@ -463,12 +544,12 @@ function MessFoodingDebitedPage() {
     }
   }, [editingId, handleOpenDetails])
 
-  const { columns, actions } = useMessFoodingDebitedTableConfig({
+  const { columns, actions } = useMessFoodingCollectionTableConfig({
     can,
     setSelected,
     setDeleteError,
     deleteConfirmModal,
-    messFoodingDebitedModal,
+    messFoodingCollectionModal,
     setModalMode,
     router,
     editingId,
@@ -481,19 +562,19 @@ function MessFoodingDebitedPage() {
   })
 
   if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Debited" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Collection" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
   }
 
   return (
-    <PageAccessGuard featureName="mess-fooding-debited" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-collection" requiredAction="view">
       <>
-        <PageTitle subName="Mess Fooding" title="Mess Fooding Debited" />
+        <PageTitle subName="Mess Fooding" title="Mess Fooding Collection" />
 
 
 
         <Row>
           <Col xl={12}>
-            <MessFoodingDebitedFilters
+            <MessFoodingCollectionFilters
               companyOptions={companyOptions}
               company={company}
               onCompanyChange={handleCompanyChange}
@@ -503,6 +584,7 @@ function MessFoodingDebitedPage() {
               headerOptions={headerOptions}
               header={header}
               onHeaderChange={handleHeaderChange}
+              headerStatus={headerStatus}
               employeeOptions={employeeOptions}
               employee={employee}
               onEmployeeChange={handleEmployeeChange}
@@ -518,7 +600,13 @@ function MessFoodingDebitedPage() {
               onBulkUpload={() => fileInputRef.current?.click()}
               onExport={can.bulkUpload ? handleExport : null}
               isBulkSubmitting={submittingBulk}
-              isFiltersSelected={Boolean(company && payPeriod && header)}
+              isFiltersSelected={Boolean(company && payPeriod)}
+              canSubmitHeader={can.submitHeader}
+              canFinalizeHeader={can.finalizeHeader}
+              onSubmitHeader={handleHeaderSubmit}
+              onFinalizeHeader={handleHeaderFinalize}
+              isStatusSubmitting={submittingStatus}
+              onExportPdf={handleExportPdf}
             />
 
             <input
@@ -529,14 +617,14 @@ function MessFoodingDebitedPage() {
               onChange={handleBulkUpload}
             />
 
-            {payPeriod && (
-              <MessFoodingDebitedSummary 
-                credited={grandTotalCredited} 
-                debited={grandTotalDebited} 
+            {header && (
+              <MessFoodingCollectionSummary 
+                disbursement={grandTotalDisbursement} 
+                collection={grandTotalCollection} 
               />
             )}
 
-            <MessFoodingDebitedTableSection
+            <MessFoodingCollectionTableSection
               data={records}
               columns={columns}
               actions={actions}
@@ -552,7 +640,7 @@ function MessFoodingDebitedPage() {
               payPeriod={payPeriod}
               header={header}
               selectedPeriodDetails={selectedPeriodDetails}
-              grandTotalDebited={grandTotalDebited}
+              grandTotalCollection={grandTotalCollection}
               onRowClick={handleRowClick}
               rowClassName={(row) => `cursor-pointer ${editingId === row.pk ? 'bg-soft-primary' : ''}`}
               emptyAction={
@@ -568,13 +656,14 @@ function MessFoodingDebitedPage() {
               employeeOptions={employeeOptions}
               onSaveQuickAdd={handleSaveQuickAdd}
               submittingQuickAdd={submittingQuickAdd}
+              isLocked={isLocked}
             />
           </Col>
         </Row>
 
-        <MessFoodingDebitedModal
-          show={messFoodingDebitedModal.open}
-          onHide={messFoodingDebitedModal.hide}
+        <MessFoodingCollectionModal
+          show={messFoodingCollectionModal.open}
+          onHide={messFoodingCollectionModal.hide}
           mode={modalMode}
           initialData={selected}
           onSave={handleSaveModal}
@@ -590,7 +679,7 @@ function MessFoodingDebitedPage() {
           show={deleteConfirmModal.open}
           onHide={deleteConfirmModal.hide}
           onConfirm={handleDeleteConfirm}
-          title="Delete Debited Entry"
+          title="Delete Collection Entry"
           message="Are you sure you want to delete this debit entry?"
           itemName={`${selected?.employee_name || selected?.employee_information?.employee_full_name} - ${selected?.amount}`}
           submitting={deleting}
@@ -601,4 +690,4 @@ function MessFoodingDebitedPage() {
   )
 }
 
-export default MessFoodingDebitedPage
+export default MessFoodingCollectionPage

@@ -20,7 +20,7 @@ const TableStyles = () => (
   `}</style>
 )
 
-function MessFoodingDebitedTableSection({
+function MessFoodingCollectionTableSection({
   data,
   columns,
   actions,
@@ -41,10 +41,11 @@ function MessFoodingDebitedTableSection({
   searchDisabled = false,
   hideSearch = false,
   emptyAction = null,
-  grandTotalDebited = 0,
+  grandTotalCollection = 0,
   employeeOptions = [],
   onSaveQuickAdd,
   submittingQuickAdd = false,
+  isLocked = false,
 }) {
   const [showQuickAdd, setShowQuickAdd] = useState(false)
   const [quickAddData, setQuickAddData] = useState({
@@ -78,7 +79,7 @@ function MessFoodingDebitedTableSection({
       <CardHeader className="py-2 border-bottom bg-light bg-opacity-50">
         <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
           <div className="d-flex align-items-center gap-2">
-            {company && payPeriod && header && (
+            {company && payPeriod && header && !isLocked && (
               <Button 
                 variant={showQuickAdd ? "soft-danger" : "soft-primary"} 
                 size="sm" 
@@ -102,7 +103,7 @@ function MessFoodingDebitedTableSection({
           <div className="d-flex align-items-center gap-3">
             {company && payPeriod && header && !loading && (
               <Badge bg="warning" className="bg-opacity-10 text-warning fs-13 py-1 px-2 border border-warning border-opacity-10">
-                Total: {Number(grandTotalDebited).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                Total: {Number(grandTotalCollection).toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </Badge>
             )}
 
@@ -134,7 +135,7 @@ function MessFoodingDebitedTableSection({
       </CardHeader>
 
       <CardBody className="p-0">
-          {showQuickAdd && (
+          {showQuickAdd && !isLocked && (
             <div className="quick-add-row px-3 py-2 border-bottom">
               <Form onSubmit={handleSave}>
                 <Row className="g-2 align-items-center">
@@ -220,4 +221,4 @@ function MessFoodingDebitedTableSection({
   )
 }
 
-export default MessFoodingDebitedTableSection
+export default MessFoodingCollectionTableSection

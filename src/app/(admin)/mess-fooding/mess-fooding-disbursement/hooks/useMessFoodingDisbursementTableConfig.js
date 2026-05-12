@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 
-export const useMessFoodingCreditedTableConfig = ({
+export const useMessFoodingDisbursementTableConfig = ({
   can,
   setSelected,
   setDeleteError,
   deleteConfirmModal,
-  messFoodingCreditedModal,
+  messFoodingDisbursementModal,
   setModalMode,
   router,
 }) => {
@@ -43,6 +43,17 @@ export const useMessFoodingCreditedTableConfig = ({
           </div>
         ),
       },
+      {
+        key: 'header_status',
+        label: 'Status',
+        render: (val) => (
+          <span
+            className={`badge bg-soft-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} text-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} border border-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} rounded-pill px-2 py-1`}
+          >
+            {val || 'N/A'}
+          </span>
+        ),
+      },
     ],
     [],
   )
@@ -57,7 +68,7 @@ export const useMessFoodingCreditedTableConfig = ({
         visible: true,
         onClick: (item) => {
           const params = new URLSearchParams(window.location.search)
-          router.push(`/mess-fooding/mess-fooding-credited/${item.pk}?${params.toString()}`)
+          router.push(`/mess-fooding/mess-fooding-disbursement/${item.pk}?${params.toString()}`)
         },
       },
       {
@@ -73,7 +84,7 @@ export const useMessFoodingCreditedTableConfig = ({
         },
       },
     ],
-    [can, deleteConfirmModal, setSelected, setDeleteError, messFoodingCreditedModal, setModalMode, router],
+    [can, deleteConfirmModal, setSelected, setDeleteError, messFoodingDisbursementModal, setModalMode, router],
   )
 
   return { columns, actions }

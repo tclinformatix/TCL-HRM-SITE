@@ -11,14 +11,14 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { showToast } from '@/utils/toast'
 import { usePagePermissions } from '@/hooks/usePermissions'
 
-import { messFoodingCreditedApi } from '../utils/messFoodingCreditedApi'
+import { messFoodingDisbursementApi } from '../utils/messFoodingDisbursementApi'
 
 const EMPTY_EDIT_FORM = {
   date: '',
   amount: '',
 }
 
-function MessFoodingCreditedDetailsPage() {
+function MessFoodingDisbursementDetailsPage() {
   const { pk } = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -29,7 +29,7 @@ function MessFoodingCreditedDetailsPage() {
   const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM)
   const [savingEdit, setSavingEdit] = useState(false)
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-settings', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-disbursement', [
     'view',
     'update',
   ])
@@ -44,7 +44,7 @@ function MessFoodingCreditedDetailsPage() {
   const fetchDetail = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await messFoodingCreditedApi.getDetail(pk)
+      const data = await messFoodingDisbursementApi.getDetail(pk)
       setRecord(data)
       setEditForm({
         date: data.date || '',
@@ -52,7 +52,7 @@ function MessFoodingCreditedDetailsPage() {
       })
     } catch (err) {
       showToast(err.message || 'Failed to fetch details.', 'danger')
-      router.push('/mess-fooding/mess-fooding-credited')
+      router.push('/mess-fooding/mess-fooding-disbursement')
     } finally {
       setLoading(false)
     }
@@ -83,8 +83,8 @@ function MessFoodingCreditedDetailsPage() {
 
     setSavingEdit(true)
     try {
-      await messFoodingCreditedApi.update(pk, editForm)
-      showToast('Credited entry updated successfully.', 'success')
+      await messFoodingDisbursementApi.update(pk, editForm)
+      showToast('Disbursement entry updated successfully.', 'success')
       setEditMode(false)
       await fetchDetail()
     } catch (err) {
@@ -95,27 +95,27 @@ function MessFoodingCreditedDetailsPage() {
   }
 
   if (permissionsLoading || loading) {
-    return <LoadingComponent subName="Mess Fooding" title="Credit Details" />
+    return <LoadingComponent subName="Mess Fooding" title="Disbursement Details" />
   }
 
   const headerInfo = record?.mess_fooding_header_information || {}
 
   return (
-    <PageAccessGuard featureName="mess-fooding-settings" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-disbursement" requiredAction="view">
       <div className="animate__animated animate__fadeIn">
-        <PageTitle subName="Mess Fooding" title="Credit Details" />
+        <PageTitle subName="Mess Fooding" title="Disbursement Details" />
 
         {/* Header Section */}
         <Row className="mb-3">
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <Button variant="outline-secondary" size="sm" onClick={() => router.push(`/mess-fooding/mess-fooding-credited?${searchParams.toString()}`)}>
+                <Button variant="outline-secondary" size="sm" onClick={() => router.push(`/mess-fooding/mess-fooding-disbursement?${searchParams.toString()}`)}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
                 </Button>
                 <h5 className="mb-0">
-                  Credit #{record?.pk} - {headerInfo.pay_period_name}
+                  Disbursement #{record?.pk} - {headerInfo.pay_period_name}
                 </h5>
               </div>
 
@@ -157,7 +157,7 @@ function MessFoodingCreditedDetailsPage() {
             <Col xl={12}>
               <Card className="border-0 shadow-sm">
                 <CardHeader className="py-2 d-flex align-items-center justify-content-between bg-white border-bottom">
-                  <h6 className="mb-0 text-uppercase fw-bold text-muted" style={{ fontSize: '12px' }}>Update Credit Entry</h6>
+                  <h6 className="mb-0 text-uppercase fw-bold text-muted" style={{ fontSize: '12px' }}>Update Disbursement Entry</h6>
                   <small className="text-muted">Header cannot be changed.</small>
                 </CardHeader>
                 <CardBody className="p-4">
@@ -240,19 +240,19 @@ function MessFoodingCreditedDetailsPage() {
               </Card>
             </Col>
 
-            {/* Credit Details */}
+            {/* Disbursement Details */}
             <Col md={12}>
               <Card className="border-0 shadow-sm h-100">
                 <CardHeader className="bg-white border-bottom py-3">
                   <h6 className="mb-0 fw-bold d-flex align-items-center gap-2 text-success">
                     <IconifyIcon icon="solar:wad-of-money-bold-duotone" />
-                    Credit Information
+                    Disbursement Information
                   </h6>
                 </CardHeader>
                 <CardBody className="p-4">
                   <div className="d-flex flex-column gap-3">
                     <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                      <span className="text-muted small text-uppercase fw-medium">Credit Date</span>
+                      <span className="text-muted small text-uppercase fw-medium">Disbursement Date</span>
                       <span className="fw-bold">{record?.date || 'N/A'}</span>
                     </div>
                     <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
@@ -272,4 +272,4 @@ function MessFoodingCreditedDetailsPage() {
   )
 }
 
-export default MessFoodingCreditedDetailsPage
+export default MessFoodingDisbursementDetailsPage

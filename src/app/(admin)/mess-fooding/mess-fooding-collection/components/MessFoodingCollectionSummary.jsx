@@ -18,8 +18,8 @@ const SummaryCard = ({ title, value, icon, color }) => (
   </Card>
 )
 
-const MessFoodingDebitedSummary = ({ credited = 0, debited = 0 }) => {
-  const remaining = Number(credited) - Number(debited)
+const MessFoodingCollectionSummary = ({ disbursement = 0, collection = 0 }) => {
+  const remaining = Number(disbursement) - Number(collection)
   // const remainingColor = remaining < 0 ? 'danger' : 'success'
 
   return (
@@ -27,7 +27,7 @@ const MessFoodingDebitedSummary = ({ credited = 0, debited = 0 }) => {
       <Col md={4}>
         <SummaryCard 
           title="Total Disbursed" 
-          value={credited} 
+          value={disbursement} 
           icon="solar:wallet-money-broken" 
           color="danger" 
         />
@@ -35,7 +35,7 @@ const MessFoodingDebitedSummary = ({ credited = 0, debited = 0 }) => {
       <Col md={4}>
         <SummaryCard 
           title="Total Collections" 
-          value={debited} 
+          value={collection} 
           icon="solar:card-transfer-broken" 
           color="success" 
         />
@@ -52,4 +52,4 @@ const MessFoodingDebitedSummary = ({ credited = 0, debited = 0 }) => {
   )
 }
 
-export default MessFoodingDebitedSummary
+export default MessFoodingCollectionSummary
