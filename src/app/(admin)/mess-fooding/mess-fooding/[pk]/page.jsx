@@ -136,7 +136,7 @@ const MessFoodingDetailsPage = () => {
   }
 
   return (
-    <PageAccessGuard featureName="mess-fooding-settings" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-config" requiredAction="view">
       <div className="mess-fooding-details-container animate__animated animate__fadeIn">
         <PageTitle subName="Mess Fooding" title="Record Details" />
 

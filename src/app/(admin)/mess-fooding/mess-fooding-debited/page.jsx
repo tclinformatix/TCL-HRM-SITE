@@ -62,6 +62,7 @@ function MessFoodingDebitedPage() {
   const [submittingQuickAdd, setSubmittingQuickAdd] = useState(false)
   const [submittingModal, setSubmittingModal] = useState(false)
   const [submittingBulk, setSubmittingBulk] = useState(false)
+  const [submittingStatus, setSubmittingStatus] = useState(false)
   const [modalError, setModalError] = useTimedState('')
 
   // Inline edit state
@@ -80,6 +81,11 @@ function MessFoodingDebitedPage() {
     'bulk_upload',
   ])
 
+  const { hasPermission: hasHeaderPermission } = usePagePermissions('mess-fooding-header', [
+    'submit',
+    'finalize',
+  ])
+
   const can = useMemo(
     () => ({
       create: hasPermission('create'),
@@ -87,8 +93,10 @@ function MessFoodingDebitedPage() {
       update: hasPermission('update'),
       delete: hasPermission('delete'),
       bulkUpload: hasPermission('bulk_upload'),
+      submitHeader: hasHeaderPermission('submit'),
+      finalizeHeader: hasHeaderPermission('finalize'),
     }),
-    [hasPermission],
+    [hasPermission, hasHeaderPermission],
   )
 
   const companyOptions = useOpt(companies, 'id', 'name')
@@ -442,6 +450,34 @@ function MessFoodingDebitedPage() {
     }
   }, [editingAmount, company, page, pageSize, activeFilters, fetchRecords])
 
+  const handleHeaderSubmit = async () => {
+    if (!header) return
+    setSubmittingStatus(true)
+    try {
+      await messFoodingDebitedApi.submitHeader(header)
+      showToast('Header submitted successfully.', 'success')
+      await loadUtils(company, payPeriod, header)
+    } catch (err) {
+      showToast(err.message || 'Failed to submit header.', 'danger')
+    } finally {
+      setSubmittingStatus(false)
+    }
+  }
+
+  const handleHeaderFinalize = async () => {
+    if (!header) return
+    setSubmittingStatus(true)
+    try {
+      await messFoodingDebitedApi.finalizeHeader(header)
+      showToast('Header finalized successfully.', 'success')
+      await loadUtils(company, payPeriod, header)
+    } catch (err) {
+      showToast(err.message || 'Failed to finalize header.', 'danger')
+    } finally {
+      setSubmittingStatus(false)
+    }
+  }
+
   const handleSaveModal = async (data) => {
     setSubmittingModal(true)
     setModalError('')
@@ -542,6 +578,11 @@ function MessFoodingDebitedPage() {
               onExport={can.bulkUpload ? handleExport : null}
               isBulkSubmitting={submittingBulk}
               isFiltersSelected={Boolean(company && payPeriod && header)}
+              canSubmitHeader={can.submitHeader}
+              canFinalizeHeader={can.finalizeHeader}
+              onSubmitHeader={handleHeaderSubmit}
+              onFinalizeHeader={handleHeaderFinalize}
+              isStatusSubmitting={submittingStatus}
             />
 
             <input

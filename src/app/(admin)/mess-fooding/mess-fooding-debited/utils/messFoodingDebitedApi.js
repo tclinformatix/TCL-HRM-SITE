@@ -110,6 +110,22 @@ export const messFoodingDebitedApi = {
     return handleApiError(response)
   },
 
+  submitHeader: async (headerId) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${headerId}/submit/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  finalizeHeader: async (headerId) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/${headerId}/finalize/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
   bulkDownloadTemplate: async (params) => {
     const query = new URLSearchParams()
     Object.entries(params).forEach(([key, value]) => {

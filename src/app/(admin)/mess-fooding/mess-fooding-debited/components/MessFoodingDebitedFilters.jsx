@@ -30,6 +30,11 @@ const MessFoodingDebitedFilters = ({
   isBulkSubmitting,
   isFiltersSelected,
   headerStatus,
+  canSubmitHeader,
+  canFinalizeHeader,
+  onSubmitHeader,
+  onFinalizeHeader,
+  isStatusSubmitting,
 }) => {
   const getStatusBadge = (status) => {
     if (!status) return null
@@ -67,6 +72,34 @@ const MessFoodingDebitedFilters = ({
             </div>
           </Col>
           <Col md={4} className="d-flex justify-content-end gap-2">
+            {headerStatus === 'Draft' && canSubmitHeader && (
+              <Button 
+                variant="info" 
+                size="sm" 
+                onClick={onSubmitHeader} 
+                disabled={isStatusSubmitting}
+              >
+                {isStatusSubmitting ? (
+                  <><span className="spinner-border spinner-border-sm me-1" role="status"></span>Submitting...</>
+                ) : (
+                  <><IconifyIcon icon="solar:document-add-broken" className="me-1" /> Submit</>
+                )}
+              </Button>
+            )}
+            {headerStatus === 'Submitted' && canFinalizeHeader && (
+              <Button 
+                variant="success" 
+                size="sm" 
+                onClick={onFinalizeHeader} 
+                disabled={isStatusSubmitting}
+              >
+                {isStatusSubmitting ? (
+                  <><span className="spinner-border spinner-border-sm me-1" role="status"></span>Finalizing...</>
+                ) : (
+                  <><IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Finalize</>
+                )}
+              </Button>
+            )}
             {onExport && (
               <Button variant="success" size="sm" onClick={onExport} disabled={!isFiltersSelected}>
                 <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" /> Export
