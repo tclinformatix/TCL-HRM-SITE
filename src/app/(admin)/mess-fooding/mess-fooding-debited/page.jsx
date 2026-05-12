@@ -456,6 +456,7 @@ function MessFoodingDebitedPage() {
               onClearSearch={() => setSearchText('')}
               company={company}
               payPeriod={payPeriod}
+              header={header}
               selectedPeriodDetails={selectedPeriodDetails}
               grandTotalDebited={grandTotalDebited}
               onRowClick={handleRowClick}

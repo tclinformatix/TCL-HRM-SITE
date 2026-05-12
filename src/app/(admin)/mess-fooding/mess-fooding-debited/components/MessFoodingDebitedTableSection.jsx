@@ -36,6 +36,7 @@ function MessFoodingDebitedTableSection({
   rowClassName,
   company,
   payPeriod,
+  header,
   selectedPeriodDetails,
   searchDisabled = false,
   hideSearch = false,
@@ -77,7 +78,7 @@ function MessFoodingDebitedTableSection({
       <CardHeader className="py-2 border-bottom bg-light bg-opacity-50">
         <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
           <div className="d-flex align-items-center gap-2">
-            {company && payPeriod && (
+            {company && payPeriod && header && (
               <Button 
                 variant={showQuickAdd ? "soft-danger" : "soft-primary"} 
                 size="sm" 
@@ -90,7 +91,7 @@ function MessFoodingDebitedTableSection({
               </Button>
             )}
             <small className="text-muted ms-2">
-              {company && payPeriod && !loading && (
+              {company && payPeriod && header && !loading && (
                 <>
                   <span className="fw-semibold text-dark">{pagination.totalRecords}</span> records
                 </>
@@ -99,7 +100,7 @@ function MessFoodingDebitedTableSection({
           </div>
 
           <div className="d-flex align-items-center gap-3">
-            {company && payPeriod && !loading && (
+            {company && payPeriod && header && !loading && (
               <Badge bg="warning" className="bg-opacity-10 text-warning fs-13 py-1 px-2 border border-warning border-opacity-10">
                 Total: {Number(grandTotalDebited).toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </Badge>
@@ -202,12 +203,14 @@ function MessFoodingDebitedTableSection({
                 ? 'Select a company to load records.' 
                 : !payPeriod 
                   ? 'Please select a Pay Period.' 
-                  : 'No records found.'
+                  : !header
+                    ? 'Please select a Mess Fooding Header.'
+                    : 'No records found.'
             }
-            emptyAction={company && payPeriod && !loading ? emptyAction : null}
+            emptyAction={company && payPeriod && header && !loading ? emptyAction : null}
           />
 
-          {company && payPeriod && !loading && data.length > 0 && (
+          {company && payPeriod && header && !loading && data.length > 0 && (
             <div className="p-3 border-top">
               <PaginationBar info={pagination} onPageChange={onPageChange} pageSize={pageSize} onPageSizeChange={onPageSizeChange} />
             </div>
