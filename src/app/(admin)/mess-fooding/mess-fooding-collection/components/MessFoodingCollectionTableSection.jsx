@@ -45,6 +45,7 @@ function MessFoodingCollectionTableSection({
   employeeOptions = [],
   onSaveQuickAdd,
   submittingQuickAdd = false,
+  isLocked = false,
 }) {
   const [showQuickAdd, setShowQuickAdd] = useState(false)
   const [quickAddData, setQuickAddData] = useState({
@@ -78,7 +79,7 @@ function MessFoodingCollectionTableSection({
       <CardHeader className="py-2 border-bottom bg-light bg-opacity-50">
         <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
           <div className="d-flex align-items-center gap-2">
-            {company && payPeriod && header && (
+            {company && payPeriod && header && !isLocked && (
               <Button 
                 variant={showQuickAdd ? "soft-danger" : "soft-primary"} 
                 size="sm" 
@@ -134,7 +135,7 @@ function MessFoodingCollectionTableSection({
       </CardHeader>
 
       <CardBody className="p-0">
-          {showQuickAdd && (
+          {showQuickAdd && !isLocked && (
             <div className="quick-add-row px-3 py-2 border-bottom">
               <Form onSubmit={handleSave}>
                 <Row className="g-2 align-items-center">

@@ -656,6 +656,7 @@ function MessFoodingCollectionPage() {
               employeeOptions={employeeOptions}
               onSaveQuickAdd={handleSaveQuickAdd}
               submittingQuickAdd={submittingQuickAdd}
+              isLocked={isLocked}
             />
           </Col>
         </Row>

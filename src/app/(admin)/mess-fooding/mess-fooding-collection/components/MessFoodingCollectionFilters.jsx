@@ -65,18 +65,19 @@ const MessFoodingCollectionFilters = ({
     <Card className="mb-3 shadow-none border">
       <Card.Body className="py-2">
         <Row className="align-items-center g-2 mb-2">
-          <Col md={8}>
+          <Col md={4}>
             <div className="d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:filter-broken" className="fs-20 text-primary" />
               <span className="fw-semibold text-dark">Filters</span>
               {headerStatus && getStatusBadge(headerStatus)}
             </div>
           </Col>
-          <Col md={4} className="d-flex justify-content-end gap-2">
+          <Col md={8} className="d-flex justify-content-end gap-2">
             {headerStatus === 'Draft' && canSubmitHeader && (
               <Button 
                 variant="info" 
                 size="sm" 
+                className="text-nowrap"
                 onClick={onSubmitHeader} 
                 disabled={isStatusSubmitting}
               >
@@ -91,6 +92,7 @@ const MessFoodingCollectionFilters = ({
               <Button 
                 variant="success" 
                 size="sm" 
+                className="text-nowrap"
                 onClick={onFinalizeHeader} 
                 disabled={isStatusSubmitting}
               >
@@ -102,17 +104,17 @@ const MessFoodingCollectionFilters = ({
               </Button>
             )}
             {onExport && (
-              <Button variant="success" size="sm" onClick={onExport} disabled={!isFiltersSelected}>
+              <Button variant="success" size="sm" className="text-nowrap" onClick={onExport} disabled={!isFiltersSelected}>
                 <IconifyIcon icon="solar:file-download-broken" className="me-1" /> Download Template
               </Button>
             )}
             {onExportPdf && (
-              <Button variant="danger" size="sm" onClick={onExportPdf} disabled={!payPeriod}>
+              <Button variant="danger" size="sm" className="text-nowrap" onClick={onExportPdf} disabled={!payPeriod}>
                 <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" /> Export
               </Button>
             )}
             {canBulkUpload && (
-              <Button variant="info" size="sm" onClick={onBulkUpload} disabled={!isFiltersSelected || isBulkSubmitting}>
+              <Button variant="info" size="sm" className="text-nowrap" onClick={onBulkUpload} disabled={!isFiltersSelected || isBulkSubmitting}>
                 {isBulkSubmitting ? (
                   <><span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Uploading...</>
                 ) : (
@@ -121,7 +123,7 @@ const MessFoodingCollectionFilters = ({
               </Button>
             )}
             {canCreate && (
-              <Button variant="primary" size="sm" onClick={onCreateRecord} disabled={!isFiltersSelected}>
+              <Button variant="primary" size="sm" className="text-nowrap" onClick={onCreateRecord} disabled={!isFiltersSelected}>
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Record
               </Button>
             )}
