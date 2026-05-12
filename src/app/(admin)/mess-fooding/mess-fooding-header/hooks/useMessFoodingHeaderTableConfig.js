@@ -14,6 +14,7 @@ export const useMessFoodingHeaderTableConfig = ({
       {
         key: 'mess_fooding_location',
         label: 'Location',
+        width: '400px',
         render: (val) => (
           <div className="fw-medium text-dark text-decoration-none-hover cursor-pointer text-underline-hover">
             {val || 'N/A'}
@@ -23,11 +24,30 @@ export const useMessFoodingHeaderTableConfig = ({
       {
         key: 'pay_period_name',
         label: 'Pay Period',
+        width: '200px',
         render: (val) => (
           <div className="fw-medium text-dark text-decoration-none-hover cursor-pointer text-underline-hover">
             {val || 'N/A'}
           </div>
         ),
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        width: '150px',
+        render: (val) => {
+          if (!val) return 'N/A'
+          let variant = 'secondary'
+          if (val === 'Draft') variant = 'warning'
+          else if (val === 'Submitted') variant = 'info'
+          else if (val === 'Finalized') variant = 'success'
+          
+          return (
+            <span className={`badge bg-soft-${variant} text-${variant} border border-${variant} rounded-pill px-2 py-1`}>
+              {val}
+            </span>
+          )
+        },
       },
     ],
     [],
