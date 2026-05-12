@@ -45,7 +45,7 @@ const BudgetItemsPage = () => {
     // ── Data ──────────────────────────────────────────────────────────────────
     const [data,    setData]    = useState(null);
     const [loading, setLoading] = useState(true);
-    const [submitting, setSubmitting] = useState(false);
+
     const [error,   setError]   = useState('');
 
     // ── Alert ─────────────────────────────────────────────────────────────────
@@ -79,23 +79,7 @@ const BudgetItemsPage = () => {
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
-    const handleWorkflowAction = useCallback(async (action) => {
-        if (!budgetHeaderId) return;
-        setSubmitting(true);
-        try {
-            if (action === 'submit') {
-                await boqBudgetingApi.submitForApproval(budgetHeaderId);
-            } else if (action === 'resubmit') {
-                await boqBudgetingApi.resubmit(budgetHeaderId);
-            }
-            showAlert(`Budget ${action}ted successfully.`, 'success');
-            fetchData();
-        } catch (err) {
-            showAlert(err.message || `Failed to ${action} budget.`, 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    }, [budgetHeaderId, fetchData, showAlert]);
+
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permLoading) {
@@ -139,8 +123,6 @@ const BudgetItemsPage = () => {
                                     fetchData();
                                     showAlert('Budgeting header updated successfully.', 'success');
                                 }}
-                                onWorkflowAction={handleWorkflowAction}
-                                workflowLoading={submitting}
                             />
 
                             <BudgetItemsSection

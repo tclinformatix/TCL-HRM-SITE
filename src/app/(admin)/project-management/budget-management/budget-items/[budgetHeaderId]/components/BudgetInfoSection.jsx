@@ -5,7 +5,7 @@ import { Badge, Button, Card, CardBody, CardHeader, Col, Collapse, Row, Table } 
 import IconifyIcon        from '@/components/wrappers/IconifyIcon';
 import { useModal }       from '@/hooks/useModalView';
 import { boqBudgetingApi } from '@/utils/projectManagementApi';
-import WorkflowActionPanel from '@/components/signatory/WorkflowActionPanel';
+
 import BudgetingModal     from '../../../components/BudgetingModal';
 import formatDateText     from '@/utils/formatDateText';
 
@@ -29,7 +29,7 @@ const Field = ({ label, children }) => (
     </Col>
 );
 
-const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh, onWorkflowAction, workflowLoading }) => {
+const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
     const editModal = useModal();
 
     const [modalError, setModalError] = useState('');
@@ -68,13 +68,7 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh, onWorkflowA
                         </div>
 
                         <div className="d-flex gap-2">
-                            <WorkflowActionPanel
-                                status={data?.status_display}
-                                resubmitable={data?.resubmission_allowed}
-                                uiPermissions={uiPermissions}
-                                onAction={onWorkflowAction}
-                                loadingAction={workflowLoading}
-                            />
+
                             {uiPermissions.canUpdate && isEditable && (
                                 <Button variant="soft-warning" size="sm"
                                     onClick={() => { setModalError(''); editModal.show(); }}>
