@@ -43,6 +43,17 @@ export const useMessFoodingDisbursementTableConfig = ({
           </div>
         ),
       },
+      {
+        key: 'header_status',
+        label: 'Status',
+        render: (val) => (
+          <span
+            className={`badge bg-soft-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} text-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} border border-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} rounded-pill px-2 py-1`}
+          >
+            {val || 'N/A'}
+          </span>
+        ),
+      },
     ],
     [],
   )

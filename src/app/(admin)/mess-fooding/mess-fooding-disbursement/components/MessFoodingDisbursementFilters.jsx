@@ -21,6 +21,7 @@ const MessFoodingDisbursementFilters = ({
   canResetFilter,
   canCreate,
   onCreateRecord,
+  headerStatus,
 }) => {
   return (
     <Card className="mb-3">

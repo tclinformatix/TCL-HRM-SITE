@@ -91,7 +91,7 @@ function MessFoodingDisbursementPage() {
         ...filters,
       })
       setRecords(data.results || [])
-      setGrandTotal(data.grand_total_disbursement || 0)
+      setGrandTotal(data.grand_total_credited || data.grand_total_disbursement || 0)
       setPagination({
         currentPage: data.current_page || 1,
         totalPage: data.total_pages || 1,
@@ -376,6 +376,8 @@ function MessFoodingDisbursementPage() {
               onCreateRecord={handleCreateRecord}
               headerStatus={headerStatus}
             />
+
+
 
             <MessFoodingDisbursementModal
               show={messFoodingDisbursementModal.open}

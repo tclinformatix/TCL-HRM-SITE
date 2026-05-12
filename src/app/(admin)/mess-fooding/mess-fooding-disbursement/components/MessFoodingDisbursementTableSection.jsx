@@ -52,14 +52,6 @@ function MessFoodingDisbursementTableSection({
           </small>
 
           <div className="d-flex align-items-center gap-4">
-            {company && payPeriod && !loading && data.length > 0 && (
-              <div className="d-flex align-items-center gap-2">
-                <span className="text-muted fs-12 fw-medium text-uppercase tracking-wider">Total Disbursement</span>
-                <Badge bg="primary" className="bg-opacity-10 text-primary fs-15 py-1 px-3 fw-bold border border-primary border-opacity-10">
-                  {Number(grandTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                </Badge>
-              </div>
-            )}
 
             {!hideSearch && (
               <div style={{ width: 320 }}>
