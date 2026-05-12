@@ -86,17 +86,18 @@ function MessFoodingCollectionPage() {
     'finalize',
   ])
 
+  const isLocked = useMemo(() => headerStatus === 'Finalized', [headerStatus])
   const can = useMemo(
     () => ({
-      create: hasPermission('create'),
+      create: hasPermission('create') && !isLocked,
       view: hasPermission('view'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
-      bulkUpload: hasPermission('bulk_upload'),
+      update: hasPermission('update') && !isLocked,
+      delete: hasPermission('delete') && !isLocked,
+      bulkUpload: hasPermission('bulk_upload') && !isLocked,
       submitHeader: hasHeaderPermission('submit'),
       finalizeHeader: hasHeaderPermission('finalize'),
     }),
-    [hasPermission, hasHeaderPermission],
+    [hasPermission, hasHeaderPermission, isLocked],
   )
 
   const companyOptions = useOpt(companies, 'id', 'name')

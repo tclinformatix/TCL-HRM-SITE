@@ -33,6 +33,7 @@ function MessFoodingDisbursementPage() {
   const [companies, setCompanies] = useState([])
   const [payPeriods, setPayPeriods] = useState([])
   const [headers, setHeaders] = useState([])
+  const [headerStatus, setHeaderStatus] = useState(null)
 
   const [company, setCompany] = useState('')
   const [payPeriod, setPayPeriod] = useState('')
@@ -66,14 +67,15 @@ function MessFoodingDisbursementPage() {
     'delete',
   ])
 
+  const isLocked = useMemo(() => headerStatus === 'Finalized', [headerStatus])
   const can = useMemo(
     () => ({
-      create: hasPermission('create'),
+      create: hasPermission('create') && !isLocked,
       view: hasPermission('view'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
+      update: hasPermission('update') && !isLocked,
+      delete: hasPermission('delete') && !isLocked,
     }),
-    [hasPermission],
+    [hasPermission, isLocked],
   )
 
   const companyOptions = useOpt(companies, 'id', 'name')
@@ -116,6 +118,13 @@ function MessFoodingDisbursementPage() {
           setPayPeriods(data.pay_periods)
         }
         setHeaders(data.mess_fooding_header || [])
+        
+        const filteredHeader = data.mess_fooding_header_filtered?.[0]
+        if (filteredHeader) {
+          setHeaderStatus(filteredHeader.status)
+        } else {
+          setHeaderStatus(null)
+        }
       }
       return data
     } catch (err) {
@@ -141,7 +150,8 @@ function MessFoodingDisbursementPage() {
           setCompany(targetCompanyId)
           
           let urlPayPeriodId = searchParams.get('pay_period_id') || ''
-          const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId)
+          let urlHeaderId = searchParams.get('mess_fooding_header_id') || ''
+          const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
           const payPeriodList = utilsData.pay_periods || []
 
           // Auto-select current month's pay period if not in URL
@@ -151,7 +161,7 @@ function MessFoodingDisbursementPage() {
             urlPayPeriodId = currentPeriod ? currentPeriod.id.toString() : payPeriodList[0].id.toString()
             
             // Re-load utils to get headers for the auto-selected period
-            await loadUtils(targetCompanyId, urlPayPeriodId)
+            await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
           }
 
           setPayPeriod(urlPayPeriodId)
@@ -243,9 +253,17 @@ function MessFoodingDisbursementPage() {
     })
     
     loadUtils(company, v)
+    setHeaderStatus(null)
   }
 
-  const handleHeaderChange = (v) => patchUrl('mess_fooding_header_id', v, setHeader)
+  const handleHeaderChange = async (v) => {
+    patchUrl('mess_fooding_header_id', v, setHeader)
+    if (v) {
+      await loadUtils(company, payPeriod, v)
+    } else {
+      setHeaderStatus(null)
+    }
+  }
   const handleStartDateChange = (v) => patchUrl('start_date', v, setStartDate)
   const handleEndDateChange = (v) => {
     if (startDate && v && v < startDate) {
@@ -258,6 +276,7 @@ function MessFoodingDisbursementPage() {
   const handleResetFilter = () => {
     setPayPeriod('')
     setHeader('')
+    setHeaderStatus(null)
     setStartDate('')
     setEndDate('')
     setSearchText('')
@@ -355,6 +374,7 @@ function MessFoodingDisbursementPage() {
               canResetFilter={Boolean(payPeriod || header || startDate || endDate || searchTextFromUrl)}
               canCreate={can.create}
               onCreateRecord={handleCreateRecord}
+              headerStatus={headerStatus}
             />
 
             <MessFoodingDisbursementModal

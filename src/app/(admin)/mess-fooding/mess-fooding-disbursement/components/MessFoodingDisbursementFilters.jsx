@@ -49,15 +49,28 @@ const MessFoodingDisbursementFilters = ({
             />
           </Col>
           <Col md={3}>
-            <UniversalSearchableDropdown
-              label="Mess Fooding Header"
-              options={headerOptions}
-              value={header}
-              onChange={(e) => onHeaderChange(e.target.value)}
-              placeholder="Select Header"
-              showIcon={false}
-              disabled={!company}
-            />
+            <div className="d-flex align-items-center gap-2">
+              <div className="flex-grow-1">
+                <UniversalSearchableDropdown
+                  label="Mess Fooding Header"
+                  options={headerOptions}
+                  value={header}
+                  onChange={(e) => onHeaderChange(e.target.value)}
+                  placeholder="Select Header"
+                  showIcon={false}
+                  disabled={!company}
+                />
+              </div>
+              {header && headerStatus && (
+                <div style={{ marginTop: '22px' }}>
+                  <span
+                    className={`badge bg-soft-${headerStatus === 'Draft' ? 'warning' : headerStatus === 'Submitted' ? 'info' : 'success'} text-${headerStatus === 'Draft' ? 'warning' : headerStatus === 'Submitted' ? 'info' : 'success'} border border-${headerStatus === 'Draft' ? 'warning' : headerStatus === 'Submitted' ? 'info' : 'success'} rounded-pill px-2 py-1`}
+                  >
+                    {headerStatus}
+                  </span>
+                </div>
+              )}
+            </div>
           </Col>
           <Col md={3}>
             <Row className="g-2">

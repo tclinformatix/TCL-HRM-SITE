@@ -70,7 +70,7 @@ export const useMessFoodingHeaderTableConfig = ({
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
-        visible: can.delete,
+        visible: (item) => can.delete && item.status !== 'Finalized',
         onClick: (item) => {
           setSelected(item)
           setDeleteError('')
