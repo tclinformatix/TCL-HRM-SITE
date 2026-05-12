@@ -143,8 +143,12 @@ export const messFoodingCollectionApi = {
     return response.blob()
   },
   
-  exportPdf: async (payPeriodId) => {
-    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/export-pdf/?pay_period_id=${payPeriodId}`, {
+  exportPdf: async (params) => {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value) query.set(key, String(value))
+    })
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/export-pdf/?${query.toString()}`, {
       headers: getHeaders(),
     })
     
