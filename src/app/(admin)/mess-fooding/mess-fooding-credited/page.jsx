@@ -308,7 +308,7 @@ function MessFoodingCreditedPage() {
   }
 
   return (
-    <PageAccessGuard featureName="mess-fooding-settings" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-credited" requiredAction="view">
       <>
         <PageTitle subName="Mess Fooding" title="Mess Fooding Credited" />
 
