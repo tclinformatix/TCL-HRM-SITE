@@ -18,24 +18,23 @@ const SummaryCard = ({ title, value, icon, color }) => (
   </Card>
 )
 
-const MessFoodingCollectionSummary = ({ disbursement = 0, collection = 0 }) => {
-  const remaining = Number(disbursement) - Number(collection)
-  // const remainingColor = remaining < 0 ? 'danger' : 'success'
+const MessFoodingCollectionSummary = ({ credited = 0, debited = 0 }) => {
+  const remaining = Number(credited) - Number(debited)
 
   return (
     <Row className="mb-3 g-2">
       <Col md={4}>
         <SummaryCard 
-          title="Total Disbursed" 
-          value={disbursement} 
+          title="Total Credited" 
+          value={credited} 
           icon="solar:wallet-money-broken" 
           color="danger" 
         />
       </Col>
       <Col md={4}>
         <SummaryCard 
-          title="Total Collections" 
-          value={collection} 
+          title="Total Debited" 
+          value={debited} 
           icon="solar:card-transfer-broken" 
           color="success" 
         />
