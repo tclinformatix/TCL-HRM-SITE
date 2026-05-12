@@ -35,6 +35,7 @@ const MessFoodingCollectionFilters = ({
   onSubmitHeader,
   onFinalizeHeader,
   isStatusSubmitting,
+  onExportPdf,
 }) => {
   const getStatusBadge = (status) => {
     if (!status) return null
@@ -102,6 +103,11 @@ const MessFoodingCollectionFilters = ({
             )}
             {onExport && (
               <Button variant="success" size="sm" onClick={onExport} disabled={!isFiltersSelected}>
+                <IconifyIcon icon="solar:file-download-broken" className="me-1" /> Download Template
+              </Button>
+            )}
+            {onExportPdf && (
+              <Button variant="danger" size="sm" onClick={onExportPdf} disabled={!payPeriod}>
                 <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" /> Export
               </Button>
             )}

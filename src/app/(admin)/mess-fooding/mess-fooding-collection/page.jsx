@@ -377,8 +377,8 @@ function MessFoodingCollectionPage() {
   }
 
   const handleExport = async () => {
-    if (!company || !payPeriod || !header) {
-      showToast('Please select Company, Pay Period and Header to export template.', 'warning')
+    if (!company || !payPeriod) {
+      showToast('Please select Company and Pay Period to export template.', 'warning')
       return
     }
     
@@ -386,7 +386,7 @@ function MessFoodingCollectionPage() {
       const blob = await messFoodingCollectionApi.bulkDownloadTemplate({
         company_id: company,
         pay_period_id: payPeriod,
-        mess_fooding_header_id: header,
+        mess_fooding_header_id: header || '',
       })
       
       const url = window.URL.createObjectURL(blob)
@@ -399,6 +399,28 @@ function MessFoodingCollectionPage() {
       document.body.removeChild(a)
     } catch (err) {
       showToast(err.message || 'Failed to download template.', 'danger')
+    }
+  }
+
+  const handleExportPdf = async () => {
+    if (!payPeriod) {
+      showToast('Please select a Pay Period to export PDF.', 'warning')
+      return
+    }
+    
+    try {
+      const blob = await messFoodingCollectionApi.exportPdf(payPeriod)
+      
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `mess_fooding_collection_${new Date().getTime()}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+    } catch (err) {
+      showToast(err.message || 'Failed to export PDF.', 'danger')
     }
   }
 
@@ -578,12 +600,13 @@ function MessFoodingCollectionPage() {
               onBulkUpload={() => fileInputRef.current?.click()}
               onExport={can.bulkUpload ? handleExport : null}
               isBulkSubmitting={submittingBulk}
-              isFiltersSelected={Boolean(company && payPeriod && header)}
+              isFiltersSelected={Boolean(company && payPeriod)}
               canSubmitHeader={can.submitHeader}
               canFinalizeHeader={can.finalizeHeader}
               onSubmitHeader={handleHeaderSubmit}
               onFinalizeHeader={handleHeaderFinalize}
               isStatusSubmitting={submittingStatus}
+              onExportPdf={handleExportPdf}
             />
 
             <input

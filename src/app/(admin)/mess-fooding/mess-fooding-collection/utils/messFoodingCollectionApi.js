@@ -142,4 +142,17 @@ export const messFoodingCollectionApi = {
 
     return response.blob()
   },
+  
+  exportPdf: async (payPeriodId) => {
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/export-pdf/?pay_period_id=${payPeriodId}`, {
+      headers: getHeaders(),
+    })
+    
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to export PDF' }))
+      throw new Error(error.error || error.detail || 'Failed to export PDF')
+    }
+
+    return response.blob()
+  },
 }
