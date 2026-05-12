@@ -409,7 +409,10 @@ function MessFoodingCollectionPage() {
     }
     
     try {
-      const blob = await messFoodingCollectionApi.exportPdf(payPeriod)
+      const blob = await messFoodingCollectionApi.exportPdf({
+        pay_period_id: payPeriod,
+        mess_fooding_header_id: header || '',
+      })
       
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
