@@ -97,6 +97,11 @@ const TableView = ({
   /**
    * table-success, table-danger, table-warning
    */
+  /**
+   * footerCells: optional array of { content, colSpan, align, className }
+   * Renders a <tfoot> row after all data rows.
+   */
+  footerCells = null,
 }) => {
   const hasActions = actions.length > 0
   const colSpan = columns.length + (hasActions ? 1 : 0) + 1 // +1 for # column
@@ -204,6 +209,26 @@ const TableView = ({
           </tr>
         </thead>
         <tbody>{renderBody()}</tbody>
+        {footerCells && footerCells.length > 0 && (
+          <tfoot>
+            <tr style={{ borderTop: '2px solid var(--bs-border-color)', backgroundColor: 'var(--bs-light-bg-subtle)', verticalAlign: 'middle' }}>
+              {footerCells.map((cell, i) => (
+                <td
+                  key={i}
+                  colSpan={cell.colSpan ?? 1}
+                  className={cell.className ?? ''}
+                  style={{
+                    textAlign: cell.align ?? 'start',
+                    whiteSpace: 'nowrap',
+                    paddingTop: '0.6rem',
+                    paddingBottom: '0.6rem',
+                  }}>
+                  {cell.content ?? null}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   )
