@@ -42,12 +42,12 @@ const MessFoodingDebitedFilters = ({
           </Col>
           <Col md={4} className="d-flex justify-content-end gap-2">
             {onExport && (
-              <Button variant="soft-success" size="sm" onClick={onExport} disabled={!isFiltersSelected}>
+              <Button variant="success" size="sm" onClick={onExport} disabled={!isFiltersSelected}>
                 <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" /> Export
               </Button>
             )}
             {canBulkUpload && (
-              <Button variant="soft-info" size="sm" onClick={onBulkUpload} disabled={!isFiltersSelected || isBulkSubmitting}>
+              <Button variant="info" size="sm" onClick={onBulkUpload} disabled={!isFiltersSelected || isBulkSubmitting}>
                 {isBulkSubmitting ? (
                   <><span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Uploading...</>
                 ) : (
