@@ -122,11 +122,7 @@ const MessFoodingCollectionFilters = ({
                 )}
               </Button>
             )}
-            {canCreate && (
-              <Button variant="primary" size="sm" className="text-nowrap" onClick={onCreateRecord} disabled={!isFiltersSelected}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Record
-              </Button>
-            )}
+
           </Col>
         </Row>
 

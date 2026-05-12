@@ -337,11 +337,7 @@ function MessFoodingCollectionPage() {
     patchUrl({}, ['pay_period_id', 'mess_fooding_header_id', 'employee_id', 'start_date', 'end_date', 'search', 'page'])
   }
 
-  const handleCreateRecord = () => {
-    setSelected(null)
-    setModalMode('create')
-    messFoodingCollectionModal.show()
-  }
+
 
   const handleOpenDetails = useCallback(async (item, mode = 'view') => {
     try {
@@ -596,8 +592,7 @@ function MessFoodingCollectionPage() {
               onEndDateChange={handleEndDateChange}
               onResetFilter={handleResetFilter}
               canResetFilter={Boolean(payPeriod || header || employee || startDate || endDate || searchTextFromUrl)}
-              canCreate={can.create}
-              onCreateRecord={handleCreateRecord}
+
               canBulkUpload={can.bulkUpload}
               onBulkUpload={() => fileInputRef.current?.click()}
               onExport={can.bulkUpload ? handleExport : null}
@@ -645,16 +640,7 @@ function MessFoodingCollectionPage() {
               grandTotalCollection={grandTotalDebited}
               onRowClick={handleRowClick}
               rowClassName={(row) => `cursor-pointer ${editingId === row.pk ? 'bg-soft-primary' : ''}`}
-              emptyAction={
-                can.create
-                  ? {
-                      label: 'Add Debit',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: handleCreateRecord,
-                    }
-                  : null
-              }
+              emptyAction={null}
               employeeOptions={employeeOptions}
               onSaveQuickAdd={handleSaveQuickAdd}
               submittingQuickAdd={submittingQuickAdd}
