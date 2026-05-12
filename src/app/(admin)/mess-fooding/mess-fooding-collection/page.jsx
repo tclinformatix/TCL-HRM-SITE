@@ -203,6 +203,8 @@ function MessFoodingCollectionPage() {
 
           if (!urlHeaderId && headerList.length > 0) {
             urlHeaderId = headerList[0].pk.toString()
+            // Fetch status for auto-selected header
+            await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
           }
 
           setPayPeriod(urlPayPeriodId)

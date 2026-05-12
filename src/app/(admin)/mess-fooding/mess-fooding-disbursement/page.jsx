@@ -111,11 +111,12 @@ function MessFoodingDisbursementPage() {
     }
   }, [])
 
-  const loadUtils = useCallback(async (compId = null, payPeriodId = null) => {
+  const loadUtils = useCallback(async (compId = null, payPeriodId = null, headerId = null) => {
     try {
       const params = {}
       if (compId) params.company_id = compId
       if (payPeriodId) params.pay_period_id = payPeriodId
+      if (headerId) params.mess_fooding_header_id = headerId
       
       const data = await messFoodingDisbursementApi.getUtils(params)
       if (!compId) {
@@ -160,6 +161,7 @@ function MessFoodingDisbursementPage() {
           let urlHeaderId = searchParams.get('mess_fooding_header_id') || ''
           const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
           const payPeriodList = utilsData.pay_periods || []
+          let headerList = utilsData.mess_fooding_header || []
 
           // Auto-select current month's pay period if not in URL
           if (!urlPayPeriodId && payPeriodList.length > 0) {
@@ -168,21 +170,29 @@ function MessFoodingDisbursementPage() {
             urlPayPeriodId = currentPeriod ? currentPeriod.id.toString() : payPeriodList[0].id.toString()
             
             // Re-load utils to get headers for the auto-selected period
+            const periodUtils = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
+            headerList = periodUtils.mess_fooding_header || []
+          }
+
+          if (!urlHeaderId && headerList.length > 0) {
+            urlHeaderId = headerList[0].pk.toString()
+            // Fetch status for auto-selected header
             await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
           }
 
           setPayPeriod(urlPayPeriodId)
-          setHeader(searchParams.get('mess_fooding_header_id') || '')
+          setHeader(urlHeaderId)
           
           const selectedPeriod = payPeriodList.find(p => String(p.id) === String(urlPayPeriodId))
           setStartDate(searchParams.get('start_date') || selectedPeriod?.start_date || '')
           setEndDate(searchParams.get('end_date') || selectedPeriod?.end_date || '')
           setSearchText(searchParams.get('search') || '')
 
-          if (!urlCompanyId || !searchParams.get('pay_period_id')) {
+          if (!urlCompanyId || !searchParams.get('pay_period_id') || !searchParams.get('mess_fooding_header_id')) {
             const params = new URLSearchParams(searchParams.toString())
             params.set('company', targetCompanyId)
             params.set('pay_period_id', urlPayPeriodId)
+            params.set('mess_fooding_header_id', urlHeaderId)
             if (!searchParams.get('start_date')) params.set('start_date', selectedPeriod?.start_date || '')
             if (!searchParams.get('end_date')) params.set('end_date', selectedPeriod?.end_date || '')
             router.replace(`${pathname}?${params.toString()}`)
@@ -239,9 +249,8 @@ function MessFoodingDisbursementPage() {
     loadUtils(value)
   }
 
-  const handlePayPeriodChange = (v) => {
+  const handlePayPeriodChange = async (v) => {
     setPayPeriod(v)
-    setHeader('')
     
     // Find the period details to autofill dates
     const selectedPeriod = payPeriods.find(p => String(p.id) === String(v))
@@ -251,16 +260,24 @@ function MessFoodingDisbursementPage() {
     setStartDate(sDate)
     setEndDate(eDate)
 
+    const utilsData = await loadUtils(company, v)
+    const headerList = utilsData.mess_fooding_header || []
+    const firstHeaderId = headerList[0]?.pk?.toString() || ''
+    setHeader(firstHeaderId)
+    
+    if (firstHeaderId) {
+      await loadUtils(company, v, firstHeaderId)
+    } else {
+      setHeaderStatus(null)
+    }
+
     patchUrl({
       pay_period_id: v,
-      mess_fooding_header_id: '',
+      mess_fooding_header_id: firstHeaderId,
       start_date: sDate,
       end_date: eDate,
       page: '1'
     })
-    
-    loadUtils(company, v)
-    setHeaderStatus(null)
   }
 
   const handleHeaderChange = async (v) => {
