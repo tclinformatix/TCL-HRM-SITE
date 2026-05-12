@@ -400,7 +400,7 @@ function MessFoodingDebitedPage() {
   }
 
   return (
-    <PageAccessGuard featureName="mess-fooding-settings" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-debited" requiredAction="view">
       <>
         <PageTitle subName="Mess Fooding" title="Mess Fooding Debited" />
 
