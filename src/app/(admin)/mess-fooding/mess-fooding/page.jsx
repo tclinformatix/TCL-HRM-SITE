@@ -208,7 +208,7 @@ function MessFoodingPage() {
     }
   }, [])
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-settings', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-config', [
     'view',
     'create',
     'update',
@@ -247,13 +247,13 @@ function MessFoodingPage() {
   })
 
   if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Config" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
   }
 
   return (
-    <PageAccessGuard featureName="mess-fooding-settings" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-config" requiredAction="view">
       <>
-        <PageTitle subName="Mess Fooding" title="Mess Fooding" />
+        <PageTitle subName="Mess Fooding" title="Mess Fooding Config" />
 
         <Row>
           <Col xl={12}>

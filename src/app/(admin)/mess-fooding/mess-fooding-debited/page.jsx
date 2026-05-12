@@ -71,7 +71,7 @@ function MessFoodingDebitedPage() {
   const messFoodingDebitedModal = useModal()
   const deleteConfirmModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-debited', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-collection', [
     'view',
     'create',
     'update',
@@ -481,13 +481,13 @@ function MessFoodingDebitedPage() {
   })
 
   if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Debited" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Collection" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
   }
 
   return (
-    <PageAccessGuard featureName="mess-fooding-debited" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-collection" requiredAction="view">
       <>
-        <PageTitle subName="Mess Fooding" title="Mess Fooding Debited" />
+        <PageTitle subName="Mess Fooding" title="Mess Fooding Collection" />
 
 
 

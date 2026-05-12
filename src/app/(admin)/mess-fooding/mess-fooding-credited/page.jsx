@@ -59,7 +59,7 @@ function MessFoodingCreditedPage() {
   const messFoodingCreditedModal = useModal()
   const deleteConfirmModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-credited', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-disbursement', [
     'view',
     'create',
     'update',
@@ -321,13 +321,13 @@ function MessFoodingCreditedPage() {
   })
 
   if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Credited" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Disbursement" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
   }
 
   return (
-    <PageAccessGuard featureName="mess-fooding-credited" requiredAction="view">
+    <PageAccessGuard featureName="mess-fooding-disbursement" requiredAction="view">
       <>
-        <PageTitle subName="Mess Fooding" title="Mess Fooding Credited" />
+        <PageTitle subName="Mess Fooding" title="Mess Fooding Disbursement" />
 
         {!payPeriod && (
           <div className="alert alert-info">

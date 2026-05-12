@@ -352,7 +352,7 @@ export const MENU_ITEMS = [
     icon: 'ri:restaurant-2-line',
     children: [
       {
-        key: 'mess-fooding-settings',
+        key: 'mess-fooding-config',
         label: 'Mess Fooding Config',
         url: '/mess-fooding/mess-fooding',
         parentKey: 'mess-fooding',
@@ -364,13 +364,13 @@ export const MENU_ITEMS = [
         parentKey: 'mess-fooding',
       },
       {
-        key: 'mess-fooding-credited',
+        key: 'mess-fooding-disbursement',
         label: 'Mess Fooding Disbursement',
         url: '/mess-fooding/mess-fooding-credited',
         parentKey: 'mess-fooding',
       },
        {
-        key: 'mess-fooding-debited',
+        key: 'mess-fooding-collection',
         label: 'Mess Fooding Collection',
         url: '/mess-fooding/mess-fooding-debited',
         parentKey: 'mess-fooding',
