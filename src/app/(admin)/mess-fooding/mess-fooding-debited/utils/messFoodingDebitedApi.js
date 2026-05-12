@@ -96,4 +96,34 @@ export const messFoodingDebitedApi = {
     })
     return handleApiError(response)
   },
+
+  bulkUpload: async (formData) => {
+    // For FormData, we must NOT set Content-Type manually, the browser will set it with the boundary
+    const headers = getHeaders()
+    delete headers['Content-Type']
+
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/bulk-upload/`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    })
+    return handleApiError(response)
+  },
+
+  bulkDownloadTemplate: async (params) => {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value) query.set(key, String(value))
+    })
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/bulk-download-template/?${query.toString()}`, {
+      headers: getHeaders(),
+    })
+    
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to download template' }))
+      throw new Error(error.error || error.detail || 'Failed to download template')
+    }
+
+    return response.blob()
+  },
 }

@@ -139,18 +139,35 @@ function MessFoodingCreditedPage() {
           }
 
           setCompany(targetCompanyId)
-          const urlPayPeriodId = searchParams.get('pay_period_id') || ''
+          
+          let urlPayPeriodId = searchParams.get('pay_period_id') || ''
+          const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId)
+          const payPeriodList = utilsData.pay_periods || []
+
+          // Auto-select current month's pay period if not in URL
+          if (!urlPayPeriodId && payPeriodList.length > 0) {
+            const today = new Date().toISOString().split('T')[0]
+            const currentPeriod = payPeriodList.find((p) => today >= p.start_date && today <= p.end_date)
+            urlPayPeriodId = currentPeriod ? currentPeriod.id.toString() : payPeriodList[0].id.toString()
+            
+            // Re-load utils to get headers for the auto-selected period
+            await loadUtils(targetCompanyId, urlPayPeriodId)
+          }
+
           setPayPeriod(urlPayPeriodId)
           setHeader(searchParams.get('mess_fooding_header_id') || '')
-          setStartDate(searchParams.get('start_date') || '')
-          setEndDate(searchParams.get('end_date') || '')
+          
+          const selectedPeriod = payPeriodList.find(p => String(p.id) === String(urlPayPeriodId))
+          setStartDate(searchParams.get('start_date') || selectedPeriod?.start_date || '')
+          setEndDate(searchParams.get('end_date') || selectedPeriod?.end_date || '')
           setSearchText(searchParams.get('search') || '')
 
-          await loadUtils(targetCompanyId, urlPayPeriodId)
-
-          if (!urlCompanyId) {
+          if (!urlCompanyId || !searchParams.get('pay_period_id')) {
             const params = new URLSearchParams(searchParams.toString())
             params.set('company', targetCompanyId)
+            params.set('pay_period_id', urlPayPeriodId)
+            if (!searchParams.get('start_date')) params.set('start_date', selectedPeriod?.start_date || '')
+            if (!searchParams.get('end_date')) params.set('end_date', selectedPeriod?.end_date || '')
             router.replace(`${pathname}?${params.toString()}`)
           }
         }

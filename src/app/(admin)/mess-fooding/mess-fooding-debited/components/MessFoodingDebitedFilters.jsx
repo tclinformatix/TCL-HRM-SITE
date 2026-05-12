@@ -24,10 +24,47 @@ const MessFoodingDebitedFilters = ({
   canResetFilter,
   canCreate,
   onCreateRecord,
+  canBulkUpload,
+  onBulkUpload,
+  onExport,
+  isBulkSubmitting,
+  isFiltersSelected,
 }) => {
   return (
-    <Card className="mb-3">
+    <Card className="mb-3 shadow-none border">
       <Card.Body className="py-2">
+        <Row className="align-items-center g-2 mb-2">
+          <Col md={8}>
+            <div className="d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:filter-broken" className="fs-20 text-primary" />
+              <span className="fw-semibold text-dark">Filters</span>
+            </div>
+          </Col>
+          <Col md={4} className="d-flex justify-content-end gap-2">
+            {onExport && (
+              <Button variant="success" size="sm" onClick={onExport} disabled={!isFiltersSelected}>
+                <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" /> Export
+              </Button>
+            )}
+            {canBulkUpload && (
+              <Button variant="info" size="sm" onClick={onBulkUpload} disabled={!isFiltersSelected || isBulkSubmitting}>
+                {isBulkSubmitting ? (
+                  <><span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Uploading...</>
+                ) : (
+                  <><IconifyIcon icon="solar:upload-minimalistic-broken" className="me-1" /> Bulk Upload</>
+                )}
+              </Button>
+            )}
+            {canCreate && (
+              <Button variant="primary" size="sm" onClick={onCreateRecord} disabled={!isFiltersSelected}>
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Record
+              </Button>
+            )}
+          </Col>
+        </Row>
+
+        <hr className="my-2 opacity-10" />
+
         <Row className="align-items-end g-2 mb-2">
           <Col md={4}>
             <UniversalSearchableDropdown

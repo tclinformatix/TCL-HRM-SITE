@@ -60,6 +60,7 @@ function MessFoodingDebitedPage() {
   const [modalMode, setModalMode] = useState('create')
   const [submittingQuickAdd, setSubmittingQuickAdd] = useState(false)
   const [submittingModal, setSubmittingModal] = useState(false)
+  const [submittingBulk, setSubmittingBulk] = useState(false)
   const [modalError, setModalError] = useTimedState('')
 
   // Inline edit state
@@ -75,6 +76,7 @@ function MessFoodingDebitedPage() {
     'create',
     'update',
     'delete',
+    'bulk_upload',
   ])
 
   const can = useMemo(
@@ -83,6 +85,7 @@ function MessFoodingDebitedPage() {
       view: hasPermission('view'),
       update: hasPermission('update'),
       delete: hasPermission('delete'),
+      bulkUpload: hasPermission('bulk_upload'),
     }),
     [hasPermission],
   )
@@ -342,6 +345,63 @@ function MessFoodingDebitedPage() {
     }
   }
 
+  const handleExport = async () => {
+    if (!company || !payPeriod || !header) {
+      showToast('Please select Company, Pay Period and Header to export template.', 'warning')
+      return
+    }
+    
+    try {
+      const blob = await messFoodingDebitedApi.bulkDownloadTemplate({
+        company_id: company,
+        pay_period_id: payPeriod,
+        mess_fooding_header_id: header,
+      })
+      
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `bulk_upload_template_${new Date().getTime()}.xlsx`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+    } catch (err) {
+      showToast(err.message || 'Failed to download template.', 'danger')
+    }
+  }
+
+  const fileInputRef = React.useRef(null)
+
+  const handleBulkUpload = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!company || !payPeriod || !header) {
+      showToast('Please select Company, Pay Period and Header before uploading.', 'warning')
+      e.target.value = ''
+      return
+    }
+
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('company_id', company)
+    formData.append('pay_period_id', payPeriod)
+    formData.append('mess_fooding_header_id', header)
+
+    setSubmittingBulk(true)
+    try {
+      const res = await messFoodingDebitedApi.bulkUpload(formData)
+      showToast(res.message || 'Bulk upload completed successfully.', 'success')
+      fetchRecords(company, page, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to perform bulk upload.', 'danger')
+    } finally {
+      setSubmittingBulk(false)
+      e.target.value = ''
+    }
+  }
+
   const handleSaveInline = useCallback(async (id) => {
     if (!editingAmount || isNaN(editingAmount)) {
       showToast('Please enter a valid amount.', 'warning')
@@ -454,6 +514,19 @@ function MessFoodingDebitedPage() {
               canResetFilter={Boolean(payPeriod || header || employee || startDate || endDate || searchTextFromUrl)}
               canCreate={can.create}
               onCreateRecord={handleCreateRecord}
+              canBulkUpload={can.bulkUpload}
+              onBulkUpload={() => fileInputRef.current?.click()}
+              onExport={can.bulkUpload ? handleExport : null}
+              isBulkSubmitting={submittingBulk}
+              isFiltersSelected={Boolean(company && payPeriod && header)}
+            />
+
+            <input
+              type="file"
+              ref={fileInputRef}
+              style={{ display: 'none' }}
+              accept=".xlsx, .xls"
+              onChange={handleBulkUpload}
             />
 
             {payPeriod && (
