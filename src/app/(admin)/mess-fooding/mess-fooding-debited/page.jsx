@@ -435,7 +435,7 @@ function MessFoodingDebitedPage() {
               onCreateRecord={handleCreateRecord}
             />
 
-            {header && (
+            {payPeriod && (
               <MessFoodingDebitedSummary 
                 credited={grandTotalCredited} 
                 debited={grandTotalDebited} 
