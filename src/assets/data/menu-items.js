@@ -353,7 +353,7 @@ export const MENU_ITEMS = [
     children: [
       {
         key: 'mess-fooding-settings',
-        label: 'Mess Fooding',
+        label: 'Mess Fooding Config',
         url: '/mess-fooding/mess-fooding',
         parentKey: 'mess-fooding',
       },
@@ -365,13 +365,13 @@ export const MENU_ITEMS = [
       },
       {
         key: 'mess-fooding-credited',
-        label: 'Mess Fooding Credited',
+        label: 'Mess Fooding Disbursement',
         url: '/mess-fooding/mess-fooding-credited',
         parentKey: 'mess-fooding',
       },
        {
         key: 'mess-fooding-debited',
-        label: 'Mess Fooding Debited',
+        label: 'Mess Fooding Collection',
         url: '/mess-fooding/mess-fooding-debited',
         parentKey: 'mess-fooding',
       },
