@@ -24,6 +24,7 @@ import MessFoodingCollectionFilters from './components/MessFoodingCollectionFilt
 import MessFoodingCollectionSummary from './components/MessFoodingCollectionSummary'
 import MessFoodingCollectionTableSection from './components/MessFoodingCollectionTableSection'
 import MessFoodingCollectionModal from './modals/MessFoodingCollectionModal'
+import MessFoodingBulkUploadModal from './modals/MessFoodingBulkUploadModal'
 
 function MessFoodingCollectionPage() {
   const searchParams = useSearchParams()
@@ -72,6 +73,7 @@ function MessFoodingCollectionPage() {
 
   const messFoodingCollectionModal = useModal()
   const deleteConfirmModal = useModal()
+  const bulkUploadModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-collection', [
     'view',
@@ -422,10 +424,7 @@ function MessFoodingCollectionPage() {
     }
   }
 
-  const fileInputRef = React.useRef(null)
-
-  const handleBulkUpload = async (e) => {
-    const file = e.target.files?.[0]
+  const handleBulkUpload = async (file) => {
     if (!file) return
 
     if (!company || !payPeriod || !header) {
@@ -449,7 +448,7 @@ function MessFoodingCollectionPage() {
       showToast(err.message || 'Failed to perform bulk upload.', 'danger')
     } finally {
       setSubmittingBulk(false)
-      e.target.value = ''
+      bulkUploadModal.hide()
     }
   }
 
@@ -594,8 +593,8 @@ function MessFoodingCollectionPage() {
               canResetFilter={Boolean(payPeriod || header || employee || startDate || endDate || searchTextFromUrl)}
 
               canBulkUpload={can.bulkUpload}
-              onBulkUpload={() => fileInputRef.current?.click()}
-              onExport={can.bulkUpload ? handleExport : null}
+              onBulkUpload={bulkUploadModal.show}
+              onExport={null} // Now handled inside the bulk upload modal
               isBulkSubmitting={submittingBulk}
               isFiltersSelected={Boolean(company && payPeriod)}
               canSubmitHeader={can.submitHeader}
@@ -606,13 +605,7 @@ function MessFoodingCollectionPage() {
               onExportPdf={handleExportPdf}
             />
 
-            <input
-              type="file"
-              ref={fileInputRef}
-              style={{ display: 'none' }}
-              accept=".xlsx, .xls"
-              onChange={handleBulkUpload}
-            />
+
 
             {header && (
               <MessFoodingCollectionSummary 
@@ -672,6 +665,14 @@ function MessFoodingCollectionPage() {
           itemName={`${selected?.employee_name || selected?.employee_information?.employee_full_name} - ${selected?.amount}`}
           submitting={deleting}
           error={deleteError}
+        />
+        <MessFoodingBulkUploadModal
+          show={bulkUploadModal.open}
+          onHide={bulkUploadModal.hide}
+          onDownloadTemplate={handleExport}
+          onUpload={handleBulkUpload}
+          submitting={submittingBulk}
+          error={modalError}
         />
       </>
     </PageAccessGuard>
