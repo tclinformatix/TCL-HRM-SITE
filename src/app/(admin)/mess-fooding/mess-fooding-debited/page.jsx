@@ -35,6 +35,7 @@ function MessFoodingDebitedPage() {
   const [payPeriods, setPayPeriods] = useState([])
   const [headers, setHeaders] = useState([])
   const [employees, setEmployees] = useState([])
+  const [headerStatus, setHeaderStatus] = useState(null)
 
   const [company, setCompany] = useState('')
   const [payPeriod, setPayPeriod] = useState('')
@@ -129,11 +130,12 @@ function MessFoodingDebitedPage() {
     }
   }, [])
 
-  const loadUtils = useCallback(async (compId = null, payPeriodId = null) => {
+  const loadUtils = useCallback(async (compId = null, payPeriodId = null, headerId = null) => {
     try {
       const params = {}
       if (compId) params.company_id = compId
       if (payPeriodId) params.pay_period_id = payPeriodId
+      if (headerId) params.mess_fooding_header_id = headerId
       
       const data = await messFoodingDebitedApi.getUtils(params)
       if (!compId) {
@@ -144,6 +146,13 @@ function MessFoodingDebitedPage() {
         }
         setHeaders(data.mess_fooding_header || [])
         setEmployees(data.employees || [])
+        
+        const filteredHeader = data.mess_fooding_header_filtered?.[0]
+        if (filteredHeader) {
+          setHeaderStatus(filteredHeader.status)
+        } else {
+          setHeaderStatus(null)
+        }
       }
       return data
     } catch (err) {
@@ -170,7 +179,7 @@ function MessFoodingDebitedPage() {
           let urlPayPeriodId = searchParams.get('pay_period_id') || ''
           let urlHeaderId = searchParams.get('mess_fooding_header_id') || ''
 
-          const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId)
+          const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
           const payPeriodList = utilsData.pay_periods || []
           let headerList = utilsData.mess_fooding_header || []
 
@@ -179,7 +188,7 @@ function MessFoodingDebitedPage() {
             const currentPeriod = payPeriodList.find((p) => today >= p.start_date && today <= p.end_date)
             urlPayPeriodId = currentPeriod ? currentPeriod.id.toString() : payPeriodList[0].id.toString()
 
-            const periodUtils = await loadUtils(targetCompanyId, urlPayPeriodId)
+            const periodUtils = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
             headerList = periodUtils.mess_fooding_header || []
           }
 
@@ -273,6 +282,11 @@ function MessFoodingDebitedPage() {
     const headerList = utilsData.mess_fooding_header || []
     const firstHeaderId = headerList[0]?.pk?.toString() || ''
     setHeader(firstHeaderId)
+    if (firstHeaderId) {
+      await loadUtils(company, v, firstHeaderId)
+    } else {
+      setHeaderStatus(null)
+    }
 
     patchUrl({
       pay_period_id: v,
@@ -283,7 +297,14 @@ function MessFoodingDebitedPage() {
     })
   }
 
-  const handleHeaderChange = (v) => patchUrl('mess_fooding_header_id', v, setHeader)
+  const handleHeaderChange = async (v) => {
+    patchUrl('mess_fooding_header_id', v, setHeader)
+    if (v) {
+      await loadUtils(company, payPeriod, v)
+    } else {
+      setHeaderStatus(null)
+    }
+  }
   const handleEmployeeChange = (v) => patchUrl('employee_id', v, setEmployee)
   const handleStartDateChange = (v) => patchUrl('start_date', v, setStartDate)
   const handleEndDateChange = (v) => {
@@ -297,6 +318,7 @@ function MessFoodingDebitedPage() {
   const handleResetFilter = () => {
     setPayPeriod('')
     setHeader('')
+    setHeaderStatus(null)
     setEmployee('')
     setStartDate('')
     setEndDate('')
@@ -503,6 +525,7 @@ function MessFoodingDebitedPage() {
               headerOptions={headerOptions}
               header={header}
               onHeaderChange={handleHeaderChange}
+              headerStatus={headerStatus}
               employeeOptions={employeeOptions}
               employee={employee}
               onEmployeeChange={handleEmployeeChange}

@@ -29,7 +29,32 @@ const MessFoodingDebitedFilters = ({
   onExport,
   isBulkSubmitting,
   isFiltersSelected,
+  headerStatus,
 }) => {
+  const getStatusBadge = (status) => {
+    if (!status) return null
+    let variant = 'secondary'
+    let icon = 'solar:info-circle-broken'
+    
+    if (status === 'Draft') {
+      variant = 'warning'
+      icon = 'solar:pen-new-square-broken'
+    } else if (status === 'Submitted') {
+      variant = 'info'
+      icon = 'solar:document-add-broken'
+    } else if (status === 'Finalized') {
+      variant = 'success'
+      icon = 'solar:check-circle-broken'
+    }
+
+    return (
+      <div className={`d-flex align-items-center bg-${variant} text-white fs-12 ms-2 px-2 py-1 rounded-pill shadow-sm animate__animated animate__fadeIn`}>
+        <IconifyIcon icon={icon} className="me-1 fs-14" />
+        <span className="fw-bold text-uppercase" style={{ letterSpacing: '0.5px' }}>{status}</span>
+      </div>
+    )
+  }
+
   return (
     <Card className="mb-3 shadow-none border">
       <Card.Body className="py-2">
@@ -38,6 +63,7 @@ const MessFoodingDebitedFilters = ({
             <div className="d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:filter-broken" className="fs-20 text-primary" />
               <span className="fw-semibold text-dark">Filters</span>
+              {headerStatus && getStatusBadge(headerStatus)}
             </div>
           </Col>
           <Col md={4} className="d-flex justify-content-end gap-2">
