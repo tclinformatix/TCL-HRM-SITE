@@ -70,7 +70,7 @@ function MessFoodingDebitedPage() {
   const messFoodingDebitedModal = useModal()
   const deleteConfirmModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-settings', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-debited', [
     'view',
     'create',
     'update',

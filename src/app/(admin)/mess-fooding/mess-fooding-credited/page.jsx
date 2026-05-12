@@ -59,7 +59,7 @@ function MessFoodingCreditedPage() {
   const messFoodingCreditedModal = useModal()
   const deleteConfirmModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-settings', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-credited', [
     'view',
     'create',
     'update',

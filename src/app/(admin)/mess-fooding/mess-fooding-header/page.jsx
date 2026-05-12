@@ -56,7 +56,7 @@ function MessFoodingHeaderPage() {
   const messFoodingHeaderModal = useModal()
   const deleteConfirmModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-settings', [
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-header', [
     'view',
     'create',
     'update',
