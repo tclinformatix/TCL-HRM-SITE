@@ -22,6 +22,7 @@ const MessFoodingDisbursementFilters = ({
   canCreate,
   onCreateRecord,
   headerStatus,
+  isLocked,
 }) => {
   return (
     <Card className="mb-3">
@@ -62,15 +63,6 @@ const MessFoodingDisbursementFilters = ({
                   disabled={!company}
                 />
               </div>
-              {header && headerStatus && (
-                <div style={{ marginTop: '22px' }}>
-                  <span
-                    className={`badge bg-soft-${headerStatus === 'Draft' ? 'warning' : headerStatus === 'Submitted' ? 'info' : 'success'} text-${headerStatus === 'Draft' ? 'warning' : headerStatus === 'Submitted' ? 'info' : 'success'} border border-${headerStatus === 'Draft' ? 'warning' : headerStatus === 'Submitted' ? 'info' : 'success'} rounded-pill px-2 py-1`}
-                  >
-                    {headerStatus}
-                  </span>
-                </div>
-              )}
             </div>
           </Col>
           <Col md={3}>
@@ -107,8 +99,13 @@ const MessFoodingDisbursementFilters = ({
             <Button variant="light" size="sm" onClick={onResetFilter} disabled={!canResetFilter}>
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
-            {canCreate && (
-              <Button variant="primary" size="sm" onClick={onCreateRecord} disabled={!company}>
+            {canCreate !== undefined && (
+              <Button 
+                variant="primary" 
+                size="sm" 
+                onClick={onCreateRecord} 
+                disabled={!company || isLocked}
+              >
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Disbursement
               </Button>
             )}

@@ -90,8 +90,15 @@ function MessFoodingDisbursementPage() {
         company_id: compId,
         ...filters,
       })
-      setRecords(data.results || [])
+      const results = data.results || []
+      setRecords(results)
       setGrandTotal(data.grand_total_credited || data.grand_total_disbursement || 0)
+      
+      // If header is selected, update headerStatus from first record if available
+      if (filters.mess_fooding_header_id && results.length > 0) {
+        setHeaderStatus(results[0].header_status)
+      }
+
       setPagination({
         currentPage: data.current_page || 1,
         totalPage: data.total_pages || 1,
@@ -372,9 +379,10 @@ function MessFoodingDisbursementPage() {
               onEndDateChange={handleEndDateChange}
               onResetFilter={handleResetFilter}
               canResetFilter={Boolean(payPeriod || header || startDate || endDate || searchTextFromUrl)}
-              canCreate={can.create}
+              canCreate={hasPermission('create')}
               onCreateRecord={handleCreateRecord}
               headerStatus={headerStatus}
+              isLocked={isLocked}
             />
 
 
