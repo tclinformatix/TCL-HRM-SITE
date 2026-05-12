@@ -164,19 +164,42 @@ function MessFoodingDebitedPage() {
           }
 
           setCompany(targetCompanyId)
-          const urlPayPeriodId = searchParams.get('pay_period_id') || ''
+          let urlPayPeriodId = searchParams.get('pay_period_id') || ''
+          let urlHeaderId = searchParams.get('mess_fooding_header_id') || ''
+
+          const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId)
+          const payPeriodList = utilsData.pay_periods || []
+          let headerList = utilsData.mess_fooding_header || []
+
+          if (!urlPayPeriodId && payPeriodList.length > 0) {
+            const today = new Date().toISOString().split('T')[0]
+            const currentPeriod = payPeriodList.find((p) => today >= p.start_date && today <= p.end_date)
+            urlPayPeriodId = currentPeriod ? currentPeriod.id.toString() : payPeriodList[0].id.toString()
+
+            const periodUtils = await loadUtils(targetCompanyId, urlPayPeriodId)
+            headerList = periodUtils.mess_fooding_header || []
+          }
+
+          if (!urlHeaderId && headerList.length > 0) {
+            urlHeaderId = headerList[0].pk.toString()
+          }
+
           setPayPeriod(urlPayPeriodId)
-          setHeader(searchParams.get('mess_fooding_header_id') || '')
+          setHeader(urlHeaderId)
           setEmployee(searchParams.get('employee_id') || '')
-          setStartDate(searchParams.get('start_date') || '')
-          setEndDate(searchParams.get('end_date') || '')
+
+          const selectedPeriod = payPeriodList.find((p) => String(p.id) === String(urlPayPeriodId))
+          setStartDate(searchParams.get('start_date') || selectedPeriod?.start_date || '')
+          setEndDate(searchParams.get('end_date') || selectedPeriod?.end_date || '')
           setSearchText(searchParams.get('search') || '')
 
-          await loadUtils(targetCompanyId, urlPayPeriodId)
-
-          if (!urlCompanyId) {
+          if (!searchParams.get('company') || !searchParams.get('pay_period_id') || !searchParams.get('mess_fooding_header_id')) {
             const params = new URLSearchParams(searchParams.toString())
             params.set('company', targetCompanyId)
+            params.set('pay_period_id', urlPayPeriodId)
+            params.set('mess_fooding_header_id', urlHeaderId)
+            if (!searchParams.get('start_date')) params.set('start_date', selectedPeriod?.start_date || '')
+            if (!searchParams.get('end_date')) params.set('end_date', selectedPeriod?.end_date || '')
             router.replace(`${pathname}?${params.toString()}`)
           }
         }
@@ -233,26 +256,28 @@ function MessFoodingDebitedPage() {
     loadUtils(value)
   }
 
-  const handlePayPeriodChange = (v) => {
+  const handlePayPeriodChange = async (v) => {
     setPayPeriod(v)
-    setHeader('')
-    
-    const selectedPeriod = payPeriods.find(p => String(p.id) === String(v))
+
+    const selectedPeriod = payPeriods.find((p) => String(p.id) === String(v))
     const sDate = selectedPeriod?.start_date || ''
     const eDate = selectedPeriod?.end_date || ''
-    
+
     setStartDate(sDate)
     setEndDate(eDate)
 
+    const utilsData = await loadUtils(company, v)
+    const headerList = utilsData.mess_fooding_header || []
+    const firstHeaderId = headerList[0]?.pk?.toString() || ''
+    setHeader(firstHeaderId)
+
     patchUrl({
       pay_period_id: v,
-      mess_fooding_header_id: '',
+      mess_fooding_header_id: firstHeaderId,
       start_date: sDate,
       end_date: eDate,
-      page: '1'
+      page: '1',
     })
-    
-    loadUtils(company, v)
   }
 
   const handleHeaderChange = (v) => patchUrl('mess_fooding_header_id', v, setHeader)
@@ -404,11 +429,7 @@ function MessFoodingDebitedPage() {
       <>
         <PageTitle subName="Mess Fooding" title="Mess Fooding Debited" />
 
-        {!payPeriod && (
-          <div className="alert alert-info">
-            <p><strong>Note:</strong> To view the list of Mess fooding Debits, please select a <strong>Pay Period</strong>.</p>
-          </div>
-        )}
+
 
         <Row>
           <Col xl={12}>
@@ -456,6 +477,7 @@ function MessFoodingDebitedPage() {
               onClearSearch={() => setSearchText('')}
               company={company}
               payPeriod={payPeriod}
+              header={header}
               selectedPeriodDetails={selectedPeriodDetails}
               grandTotalDebited={grandTotalDebited}
               onRowClick={handleRowClick}
