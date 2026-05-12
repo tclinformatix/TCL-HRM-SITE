@@ -1,0 +1,509 @@
+'use client'
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { Col, Row } from 'react-bootstrap'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+
+import PageAccessGuard from '@/components/PageAccessGuard'
+import PageTitle from '@/components/PageTitle'
+import LoadingComponent from '@/components/LoadingComponent'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+
+import { usePagePermissions } from '@/hooks/usePermissions'
+import { useModal } from '@/hooks/useModalView'
+import useTimedState from '@/hooks/useTimedState'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import useOpt from '@/hooks/useOpt'
+import { showToast } from '@/utils/toast'
+
+import { messFoodingDebitedApi } from './utils/messFoodingDebitedApi'
+import { useMessFoodingDebitedTableConfig } from './hooks/useMessFoodingDebitedTableConfig'
+
+// Components
+import MessFoodingDebitedFilters from './components/MessFoodingDebitedFilters'
+import MessFoodingDebitedSummary from './components/MessFoodingDebitedSummary'
+import MessFoodingDebitedTableSection from './components/MessFoodingDebitedTableSection'
+import MessFoodingDebitedModal from './modals/MessFoodingDebitedModal'
+
+function MessFoodingDebitedPage() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  const patchUrl = useUrlFilter()
+
+  const [companies, setCompanies] = useState([])
+  const [payPeriods, setPayPeriods] = useState([])
+  const [headers, setHeaders] = useState([])
+  const [employees, setEmployees] = useState([])
+
+  const [company, setCompany] = useState('')
+  const [payPeriod, setPayPeriod] = useState('')
+  const [header, setHeader] = useState('')
+  const [employee, setEmployee] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+
+  const [initLoading, setInitLoading] = useState(true)
+  const [records, setRecords] = useState([])
+  const [grandTotalCredited, setGrandTotalCredited] = useState(0)
+  const [grandTotalDebited, setGrandTotalDebited] = useState(0)
+  const [tableLoading, setTableLoading] = useState(false)
+  
+  const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
+  const pageSize = useMemo(() => Number(searchParams.get('page_size')) || 20, [searchParams])
+  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [searchText, setSearchText] = useState('')
+
+  const [deleteError, setDeleteError] = useTimedState('')
+  const [deleting, setDeleting] = useState(false)
+  const [selected, setSelected] = useState(null)
+  const [modalMode, setModalMode] = useState('create')
+  const [submittingQuickAdd, setSubmittingQuickAdd] = useState(false)
+  const [submittingModal, setSubmittingModal] = useState(false)
+  const [modalError, setModalError] = useTimedState('')
+
+  // Inline edit state
+  const [editingId, setEditingId] = useState(null)
+  const [editingAmount, setEditingAmount] = useState('')
+  const [submittingInline, setSubmittingInline] = useState(false)
+
+  const messFoodingDebitedModal = useModal()
+  const deleteConfirmModal = useModal()
+
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-debited', [
+    'view',
+    'create',
+    'update',
+    'delete',
+  ])
+
+  const can = useMemo(
+    () => ({
+      create: hasPermission('create'),
+      view: hasPermission('view'),
+      update: hasPermission('update'),
+      delete: hasPermission('delete'),
+    }),
+    [hasPermission],
+  )
+
+  const companyOptions = useOpt(companies, 'id', 'name')
+  const payPeriodOptions = useOpt(payPeriods, 'id', 'period_name')
+  const headerOptions = useOpt(headers, 'pk', (h) => `${h.mess_fooding_location} - ${h.pay_period_name}`)
+  const employeeOptions = useOpt(employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+
+  const selectedPeriodDetails = useMemo(() => {
+    if (!payPeriod) return null
+    return payPeriods.find(p => String(p.id) === String(payPeriod)) || null
+  }, [payPeriod, payPeriods])
+
+  const fetchRecords = useCallback(async (compId, pageNum, size, filters) => {
+    if (!compId || !filters.pay_period_id) {
+      setRecords([])
+      setGrandTotalCredited(0)
+      setGrandTotalDebited(0)
+      setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+      return
+    }
+    setTableLoading(true)
+    try {
+      const data = await messFoodingDebitedApi.list(size, pageNum, {
+        company_id: compId,
+        ...filters,
+      })
+      setRecords(data.results || [])
+      setGrandTotalCredited(data.grand_total_credited || 0)
+      setGrandTotalDebited(data.grand_total_debited || 0)
+      setPagination({
+        currentPage: data.current_page || 1,
+        totalPage: data.total_pages || 1,
+        totalRecords: data.count || 0,
+      })
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch records.', 'danger')
+    } finally {
+      setTableLoading(false)
+    }
+  }, [])
+
+  const loadUtils = useCallback(async (compId = null, payPeriodId = null) => {
+    try {
+      const params = {}
+      if (compId) params.company_id = compId
+      if (payPeriodId) params.pay_period_id = payPeriodId
+      
+      const data = await messFoodingDebitedApi.getUtils(params)
+      if (!compId) {
+        setCompanies(data.companies || [])
+      } else {
+        if (data.pay_periods) {
+          setPayPeriods(data.pay_periods)
+        }
+        setHeaders(data.mess_fooding_header || [])
+        setEmployees(data.employees || [])
+      }
+      return data
+    } catch (err) {
+      showToast(err.message || 'Failed to load metadata.', 'danger')
+      return {}
+    }
+  }, [])
+
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const data = await loadUtils()
+        const companyList = data.companies || []
+        
+        if (companyList.length > 0) {
+          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
+          let targetCompanyId = urlCompanyId
+
+          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
+            targetCompanyId = companyList[0].id.toString()
+          }
+
+          setCompany(targetCompanyId)
+          const urlPayPeriodId = searchParams.get('pay_period_id') || ''
+          setPayPeriod(urlPayPeriodId)
+          setHeader(searchParams.get('mess_fooding_header_id') || '')
+          setEmployee(searchParams.get('employee_id') || '')
+          setStartDate(searchParams.get('start_date') || '')
+          setEndDate(searchParams.get('end_date') || '')
+          setSearchText(searchParams.get('search') || '')
+
+          await loadUtils(targetCompanyId, urlPayPeriodId)
+
+          if (!urlCompanyId) {
+            const params = new URLSearchParams(searchParams.toString())
+            params.set('company', targetCompanyId)
+            router.replace(`${pathname}?${params.toString()}`)
+          }
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to initialize page.', 'danger')
+      } finally {
+        setInitLoading(false)
+      }
+    })()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const searchTextFromUrl = searchParams.get('search') || ''
+
+  const activeFilters = useMemo(() => {
+    const filters = {}
+    if (payPeriod) filters.pay_period_id = payPeriod
+    if (header) filters.mess_fooding_header_id = header
+    if (employee) filters.employee_id = employee
+    if (startDate) filters.start_date = startDate
+    if (endDate) filters.end_date = endDate
+    if (searchTextFromUrl) filters.search = searchTextFromUrl
+    return filters
+  }, [payPeriod, header, employee, startDate, endDate, searchTextFromUrl])
+
+  useEffect(() => {
+    if (!company || !payPeriod || initLoading) {
+      setRecords([])
+      setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+      return
+    }
+    const debounce = setTimeout(() => {
+      fetchRecords(company, page, pageSize, activeFilters)
+    }, 350)
+    return () => clearTimeout(debounce)
+  }, [company, payPeriod, page, pageSize, activeFilters, fetchRecords, initLoading])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
+
+  const handleCompanyChange = (value) => {
+    setCompany(value)
+    setPayPeriod('')
+    setHeader('')
+    setEmployee('')
+    setStartDate('')
+    setEndDate('')
+    patchUrl({ company: value }, ['pay_period_id', 'mess_fooding_header_id', 'employee_id', 'start_date', 'end_date', 'page'])
+    loadUtils(value)
+  }
+
+  const handlePayPeriodChange = (v) => {
+    setPayPeriod(v)
+    setHeader('')
+    
+    const selectedPeriod = payPeriods.find(p => String(p.id) === String(v))
+    const sDate = selectedPeriod?.start_date || ''
+    const eDate = selectedPeriod?.end_date || ''
+    
+    setStartDate(sDate)
+    setEndDate(eDate)
+
+    patchUrl({
+      pay_period_id: v,
+      mess_fooding_header_id: '',
+      start_date: sDate,
+      end_date: eDate,
+      page: '1'
+    })
+    
+    loadUtils(company, v)
+  }
+
+  const handleHeaderChange = (v) => patchUrl('mess_fooding_header_id', v, setHeader)
+  const handleEmployeeChange = (v) => patchUrl('employee_id', v, setEmployee)
+  const handleStartDateChange = (v) => patchUrl('start_date', v, setStartDate)
+  const handleEndDateChange = (v) => {
+    if (startDate && v && v < startDate) {
+      showToast('End date cannot be before start date.', 'warning')
+      return
+    }
+    patchUrl('end_date', v, setEndDate)
+  }
+
+  const handleResetFilter = () => {
+    setPayPeriod('')
+    setHeader('')
+    setEmployee('')
+    setStartDate('')
+    setEndDate('')
+    setSearchText('')
+    patchUrl({}, ['pay_period_id', 'mess_fooding_header_id', 'employee_id', 'start_date', 'end_date', 'search', 'page'])
+  }
+
+  const handleCreateRecord = () => {
+    setSelected(null)
+    setModalMode('create')
+    messFoodingDebitedModal.show()
+  }
+
+  const handleOpenDetails = useCallback(async (item, mode = 'view') => {
+    try {
+      const data = await messFoodingDebitedApi.getDetail(item.pk)
+      setSelected(data)
+      setModalMode(mode)
+      messFoodingDebitedModal.show()
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch details.', 'danger')
+    }
+  }, [messFoodingDebitedModal])
+
+  const handleSaveQuickAdd = async (data) => {
+    if (!header) {
+      showToast('Please select a Mess Fooding Header first.', 'warning')
+      return false
+    }
+    setSubmittingQuickAdd(true)
+    try {
+      await messFoodingDebitedApi.create({
+        mess_fooding_header: header,
+        employee: data.employee,
+        date: data.date,
+        amount: data.amount,
+      })
+      showToast('Debited entry added successfully.', 'success')
+      fetchRecords(company, page, pageSize, activeFilters)
+      return true
+    } catch (err) {
+      showToast(err.message || 'Failed to add debited entry.', 'danger')
+      return false
+    } finally {
+      setSubmittingQuickAdd(false)
+    }
+  }
+
+  const handleSaveInline = useCallback(async (id) => {
+    if (!editingAmount || isNaN(editingAmount)) {
+      showToast('Please enter a valid amount.', 'warning')
+      return
+    }
+    setSubmittingInline(true)
+    try {
+      await messFoodingDebitedApi.update(id, { amount: editingAmount })
+      showToast('Amount updated successfully.', 'success')
+      setEditingId(null)
+      fetchRecords(company, page, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to update amount.', 'danger')
+    } finally {
+      setSubmittingInline(false)
+    }
+  }, [editingAmount, company, page, pageSize, activeFilters, fetchRecords])
+
+  const handleSaveModal = async (data) => {
+    setSubmittingModal(true)
+    setModalError('')
+    try {
+      if (modalMode === 'edit') {
+        await messFoodingDebitedApi.update(selected.pk, data)
+        showToast('Debited entry updated successfully.', 'success')
+      } else {
+        await messFoodingDebitedApi.create(data)
+        showToast('Debited entry created successfully.', 'success')
+      }
+      messFoodingDebitedModal.hide()
+      fetchRecords(company, page, pageSize, activeFilters)
+    } catch (err) {
+      setModalError(err.message || 'Failed to save record.')
+    } finally {
+      setSubmittingModal(false)
+    }
+  }
+
+  const handleDeleteConfirm = async () => {
+    if (!selected) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await messFoodingDebitedApi.delete(selected.pk)
+      showToast('Debited entry deleted successfully.', 'success')
+      deleteConfirmModal.hide()
+      fetchRecords(company, page, pageSize, activeFilters)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const handleRowClick = useCallback((row) => {
+    // If not editing, show modal with details
+    if (editingId !== row.pk) {
+      handleOpenDetails(row, 'view')
+    }
+  }, [editingId, handleOpenDetails])
+
+  const { columns, actions } = useMessFoodingDebitedTableConfig({
+    can,
+    setSelected,
+    setDeleteError,
+    deleteConfirmModal,
+    messFoodingDebitedModal,
+    setModalMode,
+    router,
+    editingId,
+    setEditingId,
+    editingAmount,
+    setEditingAmount,
+    onSaveInline: handleSaveInline,
+    submittingInline,
+    onOpenDetails: handleOpenDetails,
+  })
+
+  if (permissionsLoading || initLoading) {
+    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Debited" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+  }
+
+  return (
+    <PageAccessGuard featureName="mess-fooding-settings" requiredAction="view">
+      <>
+        <PageTitle subName="Mess Fooding" title="Mess Fooding Debited" />
+
+        {!payPeriod && (
+          <div className="alert alert-info">
+            <p><strong>Note:</strong> To view the list of Mess fooding Debits, please select a <strong>Pay Period</strong>.</p>
+          </div>
+        )}
+
+        <Row>
+          <Col xl={12}>
+            <MessFoodingDebitedFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              payPeriodOptions={payPeriodOptions}
+              payPeriod={payPeriod}
+              onPayPeriodChange={handlePayPeriodChange}
+              headerOptions={headerOptions}
+              header={header}
+              onHeaderChange={handleHeaderChange}
+              employeeOptions={employeeOptions}
+              employee={employee}
+              onEmployeeChange={handleEmployeeChange}
+              startDate={startDate}
+              onStartDateChange={handleStartDateChange}
+              endDate={endDate}
+              onEndDateChange={handleEndDateChange}
+              onResetFilter={handleResetFilter}
+              canResetFilter={Boolean(payPeriod || header || employee || startDate || endDate || searchTextFromUrl)}
+              canCreate={can.create}
+              onCreateRecord={handleCreateRecord}
+            />
+
+            {header && (
+              <MessFoodingDebitedSummary 
+                credited={grandTotalCredited} 
+                debited={grandTotalDebited} 
+              />
+            )}
+
+            <MessFoodingDebitedTableSection
+              data={records}
+              columns={columns}
+              actions={actions}
+              loading={tableLoading}
+              pagination={pagination}
+              onPageChange={(p) => patchUrl('page', String(p))}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onClearSearch={() => setSearchText('')}
+              company={company}
+              payPeriod={payPeriod}
+              selectedPeriodDetails={selectedPeriodDetails}
+              grandTotalDebited={grandTotalDebited}
+              onRowClick={handleRowClick}
+              rowClassName={(row) => `cursor-pointer ${editingId === row.pk ? 'bg-soft-primary' : ''}`}
+              emptyAction={
+                can.create
+                  ? {
+                      label: 'Add Debit',
+                      icon: 'solar:add-circle-broken',
+                      variant: 'primary',
+                      onClick: handleCreateRecord,
+                    }
+                  : null
+              }
+              employeeOptions={employeeOptions}
+              onSaveQuickAdd={handleSaveQuickAdd}
+              submittingQuickAdd={submittingQuickAdd}
+            />
+          </Col>
+        </Row>
+
+        <MessFoodingDebitedModal
+          show={messFoodingDebitedModal.open}
+          onHide={messFoodingDebitedModal.hide}
+          mode={modalMode}
+          initialData={selected}
+          onSave={handleSaveModal}
+          submitting={submittingModal}
+          error={modalError}
+          companyOptions={companies}
+          defaultCompany={company}
+          defaultPayPeriod={payPeriod}
+          defaultHeader={header}
+        />
+
+        <DeleteConfirmModal
+          show={deleteConfirmModal.open}
+          onHide={deleteConfirmModal.hide}
+          onConfirm={handleDeleteConfirm}
+          title="Delete Debited Entry"
+          message="Are you sure you want to delete this debit entry?"
+          itemName={`${selected?.employee_name || selected?.employee_information?.employee_full_name} - ${selected?.amount}`}
+          submitting={deleting}
+          error={deleteError}
+        />
+      </>
+    </PageAccessGuard>
+  )
+}
+
+export default MessFoodingDebitedPage

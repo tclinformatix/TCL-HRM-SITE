@@ -408,9 +408,11 @@ const AssetMaintainerPage = () => {
     <PageAccessGuard featureName="asset-maintainer" requiredAction="view">
       <>
         <PageTitle subName="Asset Management" title="Asset Maintainers" />
-        <div className="alert alert-info">
-          <p><strong>Note:</strong> To view the list of maintainers, please select a <strong>Company</strong>, <strong>Category</strong>, and <strong>Sub Category</strong>.</p>
-        </div>
+        {!(company && category && subCategory) && (
+          <div className="alert alert-info">
+            <p><strong>Note:</strong> To view the list of maintainers, please select a <strong>Company</strong>, <strong>Category</strong>, and <strong>Sub Category</strong>.</p>
+          </div>
+        )}
         <AssetMaintainerFilters
           companyOptions={companyOptions}
           company={company}

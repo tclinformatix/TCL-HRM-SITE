@@ -68,14 +68,16 @@ function MessFoodingPage() {
 
     try {
       if (modalMode === 'create') {
-        await messFoodingApi.create(payload)
+        const res = await messFoodingApi.create(payload)
         showToast('Mess Fooding record created successfully.', 'success')
+        messFoodingModal.hide()
+        router.push(`/mess-fooding/mess-fooding/${res.pk}`)
       } else {
         await messFoodingApi.update(selected.pk, payload)
         showToast('Mess Fooding record updated successfully.', 'success')
+        messFoodingModal.hide()
+        fetchRecords(company, page, pageSize, activeFilters)
       }
-      messFoodingModal.hide()
-      fetchRecords(company, page, pageSize, activeFilters)
     } catch (err) {
       setModalError(err.message || 'Failed to save record.')
     } finally {
@@ -298,7 +300,8 @@ function MessFoodingPage() {
               onClearSearch={() => setSearchText('')}
               company={company}
               onRowClick={(row) => {
-                router.push(`/mess-fooding/mess-fooding/${row.pk}`)
+                const params = new URLSearchParams(searchParams.toString())
+                router.push(`/mess-fooding/mess-fooding/${row.pk}?${params.toString()}`)
               }}
               rowClassName={() => 'entity-list-row'}
               emptyAction={

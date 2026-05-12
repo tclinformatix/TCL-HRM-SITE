@@ -148,7 +148,10 @@ const MessFoodingDetailsPage = () => {
                 <Button
                   variant="outline-secondary"
                   size="sm"
-                  onClick={() => router.push('/mess-fooding/mess-fooding')}
+                  onClick={() => {
+                    const params = new URLSearchParams(searchParams.toString())
+                    router.push(`/mess-fooding/mess-fooding?${params.toString()}`)
+                  }}
                 >
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back

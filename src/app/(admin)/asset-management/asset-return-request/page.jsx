@@ -358,7 +358,7 @@ function AssetReturnRequestPage() {
   return (
     <PageAccessGuard featureName="asset-return-request" requiredAction="view">
       <>
-        <PageTitle subName="Asset Return Request" title="Asset Return Request" />
+        <PageTitle subName="Asset Management" title="Asset Return Request" />
         <Row>
           <Col md={12}>
             <AssetReturnrequestFilters
