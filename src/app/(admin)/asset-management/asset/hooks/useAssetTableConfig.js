@@ -37,6 +37,29 @@ export const useAssetTableConfig = ({
             .replace(/\b\w/g, (char) => char.toUpperCase())
         },
       },
+      {
+        key: 'custodian',
+        label: 'Custodian',
+        render: (value, row) => row.custodian_name || value || '—',
+      },
+      {
+        key: 'current_location',
+        label: 'Location',
+        render: (value, row) => row.current_location_name || value || '—',
+      },
+      {
+        key: 'purchase_date',
+        label: 'Purchase Date',
+        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
+      },
+      {
+        key: 'purchase_cost',
+        label: 'Cost',
+        render: (value) => {
+          if (value === null || value === undefined || value === '') return '—'
+          return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+        },
+      },
     ],
     [],
   )
