@@ -791,80 +791,92 @@ const AssetDetailsPage = () => {
             </Col>
           </Row>
         ) : (
-          <>
-            <Row className="mb-3">
-              <Col xl={12}>
+          <Row className="mb-3 g-3">
+            <Col xl={6} className="d-grid gap-3 align-content-start">
+              <Card>
+                <CardHeader className="py-2">
+                  <h6 className="mb-0">Identity</h6>
+                </CardHeader>
+                <CardBody>
+                  {error && !asset ? (
+                    <div className="text-center py-4">
+                      <Button variant="primary" onClick={loadAsset}>
+                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                        Retry
+                      </Button>
+                    </div>
+                  ) : (
+                    <Table size="sm" responsive className="mb-0 align-middle">
+                      <tbody>
+                        {identityRows.map(([label, value]) => (
+                          <tr key={label}>
+                            <th style={{ width: '38%' }}>{label}</th>
+                            <td>
+                              {label === 'Status' ? (
+                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                                  {toText(value)}
+                                </Badge>
+                              ) : (
+                                toText(value)
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  )}
+                </CardBody>
+              </Card>
+
+              <Card>
+                <CardHeader className="py-2">
+                  <h6 className="mb-0">Specification</h6>
+                </CardHeader>
+                <CardBody>
+                  <Table size="sm" responsive className="mb-0 align-middle">
+                    <tbody>
+                      {specificationRows.map(([label, value]) => (
+                        <tr key={label}>
+                          <th style={{ width: '38%' }}>{label}</th>
+                          <td>{toText(value)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </CardBody>
+              </Card>
+            </Col>
+
+            <Col xl={6} className="d-grid gap-3 align-content-start">
+              {lifecycleRows.length > 0 && (
                 <Card>
                   <CardHeader className="py-2">
-                    <h6 className="mb-0">Identity</h6>
-                  </CardHeader>
-                  <CardBody>
-                    {error && !asset ? (
-                      <div className="text-center py-4">
-                        <Button variant="primary" onClick={loadAsset}>
-                          <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                          Retry
-                        </Button>
-                      </div>
-                    ) : (
-                      <Table size="sm" responsive className="mb-0 align-middle">
-                        <tbody>
-                          {identityRows.map(([label, value]) => (
-                            <tr key={label}>
-                              <th style={{ width: '38%' }}>{label}</th>
-                              <td>
-                                {label === 'Status' ? (
-                                  <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                    {toText(value)}
-                                  </Badge>
-                                ) : (
-                                  toText(value)
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </Table>
-                    )}
-                  </CardBody>
-                </Card>
-              </Col>
-            </Row>
-
-            {lifecycleRows.length > 0 && (
-              <Row className="mb-3">
-                <Col xl={12}>
-                  <Card>
-                    <CardHeader className="py-2">
-                      <h6 className="mb-0">Lifecycle & Finance</h6>
-                    </CardHeader>
-                    <CardBody>
-                      <Table size="sm" responsive className="mb-0 align-middle">
-                        <tbody>
-                          {lifecycleRows.map(([label, value]) => (
-                            <tr key={label}>
-                              <th style={{ width: '38%' }}>{label}</th>
-                              <td>{FINANCE_NUMBER_LABELS.has(label) ? formatCommaSeparatedNumber(value) : toText(value)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </Table>
-                    </CardBody>
-                  </Card>
-                </Col>
-              </Row>
-            )}
-
-            <Row className="mb-3">
-              <Col xl={12}>
-                <Card>
-                  <CardHeader className="py-2">
-                    <h6 className="mb-0">Specification</h6>
+                    <h6 className="mb-0">Lifecycle & Finance</h6>
                   </CardHeader>
                   <CardBody>
                     <Table size="sm" responsive className="mb-0 align-middle">
                       <tbody>
-                        {specificationRows.map(([label, value]) => (
+                        {lifecycleRows.map(([label, value]) => (
+                          <tr key={label}>
+                            <th style={{ width: '38%' }}>{label}</th>
+                            <td>{FINANCE_NUMBER_LABELS.has(label) ? formatCommaSeparatedNumber(value) : toText(value)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </CardBody>
+                </Card>
+              )}
+
+              {assignmentRows.length > 0 && (
+                <Card>
+                  <CardHeader className="py-2">
+                    <h6 className="mb-0">Assignment & Audit</h6>
+                  </CardHeader>
+                  <CardBody>
+                    <Table size="sm" responsive className="mb-0 align-middle">
+                      <tbody>
+                        {assignmentRows.map(([label, value]) => (
                           <tr key={label}>
                             <th style={{ width: '38%' }}>{label}</th>
                             <td>{toText(value)}</td>
@@ -874,57 +886,29 @@ const AssetDetailsPage = () => {
                     </Table>
                   </CardBody>
                 </Card>
-              </Col>
-            </Row>
+              )}
 
-            {assignmentRows.length > 0 && (
-              <Row className="mb-3">
-                <Col xl={12}>
-                  <Card>
-                    <CardHeader className="py-2">
-                      <h6 className="mb-0">Assignment & Audit</h6>
-                    </CardHeader>
-                    <CardBody>
-                      <Table size="sm" responsive className="mb-0 align-middle">
-                        <tbody>
-                          {assignmentRows.map(([label, value]) => (
-                            <tr key={label}>
-                              <th style={{ width: '38%' }}>{label}</th>
-                              <td>{toText(value)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </Table>
-                    </CardBody>
-                  </Card>
-                </Col>
-              </Row>
-            )}
-
-            {depreciationRows.length > 0 && (
-              <Row className="mb-3">
-                <Col xl={12}>
-                  <Card>
-                    <CardHeader className="py-2">
-                      <h6 className="mb-0">Depreciation Information</h6>
-                    </CardHeader>
-                    <CardBody>
-                      <Table size="sm" responsive className="mb-0 align-middle">
-                        <tbody>
-                          {depreciationRows.map(([label, value]) => (
-                            <tr key={label}>
-                              <th style={{ width: '38%' }}>{label}</th>
-                              <td>{toText(value)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </Table>
-                    </CardBody>
-                  </Card>
-                </Col>
-              </Row>
-            )}
-          </>
+              {depreciationRows.length > 0 && (
+                <Card>
+                  <CardHeader className="py-2">
+                    <h6 className="mb-0">Depreciation Information</h6>
+                  </CardHeader>
+                  <CardBody>
+                    <Table size="sm" responsive className="mb-0 align-middle">
+                      <tbody>
+                        {depreciationRows.map(([label, value]) => (
+                          <tr key={label}>
+                            <th style={{ width: '38%' }}>{label}</th>
+                            <td>{toText(value)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </CardBody>
+                </Card>
+              )}
+            </Col>
+          </Row>
         )}
 
 
