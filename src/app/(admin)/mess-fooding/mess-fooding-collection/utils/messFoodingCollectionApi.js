@@ -1,6 +1,15 @@
-import { getHeaders } from '@/utils/getHeaders'
+import BaseURL from '@/components/BaseURL'
+import { secureTokenManager } from '@/utils/secureTokenManager'
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL
+const API_BASE_URL = BaseURL
+
+const getHeaders = () => {
+  const token = secureTokenManager.getToken('access_token')
+  return {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  }
+}
 
 export const messFoodingCollectionApi = {
   fetchMessFoodingDebited: async (params) => {
@@ -14,6 +23,21 @@ export const messFoodingCollectionApi = {
     if (!response.ok) {
       const error = await response.json()
       throw new Error(error.error || 'Failed to fetch data')
+    }
+    return response.json()
+  },
+
+  getUtils: async (params = {}) => {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value) query.set(key, String(value))
+    })
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-util/mess-fooding-debited-util/?${query.toString()}`, {
+      headers: getHeaders(),
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to fetch utility data' }))
+      throw new Error(error.error || 'Failed to fetch utility data')
     }
     return response.json()
   },
