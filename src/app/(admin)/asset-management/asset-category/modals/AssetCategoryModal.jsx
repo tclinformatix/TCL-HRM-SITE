@@ -51,6 +51,8 @@ const AssetCategoryModal = ({
   const methods = Object.keys(depreciationMethods).length > 0 ? depreciationMethods : FALLBACK_METHODS
   const conventions = Object.keys(conventionChoices).length > 0 ? conventionChoices : FALLBACK_CONVENTIONS
 
+  const isRateRequired = formData.default_depreciation_method === 'REDUCING_BALANCE' || formData.default_depreciation_method === 'FIXED_PERCENTAGE'
+
   // ── Seed form on open ─────────────────────────────────────────────────────
   useEffect(() => {
     if (!show) {
@@ -109,7 +111,6 @@ const AssetCategoryModal = ({
     }
     if (formData.default_useful_life_months !== '') payload.default_useful_life_months = Number(formData.default_useful_life_months)
     if (formData.default_residual_percent !== '') payload.default_residual_percent = Number(formData.default_residual_percent)
-    const isRateRequired = formData.default_depreciation_method === 'REDUCING_BALANCE' || formData.default_depreciation_method === 'FIXED_PERCENTAGE'
     if (isRateRequired && formData.default_depreciation_rate !== '') {
       payload.default_depreciation_rate = Number(formData.default_depreciation_rate)
     } else {
@@ -122,7 +123,6 @@ const AssetCategoryModal = ({
   const isView = mode === 'view'
   const isEdit = mode === 'edit'
   const isCreate = mode === 'create'
-  const isRateRequired = formData.default_depreciation_method === 'REDUCING_BALANCE' || formData.default_depreciation_method === 'FIXED_PERCENTAGE'
 
   const TITLE = {
     create: { icon: 'solar:add-circle-broken', label: 'Create Asset Category' },
