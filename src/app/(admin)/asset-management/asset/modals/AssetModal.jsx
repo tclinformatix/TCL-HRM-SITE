@@ -6,7 +6,6 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useTimedState from '@/hooks/useTimedState'
 import { assetApi } from '../utils/assetApi'
-import { assetCategoryApi } from '../../asset-category/utils/assetCategoryApi'
 
 const EMPTY_FORM = {
   name: '',
@@ -337,7 +336,7 @@ const AssetModal = ({
       setCategoryDefaultsLoading(true)
       setCategoryDefaultsError('')
       try {
-        const [details, utils] = await Promise.all([assetCategoryApi.getById(formData.category), assetApi.getUtils(company, formData.category)])
+        const utils = await assetApi.getUtils(company, formData.category)
         if (!active) return
 
         setAssetUtilsSubCategories(Array.isArray(utils?.asset_sub_categories) ? utils.asset_sub_categories : [])

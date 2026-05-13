@@ -15,8 +15,6 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
-import { assetCategoryApi } from '../asset-category/utils/assetCategoryApi'
-import { assetSubCategoryApi } from '../asset-sub-category/utils/assetSubCategoryApi'
 import { assetApi } from './utils/assetApi'
 import AssetFilters from './components/AssetFilters'
 import AssetTableSection from './components/AssetTableSection'
@@ -177,14 +175,9 @@ const AssetPage = () => {
       }
 
       try {
-        const [categoryData, subCategoryData, utils] = await Promise.all([
-          assetCategoryApi.get(companyId, 200, 1),
-          assetSubCategoryApi.get(companyId, 200, 1),
-          assetApi.getUtils(companyId),
-        ])
+        const utils = await assetApi.getUtils(companyId)
 
-        setCategoryOptions(categoryData.results || [])
-        setSubCategoryOptions(subCategoryData.results || [])
+        setCategoryOptions(Array.isArray(utils?.asset_categories) ? utils.asset_categories : [])
         setStatusFilterOptions(toStatusOptionsFromUtils(utils))
         setLocationFilterOptions(
           Array.isArray(utils?.locations) ? utils.locations.map((item) => ({ value: String(item.id), label: item.location_name })) : [],
@@ -199,7 +192,6 @@ const AssetPage = () => {
         )
       } catch (err) {
         setCategoryOptions([])
-        setSubCategoryOptions([])
         setStatusFilterOptions([])
         setLocationFilterOptions([])
         setProjectFilterOptions([])
@@ -213,7 +205,7 @@ const AssetPage = () => {
   useEffect(() => {
     ;(async () => {
       try {
-        const data = await assetCategoryApi.getUtils(null)
+        const data = await assetApi.getUtils()
         const companyList = data.companies || []
         setCompanies(companyList)
 
