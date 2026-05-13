@@ -82,12 +82,11 @@ function MessFoodingCollectionPage() {
     'delete',
     'bulk_upload',
     'export',
-  ])
-
-  const { loading: headerPermissionsLoading, hasPermission: hasHeaderPermission } = usePagePermissions('mess-fooding-header', [
     'submit',
     'finalize',
   ])
+
+
 
   const isLocked = useMemo(() => headerStatus === 'Finalized', [headerStatus])
   const can = useMemo(
@@ -98,10 +97,10 @@ function MessFoodingCollectionPage() {
       delete: hasPermission('delete') && !isLocked,
       bulkUpload: hasPermission('bulk_upload') && !isLocked,
       export: hasPermission('export'),
-      submitHeader: hasHeaderPermission('submit'),
-      finalizeHeader: hasHeaderPermission('finalize'),
+      submitHeader: hasPermission('submit'),
+      finalizeHeader: hasPermission('finalize'),
     }),
-    [hasPermission, hasHeaderPermission, isLocked],
+    [hasPermission, isLocked],
   )
 
   const companyOptions = useOpt(companies, 'id', 'name')
