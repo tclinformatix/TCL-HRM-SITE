@@ -67,7 +67,7 @@ function MessFoodingDisbursementPage() {
     'delete',
   ])
 
-  const isLocked = useMemo(() => headerStatus === 'Finalized', [headerStatus])
+  const isLocked = useMemo(() => headerStatus === 'Finalized' || headerStatus === 'Collected', [headerStatus])
   const can = useMemo(
     () => ({
       create: hasPermission('create') && !isLocked,
