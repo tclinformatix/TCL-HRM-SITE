@@ -217,10 +217,10 @@ function MessFoodingHeaderPage() {
     setModalError('')
     try {
       if (modalMode === 'create') {
-        const res = await messFoodingHeaderApi.create(payload)
+        await messFoodingHeaderApi.create(payload)
         showToast('Mess Fooding Header created successfully.', 'success')
         messFoodingHeaderModal.hide()
-        router.push(`/mess-fooding/mess-fooding-header/${res.pk}`)
+        fetchRecords(company, page, pageSize, activeFilters)
       } else {
         await messFoodingHeaderApi.update(selected.pk, payload)
         showToast('Mess Fooding Header updated successfully.', 'success')

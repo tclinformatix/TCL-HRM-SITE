@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Form, Button, InputGroup } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import formatDate from '@/utils/formatDate'
 
 export const useMessFoodingCollectionTableConfig = ({
   can,
@@ -51,7 +52,7 @@ export const useMessFoodingCollectionTableConfig = ({
         label: 'Date',
         render: (val) => (
           <div className="fw-medium text-dark">
-            {val || 'N/A'}
+            {formatDate(val) || 'N/A'}
           </div>
         ),
       },

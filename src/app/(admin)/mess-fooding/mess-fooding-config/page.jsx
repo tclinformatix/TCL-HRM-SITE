@@ -68,10 +68,10 @@ function MessFoodingPage() {
 
     try {
       if (modalMode === 'create') {
-        const res = await messFoodingApi.create(payload)
+        await messFoodingApi.create(payload)
         showToast('Mess Fooding record created successfully.', 'success')
         messFoodingModal.hide()
-        router.push(`/mess-fooding/mess-fooding-config/${res.pk}`)
+        fetchRecords(company, page, pageSize, activeFilters)
       } else {
         await messFoodingApi.update(selected.pk, payload)
         showToast('Mess Fooding record updated successfully.', 'success')

@@ -67,7 +67,7 @@ function MessFoodingDisbursementPage() {
     'delete',
   ])
 
-  const isLocked = useMemo(() => headerStatus === 'Finalized', [headerStatus])
+  const isLocked = useMemo(() => headerStatus === 'Finalized' || headerStatus === 'Collected', [headerStatus])
   const can = useMemo(
     () => ({
       create: hasPermission('create') && !isLocked,
@@ -319,11 +319,10 @@ function MessFoodingDisbursementPage() {
     setModalError('')
     try {
       if (modalMode === 'create') {
-        const res = await messFoodingDisbursementApi.create(payload)
+        await messFoodingDisbursementApi.create(payload)
         showToast('Disbursement entry created successfully.', 'success')
         messFoodingDisbursementModal.hide()
-        const params = new URLSearchParams(searchParams.toString())
-        router.push(`/mess-fooding/mess-fooding-disbursement/${res.pk}?${params.toString()}`)
+        fetchRecords(company, page, pageSize, activeFilters)
       } else {
         await messFoodingDisbursementApi.update(selected.pk, payload)
         showToast('Disbursement entry updated successfully.', 'success')

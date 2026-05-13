@@ -9,6 +9,7 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { showToast } from '@/utils/toast'
+import formatDate from '@/utils/formatDate'
 import { usePagePermissions } from '@/hooks/usePermissions'
 
 import { messFoodingDisbursementApi } from '../utils/messFoodingDisbursementApi'
@@ -78,7 +79,7 @@ function MessFoodingDisbursementDetailsPage() {
     if (editForm.amount === '' || Number(editForm.amount) < 0) return showToast('Valid amount is required.', 'danger')
 
     if (editForm.date < payPeriod.start_date || editForm.date > payPeriod.end_date) {
-      return showToast(`Date must be between ${payPeriod.start_date} and ${payPeriod.end_date}.`, 'danger')
+      return showToast(`Date must be between ${formatDate(payPeriod.start_date)} and ${formatDate(payPeriod.end_date)}.`, 'danger')
     }
 
     setSavingEdit(true)
@@ -174,7 +175,7 @@ function MessFoodingDisbursementDetailsPage() {
                           max={payPeriod.end_date}
                         />
                         <small className="text-muted fs-11 mt-1 d-block">
-                          Valid Range: {payPeriod.start_date} to {payPeriod.end_date}
+                          Valid Range: {formatDate(payPeriod.start_date)} to {formatDate(payPeriod.end_date)}
                         </small>
                       </Form.Group>
                     </Col>
@@ -253,7 +254,7 @@ function MessFoodingDisbursementDetailsPage() {
                   <div className="d-flex flex-column gap-3">
                     <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
                       <span className="text-muted small text-uppercase fw-medium">Disbursement Date</span>
-                      <span className="fw-bold">{record?.date || 'N/A'}</span>
+                      <span className="fw-bold">{formatDate(record?.date) || 'N/A'}</span>
                     </div>
                     <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
                       <span className="text-muted small text-uppercase fw-medium">Amount</span>

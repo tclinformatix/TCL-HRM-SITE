@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import formatDate from '@/utils/formatDate'
 
 export const useMessFoodingDisbursementTableConfig = ({
   can,
@@ -30,7 +31,7 @@ export const useMessFoodingDisbursementTableConfig = ({
         label: 'Date',
         render: (val) => (
           <div className="fw-medium text-dark">
-            {val || 'N/A'}
+            {formatDate(val) || 'N/A'}
           </div>
         ),
       },

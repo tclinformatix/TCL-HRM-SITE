@@ -4,6 +4,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import useTimedState from '@/hooks/useTimedState'
 import { messFoodingCollectionApi } from '../utils/messFoodingCollectionApi'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import formatDate from '@/utils/formatDate'
 
 const DataField = ({ label, value, icon, col = 6 }) => (
   <Col md={col} className="mb-3">
@@ -150,7 +151,7 @@ const MessFoodingCollectionModal = ({
         return setFormError(`Cannot create entry. Pay period status is ${selectedPayPeriodDetail.status || 'CLOSED'}.`)
       }
       if (formData.date < selectedPayPeriodDetail.start_date || formData.date > selectedPayPeriodDetail.end_date) {
-        return setFormError(`Date must be between ${selectedPayPeriodDetail.start_date} and ${selectedPayPeriodDetail.end_date}.`)
+        return setFormError(`Date must be between ${formatDate(selectedPayPeriodDetail.start_date)} and ${formatDate(selectedPayPeriodDetail.end_date)}.`)
       }
     }
 
@@ -205,7 +206,7 @@ const MessFoodingCollectionModal = ({
               />
               <DataField 
                 label="Date" 
-                value={initialData?.date} 
+                value={formatDate(initialData?.date)} 
                 icon="solar:clock-circle-bold-duotone" 
               />
               <DataField 
@@ -284,7 +285,7 @@ const MessFoodingCollectionModal = ({
                           <IconifyIcon icon="solar:calendar-bold-duotone" />
                         </div>
                         <div>
-                          <div className="fw-bold fs-13 text-dark">Range: {selectedPayPeriodDetail.start_date} to {selectedPayPeriodDetail.end_date}</div>
+                          <div className="fw-bold fs-13 text-dark">Range: {formatDate(selectedPayPeriodDetail.start_date)} to {formatDate(selectedPayPeriodDetail.end_date)}</div>
                           <div className="text-muted fs-11">Pay Period Status: <span className={`fw-bold text-${isPeriodOpen ? 'success' : 'danger'}`}>{selectedPayPeriodDetail.status}</span></div>
                         </div>
                       </div>
