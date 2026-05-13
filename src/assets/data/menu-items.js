@@ -378,6 +378,37 @@ export const MENU_ITEMS = [
     ],
   },
   {
+    key: 'mess-fooding',
+    label: 'Mess Fooding',
+    icon: 'ri:restaurant-2-line',
+    children: [
+      {
+        key: 'mess-fooding-config',
+        label: 'Mess Fooding Config',
+        url: '/mess-fooding/mess-fooding-config',
+        parentKey: 'mess-fooding',
+      },
+      {
+        key: 'mess-fooding-header',
+        label: 'Mess Fooding Header',
+        url: '/mess-fooding/mess-fooding-header',
+        parentKey: 'mess-fooding',
+      },
+      {
+        key: 'mess-fooding-disbursement',
+        label: 'Mess Fooding Disbursement',
+        url: '/mess-fooding/mess-fooding-disbursement',
+        parentKey: 'mess-fooding',
+      },
+       {
+        key: 'mess-fooding-collection',
+        label: 'Mess Fooding Collection',
+        url: '/mess-fooding/mess-fooding-collection',
+        parentKey: 'mess-fooding',
+      },
+    ],
+  },
+  {
     key: 'payroll',
     label: 'Payroll',
     icon: 'ri:bank-card-2-line',
