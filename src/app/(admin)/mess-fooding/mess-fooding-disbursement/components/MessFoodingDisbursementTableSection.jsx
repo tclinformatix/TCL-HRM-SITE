@@ -51,7 +51,12 @@ function MessFoodingDisbursementTableSection({
             )}
           </small>
 
-          <div className="d-flex align-items-center gap-4">
+          <div className="d-flex align-items-center gap-3">
+            {company && payPeriod && !loading && (
+              <Badge bg="warning" className="bg-opacity-10 text-warning fs-13 py-1 px-2 border border-warning border-opacity-10">
+                Total: {Number(grandTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </Badge>
+            )}
 
             {!hideSearch && (
               <div style={{ width: 320 }}>
