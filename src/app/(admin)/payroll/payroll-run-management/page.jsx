@@ -6,7 +6,7 @@ import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
     Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, ProgressBar, ButtonGroup
 } from 'react-bootstrap';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -183,6 +183,7 @@ const PayrollRunManagementPage = () => {
 
     // Add these new states to the main component (around line 50-100)
     const [showBulkUpdateModal, setShowBulkUpdateModal] = useState(false);
+    const bulkUpdateFileInputRef = useRef(null);
     const [bulkUpdateFile, setBulkUpdateFile] = useState(null);
     const [bulkUpdating, setBulkUpdating] = useState(false);
     const [bulkUpdateResults, setBulkUpdateResults] = useState(null);
@@ -5589,7 +5590,12 @@ const PayrollRunManagementPage = () => {
                             </Button>
                         </Modal.Footer>
                     </Modal>
-                    <Modal show={showBulkUpdateModal} onHide={() => { setShowBulkUpdateModal(false); setBulkUpdateFile(null); setBulkUpdateResults(null); }} size="lg" centered>
+                    <Modal show={showBulkUpdateModal} onHide={() => { 
+                        setShowBulkUpdateModal(false); 
+                        setBulkUpdateFile(null); 
+                        setBulkUpdateResults(null); 
+                        if (bulkUpdateFileInputRef.current) bulkUpdateFileInputRef.current.value = '';
+                    }} size="lg" centered>
                         <Modal.Header closeButton>
                             <Modal.Title>
                                 <IconifyIcon icon="solar:upload-broken" className="me-2" />
@@ -5666,6 +5672,7 @@ const PayrollRunManagementPage = () => {
                                 <Form.Group className="mb-3">
                                     <Form.Label>Select Excel File <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
+                                        ref={bulkUpdateFileInputRef}
                                         type="file"
                                         accept=".xlsx,.xls"
                                         onChange={(e) => setBulkUpdateFile(e.target.files[0])}
@@ -5730,7 +5737,12 @@ const PayrollRunManagementPage = () => {
                             )}
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={() => { setShowBulkUpdateModal(false); setBulkUpdateFile(null); setBulkUpdateResults(null); }}>
+                            <Button variant="secondary" onClick={() => { 
+                                setShowBulkUpdateModal(false); 
+                                setBulkUpdateFile(null); 
+                                setBulkUpdateResults(null); 
+                                if (bulkUpdateFileInputRef.current) bulkUpdateFileInputRef.current.value = '';
+                            }}>
                                 {bulkUpdateResults ? 'Close' : 'Cancel'}
                             </Button>
                             {!bulkUpdateResults && (

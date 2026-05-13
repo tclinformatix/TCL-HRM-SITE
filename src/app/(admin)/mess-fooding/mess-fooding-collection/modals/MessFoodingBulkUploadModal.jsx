@@ -12,6 +12,17 @@ const MessFoodingBulkUploadModal = ({
 }) => {
   const [file, setFile] = useState(null)
 
+  const fileInputRef = React.useRef(null)
+
+  React.useEffect(() => {
+    if (!show) {
+      setFile(null)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+    }
+  }, [show])
+
   const handleFileChange = (e) => {
     const selectedFile = e.target.files?.[0]
     if (selectedFile) {
@@ -26,7 +37,6 @@ const MessFoodingBulkUploadModal = ({
   }
 
   const handleClose = () => {
-    setFile(null)
     onHide()
   }
 
@@ -70,7 +80,7 @@ const MessFoodingBulkUploadModal = ({
           </p>
           <div 
             className={`border border-2 border-dashed rounded-3 p-4 text-center cursor-pointer ${file ? 'border-primary bg-soft-primary' : 'border-light'}`}
-            onClick={() => document.getElementById('bulk-file-input').click()}
+            onClick={() => fileInputRef.current?.click()}
           >
             <IconifyIcon 
               icon={file ? "solar:file-check-broken" : "solar:upload-minimalistic-broken"} 
@@ -82,6 +92,7 @@ const MessFoodingBulkUploadModal = ({
             <div className="fs-12 text-muted">Supports .xlsx, .xls</div>
             <input 
               id="bulk-file-input"
+              ref={fileInputRef}
               type="file" 
               className="d-none" 
               accept=".xlsx, .xls"
