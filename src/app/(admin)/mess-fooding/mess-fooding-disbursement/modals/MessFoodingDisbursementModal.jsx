@@ -4,6 +4,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import useTimedState from '@/hooks/useTimedState'
 import { messFoodingDisbursementApi } from '../utils/messFoodingDisbursementApi'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import formatDate from '@/utils/formatDate'
 
 const MessFoodingDisbursementModal = ({
   show,
@@ -136,7 +137,7 @@ const MessFoodingDisbursementModal = ({
       }
 
       if (formData.date < selectedPayPeriodDetail.start_date || formData.date > selectedPayPeriodDetail.end_date) {
-        return setFormError(`Date must be between ${selectedPayPeriodDetail.start_date} and ${selectedPayPeriodDetail.end_date}.`)
+        return setFormError(`Date must be between ${formatDate(selectedPayPeriodDetail.start_date)} and ${formatDate(selectedPayPeriodDetail.end_date)}.`)
       }
     }
 
@@ -211,7 +212,7 @@ const MessFoodingDisbursementModal = ({
                       <div>
                         <div className="fw-bold fs-13 text-dark">Pay Period: {selectedPayPeriodDetail.period_name}</div>
                         <div className="text-muted fs-11">
-                          Valid Range: <span className="fw-medium text-dark">{selectedPayPeriodDetail.start_date}</span> to <span className="fw-medium text-dark">{selectedPayPeriodDetail.end_date}</span>
+                          Valid Range: <span className="fw-medium text-dark">{formatDate(selectedPayPeriodDetail.start_date)}</span> to <span className="fw-medium text-dark">{formatDate(selectedPayPeriodDetail.end_date)}</span>
                         </div>
                       </div>
                     </div>
