@@ -75,7 +75,10 @@ const toStatusOptionsFromUtils = (utils) => {
 }
 
 const UPDATE_FIELDS = [
-  { key: 'name', label: 'Name', type: 'text', alwaysVisible: true },
+  { key: 'name', label: 'Name', type: 'text', alwaysVisible: true, required: true },
+  { key: 'current_location', label: 'Current Location', alwaysVisible: true, required: true },
+  { key: 'project', label: 'Project', alwaysVisible: true, required: true },
+  { key: 'custodian', label: 'Custodian', alwaysVisible: true, required: true },
   { key: 'brand', label: 'Brand', type: 'text' },
   { key: 'model', label: 'Model', type: 'text' },
   { key: 'serial_no', label: 'Serial No', type: 'text' },
@@ -181,6 +184,9 @@ const toFullUpdateForm = (details) => ({
 
 const toUpdateForm = (details) => ({
   name: details?.name || '',
+  current_location: details?.current_location || '',
+  project: details?.project || '',
+  custodian: details?.custodian || '',
   brand: details?.brand || '',
   model: details?.model || '',
   serial_no: details?.serial_no || '',
@@ -404,19 +410,19 @@ const AssetDetailsPage = () => {
     [asset],
   )
 
+  const assignmentFieldKeys = useMemo(() => new Set(['current_location', 'project', 'custodian']), [])
+
   const visibleDynamicRows = useMemo(
     () =>
       Object.entries(fieldRequirements)
-        .filter(([, requirement]) => requirement !== 'HIDDEN')
+        .filter(([fieldKey, requirement]) => requirement !== 'HIDDEN' && !assignmentFieldKeys.has(fieldKey))
         .map(([fieldKey]) => ({
           fieldKey,
           label: toFieldLabel(fieldKey),
           value: getAssetFieldValue(fieldKey),
         })),
-    [fieldRequirements, toFieldLabel, getAssetFieldValue],
+    [fieldRequirements, toFieldLabel, getAssetFieldValue, assignmentFieldKeys],
   )
-
-  const assignmentFieldKeys = useMemo(() => new Set(['current_location', 'project', 'custodian']), [])
 
   const lifecycleFieldPrefixes = useMemo(() => ['purchase_', 'warranty_', 'insurance_', 'useful_life_', 'residual_', 'depreciation_'], [])
 
@@ -450,8 +456,13 @@ const AssetDetailsPage = () => {
   )
 
   const assignmentRows = useMemo(
-    () => visibleDynamicRows.filter((row) => assignmentFieldKeys.has(row.fieldKey)).map((row) => [row.label, row.value]),
-    [visibleDynamicRows, assignmentFieldKeys],
+    () => [
+      ['Current Location', getAssetFieldValue('current_location')],
+      ['Project', getAssetFieldValue('project')],
+      ['Custodian', getAssetFieldValue('custodian')],
+      ...visibleDynamicRows.filter((row) => assignmentFieldKeys.has(row.fieldKey)).map((row) => [row.label, row.value]),
+    ],
+    [getAssetFieldValue, visibleDynamicRows, assignmentFieldKeys],
   )
 
   const assetCustodianHistoryRows = useMemo(
@@ -562,7 +573,7 @@ const AssetDetailsPage = () => {
 
     const missingRequired = editableFields.find((field) => {
       const req = fieldRequirements[field.key]
-      if (req !== 'REQUIRED') return false
+      if (req !== 'REQUIRED' && !field.required) return false
       const value = String(updateForm[field.key] ?? '').trim()
       return value === ''
     })
