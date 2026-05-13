@@ -41,6 +41,7 @@ const UniversalSearchableDropdown = ({
   const [selected, setSelected] = useState(isMulti ? [] : null)
   const [showAssigned, setShowAssigned] = useState('all')
   const [theme, setTheme] = useState('light')
+  const [resolvedPortalTarget, setResolvedPortalTarget] = useState(null)
 
   const isDarkTheme = theme === 'dark'
 
@@ -134,6 +135,23 @@ const UniversalSearchableDropdown = ({
       window.removeEventListener('resize', updateMenuPosition)
     }
   }, [isOpen, updateMenuPosition])
+
+  // Keep portal content inside Bootstrap modal when dropdown is used there,
+  // otherwise search input focus can be trapped by the modal.
+  useEffect(() => {
+    if (!renderInPortal || typeof document === 'undefined') {
+      setResolvedPortalTarget(null)
+      return
+    }
+
+    if (portalTarget) {
+      setResolvedPortalTarget(portalTarget)
+      return
+    }
+
+    const modalRoot = controlRef.current?.closest('.modal')
+    setResolvedPortalTarget(modalRoot || document.body)
+  }, [renderInPortal, portalTarget, isOpen])
 
   // ── Sync external value ────────────────────────────────────────────────
 
@@ -241,6 +259,7 @@ const UniversalSearchableDropdown = ({
         placeholder="Search..."
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
+        onKeyDown={(e) => e.stopPropagation()}
         autoFocus
         style={isDarkTheme ? { backgroundColor: '#1f2937', color: '#e5e7eb', borderColor: '#4b5563' } : {}}
       />
@@ -249,6 +268,7 @@ const UniversalSearchableDropdown = ({
           {['all', 'assigned', 'unassigned'].map((filter) => (
             <button
               key={filter}
+              type="button"
               className={`btn btn-sm ${showAssigned === filter ? 'btn-primary' : 'btn-outline-primary'}`}
               onClick={() => setShowAssigned(filter)}>
               {filter.charAt(0).toUpperCase() + filter.slice(1)}
@@ -352,7 +372,7 @@ const UniversalSearchableDropdown = ({
       {/* Control */}
       <div
         ref={controlRef}
-        className={`form-control d-flex flex-wrap align-items-center justify-content-between gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+        className={`form-control d-flex flex-wrap align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
         style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: compact ? '38px' : '42px', ...style }}
         onClick={() => {
           if (disabled) return
@@ -378,19 +398,9 @@ const UniversalSearchableDropdown = ({
               </span>
             ))
           ) : selected ? (
-            <span className="text-dark d-flex align-items-center justify-content-between gap-1 w-100">
+            <span className="text-dark d-flex align-items-center justify-content-start gap-1 text-start">
               {showIcon && <IconifyIcon icon={icon} className="fs-14" />}
               {getDisplayText(selected)}
-              {!disabled && (
-                <IconifyIcon
-                  icon="solar:close-circle-bold-duotone"
-                  className="ms-1 cursor-pointer text-danger fs-18"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    removeSelection(selected)
-                  }}
-                />
-              )}
             </span>
           ) : (
             <span className="text-muted">
@@ -399,14 +409,26 @@ const UniversalSearchableDropdown = ({
             </span>
           )}
         </div>
-        <IconifyIcon icon={isOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'} />
+        <div className="d-flex align-items-center ms-auto">
+          {!isMulti && selected && !disabled && (
+            <IconifyIcon
+              icon="solar:close-circle-bold-duotone"
+              className="cursor-pointer text-danger fs-18 me-1"
+              onClick={(e) => {
+                e.stopPropagation()
+                removeSelection(selected)
+              }}
+            />
+          )}
+          <IconifyIcon icon={isOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'} />
+        </div>
       </div>
 
       {/* Portal Menu */}
       {isOpen &&
         !disabled &&
         (renderInPortal ? (
-          createPortal(menuContent, portalTarget || document.body)
+          createPortal(menuContent, resolvedPortalTarget || document.body)
         ) : (
           <div style={{ position: 'absolute', top: '100%', left: 0, width: '100%', zIndex: 'auto' }}>{menuContent}</div>
         ))}
