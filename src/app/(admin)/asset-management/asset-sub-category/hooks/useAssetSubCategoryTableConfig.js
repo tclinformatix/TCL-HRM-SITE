@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { truncateText } from '@/utils/text'
 
 export const useAssetSubCategoryTableConfig = ({
   categoryMap,
@@ -25,13 +26,13 @@ export const useAssetSubCategoryTableConfig = ({
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{value ?? '—'}</span>,
+        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncateText(value, 25)}</span>,
       },
       {
         key: 'category_name',
         label: 'Category',
         render: (value, row) => (
-          <span>{row?.category_name || categoryMap[row.category] || categoryMap[value] || `#${row.category || value || ''}`}</span>
+          <span>{truncateText(row?.category_name || categoryMap[row.category] || categoryMap[value] || `#${row.category || value || ''}`, 20)}</span>
         ),
       },
       {

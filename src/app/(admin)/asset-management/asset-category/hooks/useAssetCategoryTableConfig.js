@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { truncateText } from '@/utils/text'
 
 export const useAssetCategoryTableConfig = ({
   depreciationMethods,
@@ -25,7 +26,7 @@ export const useAssetCategoryTableConfig = ({
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{value ?? '—'}</span>,
+        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncateText(value, 25)}</span>,
       },
       {
         key: 'default_depreciation_method',

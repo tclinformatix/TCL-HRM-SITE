@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { truncateText } from '@/utils/text'
 
 export const useAssetAssignmentTableConfig = ({
   can,
@@ -15,7 +16,7 @@ export const useAssetAssignmentTableConfig = ({
         label: 'Asset',
         render: (value, record) => (
           <div>
-            <div className="entity-name-link fw-semibold text-dark">{value || '—'}</div>
+            <div className="entity-name-link fw-semibold text-dark">{truncateText(value, 25)}</div>
             <small className="text-muted">{record?.asset_code || '—'}</small>
           </div>
         ),
@@ -30,7 +31,7 @@ export const useAssetAssignmentTableConfig = ({
       {
         key: 'operator_information',
         label: 'Operator',
-        render: (_, record) => record?.operator_information?.employee_full_name || record?.operator_information?.employee_id || '—',
+        render: (_, record) => truncateText(record?.operator_information?.employee_full_name || record?.operator_information?.employee_id, 20),
       },
     ],
     [],

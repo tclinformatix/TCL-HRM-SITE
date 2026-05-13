@@ -1,11 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-
-const truncate = (value, len = 20) => {
-  if (!value) return '—'
-  const str = String(value)
-  return str.length > len ? str.substring(0, len) + '...' : str
-}
+import { truncateText } from '@/utils/text'
 
 export const useAssetTableConfig = ({
   can,
@@ -28,17 +23,17 @@ export const useAssetTableConfig = ({
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncate(value, 25)}</span>,
+        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncateText(value, 25)}</span>,
       },
       {
         key: 'category_name',
         label: 'Category',
-        render: (value) => truncate(value, 15),
+        render: (value) => truncateText(value, 15),
       },
       {
         key: 'sub_category_name',
         label: 'Sub Category',
-        render: (value) => truncate(value, 15),
+        render: (value) => truncateText(value, 15),
       },
       {
         key: 'status',
@@ -54,12 +49,12 @@ export const useAssetTableConfig = ({
       {
         key: 'custodian',
         label: 'Custodian',
-        render: (value, row) => truncate(row.custodian_name || value, 12),
+        render: (value, row) => truncateText(row.custodian_name || value, 12),
       },
       {
         key: 'current_location',
         label: 'Location',
-        render: (value, row) => truncate(row.current_location_name || value, 12),
+        render: (value, row) => truncateText(row.current_location_name || value, 12),
       },
       {
         key: 'purchase_date',

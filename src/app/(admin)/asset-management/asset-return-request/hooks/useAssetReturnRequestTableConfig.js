@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { truncateText } from '@/utils/text'
 
 export const useAssetReturnRequestTableConfig = ({
   router,
@@ -16,7 +17,7 @@ export const useAssetReturnRequestTableConfig = ({
         key: 'asset_name',
         render: (_, record) => (
           <div>
-            <div className="entity-name-link fw-semibold text-dark">{record.assignment?.asset_name || '—'}</div>
+            <div className="entity-name-link fw-semibold text-dark">{truncateText(record.assignment?.asset_name, 25) || '—'}</div>
             <small className="text-muted">{record.assignment?.asset_code || '—'}</small>
           </div>
         ),
@@ -24,11 +25,12 @@ export const useAssetReturnRequestTableConfig = ({
       {
         label: 'Employee',
         key: 'employee_name',
-        render: (_, record) => record.assignment?.operator_information?.employee_full_name || '—',
+        render: (_, record) => truncateText(record.assignment?.operator_information?.employee_full_name, 20) || '—',
       },
       {
         label: 'Reason',
         key: 'reason',
+        render: (val) => truncateText(val, 30),
       },
       {
         label: 'Condition',

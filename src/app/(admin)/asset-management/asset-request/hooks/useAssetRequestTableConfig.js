@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { truncateText } from '@/utils/text'
 
 export const getStatusBadge = (status) => {
   const lower = String(status).toLowerCase()
@@ -30,7 +31,7 @@ export const useAssetRequestTableConfig = ({
         label: 'Requester',
         render: (val) => (
           <div>
-            <div className="entity-name-link fw-medium text-dark">{val?.employee_name || 'N/A'}</div>
+            <div className="entity-name-link fw-medium text-dark">{truncateText(val?.employee_name, 20) || 'N/A'}</div>
             <div className="small text-muted">{val?.employee_id}</div>
           </div>
         ),
@@ -47,19 +48,19 @@ export const useAssetRequestTableConfig = ({
       {
         key: 'project',
         label: 'Project',
-        render: (val) => val || <span className="text-muted small">N/A</span>,
+        render: (val) => (val ? truncateText(val, 20) : <span className="text-muted small">N/A</span>),
       },
       {
         key: 'sub_category',
         label: 'Sub Category',
-        render: (val) => <div className="fw-medium text-dark">{val || 'N/A'}</div>,
+        render: (val) => <div className="fw-medium text-dark">{truncateText(val, 20) || 'N/A'}</div>,
       },
       {
         key: 'description',
         label: 'Description',
         render: (val) => (
           <div className="small text-muted text-truncate" style={{ maxWidth: '200px' }} title={val}>
-            {val || '—'}
+            {truncateText(val, 30) || '—'}
           </div>
         ),
       },
