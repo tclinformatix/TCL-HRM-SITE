@@ -158,13 +158,13 @@ const BudgetItemsPage = () => {
                             {(data.can_submit || data.can_resubmit) && (
                                 <Row className="mt-3">
                                     <Col xl={12} className="d-flex justify-content-end gap-2">
-                                        {data.can_submit && canSubmit && (
+                                        {data.can_submit && uiPermissions.canSubmit && (
                                             <Button variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
                                                 <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                                 {submitting ? 'Submitting...' : 'Submit'}
                                             </Button>
                                         )}
-                                        {data.can_resubmit && canResubmit && (
+                                        {data.can_resubmit && uiPermissions.canResubmit && (
                                             <Button variant="primary" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('resubmit')}>
                                                 <IconifyIcon icon="solar:restart-broken" className="me-1" />
                                                 {submitting ? 'Resubmitting...' : 'Resubmit'}
