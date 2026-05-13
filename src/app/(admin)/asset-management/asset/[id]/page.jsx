@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Dropdown, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
 import { useParams, useRouter, usePathname, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -699,35 +699,34 @@ const AssetDetailsPage = () => {
                     </Button>
                   </>
                 )}
-                {assetCustodianHistoryRows.length > 0 && !editMode && (
-                  <Button
-                    variant="soft-info"
-                    size="sm"
-                    className="action-btn d-inline-flex align-items-center text-nowrap"
-                    onClick={custodianHistoryModal.show}>
-                    <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
-                    Custodian History
-                  </Button>
-                )}
-                {assetStatusHistoryRows.length > 0 && !editMode && (
-                  <Button
-                    variant="soft-primary"
-                    size="sm"
-                    className="action-btn d-inline-flex align-items-center text-nowrap"
-                    onClick={statusHistoryModal.show}>
-                    <IconifyIcon icon="solar:bill-list-broken" className="me-1" />
-                    Status History
-                  </Button>
-                )}
-                {can.auditView && !editMode && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="action-btn d-inline-flex align-items-center text-nowrap"
-                    onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    History
-                  </Button>
+                {!editMode && (
+                  <Dropdown align="end">
+                    <Dropdown.Toggle variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap arrow-none">
+                      <IconifyIcon icon="solar:history-broken" className="me-1" />
+                      View History
+                    </Dropdown.Toggle>
+
+                    <Dropdown.Menu>
+                      {can.auditView && (
+                        <Dropdown.Item onClick={recordHistory.show}>
+                          <IconifyIcon icon="solar:history-bold-duotone" className="me-2 text-secondary" />
+                          Audit Trail
+                        </Dropdown.Item>
+                      )}
+                      {assetCustodianHistoryRows.length > 0 && (
+                        <Dropdown.Item onClick={custodianHistoryModal.show}>
+                          <IconifyIcon icon="solar:users-group-rounded-bold-duotone" className="me-2 text-info" />
+                          Custodian History
+                        </Dropdown.Item>
+                      )}
+                      {assetStatusHistoryRows.length > 0 && (
+                        <Dropdown.Item onClick={statusHistoryModal.show}>
+                          <IconifyIcon icon="solar:bill-list-bold-duotone" className="me-2 text-primary" />
+                          Status History
+                        </Dropdown.Item>
+                      )}
+                    </Dropdown.Menu>
+                  </Dropdown>
                 )}
               </div>
             </div>
@@ -998,6 +997,10 @@ const AssetDetailsPage = () => {
           .asset-details-actions .status-action-btn,
           .asset-details-actions .action-btn {
             flex: 0 0 auto;
+          }
+
+          .arrow-none::after {
+            display: none !important;
           }
 
           @media (max-width: 575.98px) {
