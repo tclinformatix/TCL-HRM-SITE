@@ -104,11 +104,11 @@ const MessFoodingCollectionFilters = ({
                 )}
               </Button>
             )}
-            {canBulkUpload && onDownloadTemplate && (
+            {/* {canBulkUpload && onDownloadTemplate && (
               <Button variant="success" size="sm" className="text-nowrap" onClick={onDownloadTemplate} disabled={!isFiltersSelected}>
                 <IconifyIcon icon="solar:file-download-broken" className="me-1" /> Download Template
               </Button>
-            )}
+            )} */}
             {canExport && onExport && (
               <Button variant="danger" size="sm" className="text-nowrap" onClick={onExport} disabled={!payPeriod}>
                 <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" /> Export
