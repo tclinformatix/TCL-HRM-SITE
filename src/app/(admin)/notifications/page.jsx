@@ -18,6 +18,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useAppNotifications } from '@/context/AppNotificationContext';
+import { useNotificationContext } from '@/context/useNotificationContext';
 
 const getToken = () => {
     if (typeof window !== 'undefined') {
@@ -100,11 +101,65 @@ const NotificationCard = ({ userNotification, onMarkAsRead, onSelect, isSelected
     const { notification, read, time_ago, id, read_at } = userNotification;
     const config = getNotificationConfig(notification.notification_type);
 
+    const { showNotification } = useNotificationContext();
+
+    const handleDownloadLink = async (url) => {
+        try {
+            const fullUrl = url.startsWith('http') ? url : `${BaseURL}${url.startsWith('/') ? '' : '/'}${url}`;
+            const response = await fetch(fullUrl, {
+                headers: { 'Authorization': `Bearer ${getToken()}` },
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const objectUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = objectUrl;
+
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = 'report.xlsx';
+                if (contentDisposition) {
+                    const match = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (match && match[1]) filename = match[1].replace(/['"]/g, '');
+                }
+
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(objectUrl);
+                document.body.removeChild(a);
+            } else {
+                const data = await response.json().catch(() => ({}));
+                showNotification({
+                    title: 'Download Failed',
+                    message: data.detail || 'File not found or already downloaded.',
+                    variant: 'danger',
+                    delay: 5000,
+                });
+            }
+        } catch (error) {
+            console.error('Failed to download file:', error);
+            showNotification({
+                title: 'Download Failed',
+                message: 'An error occurred while downloading the file.',
+                variant: 'danger',
+                delay: 5000,
+            });
+        }
+    };
+
     const handleCardClick = async () => {
         if (!read) {
             try { await onMarkAsRead([id]); } catch (e) { console.error(e); }
         }
-        if (notification.link) window.location.href = notification.link;
+        if (!notification.link) return;
+
+        if (notification.link.includes('download-temp')) {
+            await handleDownloadLink(notification.link);
+            return;
+        }
+
+        window.location.href = notification.link;
     };
 
     const handleMarkAsRead = async (e) => {
