@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
 import { useParams, useRouter, usePathname, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -197,6 +197,8 @@ const AssetDetailsPage = () => {
   const router = useRouter()
   const assetId = params?.id
   const recordHistory = useModal()
+  const custodianHistoryModal = useModal()
+  const statusHistoryModal = useModal()
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
@@ -373,7 +375,7 @@ const AssetDetailsPage = () => {
       if (key === 'current_location') return asset?.current_location_name || asset?.current_location
       if (key === 'project') return asset?.project_name || asset?.project
       if (key === 'custodian') return asset?.custodian_name || asset?.custodian
-      if (key === 'depreciation_method') return asset?.depreciation_method_display || asset?.depreciation_method
+      if (key === 'land_area_unit') return asset?.land_area_unit_display || asset?.land_area_unit
       return asset?.[key]
     },
     [asset],
@@ -433,6 +435,19 @@ const AssetDetailsPage = () => {
     ],
     [getAssetFieldValue, visibleDynamicRows, assignmentFieldKeys],
   )
+
+  const depreciationRows = useMemo(() => {
+    const dep = asset?.asset_depreciation
+    if (!dep || !dep.is_depreciable) return []
+
+    return [
+      ['Depreciation Method', dep.depreciation_method],
+      ['Useful Life (months)', dep.useful_life_months],
+      ['Residual Percent (%)', dep.residual_percent],
+      ['Depreciation Rate (%)', dep.depreciation_rate],
+      ['Convention', String(dep.convention || '').replace(/_/g, ' ')],
+    ]
+  }, [asset?.asset_depreciation])
 
   const assetCustodianHistoryRows = useMemo(
     () => (Array.isArray(asset?.asset_custodian_history) ? asset.asset_custodian_history : []),
@@ -684,7 +699,27 @@ const AssetDetailsPage = () => {
                     </Button>
                   </>
                 )}
-                {can.auditView && (
+                {assetCustodianHistoryRows.length > 0 && !editMode && (
+                  <Button
+                    variant="soft-info"
+                    size="sm"
+                    className="action-btn d-inline-flex align-items-center text-nowrap"
+                    onClick={custodianHistoryModal.show}>
+                    <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
+                    Custodian History
+                  </Button>
+                )}
+                {assetStatusHistoryRows.length > 0 && !editMode && (
+                  <Button
+                    variant="soft-primary"
+                    size="sm"
+                    className="action-btn d-inline-flex align-items-center text-nowrap"
+                    onClick={statusHistoryModal.show}>
+                    <IconifyIcon icon="solar:bill-list-broken" className="me-1" />
+                    Status History
+                  </Button>
+                )}
+                {can.auditView && !editMode && (
                   <Button
                     variant="secondary"
                     size="sm"
@@ -757,90 +792,80 @@ const AssetDetailsPage = () => {
             </Col>
           </Row>
         ) : (
-          <Row className="g-3">
-            <Col xl={6} className="d-grid gap-3 align-content-start">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Identity</h6>
-                </CardHeader>
-                <CardBody>
-                  {error && !asset ? (
-                    <div className="text-center py-4">
-                      <Button variant="primary" onClick={loadAsset}>
-                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                        Retry
-                      </Button>
-                    </div>
-                  ) : (
-                    <Table size="sm" responsive className="mb-0 align-middle">
-                      <tbody>
-                        {identityRows.map(([label, value]) => (
-                          <tr key={label}>
-                            <th style={{ width: '38%' }}>{label}</th>
-                            <td>
-                              {label === 'Status' ? (
-                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                  {toText(value)}
-                                </Badge>
-                              ) : (
-                                toText(value)
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
-                </CardBody>
-              </Card>
-              {lifecycleRows.length > 0 && (
+          <>
+            <Row className="mb-3">
+              <Col xl={12}>
                 <Card>
                   <CardHeader className="py-2">
-                    <h6 className="mb-0">Lifecycle & Finance</h6>
+                    <h6 className="mb-0">Identity</h6>
                   </CardHeader>
                   <CardBody>
-                    <Table size="sm" responsive className="mb-0 align-middle">
-                      <tbody>
-                        {lifecycleRows.map(([label, value]) => (
-                          <tr key={label}>
-                            <th style={{ width: '38%' }}>{label}</th>
-                            <td>{FINANCE_NUMBER_LABELS.has(label) ? formatCommaSeparatedNumber(value) : toText(value)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
+                    {error && !asset ? (
+                      <div className="text-center py-4">
+                        <Button variant="primary" onClick={loadAsset}>
+                          <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                          Retry
+                        </Button>
+                      </div>
+                    ) : (
+                      <Table size="sm" responsive className="mb-0 align-middle">
+                        <tbody>
+                          {identityRows.map(([label, value]) => (
+                            <tr key={label}>
+                              <th style={{ width: '38%' }}>{label}</th>
+                              <td>
+                                {label === 'Status' ? (
+                                  <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                                    {toText(value)}
+                                  </Badge>
+                                ) : (
+                                  toText(value)
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    )}
                   </CardBody>
                 </Card>
-              )}
-            </Col>
+              </Col>
+            </Row>
 
-            <Col xl={6} className="d-grid gap-3 align-content-start">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Specification</h6>
-                </CardHeader>
-                <CardBody>
-                  <Table size="sm" responsive className="mb-0 align-middle">
-                    <tbody>
-                      {specificationRows.map(([label, value]) => (
-                        <tr key={label}>
-                          <th style={{ width: '38%' }}>{label}</th>
-                          <td>{toText(value)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
-              {assignmentRows.length > 0 && (
+            {lifecycleRows.length > 0 && (
+              <Row className="mb-3">
+                <Col xl={12}>
+                  <Card>
+                    <CardHeader className="py-2">
+                      <h6 className="mb-0">Lifecycle & Finance</h6>
+                    </CardHeader>
+                    <CardBody>
+                      <Table size="sm" responsive className="mb-0 align-middle">
+                        <tbody>
+                          {lifecycleRows.map(([label, value]) => (
+                            <tr key={label}>
+                              <th style={{ width: '38%' }}>{label}</th>
+                              <td>{FINANCE_NUMBER_LABELS.has(label) ? formatCommaSeparatedNumber(value) : toText(value)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </CardBody>
+                  </Card>
+                </Col>
+              </Row>
+            )}
+
+            <Row className="mb-3">
+              <Col xl={12}>
                 <Card>
                   <CardHeader className="py-2">
-                    <h6 className="mb-0">Assignment & Audit</h6>
+                    <h6 className="mb-0">Specification</h6>
                   </CardHeader>
                   <CardBody>
                     <Table size="sm" responsive className="mb-0 align-middle">
                       <tbody>
-                        {assignmentRows.map(([label, value]) => (
+                        {specificationRows.map(([label, value]) => (
                           <tr key={label}>
                             <th style={{ width: '38%' }}>{label}</th>
                             <td>{toText(value)}</td>
@@ -850,76 +875,115 @@ const AssetDetailsPage = () => {
                     </Table>
                   </CardBody>
                 </Card>
-              )}
-            </Col>
-          </Row>
+              </Col>
+            </Row>
+
+            {assignmentRows.length > 0 && (
+              <Row className="mb-3">
+                <Col xl={12}>
+                  <Card>
+                    <CardHeader className="py-2">
+                      <h6 className="mb-0">Assignment & Audit</h6>
+                    </CardHeader>
+                    <CardBody>
+                      <Table size="sm" responsive className="mb-0 align-middle">
+                        <tbody>
+                          {assignmentRows.map(([label, value]) => (
+                            <tr key={label}>
+                              <th style={{ width: '38%' }}>{label}</th>
+                              <td>{toText(value)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </CardBody>
+                  </Card>
+                </Col>
+              </Row>
+            )}
+
+            {depreciationRows.length > 0 && (
+              <Row className="mb-3">
+                <Col xl={12}>
+                  <Card>
+                    <CardHeader className="py-2">
+                      <h6 className="mb-0">Depreciation Information</h6>
+                    </CardHeader>
+                    <CardBody>
+                      <Table size="sm" responsive className="mb-0 align-middle">
+                        <tbody>
+                          {depreciationRows.map(([label, value]) => (
+                            <tr key={label}>
+                              <th style={{ width: '38%' }}>{label}</th>
+                              <td>{toText(value)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </CardBody>
+                  </Card>
+                </Col>
+              </Row>
+            )}
+          </>
         )}
 
-        <Row className="mb-3">
-          {assetCustodianHistoryRows.length > 0 && (
-            <Col xl={6} className="mb-3">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Custodian History</h6>
-                </CardHeader>
-                <CardBody>
-                  <Table size="sm" responsive className="mb-0 align-middle">
-                    <thead>
-                      <tr>
-                        <th>Custodian</th>
-                        <th>Assigned From</th>
-                        <th>Assigned To</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {assetCustodianHistoryRows.map((historyItem, idx) => (
-                        <tr key={`${historyItem?.custodian || 'custodian'}-${historyItem?.assigned_from || 'from'}-${idx}`}>
-                          <td>{toText(historyItem?.custodian_information?.employee_full_name || historyItem?.custodian)}</td>
-                          <td>{toText(historyItem?.assigned_from)}</td>
-                          <td>{toText(historyItem?.assigned_to)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
-            </Col>
-          )}
-
-          {assetStatusHistoryRows.length > 0 && (
-            <Col xl={6} className="mb-3">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Status History</h6>
-                </CardHeader>
-                <CardBody>
-                  <Table size="sm" responsive className="mb-0 align-middle">
-                    <thead>
-                      <tr>
-                        <th>Status</th>
-                        <th>Changed At</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {assetStatusHistoryRows.map((historyItem, idx) => (
-                        <tr key={`${historyItem?.current_status || 'status'}-${historyItem?.created_at || 'created'}-${idx}`}>
-                          <td>
-                            <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                              {toText(historyItem?.current_status)}
-                            </Badge>
-                          </td>
-                          <td>{toText(historyItem?.created_at)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
-            </Col>
-          )}
-        </Row>
 
         <RecordHistoryModal show={recordHistory.open} fetchData={() => assetApi.getHistory(assetId)} onHide={recordHistory.hide} modelName="Asset" />
+
+        <Modal show={custodianHistoryModal.open} onHide={custodianHistoryModal.hide} size="lg" centered>
+          <Modal.Header closeButton>
+            <Modal.Title className="fs-16">Custodian History</Modal.Title>
+          </Modal.Header>
+          <Modal.Body className="p-0">
+            <Table responsive className="mb-0 align-middle">
+              <thead className="bg-light">
+                <tr>
+                  <th className="ps-3">Custodian</th>
+                  <th>Assigned From</th>
+                  <th className="pe-3">Assigned To</th>
+                </tr>
+              </thead>
+              <tbody>
+                {assetCustodianHistoryRows.map((historyItem, idx) => (
+                  <tr key={`${historyItem?.custodian || 'custodian'}-${historyItem?.assigned_from || 'from'}-${idx}`}>
+                    <td className="ps-3">{toText(historyItem?.custodian_information?.employee_full_name || historyItem?.custodian)}</td>
+                    <td>{toText(historyItem?.assigned_from)}</td>
+                    <td className="pe-3">{toText(historyItem?.assigned_to)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </Modal.Body>
+        </Modal>
+
+        <Modal show={statusHistoryModal.open} onHide={statusHistoryModal.hide} centered>
+          <Modal.Header closeButton>
+            <Modal.Title className="fs-16">Status History</Modal.Title>
+          </Modal.Header>
+          <Modal.Body className="p-0">
+            <Table responsive className="mb-0 align-middle">
+              <thead className="bg-light">
+                <tr>
+                  <th className="ps-3">Status</th>
+                  <th className="pe-3">Changed At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {assetStatusHistoryRows.map((historyItem, idx) => (
+                  <tr key={`${historyItem?.current_status || 'status'}-${historyItem?.created_at || 'created'}-${idx}`}>
+                    <td className="ps-3">
+                      <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                        {toText(historyItem?.current_status)}
+                      </Badge>
+                    </td>
+                    <td className="pe-3">{toText(historyItem?.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </Modal.Body>
+        </Modal>
 
         <style jsx global>{`
           .asset-details-actions {
