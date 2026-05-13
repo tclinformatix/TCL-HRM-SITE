@@ -562,8 +562,8 @@ function MessFoodingCollectionPage() {
     onOpenDetails: handleOpenDetails,
   })
 
-  if (permissionsLoading || headerPermissionsLoading || initLoading) {
-    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Collection" message={(permissionsLoading || headerPermissionsLoading) ? 'Checking Permissions...' : 'Loading...'} />
+  if (permissionsLoading || initLoading) {
+    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Collection" message={(permissionsLoading ) ? 'Checking Permissions...' : 'Loading...'} />
   }
 
   return (
