@@ -84,7 +84,7 @@ function MessFoodingCollectionPage() {
     'export',
   ])
 
-  const { hasPermission: hasHeaderPermission } = usePagePermissions('mess-fooding-header', [
+  const { loading: headerPermissionsLoading, hasPermission: hasHeaderPermission } = usePagePermissions('mess-fooding-header', [
     'submit',
     'finalize',
   ])
@@ -563,8 +563,8 @@ function MessFoodingCollectionPage() {
     onOpenDetails: handleOpenDetails,
   })
 
-  if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Collection" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+  if (permissionsLoading || headerPermissionsLoading || initLoading) {
+    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Collection" message={(permissionsLoading || headerPermissionsLoading) ? 'Checking Permissions...' : 'Loading...'} />
   }
 
   return (
