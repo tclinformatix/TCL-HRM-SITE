@@ -2,7 +2,7 @@
 
 import { SessionProvider } from 'next-auth/react';
 import { useEffect } from 'react';
-import { ToastContainer } from 'react-toastify';
+import { Toaster } from 'react-hot-toast';
 import { DEFAULT_PAGE_TITLE } from '@/context/constants';
 import dynamic from 'next/dynamic';
 
@@ -69,7 +69,7 @@ const AppProvidersWrapper = ({ children }) => {
                 {children}
               </MenuPermissionProvider>
             </AppNotificationProvider>
-            <ToastContainer theme="colored" />
+            <Toaster position="top-right" reverseOrder={false} />
           </NotificationProvider>
         </LayoutProvider>
       </BrandingProvider>
