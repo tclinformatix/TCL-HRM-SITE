@@ -393,7 +393,7 @@ function MessFoodingCollectionPage() {
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `bulk_upload_template_${new Date().getTime()}.xlsx`
+      a.download = ''
       document.body.appendChild(a)
       a.click()
       window.URL.revokeObjectURL(url)
@@ -418,7 +418,7 @@ function MessFoodingCollectionPage() {
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `mess_fooding_collection_${new Date().getTime()}.pdf`
+      a.download = ''
       document.body.appendChild(a)
       a.click()
       window.URL.revokeObjectURL(url)
