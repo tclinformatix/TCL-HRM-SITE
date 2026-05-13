@@ -467,7 +467,10 @@ const AssetModal = ({
   }, [selectedSubCategoryDetails])
 
   const visibleDynamicRequirements = useMemo(
-    () => dynamicRequirements.filter((item) => item.requirement !== 'HIDDEN' && item.field_key),
+    () =>
+      dynamicRequirements.filter(
+        (item) => item.requirement !== 'HIDDEN' && item.field_key && !Object.values(ASSIGNMENT_FIELD_KEYS).includes(item.api_field_key),
+      ),
     [dynamicRequirements],
   )
 
@@ -504,14 +507,51 @@ const AssetModal = ({
     e.preventDefault()
     setClientValidationError('')
 
+    if (!formData.category) {
+      setClientValidationError('Category is required.')
+      return
+    }
+    if (!formData.sub_category) {
+      setClientValidationError('Sub Category is required.')
+      return
+    }
+    if (!formData.name.trim()) {
+      setClientValidationError('Name is required.')
+      return
+    }
+    if (!formData.current_location) {
+      setClientValidationError('Current Location is required.')
+      return
+    }
+    if (!formData.project) {
+      setClientValidationError('Project is required.')
+      return
+    }
+    if (!formData.custodian) {
+      setClientValidationError('Custodian is required.')
+      return
+    }
+
     const dynamicPayload = {}
+    let dynamicValidationError = ''
     visibleDynamicRequirements.forEach((item) => {
       const rawValue = dynamicValues[item.field_key]
+      const isRequired = item.requirement === 'REQUIRED'
+
+      if (isRequired && (rawValue === undefined || rawValue === null || String(rawValue).trim() === '')) {
+        if (!dynamicValidationError) dynamicValidationError = `${item.field_name} is required.`
+      }
+
       if (rawValue === undefined || rawValue === null || rawValue === '') return
 
       const inputType = getDynamicInputType(item.field_name)
       dynamicPayload[item.api_field_key || item.field_key] = inputType === 'text' ? String(rawValue).trim() : rawValue
     })
+
+    if (dynamicValidationError) {
+      setClientValidationError(dynamicValidationError)
+      return
+    }
 
     if (dynamicPayload.ip_address && !isValidIpAddress(dynamicPayload.ip_address)) {
       setClientValidationError('ip_address: Enter a valid IPv4 or IPv6 address.')
@@ -524,9 +564,9 @@ const AssetModal = ({
       category: Number(formData.category),
       sub_category: Number(formData.sub_category),
       ...dynamicPayload,
-      current_location: formData.current_location || dynamicPayload.current_location || undefined,
-      project: formData.project || dynamicPayload.project || undefined,
-      custodian: formData.custodian || dynamicPayload.custodian || undefined,
+      current_location: formData.current_location || undefined,
+      project: formData.project || undefined,
+      custodian: formData.custodian || undefined,
       purchase_date: formData.purchase_date || dynamicPayload.purchase_date || undefined,
       purchase_cost: formData.purchase_cost || dynamicPayload.purchase_cost || undefined,
       warranty_end_date: formData.warranty_end_date || dynamicPayload.warranty_end_date || undefined,
@@ -609,6 +649,45 @@ const AssetModal = ({
                   required
                 />
               </Form.Group>
+            </Col>
+
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Current Location"
+                required
+                options={locationDropdownOptions}
+                value={formData.current_location}
+                onChange={(e) => handleChange('current_location', e.target.value)}
+                placeholder="Select current location..."
+                showIcon={false}
+                disabled={assetUtilsLoading || !formData.category}
+              />
+            </Col>
+
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Project"
+                required
+                options={projectDropdownOptions}
+                value={formData.project}
+                onChange={(e) => handleChange('project', e.target.value)}
+                placeholder="Select project..."
+                showIcon={false}
+                disabled={assetUtilsLoading || !formData.category}
+              />
+            </Col>
+
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Custodian"
+                required
+                options={employeeDropdownOptions}
+                value={formData.custodian}
+                onChange={(e) => handleChange('custodian', e.target.value)}
+                placeholder="Select custodian..."
+                showIcon={false}
+                disabled={assetUtilsLoading || !formData.category}
+              />
             </Col>
 
             <Col md={6}>
