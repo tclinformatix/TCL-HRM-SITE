@@ -2,8 +2,12 @@ import React from 'react'
 import { Card, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
-const SummaryCard = ({ title, value, icon, color }) => (
-  <Card className="h-100 shadow-none border">
+const SummaryCard = ({ title, value, icon, color, onClick }) => (
+  <Card 
+    className={`h-100 shadow-none border ${onClick ? 'cursor-pointer' : ''}`} 
+    onClick={onClick}
+    style={onClick ? { transition: 'all 0.2s ease-in-out' } : {}}
+  >
     <Card.Body className="p-3">
       <div className="d-flex align-items-center justify-content-between">
         <div>
@@ -15,10 +19,19 @@ const SummaryCard = ({ title, value, icon, color }) => (
         </div>
       </div>
     </Card.Body>
+    {onClick && (
+      <style jsx>{`
+        .cursor-pointer:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(0,0,0,0.05) !important;
+          border-color: var(--bs-${color}) !important;
+        }
+      `}</style>
+    )}
   </Card>
 )
 
-const MessFoodingCollectionSummary = ({ credited = 0, debited = 0 }) => {
+const MessFoodingCollectionSummary = ({ credited = 0, debited = 0, onShowDisbursementSummary }) => {
   const remaining = Number(credited) - Number(debited)
 
   return (
@@ -29,6 +42,7 @@ const MessFoodingCollectionSummary = ({ credited = 0, debited = 0 }) => {
           value={credited} 
           icon="solar:wallet-money-broken" 
           color="danger" 
+          onClick={onShowDisbursementSummary}
         />
       </Col>
       <Col md={4}>

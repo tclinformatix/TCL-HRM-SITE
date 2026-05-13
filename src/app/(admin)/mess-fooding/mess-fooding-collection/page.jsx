@@ -25,6 +25,7 @@ import MessFoodingCollectionSummary from './components/MessFoodingCollectionSumm
 import MessFoodingCollectionTableSection from './components/MessFoodingCollectionTableSection'
 import MessFoodingCollectionModal from './modals/MessFoodingCollectionModal'
 import MessFoodingBulkUploadModal from './modals/MessFoodingBulkUploadModal'
+import MessFoodingDisbursementSummaryModal from './modals/MessFoodingDisbursementSummaryModal'
 
 function MessFoodingCollectionPage() {
   const searchParams = useSearchParams()
@@ -66,6 +67,10 @@ function MessFoodingCollectionPage() {
   const [submittingStatus, setSubmittingStatus] = useState(false)
   const [modalError, setModalError] = useTimedState('')
 
+  // Summary Modal State
+  const [disbursementSummaryData, setDisbursementSummaryData] = useState([])
+  const [loadingSummary, setLoadingSummary] = useState(false)
+
   // Inline edit state
   const [editingId, setEditingId] = useState(null)
   const [editingAmount, setEditingAmount] = useState('')
@@ -74,6 +79,7 @@ function MessFoodingCollectionPage() {
   const messFoodingCollectionModal = useModal()
   const deleteConfirmModal = useModal()
   const bulkUploadModal = useModal()
+  const summaryModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-collection', [
     'view',
@@ -433,7 +439,6 @@ function MessFoodingCollectionPage() {
 
     if (!company || !payPeriod || !header) {
       showToast('Please select Company, Pay Period and Header before uploading.', 'warning')
-      if (e?.target) e.target.value = ''
       return
     }
 
@@ -478,7 +483,7 @@ function MessFoodingCollectionPage() {
     if (!header) return
     setSubmittingStatus(true)
     try {
-      await messFoodingCollectionApi.submitHeader(header)
+      await messFoodingCollectionApi.submitMessFoodingHeader(header)
       showToast('Header submitted successfully.', 'success')
       await loadUtils(company, payPeriod, header)
     } catch (err) {
@@ -492,7 +497,7 @@ function MessFoodingCollectionPage() {
     if (!header) return
     setSubmittingStatus(true)
     try {
-      await messFoodingCollectionApi.finalizeHeader(header)
+      await messFoodingCollectionApi.finalizeMessFoodingHeader(header)
       showToast('Header finalized successfully.', 'success')
       await loadUtils(company, payPeriod, header)
     } catch (err) {
@@ -535,6 +540,28 @@ function MessFoodingCollectionPage() {
       setDeleteError(err.message || 'Failed to delete record.')
     } finally {
       setDeleting(false)
+    }
+  }
+
+  const handleShowDisbursementSummary = async () => {
+    if (!payPeriod) {
+      showToast('Please select a Pay Period first.', 'warning')
+      return
+    }
+    summaryModal.show()
+    setLoadingSummary(true)
+    try {
+      const params = {
+        company_id: company,
+        pay_period_id: payPeriod,
+      }
+      if (header) params.mess_fooding_header_id = header
+      const data = await messFoodingCollectionApi.getDisbursementSummary(params)
+      setDisbursementSummaryData(data || [])
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch summary.', 'danger')
+    } finally {
+      setLoadingSummary(false)
     }
   }
 
@@ -612,10 +639,11 @@ function MessFoodingCollectionPage() {
 
 
 
-            {header && (
+            {payPeriod && (
               <MessFoodingCollectionSummary 
                 debited={grandTotalDebited} 
                 credited={grandTotalCredited} 
+                onShowDisbursementSummary={handleShowDisbursementSummary}
               />
             )}
 
@@ -679,6 +707,13 @@ function MessFoodingCollectionPage() {
           onUpload={handleBulkUpload}
           submitting={submittingBulk}
           error={modalError}
+        />
+
+        <MessFoodingDisbursementSummaryModal
+          show={summaryModal.open}
+          onHide={summaryModal.hide}
+          data={disbursementSummaryData}
+          loading={loadingSummary}
         />
       </>
     </PageAccessGuard>

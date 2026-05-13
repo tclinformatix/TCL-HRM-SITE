@@ -191,4 +191,19 @@ export const messFoodingCollectionApi = {
 
     return { blob, filename }
   },
+
+  getDisbursementSummary: async (params = {}) => {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value) query.set(key, String(value))
+    })
+    const response = await fetch(`${API_BASE_URL}/api/mess-fooding/mess-fooding-debited/summary/?${query.toString()}`, {
+      headers: getHeaders(),
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to fetch disbursement summary' }))
+      throw new Error(error.error || 'Failed to fetch disbursement summary')
+    }
+    return response.json()
+  },
 }
