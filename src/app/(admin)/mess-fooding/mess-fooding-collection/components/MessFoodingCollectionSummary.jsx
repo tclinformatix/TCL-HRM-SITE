@@ -25,7 +25,7 @@ const MessFoodingCollectionSummary = ({ credited = 0, debited = 0 }) => {
     <Row className="mb-3 g-2">
       <Col md={4}>
         <SummaryCard 
-          title="Total Credited" 
+          title="Total Disbursed" 
           value={credited} 
           icon="solar:wallet-money-broken" 
           color="danger" 
@@ -33,7 +33,7 @@ const MessFoodingCollectionSummary = ({ credited = 0, debited = 0 }) => {
       </Col>
       <Col md={4}>
         <SummaryCard 
-          title="Total Debited" 
+          title="Total Collectable From Payroll Deduction" 
           value={debited} 
           icon="solar:card-transfer-broken" 
           color="success" 
