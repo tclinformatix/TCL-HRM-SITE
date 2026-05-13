@@ -33,6 +33,15 @@ export const useAssetCategoryTableConfig = ({
         render: (val) => <span>{depreciationMethods[val] ?? val ?? '—'}</span>,
       },
       {
+        key: 'default_is_depreciable',
+        label: 'Is Depreciable',
+        render: (val) => (
+          <Badge bg={val ? 'success' : 'danger'} className="bg-opacity-10 text-capitalize" style={{ color: val ? 'var(--bs-success)' : 'var(--bs-danger)' }}>
+            {val ? 'Yes' : 'No'}
+          </Badge>
+        ),
+      },
+      {
         key: 'sub_category_counts',
         label: 'Sub Categories Count',
         render: (val, row) => {
