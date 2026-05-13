@@ -384,7 +384,7 @@ function MessFoodingCollectionPage() {
     }
     
     try {
-      const blob = await messFoodingCollectionApi.bulkDownloadTemplate({
+      const { blob, filename } = await messFoodingCollectionApi.bulkDownloadTemplate({
         company_id: company,
         pay_period_id: payPeriod,
         mess_fooding_header_id: header || '',
@@ -393,7 +393,7 @@ function MessFoodingCollectionPage() {
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = ''
+      a.download = filename
       document.body.appendChild(a)
       a.click()
       window.URL.revokeObjectURL(url)
@@ -410,7 +410,7 @@ function MessFoodingCollectionPage() {
     }
     
     try {
-      const blob = await messFoodingCollectionApi.exportPdf({
+      const { blob, filename } = await messFoodingCollectionApi.exportPdf({
         pay_period_id: payPeriod,
         mess_fooding_header_id: header || '',
       })
@@ -418,7 +418,7 @@ function MessFoodingCollectionPage() {
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = ''
+      a.download = filename
       document.body.appendChild(a)
       a.click()
       window.URL.revokeObjectURL(url)
