@@ -28,7 +28,7 @@ export const useAssetCategoryTableConfig = ({
         render: (value) => <span className="entity-name-link fw-medium text-dark">{value ?? '—'}</span>,
       },
       {
-        key: 'depreciation_method',
+        key: 'default_depreciation_method',
         label: 'Depreciation Method',
         render: (val) => <span>{depreciationMethods[val] ?? val ?? '—'}</span>,
       },
