@@ -26,7 +26,7 @@ const MessFoodingCollectionFilters = ({
   onCreateRecord,
   canBulkUpload,
   onBulkUpload,
-  onExport,
+  onDownloadTemplate,
   isBulkSubmitting,
   isFiltersSelected,
   headerStatus,
@@ -35,7 +35,8 @@ const MessFoodingCollectionFilters = ({
   onSubmitHeader,
   onFinalizeHeader,
   isStatusSubmitting,
-  onExportPdf,
+  onExport,
+  canExport,
 }) => {
   const getStatusBadge = (status) => {
     if (!status) return null
@@ -103,13 +104,13 @@ const MessFoodingCollectionFilters = ({
                 )}
               </Button>
             )}
-            {onExport && (
-              <Button variant="success" size="sm" className="text-nowrap" onClick={onExport} disabled={!isFiltersSelected}>
+            {canBulkUpload && onDownloadTemplate && (
+              <Button variant="success" size="sm" className="text-nowrap" onClick={onDownloadTemplate} disabled={!isFiltersSelected}>
                 <IconifyIcon icon="solar:file-download-broken" className="me-1" /> Download Template
               </Button>
             )}
-            {onExportPdf && (
-              <Button variant="danger" size="sm" className="text-nowrap" onClick={onExportPdf} disabled={!payPeriod}>
+            {canExport && onExport && (
+              <Button variant="danger" size="sm" className="text-nowrap" onClick={onExport} disabled={!payPeriod}>
                 <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" /> Export
               </Button>
             )}

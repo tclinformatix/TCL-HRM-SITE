@@ -81,9 +81,10 @@ function MessFoodingCollectionPage() {
     'update',
     'delete',
     'bulk_upload',
+    'export',
   ])
 
-  const { hasPermission: hasHeaderPermission } = usePagePermissions('mess-fooding-header', [
+  const { loading: headerPermissionsLoading, hasPermission: hasHeaderPermission } = usePagePermissions('mess-fooding-header', [
     'submit',
     'finalize',
   ])
@@ -96,6 +97,7 @@ function MessFoodingCollectionPage() {
       update: hasPermission('update') && !isLocked,
       delete: hasPermission('delete') && !isLocked,
       bulkUpload: hasPermission('bulk_upload') && !isLocked,
+      export: hasPermission('export'),
       submitHeader: hasHeaderPermission('submit'),
       finalizeHeader: hasHeaderPermission('finalize'),
     }),
@@ -376,9 +378,9 @@ function MessFoodingCollectionPage() {
     }
   }
 
-  const handleExport = async () => {
+  const handleDownloadTemplate = async () => {
     if (!company || !payPeriod) {
-      showToast('Please select Company and Pay Period to export template.', 'warning')
+      showToast('Please select Company and Pay Period to download template.', 'warning')
       return
     }
     
@@ -402,7 +404,7 @@ function MessFoodingCollectionPage() {
     }
   }
 
-  const handleExportPdf = async () => {
+  const handleExport = async () => {
     if (!payPeriod) {
       showToast('Please select a Pay Period to export PDF.', 'warning')
       return
@@ -432,7 +434,7 @@ function MessFoodingCollectionPage() {
 
     if (!company || !payPeriod || !header) {
       showToast('Please select Company, Pay Period and Header before uploading.', 'warning')
-      e.target.value = ''
+      if (e?.target) e.target.value = ''
       return
     }
 
@@ -561,8 +563,8 @@ function MessFoodingCollectionPage() {
     onOpenDetails: handleOpenDetails,
   })
 
-  if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Collection" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+  if (permissionsLoading || headerPermissionsLoading || initLoading) {
+    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Collection" message={(permissionsLoading || headerPermissionsLoading) ? 'Checking Permissions...' : 'Loading...'} />
   }
 
   return (
@@ -597,7 +599,9 @@ function MessFoodingCollectionPage() {
 
               canBulkUpload={can.bulkUpload}
               onBulkUpload={bulkUploadModal.show}
-              onExport={null} // Now handled inside the bulk upload modal
+              onDownloadTemplate={handleDownloadTemplate}
+              onExport={handleExport}
+              canExport={can.export}
               isBulkSubmitting={submittingBulk}
               isFiltersSelected={Boolean(company && payPeriod)}
               canSubmitHeader={can.submitHeader}
@@ -605,7 +609,6 @@ function MessFoodingCollectionPage() {
               onSubmitHeader={handleHeaderSubmit}
               onFinalizeHeader={handleHeaderFinalize}
               isStatusSubmitting={submittingStatus}
-              onExportPdf={handleExportPdf}
             />
 
 
@@ -641,6 +644,7 @@ function MessFoodingCollectionPage() {
               onSaveQuickAdd={handleSaveQuickAdd}
               submittingQuickAdd={submittingQuickAdd}
               isLocked={isLocked}
+              canCreate={can.create}
             />
           </Col>
         </Row>
@@ -672,7 +676,7 @@ function MessFoodingCollectionPage() {
         <MessFoodingBulkUploadModal
           show={bulkUploadModal.open}
           onHide={bulkUploadModal.hide}
-          onDownloadTemplate={handleExport}
+          onDownloadTemplate={handleDownloadTemplate}
           onUpload={handleBulkUpload}
           submitting={submittingBulk}
           error={modalError}
