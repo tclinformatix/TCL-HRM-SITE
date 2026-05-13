@@ -96,17 +96,7 @@ const UPDATE_FIELDS = [
   { key: 'insurance_policy_no', label: 'Insurance Policy No', type: 'text' },
   { key: 'insurance_expiry', label: 'Insurance Expiry', type: 'date' },
   { key: 'insured_value', label: 'Insured Value', type: 'number', step: '0.01', min: '0' },
-  { key: 'useful_life_months', label: 'Useful Life (months)', type: 'number', min: '0' },
-  { key: 'residual_value', label: 'Residual Value', type: 'number', step: '0.01', min: '0' },
-  { key: 'depreciation_method', label: 'Depreciation Method', type: 'depreciation_method' },
-  { key: 'depreciation_rate_annual', label: 'Depreciation Rate Annual', type: 'number', step: '0.01', min: '0' },
 ]
-
-const DEFAULT_DEPRECIATION_METHODS = {
-  STRAIGHT_LINE: 'Straight Line',
-  DIMINISHING: 'Diminishing / Reducing Balance',
-  STRAIGHT_LINE_PERCENT: 'Straight Line (rate of cost)',
-}
 
 const normalizeRequirement = (value) =>
   String(value || 'OPTIONAL')
@@ -155,10 +145,6 @@ const isDateLikeField = (fieldKey) => {
 
 const NUMBER_FIELD_CONFIGS = {
   purchase_cost: { step: '0.01', min: '0' },
-  insured_value: { step: '0.01', min: '0' },
-  useful_life_months: { min: '0' },
-  residual_value: { step: '0.01', min: '0' },
-  depreciation_rate_annual: { step: '0.01', min: '0' },
   land_area: { step: '0.01', min: '0' },
   year_of_manufacture: { min: '0' },
 }
@@ -204,10 +190,6 @@ const toUpdateForm = (details) => ({
   insurance_policy_no: details?.insurance_policy_no || '',
   insurance_expiry: toDateInputValue(details?.insurance_expiry),
   insured_value: details?.insured_value || '',
-  useful_life_months: details?.useful_life_months ?? '',
-  residual_value: details?.residual_value || '',
-  depreciation_method: details?.depreciation_method || 'STRAIGHT_LINE',
-  depreciation_rate_annual: details?.depreciation_rate_annual ?? '',
 })
 
 const AssetDetailsPage = () => {
@@ -245,7 +227,6 @@ const AssetDetailsPage = () => {
   const [locationOptions, setLocationOptions] = useState([])
   const [projectOptions, setProjectOptions] = useState([])
   const [employeeOptions, setEmployeeOptions] = useState([])
-  const [depreciationMethodOptions, setDepreciationMethodOptions] = useState(DEFAULT_DEPRECIATION_METHODS)
   const [landAreaUnitOptions, setLandAreaUnitOptions] = useState({})
   const [statusUpdating, setStatusUpdating] = useState(false)
   const [updateForm, setUpdateForm] = useState({})
@@ -275,11 +256,6 @@ const AssetDetailsPage = () => {
         setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
         setProjectOptions(Array.isArray(utils?.projects) ? utils.projects : [])
         setEmployeeOptions(Array.isArray(utils?.employees) ? utils.employees : [])
-        setDepreciationMethodOptions(
-          utils && typeof utils?.depreciation_method === 'object' && utils.depreciation_method !== null
-            ? utils.depreciation_method
-            : DEFAULT_DEPRECIATION_METHODS,
-        )
         setLandAreaUnitOptions(utils && typeof utils?.land_area_units === 'object' && utils.land_area_units !== null ? utils.land_area_units : {})
       } else {
         setStatusOptionsFromUtils([])
@@ -287,7 +263,6 @@ const AssetDetailsPage = () => {
         setLocationOptions([])
         setProjectOptions([])
         setEmployeeOptions([])
-        setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
         setLandAreaUnitOptions({})
       }
       setStatusValue(String(details?.status || ''))
@@ -297,18 +272,12 @@ const AssetDetailsPage = () => {
       setLocationOptions([])
       setProjectOptions([])
       setEmployeeOptions([])
-      setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
       setLandAreaUnitOptions({})
     } finally {
       setPageLoading(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assetId])
-
-  const depreciationMethodDropdownOptions = useMemo(
-    () => Object.entries(depreciationMethodOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
-    [depreciationMethodOptions],
-  )
 
   const landAreaUnitDropdownOptions = useMemo(
     () => Object.entries(landAreaUnitOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
@@ -424,7 +393,7 @@ const AssetDetailsPage = () => {
     [fieldRequirements, toFieldLabel, getAssetFieldValue, assignmentFieldKeys],
   )
 
-  const lifecycleFieldPrefixes = useMemo(() => ['purchase_', 'warranty_', 'insurance_', 'useful_life_', 'residual_', 'depreciation_'], [])
+  const lifecycleFieldPrefixes = useMemo(() => ['purchase_', 'warranty_', 'insurance_'], [])
 
   const identityRows = useMemo(
     () =>
@@ -542,14 +511,13 @@ const AssetDetailsPage = () => {
 
   const getFieldDropdownOptions = useCallback(
     (fieldKey) => {
-      if (fieldKey === 'depreciation_method') return depreciationMethodDropdownOptions
       if (fieldKey === 'current_location') return locationDropdownOptions
       if (fieldKey === 'project') return projectDropdownOptions
       if (fieldKey === 'custodian') return employeeDropdownOptions
       if (fieldKey === 'land_area_unit') return landAreaUnitDropdownOptions
       return []
     },
-    [depreciationMethodDropdownOptions, locationDropdownOptions, projectDropdownOptions, employeeDropdownOptions, landAreaUnitDropdownOptions],
+    [locationDropdownOptions, projectDropdownOptions, employeeDropdownOptions, landAreaUnitDropdownOptions],
   )
 
   const handleStatusUpdate = useCallback(async () => {
