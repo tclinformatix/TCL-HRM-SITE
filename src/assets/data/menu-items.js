@@ -751,9 +751,15 @@ export const MENU_ITEMS = [
         parentKey: 'asset-management',
       },
       {
-        key: 'asset-request',
-        label: 'Asset Requests',
-        url: '/asset-management/asset-request',
+        key: 'all-asset-requests',
+        label: 'All Asset Requests',
+        url: '/asset-management/all-asset-request',
+        parentKey: 'asset-management',
+      },
+            {
+        key: 'my-asset-requests',
+        label: 'My Asset Requests',
+        url: '/asset-management/my-asset-request',
         parentKey: 'asset-management',
       },
       {
