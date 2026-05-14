@@ -2,7 +2,7 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Modal, Form, Alert, Button, Spinner, Card, CardBody, Badge, Table } from 'react-bootstrap';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 /**
  * BulkUploadModal Component
@@ -19,6 +19,17 @@ const BulkUploadModal = ({
 }) => {
     const [selectedFile, setSelectedFile] = useState(null);
     const [uploadError, setUploadError] = useState('');
+    const fileInputRef = useRef(null);
+
+    useEffect(() => {
+        if (!show) {
+            setSelectedFile(null);
+            setUploadError('');
+            if (fileInputRef.current) {
+                fileInputRef.current.value = '';
+            }
+        }
+    }, [show]);
 
     const handleFileChange = (e) => {
         const file = e.target.files[0];
@@ -30,6 +41,9 @@ const BulkUploadModal = ({
             } else {
                 setSelectedFile(null);
                 setUploadError('Please select a valid Excel file (.xlsx or .xls)');
+                if (fileInputRef.current) {
+                    fileInputRef.current.value = '';
+                }
             }
         }
     };
@@ -43,15 +57,15 @@ const BulkUploadModal = ({
         try {
             await onUploadFile(selectedFile);
             setSelectedFile(null);
+            if (fileInputRef.current) {
+                fileInputRef.current.value = '';
+            }
         } catch (error) {
             setUploadError(error.message);
         }
     };
 
     const handleClose = () => {
-        setSelectedFile(null);
-        setUploadError('');
-        setUploadResult(null);
         onHide();
     };
 
@@ -96,6 +110,7 @@ const BulkUploadModal = ({
                 <Form.Group className="mb-3">
                     <Form.Label className="fw-bold">Upload Completed Excel File</Form.Label>
                     <Form.Control
+                        ref={fileInputRef}
                         type="file"
                         accept=".xlsx,.xls"
                         onChange={handleFileChange}

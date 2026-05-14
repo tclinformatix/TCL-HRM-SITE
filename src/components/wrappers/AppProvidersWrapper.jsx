@@ -1,10 +1,10 @@
 'use client'
 
-import { SessionProvider } from 'next-auth/react'
-import { useEffect } from 'react'
-import { Toaster } from 'react-hot-toast'
-import { DEFAULT_PAGE_TITLE } from '@/context/constants'
-import dynamic from 'next/dynamic'
+import { SessionProvider } from 'next-auth/react';
+import { useEffect } from 'react';
+import { Toaster } from 'react-hot-toast';
+import { DEFAULT_PAGE_TITLE } from '@/context/constants';
+import dynamic from 'next/dynamic';
 
 const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then(mod => mod.LayoutProvider), {
   ssr: false
@@ -67,7 +67,7 @@ const AppProvidersWrapper = ({ children }) => {
                 {children}
               </MenuPermissionProvider>
             </AppNotificationProvider>
-            <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 5000 }} />
+            <Toaster position="top-right" reverseOrder={false} />
           </NotificationProvider>
         </LayoutProvider>
       </BrandingProvider>
