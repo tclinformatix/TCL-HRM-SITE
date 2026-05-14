@@ -1,0 +1,84 @@
+// src/app/(admin)/asset-management/all-asset-return-requests/utils/assetReturnRequestApi.js
+import BaseURL from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
+
+const getAuthHeaders = () => {
+    const token = secureTokenManager.getToken('access_token');
+    return {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+    };
+};
+
+export const assetReturnRequestApi = {
+    // Utility Data
+    async getUtils(params) {
+        try {
+            const queryParams = new URLSearchParams(params).toString();
+            const response = await fetch(`${BaseURL}/api/asset-management/utils/asset-return-request/utils/?${queryParams}`, {
+                headers: getAuthHeaders(),
+            });
+            if (response.ok) return await response.json();
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to fetch utility data');
+        } catch (error) {
+            throw error;
+        }
+    },
+
+    // All Requests (Admin/Company-wide)
+    async getAllRequests(params) {
+        try {
+            const queryParams = new URLSearchParams(params).toString();
+            const response = await fetch(`${BaseURL}/api/asset-management/asset-return-request/list/?${queryParams}`, {
+                headers: getAuthHeaders(),
+            });
+            if (response.ok) return await response.json();
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to fetch all requests');
+        } catch (error) {
+            throw error;
+        }
+    },
+
+    async getRequestDetails(pk) {
+        try {
+            const response = await fetch(`${BaseURL}/api/asset-management/asset-return-request/${pk}/details/`, {
+                headers: getAuthHeaders(),
+            });
+            if (response.ok) return await response.json();
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to fetch request details');
+        } catch (error) {
+            throw error;
+        }
+    },
+
+    async getRequestHistory(pk) {
+        try {
+            const response = await fetch(`${BaseURL}/api/asset-management/asset-return-request/${pk}/get-asset-return-request-history/`, {
+                headers: getAuthHeaders(),
+            });
+            if (response.ok) return await response.json();
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to fetch history');
+        } catch (error) {
+            throw error;
+        }
+    },
+
+    async getRequestModelHistory() {
+        try {
+            const response = await fetch(`${BaseURL}/api/asset-management/asset-return-request/get-asset-return-request-model-history/`, {
+                headers: getAuthHeaders(),
+            });
+            if (response.ok) return await response.json();
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to fetch model history');
+        } catch (error) {
+            throw error;
+        }
+    },
+};
+
+export default assetReturnRequestApi;
