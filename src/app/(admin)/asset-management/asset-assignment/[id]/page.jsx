@@ -98,10 +98,18 @@ const AssetAssignmentDetailsPage = () => {
     'id',
     'company_name',
   )
-  const assetOptions = useOpt(assets, 'asset_pk', (item) => `${item.asset_name} (${item.asset_code})`)
+  const assetOptions = useOpt(
+    detail?.asset_information ? [detail.asset_information, ...assets] : assets,
+    'asset_pk',
+    (item) => `${item.asset_name} (${item.asset_code})`,
+  )
   const locationOptions = useOpt(locations, 'id', 'location_name')
   const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const operatorOptions = useOpt(employees, 'employee_id', 'employee_full_name')
+  const operatorOptions = useOpt(
+    detail?.operator_information ? [detail.operator_information, ...employees] : employees,
+    'employee_id',
+    'employee_full_name',
+  )
 
   const loadUtils = useCallback(async (nextCompanyId) => {
     if (!nextCompanyId) {
@@ -293,6 +301,7 @@ const AssetAssignmentDetailsPage = () => {
                           onChange={(e) => setEditForm((prev) => ({ ...prev, asset: e.target.value }))}
                           placeholder="Select asset..."
                           showIcon={false}
+                          disabled={true}
                         />
                       </Col>
 
@@ -305,6 +314,7 @@ const AssetAssignmentDetailsPage = () => {
                           onChange={(e) => setEditForm((prev) => ({ ...prev, operator: e.target.value }))}
                           placeholder="Select operator..."
                           showIcon={false}
+                          disabled={true}
                         />
                       </Col>
 
