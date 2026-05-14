@@ -136,7 +136,7 @@ export const useAllAssetRequestTableConfig = ({
         key: 'history',
         label: 'Request History',
         icon: 'solar:history-broken',
-        variant: 'secondary',
+        variant: 'soft-secondary',
         onClick: onHistory,
       },
     ],
