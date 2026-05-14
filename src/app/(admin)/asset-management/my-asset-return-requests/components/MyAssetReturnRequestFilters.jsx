@@ -12,6 +12,7 @@ const MyAssetReturnRequestFilters = ({
   statusOptions = [],
   categoryOptions = [],
   subCategoryOptions = [],
+  assignmentOptions = [],
   filters = {},
   onFilterChange,
   onResetFilter,
@@ -56,10 +57,24 @@ const MyAssetReturnRequestFilters = ({
               onChange={(e) => onFilterChange('sub_category_id', e.target.value)}
               placeholder="Select sub category..."
               showIcon={false}
-              disabled={!company}
+              disabled={!company || !filters.category_id}
             />
           </Col>
 
+          <Col xs={12} md={3}>
+            <UniversalSearchableDropdown
+              label="Assignment"
+              options={assignmentOptions}
+              value={filters.assignment_id}
+              onChange={(e) => onFilterChange('assignment_id', e.target.value)}
+              placeholder="Select assignment..."
+              showIcon={false}
+              disabled={!company || !filters.category_id}
+            />
+          </Col>
+        </Row>
+
+        <Row className="mt-1 g-2 align-items-end">
           <Col xs={12} md={3}>
             <UniversalSearchableDropdown
               label="Status"

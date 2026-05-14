@@ -64,6 +64,7 @@ const MyAssetReturnRequestsPage = () => {
   const status = searchParams.get('status') || ''
   const categoryId = searchParams.get('category_id') || ''
   const subCategoryId = searchParams.get('sub_category_id') || ''
+  const assignmentId = searchParams.get('assignment_id') || ''
   const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
   const searchTextFromUrl = searchParams.get('search') || ''
@@ -77,6 +78,7 @@ const MyAssetReturnRequestsPage = () => {
   const [statusFilterOptions, setStatusFilterOptions] = useState([])
   const [categoryOptions, setCategoryOptions] = useState([])
   const [subCategoryOptions, setSubCategoryOptions] = useState([])
+  const [assignmentOptions, setAssignmentOptions] = useState([])
   const [searchText, setSearchText] = useState(searchTextFromUrl)
 
   const companyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name ?? '', [companies, company])
@@ -120,6 +122,7 @@ const MyAssetReturnRequestsPage = () => {
           setStatusFilterOptions(toStatusOptionsFromUtils(utils))
         }
         setSubCategoryOptions(Array.isArray(utils?.sub_categories) ? utils.sub_categories : [])
+        setAssignmentOptions(Array.isArray(utils?.assignments) ? utils.assignments : [])
       } catch (err) {
         showToast(err.message || 'Failed to load options.', 'danger')
       }
@@ -170,9 +173,10 @@ const MyAssetReturnRequestsPage = () => {
     if (status) filters.status = status
     if (categoryId) filters.category_id = categoryId
     if (subCategoryId) filters.sub_category_id = subCategoryId
+    if (assignmentId) filters.assignment_id = assignmentId
     if (searchTextFromUrl) filters.search = searchTextFromUrl
     return filters
-  }, [status, categoryId, subCategoryId, searchTextFromUrl])
+  }, [status, categoryId, subCategoryId, assignmentId, searchTextFromUrl])
 
   useEffect(() => {
     if (!company || initLoading) return
@@ -200,14 +204,14 @@ const MyAssetReturnRequestsPage = () => {
       setPagination(EMPTY_PAGINATION)
       setSearchText('')
       await loadOptions(id)
-      patchUrl({ company: id }, ['status', 'category_id', 'sub_category_id', 'search', 'page'])
+      patchUrl({ company: id }, ['status', 'category_id', 'sub_category_id', 'assignment_id', 'search', 'page'])
     },
     [patchUrl, loadOptions],
   )
 
   const handleFilterChange = useCallback(async (key, value) => {
     if (key === 'category_id') {
-      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+      patchUrl({ category_id: value, page: '1' }, ['sub_category_id', 'assignment_id'])
       await loadOptions(company, value)
     } else {
       patchUrl({ [key]: value, page: '1' })
@@ -216,13 +220,19 @@ const MyAssetReturnRequestsPage = () => {
 
   const handleResetFilter = useCallback(async () => {
     setSearchText('')
-    patchUrl({}, ['status', 'category_id', 'sub_category_id', 'search', 'page'])
+    patchUrl({}, ['status', 'category_id', 'sub_category_id', 'assignment_id', 'search', 'page'])
     await loadOptions(company)
   }, [patchUrl, company, loadOptions])
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const filterCategoryOptions = useOpt(categoryOptions, 'id', 'name')
   const filterSubCategoryOptions = useOpt(subCategoryOptions, 'id', 'name')
+  const filterAssignmentOptions = useMemo(() => {
+    return (assignmentOptions || []).map((item) => ({
+      value: String(item.pk),
+      label: `${item.asset_name} (${item.asset_code})`,
+    }))
+  }, [assignmentOptions])
 
   // ── Modals ────────────────────────────────────────────────────────────────
   const [selectedRequest, setSelectedRequest] = useState(null)
@@ -300,14 +310,16 @@ const MyAssetReturnRequestsPage = () => {
               statusOptions={statusFilterOptions}
               categoryOptions={filterCategoryOptions}
               subCategoryOptions={filterSubCategoryOptions}
+              assignmentOptions={filterAssignmentOptions}
               filters={{
                 status,
                 category_id: categoryId,
                 sub_category_id: subCategoryId,
+                assignment_id: assignmentId,
               }}
               onFilterChange={handleFilterChange}
               onResetFilter={handleResetFilter}
-              canResetFilter={Boolean(status || categoryId || subCategoryId || searchTextFromUrl)}
+              canResetFilter={Boolean(status || categoryId || subCategoryId || assignmentId || searchTextFromUrl)}
               canCreate={can.create}
               onCreateRequest={requestModal.show}
               onOpenHistory={historyModal.show}
