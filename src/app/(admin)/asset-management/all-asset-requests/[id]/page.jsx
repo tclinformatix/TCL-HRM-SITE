@@ -188,7 +188,7 @@ const AllAssetRequestDetailsPage = () => {
                   </Button>
                 )}
 
-                <Button variant="soft-secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
                   <IconifyIcon icon="solar:history-broken" className="me-1" />
                   History
                 </Button>
@@ -286,7 +286,7 @@ const AllAssetRequestDetailsPage = () => {
                       <tr>
                         <td className="text-muted ps-3 py-2">Assignment Status</td>
                         <td className="text-end pe-3 py-2">
-                           <Badge bg={request?.asset_assignment_status === 'Assigned' ? 'soft-success' : 'soft-secondary'}>
+                           <Badge bg={request?.asset_assignment_status === 'Assigned' ? 'success' : 'secondary'}>
                               {request?.asset_assignment_status || 'Pending'}
                            </Badge>
                         </td>

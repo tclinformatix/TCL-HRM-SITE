@@ -97,7 +97,7 @@ export const useAllAssetRequestTableConfig = ({
         key: 'status',
         label: 'Status',
         render: (value) => (
-          <Badge bg={getStatusColor(value)} className="bg-opacity-25 text-dark fw-bold">
+          <Badge bg={getStatusColor(value)} className="fw-bold">
             {formatStatus(value)}
           </Badge>
         ),
@@ -106,7 +106,7 @@ export const useAllAssetRequestTableConfig = ({
         key: 'asset_assignment_status',
         label: 'Assignment',
         render: (value) => (
-          <Badge bg="light" className="text-muted fw-normal border">
+          <Badge bg={value === 'Assigned' ? 'success' : 'secondary'} className="fw-semibold">
             {value || 'Pending'}
           </Badge>
         ),
@@ -144,7 +144,7 @@ export const useAllAssetRequestTableConfig = ({
         key: 'history',
         label: 'Request History',
         icon: 'solar:history-broken',
-        variant: 'soft-secondary',
+        variant: 'secondary',
         onClick: onHistory,
       },
     ],
