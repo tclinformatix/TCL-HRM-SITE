@@ -93,8 +93,8 @@ const AllAssetRequestFilters = ({
             <UniversalSearchableDropdown
               label="Project"
               options={projectOptions}
-              value={filters.project_id}
-              onChange={(e) => onFilterChange('project_id', e.target.value)}
+              value={filters.project_code}
+              onChange={(e) => onFilterChange('project_code', e.target.value)}
               placeholder="Select project..."
               showIcon={false}
               disabled={!company}

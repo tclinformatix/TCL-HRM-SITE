@@ -76,7 +76,7 @@ const AllAssetRequestsPage = () => {
   const categoryId = searchParams.get('category_id') || ''
   const subCategoryId = searchParams.get('sub_category_id') || ''
   const requestType = searchParams.get('request_type') || ''
-  const projectId = searchParams.get('project_id') || ''
+  const projectId = searchParams.get('project_code') || ''
   const employeeId = searchParams.get('employee_id') || ''
   const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
@@ -191,7 +191,7 @@ const AllAssetRequestsPage = () => {
     if (categoryId) filters.category_id = categoryId
     if (subCategoryId) filters.sub_category_id = subCategoryId
     if (requestType) filters.request_type = requestType
-    if (projectId) filters.project_id = projectId
+    if (projectId) filters.project_code = projectId
     if (employeeId) filters.employee_id = employeeId
     if (searchTextFromUrl) filters.search = searchTextFromUrl
     return filters
@@ -223,7 +223,7 @@ const AllAssetRequestsPage = () => {
       setPagination(EMPTY_PAGINATION)
       setSearchText('')
       await loadOptions(id)
-      patchUrl({ company: id }, ['status', 'category_id', 'sub_category_id', 'request_type', 'project_id', 'employee_id', 'search', 'page'])
+      patchUrl({ company: id }, ['status', 'category_id', 'sub_category_id', 'request_type', 'project_code', 'employee_id', 'search', 'page'])
     },
     [patchUrl, loadOptions],
   )
@@ -239,7 +239,7 @@ const AllAssetRequestsPage = () => {
 
   const handleResetFilter = useCallback(async () => {
     setSearchText('')
-    patchUrl({}, ['status', 'category_id', 'sub_category_id', 'request_type', 'project_id', 'employee_id', 'search', 'page'])
+    patchUrl({}, ['status', 'category_id', 'sub_category_id', 'request_type', 'project_code', 'employee_id', 'search', 'page'])
     await loadOptions(company)
   }, [patchUrl, company, loadOptions])
 
@@ -326,7 +326,7 @@ const AllAssetRequestsPage = () => {
                 category_id: categoryId,
                 sub_category_id: subCategoryId,
                 request_type: requestType,
-                project_id: projectId,
+                project_code: projectId,
                 employee_id: employeeId,
               }}
               onFilterChange={handleFilterChange}
