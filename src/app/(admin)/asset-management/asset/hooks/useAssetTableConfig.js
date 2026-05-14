@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { truncateText } from '@/utils/text'
 
 export const useAssetTableConfig = ({
   can,
@@ -22,10 +23,18 @@ export const useAssetTableConfig = ({
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{value ?? '—'}</span>,
+        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncateText(value, 25)}</span>,
       },
-      { key: 'category_name', label: 'Category' },
-      { key: 'sub_category_name', label: 'Sub Category' },
+      {
+        key: 'category_name',
+        label: 'Category',
+        render: (value) => truncateText(value, 15),
+      },
+      {
+        key: 'sub_category_name',
+        label: 'Sub Category',
+        render: (value) => truncateText(value, 15),
+      },
       {
         key: 'status',
         label: 'Status',
@@ -35,6 +44,29 @@ export const useAssetTableConfig = ({
             .replace(/_/g, ' ')
             .toLowerCase()
             .replace(/\b\w/g, (char) => char.toUpperCase())
+        },
+      },
+      {
+        key: 'custodian',
+        label: 'Custodian',
+        render: (value, row) => truncateText(row.custodian_name || value, 12),
+      },
+      {
+        key: 'current_location',
+        label: 'Location',
+        render: (value, row) => truncateText(row.current_location_name || value, 12),
+      },
+      {
+        key: 'purchase_date',
+        label: 'Purchase Date',
+        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
+      },
+      {
+        key: 'purchase_cost',
+        label: 'Cost',
+        render: (value) => {
+          if (value === null || value === undefined || value === '') return '—'
+          return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
         },
       },
     ],

@@ -497,6 +497,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
           <Col xs={12}>
             <SignatoryCard
               signatory_details={entry.signatory_details ?? {}}
+              signatory_history={entry.signatory_history ?? {}}
               objectId={entryId}
               modelName="journalentry"
               status={entry.status}

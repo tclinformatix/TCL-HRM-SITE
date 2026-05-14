@@ -9,17 +9,26 @@ import { assetCategoryApi } from '../utils/assetCategoryApi'
 // ─── Fallback map used when utils haven't loaded yet ─────────────────────────
 const FALLBACK_METHODS = {
   STRAIGHT_LINE: 'Straight Line',
-  DIMINISHING: 'Diminishing / Reducing Balance',
-  STRAIGHT_LINE_PERCENT: 'Straight Line (rate of cost)',
+  REDUCING_BALANCE: 'Reducing Balance',
+  FIXED_PERCENTAGE: 'Fixed Percentage on Original Cost',
+  UNITS_OF_PRODUCTION: 'Units of Production',
+}
+
+const FALLBACK_CONVENTIONS = {
+  FULL_MONTH: 'Full Month',
+  HALF_MONTH: 'Half Month',
+  DAILY_PRORATA: 'Daily Pro-Rata',
 }
 
 const EMPTY_FORM = {
   name: '',
   description: '',
+  default_is_depreciable: true,
+  default_depreciation_method: 'STRAIGHT_LINE',
   default_useful_life_months: 60,
-  default_residual_value: '',
-  depreciation_method: 'STRAIGHT_LINE',
-  depreciation_rate_annual: '',
+  default_residual_percent: 10,
+  default_depreciation_rate: '',
+  default_convention: 'FULL_MONTH',
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -31,7 +40,8 @@ const AssetCategoryModal = ({
   onSave,
   submitting,
   error,
-  depreciationMethods = {}, // { STRAIGHT_LINE: 'Straight Line', … } from utils API
+  depreciationMethods = {}, // { STRAIGHT_LINE: 'Straight Line', … }
+  conventionChoices = {}, // { FULL_MONTH: 'Full Month', … }
   company, // company id (required for create)
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
@@ -39,6 +49,9 @@ const AssetCategoryModal = ({
   const [loadError, setLoadError] = useTimedState('')
 
   const methods = Object.keys(depreciationMethods).length > 0 ? depreciationMethods : FALLBACK_METHODS
+  const conventions = Object.keys(conventionChoices).length > 0 ? conventionChoices : FALLBACK_CONVENTIONS
+
+  const isRateRequired = formData.default_depreciation_method === 'REDUCING_BALANCE' || formData.default_depreciation_method === 'FIXED_PERCENTAGE'
 
   // ── Seed form on open ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -56,6 +69,13 @@ const AssetCategoryModal = ({
     if (item?.id) loadDetails(item.id)
   }, [show, mode, item]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── Clear rate if method changes to one that doesn't require it ───────────
+  useEffect(() => {
+    if (!isRateRequired && formData.default_depreciation_rate !== '') {
+      set('default_depreciation_rate', '')
+    }
+  }, [formData.default_depreciation_method]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const loadDetails = async (id) => {
     setLoading(true)
     setLoadError('')
@@ -64,10 +84,12 @@ const AssetCategoryModal = ({
       setFormData({
         name: data.name ?? '',
         description: data.description ?? '',
+        default_is_depreciable: data.default_is_depreciable ?? true,
+        default_depreciation_method: data.default_depreciation_method || 'STRAIGHT_LINE',
         default_useful_life_months: data.default_useful_life_months ?? 60,
-        default_residual_value: data.default_residual_value ?? '',
-        depreciation_method: data.depreciation_method || 'STRAIGHT_LINE',
-        depreciation_rate_annual: data.depreciation_rate_annual ?? '',
+        default_residual_percent: data.default_residual_percent ?? 10,
+        default_depreciation_rate: data.default_depreciation_rate ?? '',
+        default_convention: data.default_convention || 'FULL_MONTH',
       })
     } catch (err) {
       setLoadError(err.message || 'Failed to load category details.')
@@ -83,11 +105,17 @@ const AssetCategoryModal = ({
     const payload = {
       name: formData.name.trim(),
       description: formData.description.trim(),
-      depreciation_method: formData.depreciation_method,
+      default_is_depreciable: formData.default_is_depreciable,
+      default_depreciation_method: formData.default_depreciation_method,
+      default_convention: formData.default_convention,
     }
     if (formData.default_useful_life_months !== '') payload.default_useful_life_months = Number(formData.default_useful_life_months)
-    if (formData.default_residual_value !== '') payload.default_residual_value = formData.default_residual_value
-    if (formData.depreciation_rate_annual !== '') payload.depreciation_rate_annual = formData.depreciation_rate_annual
+    if (formData.default_residual_percent !== '') payload.default_residual_percent = Number(formData.default_residual_percent)
+    if (isRateRequired && formData.default_depreciation_rate !== '') {
+      payload.default_depreciation_rate = Number(formData.default_depreciation_rate)
+    } else {
+      payload.default_depreciation_rate = null
+    }
     if (mode === 'create') payload.company = company
     onSave(payload)
   }
@@ -183,6 +211,18 @@ const AssetCategoryModal = ({
                 </Form.Group>
               </Col>
 
+              {/* Is Depreciable */}
+              <Col md={12}>
+                <Form.Check
+                  type="switch"
+                  id="default-is-depreciable"
+                  label="Default Is Depreciable"
+                  checked={formData.default_is_depreciable}
+                  onChange={(e) => set('default_is_depreciable', e.target.checked)}
+                  disabled={isView}
+                />
+              </Col>
+
               {/* Default Useful Life */}
               <Col md={6}>
                 <Form.Group>
@@ -198,18 +238,20 @@ const AssetCategoryModal = ({
                 </Form.Group>
               </Col>
 
-              {/* Default Residual Value */}
+              {/* Default Residual Percent */}
               <Col md={6}>
                 <Form.Group>
-                  <Form.Label>Default Residual Value</Form.Label>
+                  <Form.Label>Default Residual Percent (%)</Form.Label>
                   <Form.Control
                     type="number"
                     min={0}
+                    max={100}
                     step="0.01"
-                    value={formData.default_residual_value}
-                    onChange={(e) => set('default_residual_value', e.target.value)}
-                    placeholder="e.g. 5000"
+                    value={formData.default_residual_percent}
+                    onChange={(e) => set('default_residual_percent', e.target.value)}
+                    placeholder="e.g. 10"
                     disabled={isView}
+                    required={!isView}
                   />
                 </Form.Group>
               </Col>
@@ -219,9 +261,12 @@ const AssetCategoryModal = ({
                 <Form.Group>
                   <Form.Label>Depreciation Method</Form.Label>
                   {isView ? (
-                    <Form.Control value={methods[formData.depreciation_method] ?? formData.depreciation_method ?? '—'} disabled />
+                    <Form.Control value={methods[formData.default_depreciation_method] ?? formData.default_depreciation_method ?? '—'} disabled />
                   ) : (
-                    <Form.Select value={formData.depreciation_method} onChange={(e) => set('depreciation_method', e.target.value)}>
+                    <Form.Select
+                      value={formData.default_depreciation_method}
+                      onChange={(e) => set('default_depreciation_method', e.target.value)}
+                    >
                       {Object.entries(methods).map(([key, display]) => (
                         <option key={key} value={key}>
                           {display}
@@ -232,19 +277,38 @@ const AssetCategoryModal = ({
                 </Form.Group>
               </Col>
 
-              {/* Depreciation Rate Annual */}
+              {/* Depreciation Rate */}
               <Col md={6}>
                 <Form.Group>
-                  <Form.Label>Depreciation Rate Annual (%)</Form.Label>
+                  <Form.Label>Depreciation Rate (%)</Form.Label>
                   <Form.Control
                     type="number"
                     min={0}
                     step="0.01"
-                    value={formData.depreciation_rate_annual}
-                    onChange={(e) => set('depreciation_rate_annual', e.target.value)}
-                    placeholder="e.g. 10"
-                    disabled={isView}
+                    value={formData.default_depreciation_rate}
+                    onChange={(e) => set('default_depreciation_rate', e.target.value)}
+                    placeholder={isRateRequired ? "e.g. 10" : "N/A"}
+                    disabled={isView || !isRateRequired}
+                    required={!isView && isRateRequired}
                   />
+                </Form.Group>
+              </Col>
+
+              {/* Default Convention */}
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label>Default Convention</Form.Label>
+                  {isView ? (
+                    <Form.Control value={conventions[formData.default_convention] ?? formData.default_convention ?? '—'} disabled />
+                  ) : (
+                    <Form.Select value={formData.default_convention} onChange={(e) => set('default_convention', e.target.value)}>
+                      {Object.entries(conventions).map(([key, display]) => (
+                        <option key={key} value={key}>
+                          {display}
+                        </option>
+                      ))}
+                    </Form.Select>
+                  )}
                 </Form.Group>
               </Col>
             </Row>

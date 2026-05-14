@@ -18,7 +18,7 @@ import { boqBudgetingApi, boqBudgetingLineApi } from '@/utils/projectManagementA
 import { formatNumber } from '@/utils/numberFormatter';
 
 import BudgetItemsTable      from './[budgetHeaderId]/components/BudgetItemsTable';
-import BudgetingSignatoryCard from './[budgetHeaderId]/components/BudgetingSignatoryCard';
+import SignatoryCard from '@/components/signatory/SignatoryCard';
 import BudgetItemAllModal    from './components/BudgetItemAllModal';
 
 const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
@@ -822,9 +822,12 @@ const BudgetItemsAllPage = () => {
                             && Object.keys(budgetHeaderData.signatory_details).length > 0 && (
                             <Row className="mt-3">
                                 <Col xl={12}>
-                                    <BudgetingSignatoryCard
-                                        signatoryDetails={budgetHeaderData.signatory_details}
-                                        latestVersionId={budgetHeaderData.boq_budget_latest_version_pk}
+                                    <SignatoryCard
+                                        signatory_details={budgetHeaderData.signatory_details}
+                                        signatory_history={budgetHeaderData.signatory_history || {}}
+                                        objectId={budgetHeaderData.boq_budget_latest_version_pk}
+                                        modelName="boqbudgetversion"
+                                        status={budgetHeaderData.status_display}
                                         uiPermissions={uiPermissions}
                                         onActionSuccess={() => {
                                             fetchBudgetHeaderData();

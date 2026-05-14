@@ -13,7 +13,7 @@ export const normalizeEmployeeGroup = (group) => {
 
 const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) => {
   const employeeList = normalizeEmployeeGroup(employees)
-  const layerStatus = employeeList[0]?.layer_final_status || 'Pending'
+  const layerStatus = employeeList[0]?.layer_final_status || employeeList[0]?.status || 'Pending'
 
   const { bg, text, icon } = getStatus(layerStatus)
 

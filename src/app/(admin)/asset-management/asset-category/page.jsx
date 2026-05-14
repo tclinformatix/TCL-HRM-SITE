@@ -82,6 +82,7 @@ const AssetCategoryPage = () => {
   // ── Utils data ────────────────────────────────────────────────────────────
   const [companies, setCompanies] = useState([])
   const [depreciationMethods, setDepreciationMethods] = useState({})
+  const [conventionChoices, setConventionChoices] = useState({})
   const [assetFieldChoices, setAssetFieldChoices] = useState({})
   const [requirementLevels, setRequirementLevels] = useState({})
 
@@ -192,6 +193,7 @@ const AssetCategoryPage = () => {
     try {
       const data = await assetCategoryApi.getUtils(companyId)
       setDepreciationMethods(data.asset_depreciation_method || {})
+      setConventionChoices(data.asset_depreciation_convention || {})
       setAssetFieldChoices(data.asset_field_choices || {})
       setRequirementLevels(data.asset_field_requirement_level || {})
     } catch {
@@ -496,6 +498,7 @@ const AssetCategoryPage = () => {
           submitting={submitting}
           error={modalError}
           depreciationMethods={depreciationMethods}
+          conventionChoices={conventionChoices}
           company={company}
         />
 

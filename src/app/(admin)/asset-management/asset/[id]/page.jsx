@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Dropdown, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
 import { useParams, useRouter, usePathname, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -75,7 +75,10 @@ const toStatusOptionsFromUtils = (utils) => {
 }
 
 const UPDATE_FIELDS = [
-  { key: 'name', label: 'Name', type: 'text', alwaysVisible: true },
+  { key: 'name', label: 'Name', type: 'text', alwaysVisible: true, required: true },
+  { key: 'current_location', label: 'Current Location', alwaysVisible: true, required: true },
+  { key: 'project', label: 'Project', alwaysVisible: true, required: true },
+  { key: 'custodian', label: 'Custodian', alwaysVisible: true, required: true },
   { key: 'brand', label: 'Brand', type: 'text' },
   { key: 'model', label: 'Model', type: 'text' },
   { key: 'serial_no', label: 'Serial No', type: 'text' },
@@ -93,17 +96,7 @@ const UPDATE_FIELDS = [
   { key: 'insurance_policy_no', label: 'Insurance Policy No', type: 'text' },
   { key: 'insurance_expiry', label: 'Insurance Expiry', type: 'date' },
   { key: 'insured_value', label: 'Insured Value', type: 'number', step: '0.01', min: '0' },
-  { key: 'useful_life_months', label: 'Useful Life (months)', type: 'number', min: '0' },
-  { key: 'residual_value', label: 'Residual Value', type: 'number', step: '0.01', min: '0' },
-  { key: 'depreciation_method', label: 'Depreciation Method', type: 'depreciation_method' },
-  { key: 'depreciation_rate_annual', label: 'Depreciation Rate Annual', type: 'number', step: '0.01', min: '0' },
 ]
-
-const DEFAULT_DEPRECIATION_METHODS = {
-  STRAIGHT_LINE: 'Straight Line',
-  DIMINISHING: 'Diminishing / Reducing Balance',
-  STRAIGHT_LINE_PERCENT: 'Straight Line (rate of cost)',
-}
 
 const normalizeRequirement = (value) =>
   String(value || 'OPTIONAL')
@@ -152,10 +145,6 @@ const isDateLikeField = (fieldKey) => {
 
 const NUMBER_FIELD_CONFIGS = {
   purchase_cost: { step: '0.01', min: '0' },
-  insured_value: { step: '0.01', min: '0' },
-  useful_life_months: { min: '0' },
-  residual_value: { step: '0.01', min: '0' },
-  depreciation_rate_annual: { step: '0.01', min: '0' },
   land_area: { step: '0.01', min: '0' },
   year_of_manufacture: { min: '0' },
 }
@@ -181,6 +170,9 @@ const toFullUpdateForm = (details) => ({
 
 const toUpdateForm = (details) => ({
   name: details?.name || '',
+  current_location: details?.current_location || '',
+  project: details?.project || '',
+  custodian: details?.custodian || '',
   brand: details?.brand || '',
   model: details?.model || '',
   serial_no: details?.serial_no || '',
@@ -198,10 +190,6 @@ const toUpdateForm = (details) => ({
   insurance_policy_no: details?.insurance_policy_no || '',
   insurance_expiry: toDateInputValue(details?.insurance_expiry),
   insured_value: details?.insured_value || '',
-  useful_life_months: details?.useful_life_months ?? '',
-  residual_value: details?.residual_value || '',
-  depreciation_method: details?.depreciation_method || 'STRAIGHT_LINE',
-  depreciation_rate_annual: details?.depreciation_rate_annual ?? '',
 })
 
 const AssetDetailsPage = () => {
@@ -209,6 +197,8 @@ const AssetDetailsPage = () => {
   const router = useRouter()
   const assetId = params?.id
   const recordHistory = useModal()
+  const custodianHistoryModal = useModal()
+  const statusHistoryModal = useModal()
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
@@ -239,7 +229,6 @@ const AssetDetailsPage = () => {
   const [locationOptions, setLocationOptions] = useState([])
   const [projectOptions, setProjectOptions] = useState([])
   const [employeeOptions, setEmployeeOptions] = useState([])
-  const [depreciationMethodOptions, setDepreciationMethodOptions] = useState(DEFAULT_DEPRECIATION_METHODS)
   const [landAreaUnitOptions, setLandAreaUnitOptions] = useState({})
   const [statusUpdating, setStatusUpdating] = useState(false)
   const [updateForm, setUpdateForm] = useState({})
@@ -269,11 +258,6 @@ const AssetDetailsPage = () => {
         setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
         setProjectOptions(Array.isArray(utils?.projects) ? utils.projects : [])
         setEmployeeOptions(Array.isArray(utils?.employees) ? utils.employees : [])
-        setDepreciationMethodOptions(
-          utils && typeof utils?.depreciation_method === 'object' && utils.depreciation_method !== null
-            ? utils.depreciation_method
-            : DEFAULT_DEPRECIATION_METHODS,
-        )
         setLandAreaUnitOptions(utils && typeof utils?.land_area_units === 'object' && utils.land_area_units !== null ? utils.land_area_units : {})
       } else {
         setStatusOptionsFromUtils([])
@@ -281,7 +265,6 @@ const AssetDetailsPage = () => {
         setLocationOptions([])
         setProjectOptions([])
         setEmployeeOptions([])
-        setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
         setLandAreaUnitOptions({})
       }
       setStatusValue(String(details?.status || ''))
@@ -291,18 +274,12 @@ const AssetDetailsPage = () => {
       setLocationOptions([])
       setProjectOptions([])
       setEmployeeOptions([])
-      setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
       setLandAreaUnitOptions({})
     } finally {
       setPageLoading(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assetId])
-
-  const depreciationMethodDropdownOptions = useMemo(
-    () => Object.entries(depreciationMethodOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
-    [depreciationMethodOptions],
-  )
 
   const landAreaUnitDropdownOptions = useMemo(
     () => Object.entries(landAreaUnitOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
@@ -398,27 +375,27 @@ const AssetDetailsPage = () => {
       if (key === 'current_location') return asset?.current_location_name || asset?.current_location
       if (key === 'project') return asset?.project_name || asset?.project
       if (key === 'custodian') return asset?.custodian_name || asset?.custodian
-      if (key === 'depreciation_method') return asset?.depreciation_method_display || asset?.depreciation_method
+      if (key === 'land_area_unit') return asset?.land_area_unit_display || asset?.land_area_unit
       return asset?.[key]
     },
     [asset],
   )
 
+  const assignmentFieldKeys = useMemo(() => new Set(['current_location', 'project', 'custodian']), [])
+
   const visibleDynamicRows = useMemo(
     () =>
       Object.entries(fieldRequirements)
-        .filter(([, requirement]) => requirement !== 'HIDDEN')
+        .filter(([fieldKey, requirement]) => requirement !== 'HIDDEN' && !assignmentFieldKeys.has(fieldKey))
         .map(([fieldKey]) => ({
           fieldKey,
           label: toFieldLabel(fieldKey),
           value: getAssetFieldValue(fieldKey),
         })),
-    [fieldRequirements, toFieldLabel, getAssetFieldValue],
+    [fieldRequirements, toFieldLabel, getAssetFieldValue, assignmentFieldKeys],
   )
 
-  const assignmentFieldKeys = useMemo(() => new Set(['current_location', 'project', 'custodian']), [])
-
-  const lifecycleFieldPrefixes = useMemo(() => ['purchase_', 'warranty_', 'insurance_', 'useful_life_', 'residual_', 'depreciation_'], [])
+  const lifecycleFieldPrefixes = useMemo(() => ['purchase_', 'warranty_', 'insurance_'], [])
 
   const identityRows = useMemo(
     () =>
@@ -450,9 +427,27 @@ const AssetDetailsPage = () => {
   )
 
   const assignmentRows = useMemo(
-    () => visibleDynamicRows.filter((row) => assignmentFieldKeys.has(row.fieldKey)).map((row) => [row.label, row.value]),
-    [visibleDynamicRows, assignmentFieldKeys],
+    () => [
+      ['Current Location', getAssetFieldValue('current_location')],
+      ['Project', getAssetFieldValue('project')],
+      ['Custodian', getAssetFieldValue('custodian')],
+      ...visibleDynamicRows.filter((row) => assignmentFieldKeys.has(row.fieldKey)).map((row) => [row.label, row.value]),
+    ],
+    [getAssetFieldValue, visibleDynamicRows, assignmentFieldKeys],
   )
+
+  const depreciationRows = useMemo(() => {
+    const dep = asset?.asset_depreciation
+    if (!dep || !dep.is_depreciable) return []
+
+    return [
+      ['Depreciation Method', dep.depreciation_method],
+      ['Useful Life (months)', dep.useful_life_months],
+      ['Residual Percent (%)', dep.residual_percent],
+      ['Depreciation Rate (%)', dep.depreciation_rate],
+      ['Convention', String(dep.convention || '').replace(/_/g, ' ')],
+    ]
+  }, [asset?.asset_depreciation])
 
   const assetCustodianHistoryRows = useMemo(
     () => (Array.isArray(asset?.asset_custodian_history) ? asset.asset_custodian_history : []),
@@ -531,14 +526,13 @@ const AssetDetailsPage = () => {
 
   const getFieldDropdownOptions = useCallback(
     (fieldKey) => {
-      if (fieldKey === 'depreciation_method') return depreciationMethodDropdownOptions
       if (fieldKey === 'current_location') return locationDropdownOptions
       if (fieldKey === 'project') return projectDropdownOptions
       if (fieldKey === 'custodian') return employeeDropdownOptions
       if (fieldKey === 'land_area_unit') return landAreaUnitDropdownOptions
       return []
     },
-    [depreciationMethodDropdownOptions, locationDropdownOptions, projectDropdownOptions, employeeDropdownOptions, landAreaUnitDropdownOptions],
+    [locationDropdownOptions, projectDropdownOptions, employeeDropdownOptions, landAreaUnitDropdownOptions],
   )
 
   const handleStatusUpdate = useCallback(async () => {
@@ -562,7 +556,7 @@ const AssetDetailsPage = () => {
 
     const missingRequired = editableFields.find((field) => {
       const req = fieldRequirements[field.key]
-      if (req !== 'REQUIRED') return false
+      if (req !== 'REQUIRED' && !field.required) return false
       const value = String(updateForm[field.key] ?? '').trim()
       return value === ''
     })
@@ -705,15 +699,34 @@ const AssetDetailsPage = () => {
                     </Button>
                   </>
                 )}
-                {can.auditView && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="action-btn d-inline-flex align-items-center text-nowrap"
-                    onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    History
-                  </Button>
+                {!editMode && (
+                  <Dropdown align="end">
+                    <Dropdown.Toggle variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap arrow-none">
+                      <IconifyIcon icon="solar:history-broken" className="me-1" />
+                      View History
+                    </Dropdown.Toggle>
+
+                    <Dropdown.Menu>
+                      {can.auditView && (
+                        <Dropdown.Item onClick={recordHistory.show}>
+                          <IconifyIcon icon="solar:history-bold-duotone" className="me-2 text-secondary" />
+                          Audit Trail
+                        </Dropdown.Item>
+                      )}
+                      {assetCustodianHistoryRows.length > 0 && (
+                        <Dropdown.Item onClick={custodianHistoryModal.show}>
+                          <IconifyIcon icon="solar:users-group-rounded-bold-duotone" className="me-2 text-info" />
+                          Custodian History
+                        </Dropdown.Item>
+                      )}
+                      {assetStatusHistoryRows.length > 0 && (
+                        <Dropdown.Item onClick={statusHistoryModal.show}>
+                          <IconifyIcon icon="solar:bill-list-bold-duotone" className="me-2 text-primary" />
+                          Status History
+                        </Dropdown.Item>
+                      )}
+                    </Dropdown.Menu>
+                  </Dropdown>
                 )}
               </div>
             </div>
@@ -778,7 +791,7 @@ const AssetDetailsPage = () => {
             </Col>
           </Row>
         ) : (
-          <Row className="g-3">
+          <Row className="mb-3 g-3">
             <Col xl={6} className="d-grid gap-3 align-content-start">
               <Card>
                 <CardHeader className="py-2">
@@ -814,6 +827,27 @@ const AssetDetailsPage = () => {
                   )}
                 </CardBody>
               </Card>
+
+              <Card>
+                <CardHeader className="py-2">
+                  <h6 className="mb-0">Specification</h6>
+                </CardHeader>
+                <CardBody>
+                  <Table size="sm" responsive className="mb-0 align-middle">
+                    <tbody>
+                      {specificationRows.map(([label, value]) => (
+                        <tr key={label}>
+                          <th style={{ width: '38%' }}>{label}</th>
+                          <td>{toText(value)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </CardBody>
+              </Card>
+            </Col>
+
+            <Col xl={6} className="d-grid gap-3 align-content-start">
               {lifecycleRows.length > 0 && (
                 <Card>
                   <CardHeader className="py-2">
@@ -833,26 +867,7 @@ const AssetDetailsPage = () => {
                   </CardBody>
                 </Card>
               )}
-            </Col>
 
-            <Col xl={6} className="d-grid gap-3 align-content-start">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Specification</h6>
-                </CardHeader>
-                <CardBody>
-                  <Table size="sm" responsive className="mb-0 align-middle">
-                    <tbody>
-                      {specificationRows.map(([label, value]) => (
-                        <tr key={label}>
-                          <th style={{ width: '38%' }}>{label}</th>
-                          <td>{toText(value)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
               {assignmentRows.length > 0 && (
                 <Card>
                   <CardHeader className="py-2">
@@ -872,75 +887,86 @@ const AssetDetailsPage = () => {
                   </CardBody>
                 </Card>
               )}
+
+              {depreciationRows.length > 0 && (
+                <Card>
+                  <CardHeader className="py-2">
+                    <h6 className="mb-0">Depreciation Information</h6>
+                  </CardHeader>
+                  <CardBody>
+                    <Table size="sm" responsive className="mb-0 align-middle">
+                      <tbody>
+                        {depreciationRows.map(([label, value]) => (
+                          <tr key={label}>
+                            <th style={{ width: '38%' }}>{label}</th>
+                            <td>{toText(value)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </CardBody>
+                </Card>
+              )}
             </Col>
           </Row>
         )}
 
-        <Row className="mb-3">
-          {assetCustodianHistoryRows.length > 0 && (
-            <Col xl={6} className="mb-3">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Custodian History</h6>
-                </CardHeader>
-                <CardBody>
-                  <Table size="sm" responsive className="mb-0 align-middle">
-                    <thead>
-                      <tr>
-                        <th>Custodian</th>
-                        <th>Assigned From</th>
-                        <th>Assigned To</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {assetCustodianHistoryRows.map((historyItem, idx) => (
-                        <tr key={`${historyItem?.custodian || 'custodian'}-${historyItem?.assigned_from || 'from'}-${idx}`}>
-                          <td>{toText(historyItem?.custodian_information?.employee_full_name || historyItem?.custodian)}</td>
-                          <td>{toText(historyItem?.assigned_from)}</td>
-                          <td>{toText(historyItem?.assigned_to)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
-            </Col>
-          )}
-
-          {assetStatusHistoryRows.length > 0 && (
-            <Col xl={6} className="mb-3">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Status History</h6>
-                </CardHeader>
-                <CardBody>
-                  <Table size="sm" responsive className="mb-0 align-middle">
-                    <thead>
-                      <tr>
-                        <th>Status</th>
-                        <th>Changed At</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {assetStatusHistoryRows.map((historyItem, idx) => (
-                        <tr key={`${historyItem?.current_status || 'status'}-${historyItem?.created_at || 'created'}-${idx}`}>
-                          <td>
-                            <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                              {toText(historyItem?.current_status)}
-                            </Badge>
-                          </td>
-                          <td>{toText(historyItem?.created_at)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
-            </Col>
-          )}
-        </Row>
 
         <RecordHistoryModal show={recordHistory.open} fetchData={() => assetApi.getHistory(assetId)} onHide={recordHistory.hide} modelName="Asset" />
+
+        <Modal show={custodianHistoryModal.open} onHide={custodianHistoryModal.hide} size="lg" centered>
+          <Modal.Header closeButton>
+            <Modal.Title className="fs-16">Custodian History</Modal.Title>
+          </Modal.Header>
+          <Modal.Body className="p-0">
+            <Table responsive className="mb-0 align-middle">
+              <thead className="bg-light">
+                <tr>
+                  <th className="ps-3">Custodian</th>
+                  <th>Assigned From</th>
+                  <th className="pe-3">Assigned To</th>
+                </tr>
+              </thead>
+              <tbody>
+                {assetCustodianHistoryRows.map((historyItem, idx) => (
+                  <tr key={`${historyItem?.custodian || 'custodian'}-${historyItem?.assigned_from || 'from'}-${idx}`}>
+                    <td className="ps-3">{toText(historyItem?.custodian_information?.employee_full_name || historyItem?.custodian)}</td>
+                    <td>{toText(historyItem?.assigned_from)}</td>
+                    <td className="pe-3">{toText(historyItem?.assigned_to)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </Modal.Body>
+        </Modal>
+
+        <Modal show={statusHistoryModal.open} onHide={statusHistoryModal.hide} centered>
+          <Modal.Header closeButton>
+            <Modal.Title className="fs-16">Status History</Modal.Title>
+          </Modal.Header>
+          <Modal.Body className="p-0">
+            <Table responsive className="mb-0 align-middle">
+              <thead className="bg-light">
+                <tr>
+                  <th className="ps-3">Status</th>
+                  <th className="pe-3">Changed At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {assetStatusHistoryRows.map((historyItem, idx) => (
+                  <tr key={`${historyItem?.current_status || 'status'}-${historyItem?.created_at || 'created'}-${idx}`}>
+                    <td className="ps-3">
+                      <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                        {toText(historyItem?.current_status)}
+                      </Badge>
+                    </td>
+                    <td className="pe-3">{toText(historyItem?.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </Modal.Body>
+        </Modal>
 
         <style jsx global>{`
           .asset-details-actions {
@@ -955,6 +981,10 @@ const AssetDetailsPage = () => {
           .asset-details-actions .status-action-btn,
           .asset-details-actions .action-btn {
             flex: 0 0 auto;
+          }
+
+          .arrow-none::after {
+            display: none !important;
           }
 
           @media (max-width: 575.98px) {

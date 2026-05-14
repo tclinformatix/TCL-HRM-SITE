@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { getRecordId } from '@/utils/data'
+import { truncateText } from '@/utils/text'
 
 export const useAssetSubCategorySignatoryTableConfig = ({
   router,
@@ -25,7 +26,7 @@ export const useAssetSubCategorySignatoryTableConfig = ({
       {
         key: 'name',
         label: 'Layer Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{value}</span>,
+        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncateText(value, 25)}</span>,
       },
       {
         key: 'signatory_count',
@@ -40,12 +41,12 @@ export const useAssetSubCategorySignatoryTableConfig = ({
       {
         key: 'category_name',
         label: 'Category',
-        render: (value) => <span>{value}</span>,
+        render: (value) => <span>{truncateText(value, 20)}</span>,
       },
       {
         key: 'sub_category_name',
         label: 'Sub Category',
-        render: (value) => <span>{value}</span>,
+        render: (value) => <span>{truncateText(value, 20)}</span>,
       },
     ],
     [],

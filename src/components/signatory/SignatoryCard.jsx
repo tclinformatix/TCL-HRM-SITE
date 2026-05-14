@@ -17,11 +17,22 @@ const COMMENT_REQUIRED = new Set(['reject', 'overrideReject'])
 const SIGNATORY_KEYS = new Set(SIGNATORY_ACTIONS.map((a) => a.key))
 
 import LayerCard, { normalizeEmployeeGroup } from '@/components/signatory/LayerCard'
+import SignatoryHistoryModal from '@/components/signatory/SignatoryHistoryModal'
 
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 
-const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, status, uiPermissions = {}, onActionSuccess }) => {
+const SignatoryCard = ({ 
+  signatory_details = {}, 
+  signatory_history = {},
+  objectId, 
+  taskId, 
+  modelName, 
+  status, 
+  uiPermissions = {}, 
+  onActionSuccess 
+}) => {
   const [activeTaskId, setActiveTaskId] = useState(taskId || null)
+  const [historyModalOpen, setHistoryModalOpen] = useState(false)
 
   useEffect(() => {
     if (taskId) {
@@ -95,7 +106,7 @@ const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, st
   }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess])
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
-  const layers = Object.entries(signatory_details)
+  const layers = Object.entries(signatory_details).sort(([a], [b]) => Number(a) - Number(b))
 
   // Guard: If there are no signatories defined, we don't render the card at all
   if (layers.length === 0 || !signatory_details?.['1']) {
@@ -107,15 +118,30 @@ const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, st
     : layers.filter(([, emps]) => normalizeEmployeeGroup(emps).some((e) => e.status === 'Approved' || e.status === 'Rejected')).length
   const activeSignCfg = activeModal && SIGNATORY_KEYS.has(activeModal) ? SIGNATORY_ACTIONS.find((a) => a.key === activeModal) : null
 
+  const historyResults = signatory_history?.results || []
+  const hasHistory = historyResults.length > 0
+
   return (
     <>
       <Card className="border h-100">
         <CardHeader className="py-2 border-bottom">
           <div className="d-flex align-items-center justify-content-between">
-            <span className="fw-medium d-flex align-items-center gap-2">
-              <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
-              Signatories
-            </span>
+            <div className="d-flex align-items-center gap-2">
+              <span className="fw-medium d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
+                Signatories
+              </span>
+              <Button 
+                variant="soft-secondary" 
+                size="sm" 
+                className="rounded-pill px-2 py-0 border-0" 
+                style={{ fontSize: 10, height: 20 }}
+                onClick={() => setHistoryModalOpen(true)}
+              >
+                <IconifyIcon icon="solar:history-broken" className="me-1" />
+                History
+              </Button>
+            </div>
             {totalLayers > 0 && (
               <span className="text-muted small">
                 {resolvedLayers}/{totalLayers} layers
@@ -140,6 +166,12 @@ const SignatoryCard = ({ signatory_details = {}, objectId, taskId, modelName, st
           )}
         </CardBody>
       </Card>
+
+      <SignatoryHistoryModal 
+        show={historyModalOpen} 
+        onHide={() => setHistoryModalOpen(false)} 
+        history={historyResults} 
+      />
 
       {activeSignCfg && (
         <ActionConfirmModal

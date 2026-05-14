@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { truncateText } from '@/utils/text'
 
 export const useAssetCategoryTableConfig = ({
   depreciationMethods,
@@ -25,12 +26,21 @@ export const useAssetCategoryTableConfig = ({
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{value ?? '—'}</span>,
+        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncateText(value, 25)}</span>,
       },
       {
-        key: 'depreciation_method',
+        key: 'default_depreciation_method',
         label: 'Depreciation Method',
         render: (val) => <span>{depreciationMethods[val] ?? val ?? '—'}</span>,
+      },
+      {
+        key: 'default_is_depreciable',
+        label: 'Is Depreciable',
+        render: (val) => (
+          <Badge bg={val ? 'success' : 'danger'} className="bg-opacity-10 text-capitalize" style={{ color: val ? 'var(--bs-success)' : 'var(--bs-danger)' }}>
+            {val ? 'Yes' : 'No'}
+          </Badge>
+        ),
       },
       {
         key: 'sub_category_counts',

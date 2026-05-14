@@ -5,6 +5,7 @@ import { Badge, Button, Card, CardBody, CardHeader, Col, Collapse, Row, Table } 
 import IconifyIcon        from '@/components/wrappers/IconifyIcon';
 import { useModal }       from '@/hooks/useModalView';
 import { boqBudgetingApi } from '@/utils/projectManagementApi';
+
 import BudgetingModal     from '../../../components/BudgetingModal';
 import formatDateText     from '@/utils/formatDateText';
 
@@ -49,6 +50,7 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
     };
 
     const statusCfg = STATUS_BADGE[data?.status_display] ?? { bg: 'secondary', label: data?.status_display ?? '—' };
+    const isEditable = data?.status_display === 'Draft' || data?.status_display === 'Rejected';
 
     return (
         <>
@@ -66,7 +68,8 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
                         </div>
 
                         <div className="d-flex gap-2">
-                            {uiPermissions.canUpdate && (
+
+                            {uiPermissions.canUpdate && isEditable && (
                                 <Button variant="soft-warning" size="sm"
                                     onClick={() => { setModalError(''); editModal.show(); }}>
                                     <IconifyIcon icon="solar:pen-2-broken" className="me-1" /> Edit

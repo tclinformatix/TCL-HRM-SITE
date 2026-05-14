@@ -346,6 +346,37 @@ export const MENU_ITEMS = [
       },
     ],
   },
+    {
+    key: 'mess-fooding',
+    label: 'Mess Fooding',
+    icon: 'ri:restaurant-2-line',
+    children: [
+      {
+        key: 'mess-fooding-config',
+        label: 'Mess Fooding Config',
+        url: '/mess-fooding/mess-fooding-config',
+        parentKey: 'mess-fooding',
+      },
+      {
+        key: 'mess-fooding-header',
+        label: 'Mess Fooding Header',
+        url: '/mess-fooding/mess-fooding-header',
+        parentKey: 'mess-fooding',
+      },
+      {
+        key: 'mess-fooding-disbursement',
+        label: 'Mess Fooding Disbursement',
+        url: '/mess-fooding/mess-fooding-disbursement',
+        parentKey: 'mess-fooding',
+      },
+       {
+        key: 'mess-fooding-collection',
+        label: 'Mess Fooding Collection',
+        url: '/mess-fooding/mess-fooding-collection',
+        parentKey: 'mess-fooding',
+      },
+    ],
+  },
   {
     key: 'payroll',
     label: 'Payroll',
@@ -401,6 +432,7 @@ export const MENU_ITEMS = [
       },
     ],
   },
+
   {
     key: 'salary',
     label: 'Salary',
@@ -732,15 +764,15 @@ export const MENU_ITEMS = [
         parentKey: 'asset-management',
       },
       {
-        key: 'asset-request',
-        label: 'Asset Requests',
-        url: '/asset-management/asset-request',
+        key: 'all-asset-requests',
+        label: 'All Asset Requests',
+        url: '/asset-management/all-asset-requests',
         parentKey: 'asset-management',
       },
-      {
-        key: 'asset-maintainer',
-        label: 'Asset Maintainers',
-        url: '/asset-management/asset-maintainer',
+            {
+        key: 'my-asset-requests',
+        label: 'My Asset Requests',
+        url: '/asset-management/my-asset-requests',
         parentKey: 'asset-management',
       },
       {

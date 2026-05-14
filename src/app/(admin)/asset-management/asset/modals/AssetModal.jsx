@@ -6,7 +6,6 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useTimedState from '@/hooks/useTimedState'
 import { assetApi } from '../utils/assetApi'
-import { assetCategoryApi } from '../../asset-category/utils/assetCategoryApi'
 
 const EMPTY_FORM = {
   name: '',
@@ -18,20 +17,11 @@ const EMPTY_FORM = {
   purchase_date: '',
   purchase_cost: '',
   warranty_end_date: '',
-  default_useful_life_months: '',
-  default_residual_value: '',
-  depreciation_method: 'STRAIGHT_LINE',
-  depreciation_rate_annual: '',
   insurance_policy_no: '',
   insurance_expiry: '',
   insured_value: '',
 }
 
-const DEFAULT_DEPRECIATION_METHODS = {
-  STRAIGHT_LINE: 'Straight Line',
-  DIMINISHING: 'Diminishing / Reducing Balance',
-  STRAIGHT_LINE_PERCENT: 'Straight Line (rate of cost)',
-}
 
 const REQUIREMENT_PRIORITY = {
   REQUIRED: 0,
@@ -225,7 +215,6 @@ const AssetModal = ({
   const [locationOptions, setLocationOptions] = useState([])
   const [projectOptions, setProjectOptions] = useState([])
   const [employeeOptions, setEmployeeOptions] = useState([])
-  const [depreciationMethodOptions, setDepreciationMethodOptions] = useState(DEFAULT_DEPRECIATION_METHODS)
   const [landAreaUnitOptions, setLandAreaUnitOptions] = useState({})
   const [categoryDefaultsLoading, setCategoryDefaultsLoading] = useState(false)
   const [categoryDefaultsError, setCategoryDefaultsError] = useTimedState('')
@@ -248,16 +237,10 @@ const AssetModal = ({
     setLocationOptions([])
     setProjectOptions([])
     setEmployeeOptions([])
-    setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
     setLandAreaUnitOptions({})
     setCategoryDefaultsLoading(false)
     setCategoryDefaultsError('')
   }, [show, company, initialCategoryId, initialSubCategoryId])
-
-  const depreciationMethodDropdownOptions = useMemo(
-    () => Object.entries(depreciationMethodOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
-    [depreciationMethodOptions],
-  )
 
   const landAreaUnitDropdownOptions = useMemo(
     () => Object.entries(landAreaUnitOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
@@ -339,7 +322,6 @@ const AssetModal = ({
       setLocationOptions([])
       setProjectOptions([])
       setEmployeeOptions([])
-      setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
       setLandAreaUnitOptions({})
       setCategoryDefaultsLoading(false)
       setCategoryDefaultsError('')
@@ -354,26 +336,13 @@ const AssetModal = ({
       setCategoryDefaultsLoading(true)
       setCategoryDefaultsError('')
       try {
-        const [details, utils] = await Promise.all([assetCategoryApi.getById(formData.category), assetApi.getUtils(company, formData.category)])
+        const utils = await assetApi.getUtils(company, formData.category)
         if (!active) return
-
-        setFormData((prev) => ({
-          ...prev,
-          default_useful_life_months: details?.default_useful_life_months ?? '',
-          default_residual_value: details?.default_residual_value ?? '',
-          depreciation_method: details?.depreciation_method || prev.depreciation_method,
-          depreciation_rate_annual: details?.depreciation_rate_annual ?? '',
-        }))
 
         setAssetUtilsSubCategories(Array.isArray(utils?.asset_sub_categories) ? utils.asset_sub_categories : [])
         setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
         setProjectOptions(Array.isArray(utils?.projects) ? utils.projects : [])
         setEmployeeOptions(Array.isArray(utils?.employees) ? utils.employees : [])
-        setDepreciationMethodOptions(
-          utils && typeof utils.depreciation_method === 'object' && utils.depreciation_method !== null
-            ? utils.depreciation_method
-            : DEFAULT_DEPRECIATION_METHODS,
-        )
         setLandAreaUnitOptions(utils && typeof utils.land_area_units === 'object' && utils.land_area_units !== null ? utils.land_area_units : {})
       } catch (err) {
         if (!active) return
@@ -381,7 +350,6 @@ const AssetModal = ({
         setLocationOptions([])
         setProjectOptions([])
         setEmployeeOptions([])
-        setDepreciationMethodOptions(DEFAULT_DEPRECIATION_METHODS)
         setLandAreaUnitOptions({})
         setAssetUtilsError(err.message || 'Failed to load asset options.')
         setCategoryDefaultsError(err.message || 'Failed to load category defaults.')
@@ -467,7 +435,10 @@ const AssetModal = ({
   }, [selectedSubCategoryDetails])
 
   const visibleDynamicRequirements = useMemo(
-    () => dynamicRequirements.filter((item) => item.requirement !== 'HIDDEN' && item.field_key),
+    () =>
+      dynamicRequirements.filter(
+        (item) => item.requirement !== 'HIDDEN' && item.field_key && !Object.values(ASSIGNMENT_FIELD_KEYS).includes(item.api_field_key),
+      ),
     [dynamicRequirements],
   )
 
@@ -484,10 +455,6 @@ const AssetModal = ({
         current_location: '',
         project: '',
         custodian: '',
-        default_useful_life_months: '',
-        default_residual_value: '',
-        depreciation_method: 'STRAIGHT_LINE',
-        depreciation_rate_annual: '',
       }))
       setDynamicRequirements([])
       setDynamicValues({})
@@ -504,14 +471,51 @@ const AssetModal = ({
     e.preventDefault()
     setClientValidationError('')
 
+    if (!formData.category) {
+      setClientValidationError('Category is required.')
+      return
+    }
+    if (!formData.sub_category) {
+      setClientValidationError('Sub Category is required.')
+      return
+    }
+    if (!formData.name.trim()) {
+      setClientValidationError('Name is required.')
+      return
+    }
+    if (!formData.current_location) {
+      setClientValidationError('Current Location is required.')
+      return
+    }
+    if (!formData.project) {
+      setClientValidationError('Project is required.')
+      return
+    }
+    if (!formData.custodian) {
+      setClientValidationError('Custodian is required.')
+      return
+    }
+
     const dynamicPayload = {}
+    let dynamicValidationError = ''
     visibleDynamicRequirements.forEach((item) => {
       const rawValue = dynamicValues[item.field_key]
+      const isRequired = item.requirement === 'REQUIRED'
+
+      if (isRequired && (rawValue === undefined || rawValue === null || String(rawValue).trim() === '')) {
+        if (!dynamicValidationError) dynamicValidationError = `${item.field_name} is required.`
+      }
+
       if (rawValue === undefined || rawValue === null || rawValue === '') return
 
       const inputType = getDynamicInputType(item.field_name)
       dynamicPayload[item.api_field_key || item.field_key] = inputType === 'text' ? String(rawValue).trim() : rawValue
     })
+
+    if (dynamicValidationError) {
+      setClientValidationError(dynamicValidationError)
+      return
+    }
 
     if (dynamicPayload.ip_address && !isValidIpAddress(dynamicPayload.ip_address)) {
       setClientValidationError('ip_address: Enter a valid IPv4 or IPv6 address.')
@@ -524,16 +528,12 @@ const AssetModal = ({
       category: Number(formData.category),
       sub_category: Number(formData.sub_category),
       ...dynamicPayload,
-      current_location: formData.current_location || dynamicPayload.current_location || undefined,
-      project: formData.project || dynamicPayload.project || undefined,
-      custodian: formData.custodian || dynamicPayload.custodian || undefined,
+      current_location: formData.current_location || undefined,
+      project: formData.project || undefined,
+      custodian: formData.custodian || undefined,
       purchase_date: formData.purchase_date || dynamicPayload.purchase_date || undefined,
       purchase_cost: formData.purchase_cost || dynamicPayload.purchase_cost || undefined,
       warranty_end_date: formData.warranty_end_date || dynamicPayload.warranty_end_date || undefined,
-      useful_life_months: formData.default_useful_life_months === '' ? undefined : Number(formData.default_useful_life_months),
-      residual_value: formData.default_residual_value || dynamicPayload.residual_value || undefined,
-      depreciation_method: formData.depreciation_method || dynamicPayload.depreciation_method,
-      depreciation_rate_annual: formData.depreciation_rate_annual || dynamicPayload.depreciation_rate_annual || undefined,
       insurance_policy_no: formData.insurance_policy_no.trim() || dynamicPayload.insurance_policy_no || undefined,
       insurance_expiry: formData.insurance_expiry || dynamicPayload.insurance_expiry || undefined,
       insured_value: formData.insured_value || dynamicPayload.insured_value || undefined,
@@ -612,57 +612,42 @@ const AssetModal = ({
             </Col>
 
             <Col md={6}>
-              <Form.Group>
-                <Form.Label>Useful Life (months)</Form.Label>
-                <Form.Control
-                  type="number"
-                  min={1}
-                  value={formData.default_useful_life_months}
-                  onChange={(e) => handleChange('default_useful_life_months', e.target.value)}
-                  placeholder="e.g. 60"
-                />
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="Current Location"
+                required
+                options={locationDropdownOptions}
+                value={formData.current_location}
+                onChange={(e) => handleChange('current_location', e.target.value)}
+                placeholder="Select current location..."
+                showIcon={false}
+                disabled={assetUtilsLoading || !formData.category}
+              />
             </Col>
 
             <Col md={6}>
-              <Form.Group>
-                <Form.Label>Residual Value</Form.Label>
-                <Form.Control
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={formData.default_residual_value}
-                  onChange={(e) => handleChange('default_residual_value', e.target.value)}
-                  placeholder="e.g. 5000"
-                />
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="Project"
+                required
+                options={projectDropdownOptions}
+                value={formData.project}
+                onChange={(e) => handleChange('project', e.target.value)}
+                placeholder="Select project..."
+                showIcon={false}
+                disabled={assetUtilsLoading || !formData.category}
+              />
             </Col>
 
             <Col md={6}>
-              <Form.Group>
-                <Form.Label>Depreciation Method</Form.Label>
-                <Form.Select value={formData.depreciation_method} onChange={(e) => handleChange('depreciation_method', e.target.value)}>
-                  {depreciationMethodDropdownOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Depreciation Rate Annual (%)</Form.Label>
-                <Form.Control
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={formData.depreciation_rate_annual}
-                  onChange={(e) => handleChange('depreciation_rate_annual', e.target.value)}
-                  placeholder="e.g. 10"
-                />
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="Custodian"
+                required
+                options={employeeDropdownOptions}
+                value={formData.custodian}
+                onChange={(e) => handleChange('custodian', e.target.value)}
+                placeholder="Select custodian..."
+                showIcon={false}
+                disabled={assetUtilsLoading || !formData.category}
+              />
             </Col>
 
             {requirementsError && (

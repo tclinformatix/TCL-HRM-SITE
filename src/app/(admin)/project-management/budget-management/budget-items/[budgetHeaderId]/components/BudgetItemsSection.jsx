@@ -77,13 +77,6 @@ const BudgetItemsSection = ({
     const activeBackendSearch = useRef('');
     const allItemsRef         = useRef([]);  // flat list of all items for client-side search
 
-    // ── Submit/Resubmit ───────────────────────────────────────────────────────
-    const [canResubmit,      setCanResubmit]      = useState(false);
-    const [submitLoading,    setSubmitLoading]    = useState(false);
-    const [resubmitChecking, setResubmitChecking] = useState(false);
-    const [confirmAction,    setConfirmAction]    = useState(null); // 'submit' | 'resubmit' | null
-    const [confirmError,     setConfirmError]     = useState('');
-
     // ── Collapsible sections ──────────────────────────────────────────────────
     const [collapsedSections, setCollapsedSections] = useState(new Set());
 
@@ -133,25 +126,6 @@ const BudgetItemsSection = ({
         if (latestVersionId != null) setSelectedVersionId(String(latestVersionId));
     }, [latestVersionId]);
 
-    // ── Check can-resubmit on mount ─
-    useEffect(() => {
-        // const isDraft = headerStatus === 'Draft';
-        // const hasSubmitPerms = uiPermissions.canSubmit || uiPermissions.canResubmit;
-        // if (!isDraft || !hasSubmitPerms || !budgetHeaderId) return;
-        if (!budgetHeaderId) return;
-
-        setResubmitChecking(true);
-        boqBudgetingApi.canResubmit(budgetHeaderId)
-            .then(data => {
-                // The API response indicates if resubmission is allowed
-                // Truthy response (any non-error) means can resubmit
-                setCanResubmit(true);
-            })
-            .catch(() => {
-                setCanResubmit(false);
-            })
-            .finally(() => setResubmitChecking(false));
-    }, [budgetHeaderId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Fetch items ───────────────────────────────────────────────────────────
     const fetchItems = useCallback(async (page = 1, search = '') => {
@@ -340,31 +314,7 @@ const BudgetItemsSection = ({
         }
     }, [selected, pagination.currentPage, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── Submit / Resubmit ─────────────────────────────────────────────────────
-    const handleSubmitAction = async () => {
-        setSubmitLoading(true);
-        setConfirmError('');
-        try {
-            if (canResubmit) {
-                await boqBudgetingApi.resubmit(budgetHeaderId);
-                showAlert('Budgeting header resubmitted for approval.', 'success');
-            } else {
-                await boqBudgetingApi.submitForApproval(budgetHeaderId);
-                showAlert('Budgeting header submitted for approval.', 'success');
-            }
-            setConfirmAction(null);
-            onRefresh();
-        } catch (err) {
-            setConfirmError(err.message || 'Failed to submit budgeting header.');
-        } finally {
-            setSubmitLoading(false);
-        }
-    };
-
-    // ── Computed ──────────────────────────────────────────────────────────────
     const isDraft = headerStatus === 'Draft';
-    const showSubmitBtn = (canResubmit && uiPermissions.canResubmit) ||
-        (!canResubmit && uiPermissions.canSubmit && isDraft);
 
     const totalItemCount = Object.values(sections).reduce((acc, t) =>
         acc + t.categories.reduce((a, c) => a + c.data.length, 0), 0);
@@ -552,24 +502,6 @@ const BudgetItemsSection = ({
                         </div>
                     )}
 
-                    {/* ── Submit / Resubmit button ─────────────────── */}
-                    {showSubmitBtn && (
-                        <div className="border-top px-3 py-3 d-flex justify-content-end">
-                            <Button
-                                variant={canResubmit ? 'warning' : 'primary'}
-                                onClick={() => { setConfirmError(''); setConfirmAction(canResubmit ? 'resubmit' : 'submit'); }}
-                                disabled={submitLoading || resubmitChecking}
-                            >
-                                {resubmitChecking ? (
-                                    <><Spinner animation="border" size="sm" className="me-1" />Checking…</>
-                                ) : canResubmit ? (
-                                    <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Resubmit for Approval</>
-                                ) : (
-                                    <><IconifyIcon icon="solar:upload-minimalistic-broken" className="me-1" />Submit for Approval</>
-                                )}
-                            </Button>
-                        </div>
-                    )}
 
                 </CardBody>
             </Card>
@@ -614,20 +546,6 @@ const BudgetItemsSection = ({
                 modelName="Budget Item"
             />
 
-            <ActionConfirmModal
-                show={!!confirmAction}
-                onHide={() => { setConfirmAction(null); setConfirmError(''); }}
-                onConfirm={handleSubmitAction}
-                icon={confirmAction === 'resubmit' ? 'solar:restart-circle-broken' : 'solar:upload-minimalistic-broken'}
-                actionName={confirmAction === 'resubmit' ? 'Resubmit' : 'Submit'}
-                actionTimeName={confirmAction === 'resubmit' ? 'Resubmitting' : 'Submitting'}
-                variant={confirmAction === 'resubmit' ? 'warning' : 'primary'}
-                message={confirmAction === 'resubmit'
-                    ? 'Resubmit this budgeting header for re-approval?'
-                    : 'Submit this budgeting header for approval?'}
-                submitting={submitLoading}
-                error={confirmError}
-            />
         </>
     );
 };

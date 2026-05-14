@@ -363,9 +363,9 @@ export const secureTokenManager = {
       localStorage.removeItem('access_token')
       localStorage.removeItem('refresh_token')
 
-      // ✅ Broadcast logout to other tabs
-      localStorage.setItem('auth_logout_signal', Date.now().toString())
-      setTimeout(() => localStorage.removeItem('auth_logout_signal'), 1000)
+      // ✅ Optional: Broadcast logout to other tabs (Disabled as per user request)
+      // localStorage.setItem('auth_logout_signal', Date.now().toString())
+      // setTimeout(() => localStorage.removeItem('auth_logout_signal'), 1000)
 
       // console.log('✅ All auth data cleared successfully');
     } catch (e) {
@@ -590,19 +590,18 @@ if (isBrowser) {
         // Token updated in another tab - sync to this tab
         sessionStorage.setItem(sessionKey, event.newValue)
         // console.log('🔄 Synced token from another tab:', sessionKey);
-      } else if (event.oldValue && !event.newValue) {
-        // Token removed in another tab - remove from this tab
-        sessionStorage.removeItem(sessionKey)
-        // console.log('🗑️ Token removed in another tab:', sessionKey);
       }
+      // Note: Token removal (logout) is NOT synced to keep logout tab-specific
     }
 
-    // Handle logout in other tabs
+    // Handle logout in other tabs (Disabled as per user request)
+    /*
     if (event.key === 'auth_logout_signal' && event.newValue) {
       // console.log('🚪 Logout detected in another tab');
       secureTokenManager.clearAll()
       window.location.href = '/auth/sign-in'
     }
+    */
   })
 }
 

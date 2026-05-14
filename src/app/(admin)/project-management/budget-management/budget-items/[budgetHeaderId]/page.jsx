@@ -2,7 +2,7 @@
 
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Alert, Button, Col, Row } from 'react-bootstrap';
 import IconifyIcon         from '@/components/wrappers/IconifyIcon';
 import PageTitle           from '@/components/PageTitle';
 import PageAccessGuard     from '@/components/PageAccessGuard';
@@ -45,6 +45,8 @@ const BudgetItemsPage = () => {
     // ── Data ──────────────────────────────────────────────────────────────────
     const [data,    setData]    = useState(null);
     const [loading, setLoading] = useState(true);
+
+    const [submitting, setSubmitting] = useState(false);
     const [error,   setError]   = useState('');
 
     // ── Alert ─────────────────────────────────────────────────────────────────
@@ -77,6 +79,25 @@ const BudgetItemsPage = () => {
     }, [budgetHeaderId]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
+
+    const handleWorkflowAction = useCallback(async (action) => {
+        if (!budgetHeaderId) return;
+        setSubmitting(true);
+        try {
+            if (action === 'submit') {
+                await boqBudgetingApi.submitForApproval(budgetHeaderId);
+            } else if (action === 'resubmit') {
+                await boqBudgetingApi.resubmit(budgetHeaderId);
+            }
+            showAlert(`Budget ${action}ted successfully.`, 'success');
+            fetchData();
+        } catch (err) {
+            showAlert(err.message || `Failed to ${action} budget.`, 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    }, [budgetHeaderId, fetchData, showAlert]);
+
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permLoading) {
@@ -133,11 +154,32 @@ const BudgetItemsPage = () => {
                                 onRefresh={fetchData}
                             />
 
+                            {/* Workflow Actions */}
+                            {(data.can_submit || data.can_resubmit) && (
+                                <Row className="mt-3">
+                                    <Col xl={12} className="d-flex justify-content-end gap-2">
+                                        {data.can_submit && uiPermissions.canSubmit && (
+                                            <Button variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                {submitting ? 'Submitting...' : 'Submit'}
+                                            </Button>
+                                        )}
+                                        {data.can_resubmit && uiPermissions.canResubmit && (
+                                            <Button variant="primary" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('resubmit')}>
+                                                <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                                                {submitting ? 'Resubmitting...' : 'Resubmit'}
+                                            </Button>
+                                        )}
+                                    </Col>
+                                </Row>
+                            )}
+
                             {data.signatory_details && Object.keys(data.signatory_details).length > 0 && (
                                 <Row className="mt-3">
                                     <Col xl={12}>
                                         <SignatoryCard
                                             signatory_details={data.signatory_details}
+                                            signatory_history={data.signatory_history || {}}
                                             objectId={data.boq_budget_latest_version_pk}
                                             // taskId={data.id}
                                             modelName={'boqbudgetversion'}

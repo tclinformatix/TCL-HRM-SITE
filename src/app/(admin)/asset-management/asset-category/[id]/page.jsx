@@ -24,10 +24,12 @@ import { usePathname } from 'next/navigation'
 const EMPTY_EDIT_FORM = {
   name: '',
   description: '',
+  default_is_depreciable: true,
+  default_depreciation_method: 'STRAIGHT_LINE',
   default_useful_life_months: '',
-  default_residual_value: '',
-  depreciation_method: 'STRAIGHT_LINE',
-  depreciation_rate_annual: '',
+  default_residual_percent: '',
+  default_depreciation_rate: '',
+  default_convention: 'FULL_MONTH',
 }
 
 const DEFAULT_LEVELS = {
@@ -64,6 +66,7 @@ const AssetCategoryDetailsPage = () => {
 
   const [category, setCategory] = useState(null)
   const [depreciationMethods, setDepreciationMethods] = useState({})
+  const [conventionChoices, setConventionChoices] = useState({})
   const [requirementLevels, setRequirementLevels] = useState({})
   const [requirementsFields, setRequirementsFields] = useState([])
   const [requirementsList, setRequirementsList] = useState([])
@@ -81,6 +84,8 @@ const AssetCategoryDetailsPage = () => {
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [historyItem, setHistoryItem] = useState(null)
+
+  const isRateRequired = editForm.default_depreciation_method === 'REDUCING_BALANCE' || editForm.default_depreciation_method === 'FIXED_PERCENTAGE'
 
   const [subCategoriesRows, setSubCategoriesRows] = useState([])
   const [subCategoriesPagination, setSubCategoriesPagination] = useState({
@@ -282,10 +287,12 @@ const AssetCategoryDetailsPage = () => {
       setEditForm({
         name: details?.name ?? '',
         description: details?.description ?? '',
+        default_is_depreciable: details?.default_is_depreciable ?? true,
+        default_depreciation_method: details?.default_depreciation_method || 'STRAIGHT_LINE',
         default_useful_life_months: details?.default_useful_life_months ?? '',
-        default_residual_value: details?.default_residual_value ?? '',
-        depreciation_method: details?.depreciation_method || 'STRAIGHT_LINE',
-        depreciation_rate_annual: details?.depreciation_rate_annual ?? '',
+        default_residual_percent: details?.default_residual_percent ?? '',
+        default_depreciation_rate: details?.default_depreciation_rate ?? '',
+        default_convention: details?.default_convention || 'FULL_MONTH',
       })
 
       const resolvedCompanyId = details?.company
@@ -298,6 +305,7 @@ const AssetCategoryDetailsPage = () => {
         const utils = await assetCategoryApi.getUtils(companyId)
         const choices = Object.entries(utils.asset_field_choices || {}).map(([value, label]) => ({ value, label }))
         setDepreciationMethods(utils.asset_depreciation_method || {})
+        setConventionChoices(utils.asset_depreciation_convention || {})
         setRequirementLevels(utils.asset_field_requirement_level || {})
         setRequirementsFields(choices)
       }
@@ -324,15 +332,24 @@ const AssetCategoryDetailsPage = () => {
     })
   }, [requirementLevels])
 
+  // ── Clear rate if method changes to one that doesn't require it ───────────
+  useEffect(() => {
+    if (!isRateRequired && editForm.default_depreciation_rate !== '') {
+      setEditForm((prev) => ({ ...prev, default_depreciation_rate: '' }))
+    }
+  }, [editForm.default_depreciation_method, isRateRequired]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleCancelEdit = useCallback(() => {
     setEditMode(false)
     setEditForm({
       name: category?.name ?? '',
       description: category?.description ?? '',
+      default_is_depreciable: category?.default_is_depreciable ?? true,
+      default_depreciation_method: category?.default_depreciation_method || 'STRAIGHT_LINE',
       default_useful_life_months: category?.default_useful_life_months ?? '',
-      default_residual_value: category?.default_residual_value ?? '',
-      depreciation_method: category?.depreciation_method || 'STRAIGHT_LINE',
-      depreciation_rate_annual: category?.depreciation_rate_annual ?? '',
+      default_residual_percent: category?.default_residual_percent ?? '',
+      default_depreciation_rate: category?.default_depreciation_rate ?? '',
+      default_convention: category?.default_convention || 'FULL_MONTH',
     })
   }, [category])
 
@@ -348,12 +365,20 @@ const AssetCategoryDetailsPage = () => {
       const payload = {
         name: editForm.name.trim(),
         description: editForm.description.trim(),
-        depreciation_method: editForm.depreciation_method,
+        default_is_depreciable: editForm.default_is_depreciable,
+        default_depreciation_method: editForm.default_depreciation_method,
+        default_convention: editForm.default_convention,
       }
 
       if (editForm.default_useful_life_months !== '') payload.default_useful_life_months = Number(editForm.default_useful_life_months)
-      if (editForm.default_residual_value !== '') payload.default_residual_value = editForm.default_residual_value
-      if (editForm.depreciation_rate_annual !== '') payload.depreciation_rate_annual = editForm.depreciation_rate_annual
+      if (editForm.default_residual_percent !== '') payload.default_residual_percent = Number(editForm.default_residual_percent)
+      
+      const isRateRequired = editForm.default_depreciation_method === 'REDUCING_BALANCE' || editForm.default_depreciation_method === 'FIXED_PERCENTAGE'
+      if (isRateRequired && editForm.default_depreciation_rate !== '') {
+        payload.default_depreciation_rate = Number(editForm.default_depreciation_rate)
+      } else {
+        payload.default_depreciation_rate = null
+      }
 
       await assetCategoryApi.update(categoryId, payload)
       showToast('Asset category updated successfully.', 'success')
@@ -564,8 +589,8 @@ const AssetCategoryDetailsPage = () => {
                           <Form.Group>
                             <Form.Label>Depreciation Method</Form.Label>
                             <Form.Select
-                              value={editForm.depreciation_method}
-                              onChange={(e) => setEditForm((prev) => ({ ...prev, depreciation_method: e.target.value }))}
+                              value={editForm.default_depreciation_method}
+                              onChange={(e) => setEditForm((prev) => ({ ...prev, default_depreciation_method: e.target.value }))}
                               disabled={savingEdit}>
                               {Object.entries(depreciationMethods).map(([key, label]) => (
                                 <option key={key} value={key}>
@@ -589,29 +614,56 @@ const AssetCategoryDetailsPage = () => {
                         </Col>
                         <Col md={4}>
                           <Form.Group>
-                            <Form.Label>Default Residual Value</Form.Label>
+                            <Form.Label>Default Residual Percent (%)</Form.Label>
                             <Form.Control
                               type="number"
                               min={0}
+                              max={100}
                               step="0.01"
-                              value={editForm.default_residual_value}
-                              onChange={(e) => setEditForm((prev) => ({ ...prev, default_residual_value: e.target.value }))}
+                              value={editForm.default_residual_percent}
+                              onChange={(e) => setEditForm((prev) => ({ ...prev, default_residual_percent: e.target.value }))}
                               disabled={savingEdit}
                             />
                           </Form.Group>
                         </Col>
                         <Col md={4}>
                           <Form.Group>
-                            <Form.Label>Depreciation Rate Annual (%)</Form.Label>
+                            <Form.Label>Depreciation Rate (%)</Form.Label>
                             <Form.Control
                               type="number"
                               min={0}
                               step="0.01"
-                              value={editForm.depreciation_rate_annual}
-                              onChange={(e) => setEditForm((prev) => ({ ...prev, depreciation_rate_annual: e.target.value }))}
-                              disabled={savingEdit}
+                              value={editForm.default_depreciation_rate}
+                              onChange={(e) => setEditForm((prev) => ({ ...prev, default_depreciation_rate: e.target.value }))}
+                              disabled={savingEdit || !isRateRequired}
+                              placeholder={isRateRequired ? 'e.g. 10' : 'N/A'}
                             />
                           </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                          <Form.Group>
+                            <Form.Label>Default Convention</Form.Label>
+                            <Form.Select
+                              value={editForm.default_convention}
+                              onChange={(e) => setEditForm((prev) => ({ ...prev, default_convention: e.target.value }))}
+                              disabled={savingEdit}>
+                              {Object.entries(conventionChoices).map(([key, label]) => (
+                                <option key={key} value={key}>
+                                  {label}
+                                </option>
+                              ))}
+                            </Form.Select>
+                          </Form.Group>
+                        </Col>
+                        <Col md={6} className="d-flex align-items-end pb-1">
+                          <Form.Check
+                            type="switch"
+                            id="edit-default-is-depreciable"
+                            label="Default Is Depreciable"
+                            checked={editForm.default_is_depreciable}
+                            onChange={(e) => setEditForm((prev) => ({ ...prev, default_is_depreciable: e.target.checked }))}
+                            disabled={savingEdit}
+                          />
                         </Col>
                         <Col md={12}>
                           <Form.Group>
@@ -641,7 +693,13 @@ const AssetCategoryDetailsPage = () => {
                             <Col sm={6}>
                               <span className="d-block text-muted small mb-1">Method</span>
                               <span className="text-dark fw-medium">
-                                {depreciationMethods[category?.depreciation_method] || category?.depreciation_method || '-'}
+                                {depreciationMethods[category?.default_depreciation_method] || category?.default_depreciation_method || '-'}
+                              </span>
+                            </Col>
+                            <Col sm={6}>
+                              <span className="d-block text-muted small mb-1">Convention</span>
+                              <span className="text-dark fw-medium">
+                                {conventionChoices[category?.default_convention] || category?.default_convention || '-'}
                               </span>
                             </Col>
                             <Col sm={6}>
@@ -651,14 +709,20 @@ const AssetCategoryDetailsPage = () => {
                               </span>
                             </Col>
                             <Col sm={6}>
-                              <span className="d-block text-muted small mb-1">Residual Value</span>
-                              <span className="text-dark fw-medium">{category?.default_residual_value ?? '-'}</span>
+                              <span className="d-block text-muted small mb-1">Residual Percent</span>
+                              <span className="text-dark fw-medium">{category?.default_residual_percent ? `${category.default_residual_percent} %` : '-'}</span>
                             </Col>
                             <Col sm={6}>
-                              <span className="d-block text-muted small mb-1">Annual Rate</span>
+                              <span className="d-block text-muted small mb-1">Depreciation Rate</span>
                               <span className="text-dark fw-medium">
-                                {category?.depreciation_rate_annual ? `${category.depreciation_rate_annual} %` : '-'}
+                                {category?.default_depreciation_rate ? `${category.default_depreciation_rate} %` : '-'}
                               </span>
+                            </Col>
+                            <Col sm={6}>
+                              <span className="d-block text-muted small mb-1">Is Depreciable</span>
+                              <Badge bg={category?.default_is_depreciable ? 'success' : 'danger'} className="bg-opacity-10 text-capitalize" style={{ color: category?.default_is_depreciable ? 'var(--bs-success)' : 'var(--bs-danger)' }}>
+                                {category?.default_is_depreciable ? 'Yes' : 'No'}
+                              </Badge>
                             </Col>
                           </Row>
                         </div>
