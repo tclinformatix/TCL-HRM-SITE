@@ -40,7 +40,7 @@ export const assetRequestApi = {
       params.set(key, String(value))
     })
 
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-request/list/?${params.toString()}`, {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/my-asset-request/list/?${params.toString()}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
@@ -58,7 +58,7 @@ export const assetRequestApi = {
       params.set(key, String(value))
     })
 
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-request/list-all/?${params.toString()}`, {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/my-asset-request/list-all/?${params.toString()}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)

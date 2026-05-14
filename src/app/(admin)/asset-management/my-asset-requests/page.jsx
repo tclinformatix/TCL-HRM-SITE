@@ -1,14 +1,19 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { toPositiveInt } from '@/utils/query'
+import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { assetApi } from '../asset/utils/assetApi'
+import { assetRequestApi } from './utils/assetRequestApi'
 import MyAssetRequestFilters from './components/MyAssetRequestFilters'
+import MyAssetRequestTableSection from './components/MyAssetRequestTableSection'
+import { useMyAssetRequestTableConfig } from './hooks/useMyAssetRequestTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -47,6 +52,8 @@ const MyAssetRequestsPage = () => {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
+  const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
+  const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('my-asset-requests', [
     'view',
@@ -71,16 +78,46 @@ const MyAssetRequestsPage = () => {
   const subCategoryId = searchParams.get('sub_category_id') || ''
   const requestType = searchParams.get('request_type') || ''
   const projectId = searchParams.get('project_id') || ''
+  const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
+  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
+  const searchTextFromUrl = searchParams.get('search') || ''
 
   const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
+  const [requests, setRequests] = useState([])
+  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
+  const [tableLoading, setTableLoading] = useState(false)
   const [initLoading, setInitLoading] = useState(true)
   const [statusFilterOptions, setStatusFilterOptions] = useState([])
   const [categoryOptions, setCategoryOptions] = useState([])
   const [subCategoryOptions, setSubCategoryOptions] = useState([])
   const [projectOptions, setProjectOptions] = useState([])
+  const [searchText, setSearchText] = useState(searchTextFromUrl)
 
   const companyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name ?? '', [companies, company])
+
+  const fetchRequests = useCallback(
+    async (companyId, page, size, filters = {}) => {
+      if (!companyId) return
+      setTableLoading(true)
+      try {
+        const data = await assetRequestApi.list(companyId, size, page, filters)
+        setRequests(data.results || [])
+        setPagination({
+          currentPage: data.current_page ?? 1,
+          totalPage: data.total_pages ?? 1,
+          previousPage: data.previous,
+          nextPage: data.next,
+          totalRecords: data.count ?? 0,
+        })
+      } catch (err) {
+        showToast(err.message || 'Failed to fetch asset requests.', 'danger')
+      } finally {
+        setTableLoading(false)
+      }
+    },
+    [],
+  )
 
   const loadOptions = useCallback(
     async (companyId, categoryId = null) => {
@@ -145,9 +182,42 @@ const MyAssetRequestsPage = () => {
     })()
   }, [])
 
+  const activeFilters = useMemo(() => {
+    const filters = {}
+    if (status) filters.status = status
+    if (categoryId) filters.category_id = categoryId
+    if (subCategoryId) filters.sub_category_id = subCategoryId
+    if (requestType) filters.request_type = requestType
+    if (projectId) filters.project_id = projectId
+    if (searchTextFromUrl) filters.search = searchTextFromUrl
+    return filters
+  }, [status, categoryId, subCategoryId, requestType, projectId, searchTextFromUrl])
+
+  useEffect(() => {
+    if (!company || initLoading) return
+
+    const debounce = setTimeout(() => {
+      fetchRequests(company, page, pageSize, activeFilters)
+    }, 350)
+
+    return () => clearTimeout(debounce)
+  }, [company, page, pageSize, activeFilters, fetchRequests, initLoading])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
+
   const handleCompanyChange = useCallback(
     async (id) => {
       setCompany(id)
+      setRequests([])
+      setPagination(EMPTY_PAGINATION)
+      setSearchText('')
       await loadOptions(id)
       patchUrl({ company: id }, ['status', 'category_id', 'sub_category_id', 'request_type', 'project_id', 'search', 'page'])
     },
@@ -164,7 +234,8 @@ const MyAssetRequestsPage = () => {
   }, [patchUrl, company, loadOptions])
 
   const handleResetFilter = useCallback(async () => {
-    patchUrl({}, ['status', 'category_id', 'sub_category_id', 'request_type', 'project_id', 'page'])
+    setSearchText('')
+    patchUrl({}, ['status', 'category_id', 'sub_category_id', 'request_type', 'project_id', 'search', 'page'])
     await loadOptions(company)
   }, [patchUrl, company, loadOptions])
 
@@ -177,11 +248,22 @@ const MyAssetRequestsPage = () => {
     { value: 'PROJECT', label: 'Project' },
   ]
 
+  const { columns, actions } = useMyAssetRequestTableConfig({
+    can,
+    onDelete: (row) => {
+      // TODO: Open Delete Modal
+    },
+    onView: (row) => {
+      router.push(`/asset-management/my-asset-requests/${row.id}?company=${company}`)
+    },
+    onHistory: (row) => {
+      // TODO: Open History Modal for specific request
+    },
+  })
+
   if (permissionsLoading || initLoading) {
     return <LoadingComponent subName="Asset Management" title="My Asset Requests" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
   }
-
-  
 
   return (
     <PageAccessGuard featureName="my-asset-requests" requiredAction="view">
@@ -207,8 +289,27 @@ const MyAssetRequestsPage = () => {
               }}
               onFilterChange={handleFilterChange}
               onResetFilter={handleResetFilter}
-              canResetFilter={Boolean(status || categoryId || subCategoryId || requestType || projectId)}
+              canResetFilter={Boolean(status || categoryId || subCategoryId || requestType || projectId || searchTextFromUrl)}
               canCreate={can.create}
+              onCreateRequest={() => {
+                // TODO: Open Create Modal
+              }}
+            />
+
+            <MyAssetRequestTableSection
+              data={requests}
+              columns={columns}
+              actions={actions}
+              pagination={pagination}
+              tableLoading={tableLoading}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onClearSearch={() => setSearchText('')}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              company={company}
+              onRowClick={(row) => router.push(`/asset-management/my-asset-requests/${row.id}?company=${company}`)}
             />
           </Col>
         </Row>
@@ -217,8 +318,7 @@ const MyAssetRequestsPage = () => {
   )
 }
 
-
-
 export default MyAssetRequestsPage
+
 
 
