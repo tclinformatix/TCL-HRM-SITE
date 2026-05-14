@@ -121,7 +121,7 @@ const AllAssetRequestsPage = () => {
   )
 
   const loadOptions = useCallback(
-    async (companyId) => {
+    async (companyId, categoryId = null) => {
       if (!companyId) {
         setCategoryOptions([])
         setSubCategoryOptions([])
@@ -132,14 +132,14 @@ const AllAssetRequestsPage = () => {
       }
 
       try {
-        const utils = await allAssetRequestApi.getUtils(companyId)
-        setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories : [])
-        setProjectOptions(Array.isArray(utils?.projects) ? utils.projects : [])
-        setEmployeeOptions(Array.isArray(utils?.employees) ? utils.employees : [])
-        setStatusFilterOptions(toStatusOptionsFromUtils(utils))
-        // Note: sub-categories might need another call or be part of categories. 
-        // In my-asset-requests it was part of getUtils(companyId, categoryId).
-        // For now we just load the main list.
+        const utils = await allAssetRequestApi.getUtils(companyId, categoryId)
+        if (!categoryId) {
+          setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories : [])
+          setProjectOptions(Array.isArray(utils?.projects) ? utils.projects : [])
+          setEmployeeOptions(Array.isArray(utils?.employees) ? utils.employees : [])
+          setStatusFilterOptions(toStatusOptionsFromUtils(utils))
+        }
+        setSubCategoryOptions(Array.isArray(utils?.sub_categories) ? utils.sub_categories : [])
       } catch (err) {
         showToast(err.message || 'Failed to load options.', 'danger')
       }
@@ -163,6 +163,7 @@ const AllAssetRequestsPage = () => {
 
         if (companyList.length > 0) {
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
+          const urlCategoryId = searchParams.get('category_id')
           let targetCompanyId = urlCompanyId
           
           if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
@@ -170,7 +171,7 @@ const AllAssetRequestsPage = () => {
           }
 
           setCompany(targetCompanyId)
-          await loadOptions(targetCompanyId)
+          await loadOptions(targetCompanyId, urlCategoryId)
 
           if (!urlCompanyId) {
             patchUrl('company', targetCompanyId)
@@ -228,8 +229,13 @@ const AllAssetRequestsPage = () => {
   )
 
   const handleFilterChange = useCallback(async (key, value) => {
-    patchUrl({ [key]: value, page: '1' })
-  }, [patchUrl])
+    if (key === 'category_id') {
+      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+      await loadOptions(company, value)
+    } else {
+      patchUrl({ [key]: value, page: '1' })
+    }
+  }, [patchUrl, company, loadOptions])
 
   const handleResetFilter = useCallback(async () => {
     setSearchText('')
