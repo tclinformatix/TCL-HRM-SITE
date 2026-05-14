@@ -3,7 +3,6 @@
 import { Badge, Button, Card, CardBody, Form, InputGroup, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmt } from '../../../requisition-list/utils/helper'
-import LineItemFormRow from './LineItemFormRow'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const Num = ({ v, dash = '—' }) =>
@@ -15,13 +14,17 @@ const Num = ({ v, dash = '—' }) =>
 
 const TH = ({ children, align = 'start', style }) => (
   <th
-    className={`text-${align} text-nowrap`}
-    style={{ fontSize: '0.75rem', fontWeight: 600, ...style }}>
+    className={`text-${align}`}
+    style={{ fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'normal', ...style }}>
     {children}
   </th>
 )
 
-// ── Data row for an existing saved line item ───────────────────────────────────
+// Columns: #, Type, Project Work, Item, Budget Qty, Total Committed Qty,
+// Remaining Qty on Req Date, Req Qty, Unit, Unit Price, Total, Remarks, Actions = 13
+const COL_COUNT = 13
+
+// ── Data row ──────────────────────────────────────────────────────────────────
 const DataRow = ({ item, index, canEdit, canAuditView, onEdit, onDelete, onHistory }) => (
   <tr style={{ verticalAlign: 'middle' }}>
     <td className="text-muted ps-2" style={{ width: 36 }}>
@@ -29,6 +32,9 @@ const DataRow = ({ item, index, canEdit, canAuditView, onEdit, onDelete, onHisto
     </td>
     <td>
       <small className="text-muted">{item.item_type_display || '—'}</small>
+    </td>
+    <td>
+      <small className="text-muted">{item.project_work_name || '—'}</small>
     </td>
     <td>
       <span className="fw-medium" style={{ fontSize: '0.83rem' }}>{item.item_name || '—'}</span>
@@ -43,20 +49,17 @@ const DataRow = ({ item, index, canEdit, canAuditView, onEdit, onDelete, onHisto
         </small>
       )}
     </td>
-    <td>
-      <small className="text-muted">{item.project_work_name || '—'}</small>
-    </td>
     <td className="text-end">
       <small className="text-muted"><Num v={item.boq_planned_quantity} /></small>
     </td>
+    <td className="text-end">
+      <span className="fw-medium" style={{ fontSize: '0.83rem' }}>
+        {item.requisition_quantity}
+      </span>
+    </td>
     <td className="text-center">
-      <small
-        className={
-          item.available_quantity != null && Number(item.available_quantity) <= 0
-            ? 'text-danger fw-medium'
-            : 'text-muted'
-        }>
-        <Num v={item.available_quantity} />
+      <small className="text-muted">
+        <Num v={item.total_committed_quantity_on_requisition_date} />
       </small>
     </td>
     <td className="text-center">
@@ -64,27 +67,17 @@ const DataRow = ({ item, index, canEdit, canAuditView, onEdit, onDelete, onHisto
         <Num v={item.remaining_quantity_on_requisition_date} />
       </small>
     </td>
-    <td className="text-center">
-      <small className="text-muted">
-        <Num v={item.total_consumed_quantity_on_requisition_date} />
-      </small>
-    </td>
     <td>
-      <small className="text-muted">{item.requisition_remarks || '—'}</small>
-    </td>
-    <td className="text-end">
-      <span className="fw-medium" style={{ fontSize: '0.83rem' }}>
-        {item.requisition_quantity}
-      </span>
-    </td>
-    <td>
-      <small className="text-muted">{item.unit_symbol || '—'}</small>
+      <small className="text-muted">{item.unit_name || '—'}</small>
     </td>
     <td className="text-end">
       <small>{fmt(item.unit_price)}</small>
     </td>
     <td className="text-end">
       <span className="fw-semibold">{fmt(item.line_total)}</span>
+    </td>
+    <td>
+      <small className="text-muted">{item.requisition_remarks || '—'}</small>
     </td>
     <td>
       <div className="d-flex gap-1 justify-content-center">
@@ -123,10 +116,6 @@ const DataRow = ({ item, index, canEdit, canAuditView, onEdit, onDelete, onHisto
   </tr>
 )
 
-// Total column count: #, Type, Item, Work Name, BOQ Qty, Available, Remaining,
-// Consumed, Remarks, Req Qty, Unit, Unit Price, Total, Actions = 14
-const COL_COUNT = 14
-
 // ── Component ─────────────────────────────────────────────────────────────────
 const LineItemsSection = ({
   lineItems = [],
@@ -141,15 +130,8 @@ const LineItemsSection = ({
   onEditItem,
   onDeleteItem,
   onViewHistory,
-  // Inline form-row props
-  pendingRows = [],
-  requisition = null,
-  projectWorks = [],
-  uoms = [],
-  onSaveInlineRow,
-  onCancelInlineRow,
 }) => {
-  const isEmpty = !loading && lineItems.length === 0 && pendingRows.length === 0
+  const isEmpty = !loading && lineItems.length === 0
 
   return (
     <Card className="border">
@@ -201,19 +183,18 @@ const LineItemsSection = ({
             style={{ fontSize: '0.83rem' }}>
             <thead className="table-light">
               <tr>
-                <TH style={{ width: 36 }}>#</TH>
-                <TH style={{ minWidth: 120 }}>Type</TH>
+                <TH style={{ minWidth: 36 }}>#</TH>
+                <TH style={{ minWidth: 110 }}>Type</TH>
+                <TH style={{ minWidth: 140 }}>Project Work</TH>
                 <TH style={{ minWidth: 200 }}>Item</TH>
-                <TH style={{ minWidth: 140 }}>Work Name</TH>
-                <TH align="end" style={{ minWidth: 80 }}>BOQ Qty</TH>
-                <TH align="center" style={{ minWidth: 80 }}>Available</TH>
-                <TH align="center" style={{ minWidth: 80 }}>Remaining</TH>
-                <TH align="center" style={{ minWidth: 80 }}>Consumed</TH>
-                <TH style={{ minWidth: 140 }}>Remarks</TH>
-                <TH align="end" style={{ minWidth: 90 }}>Req Qty</TH>
-                <TH style={{ minWidth: 80 }}>Unit</TH>
+                <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>Budget Quantity</TH>
+                <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>Requisition Quantity</TH>
+                <TH align="center" style={{ minWidth: 100, maxWidth: 120 }}>Total Committed Quantity</TH>
+                <TH align="center" style={{ minWidth: 110, maxWidth: 130 }}>Remaining Quantity on Requisition Date</TH>
+                <TH style={{ minWidth: 70 }}>Unit</TH>
                 <TH align="end" style={{ minWidth: 90 }}>Unit Price</TH>
                 <TH align="end" style={{ minWidth: 100 }}>Total</TH>
+                <TH style={{ minWidth: 130 }}>Remarks</TH>
                 <TH align="center" style={{ minWidth: 110 }}>Actions</TH>
               </tr>
             </thead>
@@ -247,32 +228,18 @@ const LineItemsSection = ({
                   </td>
                 </tr>
               ) : (
-                <>
-                  {lineItems.map((item, idx) => (
-                    <DataRow
-                      key={item.id}
-                      item={item}
-                      index={idx + 1}
-                      canEdit={canEdit}
-                      canAuditView={canAuditView}
-                      onEdit={onEditItem}
-                      onDelete={onDeleteItem}
-                      onHistory={onViewHistory}
-                    />
-                  ))}
-                  {pendingRows.map((pr) => (
-                    <LineItemFormRow
-                      key={pr.key}
-                      rowKey={pr.key}
-                      requisition={requisition}
-                      projectWorks={projectWorks}
-                      uoms={uoms}
-                      onSave={(payload) => onSaveInlineRow(pr.key, payload)}
-                      onCancel={() => onCancelInlineRow(pr.key)}
-                      submitting={pr.submitting}
-                    />
-                  ))}
-                </>
+                lineItems.map((item, idx) => (
+                  <DataRow
+                    key={item.id}
+                    item={item}
+                    index={idx + 1}
+                    canEdit={canEdit}
+                    canAuditView={canAuditView}
+                    onEdit={onEditItem}
+                    onDelete={onDeleteItem}
+                    onHistory={onViewHistory}
+                  />
+                ))
               )}
             </tbody>
 
@@ -280,13 +247,13 @@ const LineItemsSection = ({
               <tfoot>
                 <tr className="table-light">
                   <td
-                    colSpan={12}
+                    colSpan={10}
                     className="text-end fw-semibold"
                     style={{ fontSize: '0.85rem' }}>
                     Grand Total
                   </td>
                   <td className="text-end fw-semibold">{fmt(lineTotal)}</td>
-                  <td />
+                  <td colSpan={2} />
                 </tr>
               </tfoot>
             )}

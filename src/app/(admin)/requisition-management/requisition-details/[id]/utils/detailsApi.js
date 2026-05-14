@@ -130,17 +130,45 @@ export const detailsApi = {
     return Array.isArray(data) ? data : (data.results ?? [])
   },
 
+  /** Requisition item type options. */
+  getItemTypes: async () => {
+    const data = await fetch(
+      `${API_BASE}/api/requisition-management/requisition-management-utils/requisition-item-types/`,
+      { headers: getHeaders() },
+    ).then(handleResponse)
+    return Array.isArray(data) ? data : (data.results ?? [])
+  },
+
+  /** BOQ headers for a given project work ID. */
+  getBoqHeaders: async (projectWorkId = null) => {
+    if (!projectWorkId) return []
+    const qs = new URLSearchParams({ project_work_id: projectWorkId }).toString()
+    const data = await fetch(
+      `${API_BASE}/api/requisition-management/requisition-management-utils/boq-headers/?${qs}`,
+      { headers: getHeaders() },
+    ).then(handleResponse)
+    return Array.isArray(data) ? data : (data.results ?? [])
+  },
+
+  /** BOQ header line items for a given BOQ header ID. */
+  getBoqLineItems: async (boqHeaderId = null) => {
+    if (!boqHeaderId) return []
+    const qs = new URLSearchParams({ boq_header_id: boqHeaderId }).toString()
+    const data = await fetch(
+      `${API_BASE}/api/requisition-management/requisition-management-utils/boq-header-line-items/?${qs}`,
+      { headers: getHeaders() },
+    ).then(handleResponse)
+    return Array.isArray(data) ? data : (data.results ?? [])
+  },
+
   /**
-   * Items for a given requisition_item_type, optionally scoped to a project.
-   *
-   * item_type  : RAW_MATERIAL | SERVICE | CONSUMABLE | OVERHEAD | EQUIPMENT
-   * projectCode: required for RAW_MATERIAL / SERVICE / CONSUMABLE
-   *
-   * Returns items including boq_planned_quantity when item comes from BOQ.
+   * Items for a given requisition_item_type, optionally scoped to a project
+   * and a specific BOQ header line item.
    */
-  getItemsByType: async (itemType, projectCode = null) => {
+  getItemsByType: async (itemType, projectCode = null, boqHeaderLineItemId = null) => {
     const qs = new URLSearchParams({ item_type: itemType })
     if (projectCode) qs.set('project_code', projectCode)
+    if (boqHeaderLineItemId) qs.set('boq_header_line_item', boqHeaderLineItemId)
     const data = await fetch(
       `${API_BASE}/api/requisition-management/requisition-management-utils/items-by-type/?${qs}`,
       { headers: getHeaders() },

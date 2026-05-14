@@ -4,16 +4,17 @@ import { useEffect, useState } from 'react'
 import { Alert, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import { PRIORITY_OPTIONS } from '../utils/helper'
 import { requisitionApi } from '../utils/requisitionApi'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
 const EMPTY_FORM = {
-  project:                '',
-  cost_center:            '',
-  from_store:             '',
-  to_store:               '',
-  priority:               'MEDIUM',
-  description:            '',
-  requested_by:           '',
-  required_by_date:       '',
+  project: '',
+  cost_center: '',
+  from_store: '',
+  to_store: '',
+  priority: 'MEDIUM',
+  description: '',
+  requested_by: '',
+  required_by_date: '',
   expected_delivery_date: '',
 }
 
@@ -61,14 +62,14 @@ const SearchableSelect = ({ label, required, value, onChange, options, loading, 
 // ── Component ───────────────────────────────────────────────────────────────
 const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
   const [form, setForm] = useState(EMPTY_FORM)
-  const [projects,    setProjects]    = useState([])
+  const [projects, setProjects] = useState([])
   const [costCenters, setCostCenters] = useState([])
-  const [warehouses,  setWarehouses]  = useState([])
-  const [employees,   setEmployees]   = useState([])
+  const [warehouses, setWarehouses] = useState([])
+  const [employees, setEmployees] = useState([])
   const [loadingBase, setLoadingBase] = useState(false)
-  const [loadingCC,   setLoadingCC]   = useState(false)
-  const [submitting,  setSubmitting]  = useState(false)
-  const [error,       setError]       = useState('')
+  const [loadingCC, setLoadingCC] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
 
   const set = (key, val) => setForm((f) => ({ ...f, [key]: val }))
 
@@ -117,11 +118,12 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
   useEffect(() => {
     if (!form.project) { setCostCenters([]); return }
     let cancelled = false
+    const projCode = form.project
     const load = async () => {
       setLoadingCC(true)
       set('cost_center', '')
       try {
-        const ccs = await requisitionApi.getCostCenters(form.project)
+        const ccs = await requisitionApi.getCostCenters(projCode)
         if (cancelled) return
         setCostCenters(ccs.map((c) => ({
           value: c.id,
@@ -144,15 +146,15 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
     setSubmitting(true)
     try {
       const payload = {
-        project:                form.project       || undefined,
-        cost_center:            form.cost_center   || null,
-        from_store:             form.from_store    || undefined,
-        to_store:               form.to_store      || undefined,
-        priority:               form.priority      || 'MEDIUM',
-        description:            form.description   || '',
-        requested_by:           form.requested_by  || undefined,
-        required_by_date:       form.required_by_date        || null,
-        expected_delivery_date: form.expected_delivery_date  || null,
+        project: form.project || undefined,
+        cost_center: form.cost_center || null,
+        from_store: form.from_store || undefined,
+        to_store: form.to_store || undefined,
+        priority: form.priority || 'MEDIUM',
+        description: form.description || '',
+        requested_by: form.requested_by || undefined,
+        required_by_date: form.required_by_date || null,
+        expected_delivery_date: form.expected_delivery_date || null,
       }
       // Drop explicit undefined keys
       Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k])
@@ -181,57 +183,61 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
           <Row className="g-3">
             {/* Project */}
             <Col md={12}>
-              <SearchableSelect
+              <UniversalSearchableDropdown
                 label="Project"
                 required
                 value={form.project}
-                onChange={(v) => set('project', v)}
+                onChange={(e) => set('project', e.target.value)}
                 options={projects}
                 loading={loadingBase}
                 placeholder="Select project…"
                 disabled={disabled}
+                showIcon={false}
               />
             </Col>
 
             {/* Cost Center — depends on project */}
             <Col md={12}>
-              <SearchableSelect
+              <UniversalSearchableDropdown
                 label="Cost Center"
                 required
                 value={form.cost_center}
-                onChange={(v) => set('cost_center', v)}
+                onChange={(e) => set('cost_center', e.target.value)}
                 options={costCenters}
                 loading={loadingCC}
                 placeholder={form.project ? 'Select cost center…' : 'Select project first…'}
                 disabled={disabled || !form.project}
+                showIcon={false}
               />
             </Col>
 
             {/* From Store */}
             <Col md={6}>
-              <SearchableSelect
+              <UniversalSearchableDropdown
                 label="From Store"
                 required
                 value={form.from_store}
-                onChange={(v) => set('from_store', v)}
+                onChange={(e) => set('from_store', e.target.value)}
                 options={warehouses}
                 loading={loadingBase}
                 placeholder="Select store…"
                 disabled={disabled}
+                showIcon={false}
               />
             </Col>
 
             {/* To Store */}
             <Col md={6}>
-              <SearchableSelect
+              <UniversalSearchableDropdown
                 label="To Store"
                 required
                 value={form.to_store}
-                onChange={(v) => set('to_store', v)}
+                onChange={(e) => set('to_store', e.target.value)}
                 options={warehouses}
                 loading={loadingBase}
                 placeholder="Select store…"
                 disabled={disabled}
+                showIcon={false}
               />
             </Col>
 
@@ -255,15 +261,16 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
 
             {/* Requested By */}
             <Col md={6}>
-              <SearchableSelect
+              <UniversalSearchableDropdown
                 label="Requested By"
                 required
                 value={form.requested_by}
-                onChange={(v) => set('requested_by', v)}
+                onChange={(e) => set('requested_by', e.target.value)}
                 options={employees}
                 loading={loadingBase}
                 placeholder="Select employee…"
                 disabled={disabled}
+                showIcon={false}
               />
             </Col>
 
