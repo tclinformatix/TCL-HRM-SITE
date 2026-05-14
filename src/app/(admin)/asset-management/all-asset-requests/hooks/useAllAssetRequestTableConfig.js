@@ -31,20 +31,11 @@ export const useAllAssetRequestTableConfig = ({
   const columns = useMemo(
     () => [
       {
-        key: 'id',
-        label: 'ID',
-        render: (value) => (
-          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-            #{value ?? '—'}
-          </Badge>
-        ),
-      },
-      {
         key: 'requester',
         label: 'Requester',
         render: (value) => (
           <div className="d-flex flex-column">
-            <span className="fw-semibold text-dark">{value?.employee_name || '—'}</span>
+            <span className="fw-semibold text-dark entity-name-link">{value?.employee_name || '—'}</span>
             <small className="text-muted font-monospace">{value?.employee_id || ''}</small>
           </div>
         ),
@@ -52,7 +43,7 @@ export const useAllAssetRequestTableConfig = ({
       {
         key: 'description',
         label: 'Description',
-        render: (value) => truncateText(value || '—', 30),
+        render: (value) => <div className="fs-13 text-dark" style={{ minWidth: '150px', whiteSpace: 'normal' }}>{truncateText(value || '—', 40)}</div>,
       },
       {
         key: 'created_at',

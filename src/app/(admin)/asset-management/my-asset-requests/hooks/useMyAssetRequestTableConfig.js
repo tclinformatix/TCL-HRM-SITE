@@ -30,18 +30,18 @@ export const useMyAssetRequestTableConfig = ({
   const columns = useMemo(
     () => [
       {
-        key: 'id',
-        label: 'ID',
-        render: (value) => (
-          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-            #{value ?? '—'}
-          </Badge>
+        key: 'category_name',
+        label: 'Category',
+        render: (value, row) => (
+          <span className="fw-semibold text-dark entity-name-link">
+            {truncateText(row.category?.category_name || row.category?.name || value, 30)}
+          </span>
         ),
       },
       {
         key: 'description',
         label: 'Description',
-        render: (value) => truncateText(value || '—', 30),
+        render: (value) => <div className="fs-13 text-dark" style={{ minWidth: '150px', whiteSpace: 'normal' }}>{truncateText(value || '—', 40)}</div>,
       },
       {
         key: 'created_at',
@@ -61,11 +61,6 @@ export const useMyAssetRequestTableConfig = ({
         key: 'project',
         label: 'Project',
         render: (value) => truncateText(value || '—', 15),
-      },
-      {
-        key: 'category_name',
-        label: 'Category',
-        render: (value, row) => truncateText(row.category?.category_name || row.category?.name || value, 20),
       },
       {
         key: 'sub_category',
@@ -104,8 +99,6 @@ export const useMyAssetRequestTableConfig = ({
     [],
   )
 
-
-
   const actions = useMemo(
     () => [
       {
@@ -115,7 +108,7 @@ export const useMyAssetRequestTableConfig = ({
         variant: 'soft-info',
         onClick: onView,
       },
-            {
+      {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
@@ -130,12 +123,9 @@ export const useMyAssetRequestTableConfig = ({
         variant: 'soft-secondary',
         onClick: onHistory,
       },
-
     ],
     [can.delete, onDelete, onView, onHistory],
   )
 
   return { columns, actions }
 }
-
-

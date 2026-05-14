@@ -421,6 +421,14 @@ const AllAssetRequestsPage = () => {
           submitting={assigning}
           error={assignError}
         />
+
+        <style jsx global>{`
+          .entity-list-row:hover .entity-name-link {
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 2px;
+          }
+        `}</style>
       </>
     </PageAccessGuard>
   )

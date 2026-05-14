@@ -104,12 +104,14 @@ const TableView = ({
       )
     }
 
-    return data.map((record, idx) => (
-      <tr
-        key={record.id ?? idx}
-        className={typeof rowClassName === 'function' ? rowClassName(record) : ''}
-        style={{ verticalAlign: 'middle', cursor: onRowClick ? 'pointer' : 'default' }}
-        onClick={(e) => onRowClick?.(record, e)}>
+    return data.map((record, idx) => {
+      const customClass = typeof rowClassName === 'function' ? rowClassName(record) : (rowClassName || '')
+      return (
+        <tr
+          key={record.id ?? idx}
+          className={customClass}
+          style={{ verticalAlign: 'middle', cursor: onRowClick ? 'pointer' : 'default' }}
+          onClick={(e) => onRowClick?.(record, e)}>
         {showSerial && (
           <td className="text-muted" style={{ width: 40 }}>
             {idx + srStartsFrom + 1}

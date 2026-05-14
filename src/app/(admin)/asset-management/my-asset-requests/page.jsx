@@ -403,6 +403,14 @@ const MyAssetRequestsPage = () => {
           fetchData={() => assetRequestApi.getHistory(selectedRequest?.id)}
           modelName={`Asset Request #${selectedRequest?.id}`}
         />
+
+        <style jsx global>{`
+          .entity-list-row:hover .entity-name-link {
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 2px;
+          }
+        `}</style>
       </>
     </PageAccessGuard>
   )
