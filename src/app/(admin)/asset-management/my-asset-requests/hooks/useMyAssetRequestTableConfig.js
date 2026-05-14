@@ -115,6 +115,14 @@ export const useMyAssetRequestTableConfig = ({
         variant: 'soft-info',
         onClick: onView,
       },
+            {
+        key: 'delete',
+        label: 'Delete',
+        icon: 'solar:trash-bin-minimalistic-broken',
+        variant: 'soft-danger',
+        visible: can.delete,
+        onClick: onDelete,
+      },
       {
         key: 'history',
         label: 'Request History',
@@ -122,14 +130,7 @@ export const useMyAssetRequestTableConfig = ({
         variant: 'soft-secondary',
         onClick: onHistory,
       },
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: (row) => can.delete && row.status === 'DRAFT',
-        onClick: onDelete,
-      },
+
     ],
     [can.delete, onDelete, onView, onHistory],
   )

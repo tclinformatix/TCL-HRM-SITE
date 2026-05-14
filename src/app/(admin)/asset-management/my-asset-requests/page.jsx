@@ -8,8 +8,11 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import AssetRequestModal from './modals/AssetRequestModal'
 import { usePagePermissions } from '@/hooks/usePermissions'
-import { assetApi } from '../asset/utils/assetApi'
+import { useModal } from '@/hooks/useModalView'
 import { assetRequestApi } from './utils/assetRequestApi'
 import MyAssetRequestFilters from './components/MyAssetRequestFilters'
 import MyAssetRequestTableSection from './components/MyAssetRequestTableSection'
@@ -17,6 +20,7 @@ import { useMyAssetRequestTableConfig } from './hooks/useMyAssetRequestTableConf
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
+import useTimedState from '@/hooks/useTimedState'
 
 const toStatusLabel = (value) =>
   String(value || '')
@@ -130,13 +134,13 @@ const MyAssetRequestsPage = () => {
       }
 
       try {
-        const utils = await assetApi.getUtils(companyId, categoryId)
+        const utils = await assetRequestApi.getUtils(companyId, categoryId)
         if (!categoryId) {
-          setCategoryOptions(Array.isArray(utils?.asset_categories) ? utils.asset_categories : [])
+          setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories : [])
           setProjectOptions(Array.isArray(utils?.projects) ? utils.projects : [])
+          setStatusFilterOptions(toStatusOptionsFromUtils(utils))
         }
-        setSubCategoryOptions(Array.isArray(utils?.asset_sub_categories) ? utils.asset_sub_categories : [])
-        setStatusFilterOptions(toStatusOptionsFromUtils(utils))
+        setSubCategoryOptions(Array.isArray(utils?.sub_categories) ? utils.sub_categories : [])
       } catch (err) {
         showToast(err.message || 'Failed to load options.', 'danger')
       }
@@ -154,7 +158,7 @@ const MyAssetRequestsPage = () => {
   useEffect(() => {
     ;(async () => {
       try {
-        const data = await assetApi.getUtils()
+        const data = await assetRequestApi.getUtils()
         const companyList = data.companies || []
         setCompanies(companyList)
 
@@ -241,23 +245,69 @@ const MyAssetRequestsPage = () => {
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const filterCategoryOptions = useOpt(categoryOptions, 'id', 'name')
-  const filterSubCategoryOptions = useOpt(subCategoryOptions, 'id', 'name')
-  const filterProjectOptions = useOpt(projectOptions, 'id', (p) => `${p.name} (${p.code})`)
+  const filterSubCategoryOptions = useOpt(subCategoryOptions, 'id', 'sub_category_name')
+  const filterProjectOptions = useOpt(projectOptions, 'project_code', 'project_name')
   const requestTypeOptions = [
     { value: 'PERSONAL', label: 'Personal' },
     { value: 'PROJECT', label: 'Project' },
   ]
 
+  // ── Modals ────────────────────────────────────────────────────────────────
+  const [selectedRequest, setSelectedRequest] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [modalError, setModalError] = useTimedState('')
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useTimedState('')
+
+  const requestModal = useModal()
+  const deleteModal = useModal()
+  const historyModal = useModal()
+  const recordHistory = useModal()
+
+  const handleSave = async (data) => {
+    setSubmitting(true)
+    setModalError('')
+    try {
+      await assetRequestApi.create(data)
+      showToast('Asset request created successfully.', 'success')
+      requestModal.hide()
+      fetchRequests(company, page, pageSize, activeFilters)
+    } catch (err) {
+      setModalError(err.message || 'Failed to create asset request.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedRequest?.id) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await assetRequestApi.delete(selectedRequest.id)
+      showToast('Asset request deleted successfully.', 'success')
+      deleteModal.hide()
+      setSelectedRequest(null)
+      fetchRequests(company, page, pageSize, activeFilters)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete asset request.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   const { columns, actions } = useMyAssetRequestTableConfig({
     can,
     onDelete: (row) => {
-      // TODO: Open Delete Modal
+      setSelectedRequest(row)
+      deleteModal.show()
     },
     onView: (row) => {
       router.push(`/asset-management/my-asset-requests/${row.id}?company=${company}`)
     },
     onHistory: (row) => {
-      // TODO: Open History Modal for specific request
+      setSelectedRequest(row)
+      recordHistory.show()
     },
   })
 
@@ -291,9 +341,8 @@ const MyAssetRequestsPage = () => {
               onResetFilter={handleResetFilter}
               canResetFilter={Boolean(status || categoryId || subCategoryId || requestType || projectId || searchTextFromUrl)}
               canCreate={can.create}
-              onCreateRequest={() => {
-                // TODO: Open Create Modal
-              }}
+              onCreateRequest={requestModal.show}
+              onOpenHistory={historyModal.show}
             />
 
             <MyAssetRequestTableSection
@@ -313,10 +362,52 @@ const MyAssetRequestsPage = () => {
             />
           </Col>
         </Row>
+
+        <AssetRequestModal
+          show={requestModal.open}
+          onHide={requestModal.hide}
+          onSave={handleSave}
+          company={company}
+          categoryOptions={filterCategoryOptions}
+          projectOptions={filterProjectOptions}
+          submitting={submitting}
+          error={modalError}
+        />
+
+        <DeleteConfirmModal
+          show={deleteModal.open}
+          onHide={() => {
+            deleteModal.hide()
+            setSelectedRequest(null)
+          }}
+          onConfirm={handleDeleteConfirm}
+          submitting={deleting}
+          error={deleteError}
+          title="Delete Asset Request"
+          message={`Are you sure you want to delete asset request #${selectedRequest?.id}?`}
+        />
+
+        <RecordHistoryModal
+          show={historyModal.open}
+          onHide={historyModal.hide}
+          fetchData={assetRequestApi.getModelHistory}
+          modelName="Asset Requests"
+        />
+
+        <RecordHistoryModal
+          show={recordHistory.open}
+          onHide={() => {
+            recordHistory.hide()
+            setSelectedRequest(null)
+          }}
+          fetchData={() => assetRequestApi.getHistory(selectedRequest?.id)}
+          modelName={`Asset Request #${selectedRequest?.id}`}
+        />
       </>
     </PageAccessGuard>
   )
 }
+
 
 export default MyAssetRequestsPage
 
