@@ -19,6 +19,11 @@ const formatStatus = (value) => {
     .replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
+const formatDate = (date) => {
+  if (!date) return '—'
+  return new Date(date).toLocaleDateString('en-GB')
+}
+
 export const useMyAssetReturnRequestTableConfig = ({
   can,
   onDelete,
@@ -28,63 +33,43 @@ export const useMyAssetReturnRequestTableConfig = ({
   const columns = useMemo(
     () => [
       {
-        key: 'asset_name',
+        key: 'asset_details',
         label: 'Asset Details',
         render: (_, row) => (
-          <div>
-            <div className="fw-bold text-dark">{truncateText(row.assignment?.asset_name || '—', 40)}</div>
-            <div className="d-flex align-items-center gap-2">
-              <span className="fs-12 text-muted font-monospace">{row.assignment?.asset_code || '—'}</span>
-              <Badge bg="light" className="text-muted border fw-normal py-0 px-1">
-                {row.assignment?.operator_information?.employee_full_name || '—'}
-              </Badge>
-            </div>
+          <div style={{ minWidth: '180px' }}>
+            <div className="fw-bold text-dark entity-name-link">{truncateText(row.assignment?.asset_name || '—', 40)}</div>
+            <div className="fs-12 text-muted font-monospace">{row.assignment?.asset_code || '—'}</div>
           </div>
         ),
       },
       {
-        key: 'request_type',
-        label: 'Type',
-        render: (_, row) => {
-          const type = row.assignment?.requester_information?.asset_request_type || row.assignment?.operator_information?.asset_request_type || '—'
-          return (
-            <Badge bg={type?.toLowerCase() === 'project' ? 'info' : 'primary'} className="bg-opacity-25 text-dark text-capitalize fw-semibold">
-              {type?.toLowerCase() ?? '—'}
-            </Badge>
-          )
-        },
+        key: 'assignment_status',
+        label: 'Assignment Status',
+        render: (_, row) => (
+          <Badge bg="info" className="bg-opacity-10 text-info border border-info fw-semibold px-2">
+            {row.assignment?.asset_assignment_status || '—'}
+          </Badge>
+        ),
       },
       {
         key: 'assigned_from',
         label: 'Assigned From',
-        render: (_, row) => (
-          <span className="fs-13 text-dark">
-            {row.assignment?.assigned_from ? new Date(row.assignment.assigned_from).toLocaleDateString('en-GB') : '—'}
-          </span>
-        ),
+        render: (_, row) => <span className="fs-13 text-dark">{formatDate(row.assignment?.assigned_from)}</span>,
       },
       {
         key: 'assigned_to',
         label: 'Assigned To',
-        render: (_, row) => (
-          <span className="fs-13 text-dark">
-            {row.assignment?.assigned_to ? new Date(row.assignment.assigned_to).toLocaleDateString('en-GB') : '—'}
-          </span>
-        ),
+        render: (_, row) => <span className="fs-13 text-dark">{formatDate(row.assignment?.assigned_to)}</span>,
       },
       {
         key: 'reason',
         label: 'Reason for Return',
-        render: (value) => truncateText(value || '—', 35),
+        render: (value) => <div className="fs-13 text-dark" style={{ minWidth: '150px', whiteSpace: 'normal' }}>{truncateText(value || '—', 100)}</div>,
       },
       {
         key: 'condition',
         label: 'Condition',
-        render: (value) => (
-          <span className="text-muted fs-13">
-            {truncateText(value || '—', 20)}
-          </span>
-        ),
+        render: (value) => <div className="fs-13 text-muted" style={{ minWidth: '120px', whiteSpace: 'normal' }}>{truncateText(value || '—', 50)}</div>,
       },
       {
         key: 'status',

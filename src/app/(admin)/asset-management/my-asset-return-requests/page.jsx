@@ -339,6 +339,7 @@ const MyAssetReturnRequestsPage = () => {
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               onRowClick={(row) => router.push(`/asset-management/my-asset-return-requests/${row.pk}?company=${company}`)}
+              rowClassName={() => 'entity-list-row'}
             />
           </Col>
         </Row>
@@ -382,6 +383,14 @@ const MyAssetReturnRequestsPage = () => {
           fetchData={() => assetReturnRequestApi.getHistory(selectedRequest?.pk)}
           modelName={`Asset Return Request #${selectedRequest?.pk}`}
         />
+
+        <style jsx global>{`
+          .entity-list-row:hover .entity-name-link {
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 2px;
+          }
+        `}</style>
       </>
     </PageAccessGuard>
   )

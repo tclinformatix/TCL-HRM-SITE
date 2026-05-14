@@ -38,22 +38,10 @@ const AppProvidersWrapper = ({ children }) => {
             }
           })
         })
-
-        observer.observe(nextSplashElement, {
-          childList: true,
-          subtree: true,
-        })
-
-        return () => {
-          observer.disconnect()
-        }
+        observer.observe(nextSplashElement, { childList: true })
       }
-    }
 
-    document.addEventListener('visibilitychange', handleChangeTitle)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleChangeTitle)
+      document.addEventListener('visibilitychange', handleChangeTitle)
     }
   }, [])
 
@@ -67,7 +55,7 @@ const AppProvidersWrapper = ({ children }) => {
                 {children}
               </MenuPermissionProvider>
             </AppNotificationProvider>
-            <Toaster position="top-right" reverseOrder={false} />
+            <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 5000 }} />
           </NotificationProvider>
         </LayoutProvider>
       </BrandingProvider>

@@ -19,6 +19,7 @@ const MyAssetReturnRequestTableSection = ({
   onPageChange = () => {},
   company = '',
   onRowClick = () => {},
+  rowClassName = () => 'entity-list-row', // Standardize to function
 }) => {
   return (
     <Card>
@@ -65,7 +66,7 @@ const MyAssetReturnRequestTableSection = ({
           loading={tableLoading}
           emptyText={!company ? 'Select A Company To Load Asset Return Requests.' : 'No Asset Return Requests Found.'}
           onRowClick={onRowClick}
-          rowClassName="entity-list-row"
+          rowClassName={rowClassName}
         />
 
         {company && !tableLoading && data.length > 0 && (

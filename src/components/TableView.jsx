@@ -46,41 +46,6 @@ ActionButton.displayName = 'ActionButton'
 /**
  * Pure, stateless, reusable table.
  * No filtering or pagination — own those in the parent.
- *
- * ─── Props ────────────────────────────────────────────────────────────────────
- * @prop {object[]}  data           Row objects to display.
- * @prop {Column[]}  columns        Column definitions (see shape below).
- * @prop {Action[]}  [actions]      Action button definitions (see shape below).
- * @prop {boolean}   [loading]      Show a loading spinner.
- * @prop {string}    [emptyText]    Message shown when data is empty.
- * @prop {boolean}   [striped]      Enable striped rows.
- * @prop {boolean}   [bordered]     Enable bordered table.
- *
- * ─── Column shape ─────────────────────────────────────────────────────────────
- * {
- *   key:       string,
- *   label:     string,
- *   width:     number | string,
- *   align:     "start" | "center" | "end",
- *   render:    (value, record) => ReactNode,   // optional
- * }
- *
- * ─── Action shape ─────────────────────────────────────────────────────────────
- * {
- *   key:         string,
- *   label:       string,                          // tooltip text
- *   icon:        string,                          // Iconify icon string
- *   variant:     string,                          // Bootstrap button variant
- *   visible:     boolean | (record) => boolean,   // global permission gate
- *   visibleWhen: (record) => boolean,             // per-row condition (optional)
- *   disabled:    boolean | (record) => boolean,   // optional
- *   onClick:     (record) => void,
- * }
- *
- * Visibility resolution per row:
- *   visible=false              → button never rendered (filtered out before reaching TableView)
- *   visible=true, no visibleWhen → always shown
- *   visible=true, visibleWhen  → shown only when visibleWhen(record) === true
  */
 const TableView = ({
   data = [],
@@ -93,13 +58,11 @@ const TableView = ({
   bordered = false,
   onRowClick = null,
   srStartsFrom = 0,
-  rowClassName = null, // (record) => string  e.g. (r) => r.status === "inactive" ? "table-danger" : ""
-  /**
-   * table-success, table-danger, table-warning
-   */
+  showSerial = true,
+  rowClassName = null, // (record) => string
 }) => {
   const hasActions = actions.length > 0
-  const colSpan = columns.length + (hasActions ? 1 : 0) + 1 // +1 for # column
+  const colSpan = columns.length + (hasActions ? 1 : 0) + (showSerial ? 1 : 0)
 
   const thStyle = {
     whiteSpace: 'nowrap',
@@ -147,9 +110,11 @@ const TableView = ({
         className={typeof rowClassName === 'function' ? rowClassName(record) : ''}
         style={{ verticalAlign: 'middle', cursor: onRowClick ? 'pointer' : 'default' }}
         onClick={(e) => onRowClick?.(record, e)}>
-        <td className="text-muted" style={{ width: 40 }}>
-          {idx + srStartsFrom + 1}
-        </td>
+        {showSerial && (
+          <td className="text-muted" style={{ width: 40 }}>
+            {idx + srStartsFrom + 1}
+          </td>
+        )}
 
         {columns.map((col) => {
           const value = col.key != null ? record[col.key] : undefined
@@ -188,7 +153,7 @@ const TableView = ({
           .join(' ')}>
         <thead className="bg-light-subtle">
           <tr>
-            <th style={{ ...thStyle, width: 40 }}>#</th>
+            {showSerial && <th style={{ ...thStyle, width: 40 }}>#</th>}
             {columns.map((col, ind) => (
               <th
                 key={ind}
