@@ -219,10 +219,6 @@ const AllAssetReturnRequestsPage = () => {
   const { columns, actions } = useAssetReturnRequestTableConfig({
     can,
     onView: (row) => router.push(`/asset-management/all-asset-return-requests/${row.pk}?company=${company}`),
-    onEdit: (row) => router.push(`/asset-management/all-asset-return-requests/${row.pk}/edit?company=${company}`),
-    onDelete: (row) => {
-      showToast('Delete functionality to be implemented.', 'info')
-    },
     onHistory: (row) => {
       setSelectedRequest(row)
       recordHistoryModal.show()

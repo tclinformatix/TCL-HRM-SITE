@@ -3,7 +3,7 @@
 import { ERP_BASE_URL } from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
-const BaseURL = ERP_BASE_URL
+const BaseURL = ERP_BASE_URL;
 
 const getAuthHeaders = () => {
     const token = secureTokenManager.getToken('access_token');
@@ -44,7 +44,8 @@ export const assetReturnRequestApi = {
         }
     },
 
-    async getRequestDetails(pk) {
+    // Detailed Request Data (ById)
+    async getById(pk) {
         try {
             const response = await fetch(`${BaseURL}/api/asset-management/asset-return-request/${pk}/details/`, {
                 headers: getAuthHeaders(),
