@@ -26,6 +26,7 @@ export const useAllAssetRequestTableConfig = ({
   onDelete,
   onView,
   onHistory,
+  onAssign,
 }) => {
   const columns = useMemo(
     () => [
@@ -117,6 +118,14 @@ export const useAllAssetRequestTableConfig = ({
   const actions = useMemo(
     () => [
       {
+        key: 'assign',
+        label: 'Assign Asset',
+        icon: 'solar:user-plus-broken',
+        variant: 'soft-primary',
+        visible: (row) => can.assign && row.status === 'APPROVED' && row.asset_assignment_status !== 'Assigned',
+        onClick: onAssign,
+      },
+      {
         key: 'view',
         label: 'View Details',
         icon: 'solar:eye-broken',
@@ -139,7 +148,7 @@ export const useAllAssetRequestTableConfig = ({
         onClick: onHistory,
       },
     ],
-    [can.delete, onDelete, onView, onHistory],
+    [can.delete, can.assign, onDelete, onView, onHistory, onAssign],
   )
 
   return { columns, actions }

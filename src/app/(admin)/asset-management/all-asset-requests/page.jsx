@@ -20,6 +20,7 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import useTimedState from '@/hooks/useTimedState'
+import AssetAssignModal from './modals/AssetAssignModal'
 
 const toStatusLabel = (value) =>
   String(value || '')
@@ -61,6 +62,7 @@ const AllAssetRequestsPage = () => {
     'create',
     'update',
     'delete',
+    'assign',
   ])
 
   const can = useMemo(
@@ -68,6 +70,7 @@ const AllAssetRequestsPage = () => {
       create: hasPermission('create'),
       update: hasPermission('update'),
       delete: hasPermission('delete'),
+      assign: hasPermission('assign'),
     }),
     [hasPermission],
   )
@@ -94,6 +97,10 @@ const AllAssetRequestsPage = () => {
   const [projectOptions, setProjectOptions] = useState([])
   const [employeeOptions, setEmployeeOptions] = useState([])
   const [searchText, setSearchText] = useState(searchTextFromUrl)
+  const [assetOptions, setAssetOptions] = useState([])
+  const [locationOptions, setLocationOptions] = useState([])
+  const [assigning, setAssigning] = useState(false)
+  const [assignError, setAssignError] = useTimedState('')
 
   const companyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name ?? '', [companies, company])
 
@@ -261,6 +268,41 @@ const AllAssetRequestsPage = () => {
   const deleteModal = useModal()
   const historyModal = useModal()
   const recordHistory = useModal()
+  const assignModal = useModal()
+
+  const handleAssignOpen = useCallback(async (row) => {
+    setSelectedRequest(row)
+    assignModal.show()
+    setAssignError('')
+    
+    // Load assets and locations for the selected request's category
+    try {
+      const companyId = company
+      const categoryId = row.category?.id || row.category_id
+      const utils = await allAssetRequestApi.getUtils(companyId, categoryId)
+      setAssetOptions(Array.isArray(utils?.assets) ? utils.assets : [])
+      setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
+    } catch (err) {
+      showToast('Failed to load assignment options.', 'danger')
+    }
+  }, [company, assignModal])
+
+  const handleAssign = async (data) => {
+    if (!selectedRequest?.id) return
+    setAssigning(true)
+    setAssignError('')
+    try {
+      await allAssetRequestApi.assign(selectedRequest.id, data)
+      showToast('Asset assigned successfully.', 'success')
+      assignModal.hide()
+      setSelectedRequest(null)
+      fetchRequests(company, page, pageSize, activeFilters)
+    } catch (err) {
+      setAssignError(err.message || 'Failed to assign asset.')
+    } finally {
+      setAssigning(false)
+    }
+  }
 
   const handleDeleteConfirm = async () => {
     if (!selectedRequest?.id) return
@@ -288,6 +330,7 @@ const AllAssetRequestsPage = () => {
 
   const { columns, actions } = useAllAssetRequestTableConfig({
     can,
+    onAssign: handleAssignOpen,
     onDelete: (row) => {
       setSelectedRequest(row)
       deleteModal.show()
@@ -382,6 +425,20 @@ const AllAssetRequestsPage = () => {
           }}
           fetchData={() => allAssetRequestApi.getHistory(selectedRequest?.id)}
           modelName={`Asset Request #${selectedRequest?.id}`}
+        />
+
+        <AssetAssignModal
+          show={assignModal.open}
+          onHide={() => {
+            assignModal.hide()
+            setSelectedRequest(null)
+          }}
+          onAssign={handleAssign}
+          company={company}
+          assetOptions={assetOptions}
+          locationOptions={locationOptions}
+          submitting={assigning}
+          error={assignError}
         />
       </>
     </PageAccessGuard>
