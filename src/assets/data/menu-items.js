@@ -753,13 +753,13 @@ export const MENU_ITEMS = [
       {
         key: 'all-asset-requests',
         label: 'All Asset Requests',
-        url: '/asset-management/all-asset-request',
+        url: '/asset-management/all-asset-requests',
         parentKey: 'asset-management',
       },
             {
         key: 'my-asset-requests',
         label: 'My Asset Requests',
-        url: '/asset-management/my-asset-request',
+        url: '/asset-management/my-asset-requests',
         parentKey: 'asset-management',
       },
       {
