@@ -112,39 +112,40 @@ const TableView = ({
           className={customClass}
           style={{ verticalAlign: 'middle', cursor: onRowClick ? 'pointer' : 'default' }}
           onClick={(e) => onRowClick?.(record, e)}>
-        {showSerial && (
-          <td className="text-muted" style={{ width: 40 }}>
-            {idx + srStartsFrom + 1}
-          </td>
-        )}
-
-        {columns.map((col) => {
-          const value = col.key != null ? record[col.key] : undefined
-          return (
-            <td
-              key={col.id ?? col.key}
-              style={{
-                width: col.width,
-                textAlign: col.align ?? 'start',
-                whiteSpace: 'nowrap',
-                verticalAlign: 'middle',
-              }}>
-              {typeof col.render === 'function' ? col.render(value, record) : <span className="text-dark">{value ?? '—'}</span>}
+          {showSerial && (
+            <td className="text-muted" style={{ width: 40 }}>
+              {idx + srStartsFrom + 1}
             </td>
-          )
-        })}
+          )}
 
-        {hasActions && (
-          <td style={{ whiteSpace: 'nowrap', width: 1 }} onClick={(e) => e.stopPropagation?.()}>
-            <div className="d-flex gap-1 align-items-center">
-              {actions.map((action) => (
-                <ActionButton key={action.key} action={action} record={record} />
-              ))}
-            </div>
-          </td>
-        )}
-      </tr>
-    ))
+          {columns.map((col) => {
+            const value = col.key != null ? record[col.key] : undefined
+            return (
+              <td
+                key={col.id ?? col.key}
+                style={{
+                  width: col.width,
+                  textAlign: col.align ?? 'start',
+                  whiteSpace: 'nowrap',
+                  verticalAlign: 'middle',
+                }}>
+                {typeof col.render === 'function' ? col.render(value, record) : <span className="text-dark">{value ?? '—'}</span>}
+              </td>
+            )
+          })}
+
+          {hasActions && (
+            <td style={{ whiteSpace: 'nowrap', width: 1 }} onClick={(e) => e.stopPropagation?.()}>
+              <div className="d-flex gap-1 align-items-center">
+                {actions.map((action) => (
+                  <ActionButton key={action.key} action={action} record={record} />
+                ))}
+              </div>
+            </td>
+          )}
+        </tr>
+      )
+    })
   }
 
   return (
