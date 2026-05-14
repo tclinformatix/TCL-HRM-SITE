@@ -85,4 +85,12 @@ export const allAssetRequestApi = {
     })
     return handleApiError(response)
   },
+
+  delete: async (pk) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-request/${pk}/delete/`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 }

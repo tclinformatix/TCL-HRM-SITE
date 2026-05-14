@@ -278,7 +278,7 @@ const AssetRequestDetailsPage = () => {
   const canSubmit = request?.can_submit && can.submit
   const canResubmit = request?.can_resubmit && can.resubmit
 
-  const signatoryHistory = request?.signatory_history?.results || []
+  // const signatoryHistory = request?.signatory_history?.results || []
 
   return (
     <PageAccessGuard featureName="my-asset-requests" requiredAction="view">
