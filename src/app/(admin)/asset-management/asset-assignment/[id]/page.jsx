@@ -386,70 +386,61 @@ const AssetAssignmentDetailsPage = () => {
                   <Row className="g-3">
                     <Col md={4}>
                       <small className="text-muted d-block">Asset</small>
-                      <div className="fw-medium">{toText(detail?.asset_name || detail?.asset)}</div>
+                      <div className="fw-medium text-dark">{toText(detail?.asset_name || detail?.asset)}</div>
                     </Col>
                     <Col md={4}>
                       <small className="text-muted d-block">Asset Code</small>
-                      <div className="fw-medium">{toText(detail?.asset_code)}</div>
-                    </Col>
-
-                    <Col md={4}>
-                      <small className="text-muted d-block">Requester</small>
-                      <div className="fw-medium">{toText(detail?.requester_information?.employee_full_name)}</div>
+                      <div className="fw-medium text-dark">{toText(detail?.asset_code)}</div>
                     </Col>
                     <Col md={4}>
-                      <small className="text-muted d-block">Requester ID</small>
-                      <div className="fw-medium">{toText(detail?.requester_information?.employee_id)}</div>
-                    </Col>
-                    <Col md={4}>
-                      <small className="text-muted d-block">Requester Type</small>
-                      <div className="fw-medium">{toText(detail?.requester_information?.asset_request_type)}</div>
+                      <small className="text-muted d-block">Condition</small>
+                      <div className="fw-medium text-dark">{toText(detail?.condition)}</div>
                     </Col>
 
                     <Col md={4}>
                       <small className="text-muted d-block">Operator</small>
-                      <div className="fw-medium">
+                      <div className="fw-medium text-dark">
                         {toText(detail?.operator_information?.employee_full_name || detail?.operator_information?.employee_id)}
                       </div>
                     </Col>
                     <Col md={4}>
                       <small className="text-muted d-block">Operator ID</small>
-                      <div className="fw-medium">{toText(detail?.operator_information?.employee_id)}</div>
+                      <div className="fw-medium text-dark">{toText(detail?.operator_information?.employee_id)}</div>
                     </Col>
                     <Col md={4}>
                       <small className="text-muted d-block">Operator Type</small>
-                      <div className="fw-medium">{toText(detail?.operator_information?.asset_request_type)}</div>
+                      <div className="fw-medium text-dark">{toText(detail?.operator_information?.asset_request_type)}</div>
                     </Col>
 
                     <Col md={4}>
                       <small className="text-muted d-block">Assigned From</small>
-                      <div className="fw-medium">{toText(detail?.assigned_from)}</div>
+                      <div className="fw-medium text-dark">{toText(detail?.assigned_from)}</div>
                     </Col>
                     <Col md={4}>
                       <small className="text-muted d-block">Assigned To</small>
-                      <div className="fw-medium">{toText(detail?.assigned_to)}</div>
+                      <div className="fw-medium text-dark">{toText(detail?.assigned_to)}</div>
+                    </Col>
+                    <Col md={4}>
+                      <small className="text-muted d-block">Status</small>
+                      <div className="fw-medium text-dark">{toText(detail?.asset_assignment_status)}</div>
                     </Col>
 
                     <Col md={4}>
                       <small className="text-muted d-block">Location</small>
-                      <div className="fw-medium">
+                      <div className="fw-medium text-dark">
                         {toText(detail?.location_information?.location_name || detail?.location)}
                       </div>
                     </Col>
                     <Col md={4}>
                       <small className="text-muted d-block">Project</small>
-                      <div className="fw-medium">
+                      <div className="fw-medium text-dark">
                         {toText(detail?.project_information?.project_name || detail?.project)}
                       </div>
-                    </Col>
-                    <Col md={4}>
-                      <small className="text-muted d-block">Condition</small>
-                      <div className="fw-medium">{toText(detail?.condition)}</div>
                     </Col>
 
                     <Col md={12}>
                       <small className="text-muted d-block">Notes</small>
-                      <div className="fw-medium">{toText(detail?.notes)}</div>
+                      <div className="fw-medium text-dark">{toText(detail?.notes)}</div>
                     </Col>
                   </Row>
                 )}
