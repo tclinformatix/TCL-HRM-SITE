@@ -1,25 +1,215 @@
 'use client'
 
-import React from 'react'
-import { Modal, Button, Form, Row, Col } from 'react-bootstrap'
-import LoadingComponent from '@/components/LoadingComponent'
+import { useEffect, useMemo, useState } from 'react'
+import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import useTimedState from '@/hooks/useTimedState'
+import { assetReturnRequestApi } from '../utils/assetReturnRequestApi'
 
-const AssetReturnRequestModal = ({ show, onHide, onSave, company, categoryOptions = [], submitting, error }) => {
+const EMPTY_FORM = {
+  category_id: '',
+  assignment: '',
+  reason: '',
+  condition: '',
+}
+
+const toAlertErrorMessage = (value) => {
+  if (!value) return ''
+  if (typeof value === 'string') return value
+  if (typeof value === 'object') {
+    if (value.error) return value.error
+    if (value.detail) return value.detail
+    if (Array.isArray(value.non_field_errors)) return value.non_field_errors[0]
+    const firstField = Object.entries(value).find(([_, v]) => Array.isArray(v) && v.length > 0)
+    if (firstField) return `${firstField[0]}: ${firstField[1][0]}`
+    return JSON.stringify(value)
+  }
+  return String(value)
+}
+
+const AssetReturnRequestModal = ({
+  show,
+  onHide,
+  onSave,
+  company,
+  categoryOptions = [],
+  submitting = false,
+  error = null,
+}) => {
+  const [formData, setFormData] = useState(EMPTY_FORM)
+  const [clientValidationError, setClientValidationError] = useTimedState('')
+  const [assignmentOptions, setAssignmentOptions] = useState([])
+  const [loadingAssignments, setLoadingAssignments] = useState(false)
+
+  useEffect(() => {
+    if (show) {
+      setFormData(EMPTY_FORM)
+      setClientValidationError('')
+      setAssignmentOptions([])
+    }
+  }, [show])
+
+  // Load Assignments when Category changes
+  useEffect(() => {
+    if (!show || !company || !formData.category_id) {
+      setAssignmentOptions([])
+      return
+    }
+
+    let active = true
+    ;(async () => {
+      setLoadingAssignments(true)
+      try {
+        const utils = await assetReturnRequestApi.getUtils(company, formData.category_id)
+        if (active) {
+          setAssignmentOptions(
+            Array.isArray(utils?.assignments) 
+              ? utils.assignments.map((a) => ({ 
+                  value: String(a.pk), 
+                  label: `${a.asset_name} (${a.asset_code})` 
+                })) 
+              : []
+          )
+        }
+      } catch (err) {
+        if (active) setAssignmentOptions([])
+      } finally {
+        if (active) setLoadingAssignments(false)
+      }
+    })()
+
+    return () => {
+      active = false
+    }
+  }, [show, company, formData.category_id])
+
+  const handleChange = (key, value) => {
+    if (key === 'category_id') {
+      setFormData((prev) => ({ ...prev, category_id: value, assignment: '' }))
+      return
+    }
+    setFormData((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    setClientValidationError('')
+
+    if (!formData.category_id) return setClientValidationError('Category is required.')
+    if (!formData.assignment) return setClientValidationError('Assignment is required.')
+    if (!formData.reason.trim()) return setClientValidationError('Reason is required.')
+    if (!formData.condition.trim()) return setClientValidationError('Condition is required.')
+
+    const payload = {
+      assignment: Number(formData.assignment),
+      reason: formData.reason.trim(),
+      condition: formData.condition.trim(),
+    }
+
+    onSave(payload)
+  }
+
+  const modalErrorMessage = useMemo(() => toAlertErrorMessage(error), [error])
+
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered>
+    <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
       <Modal.Header closeButton>
-        <Modal.Title>Create Asset Return Request</Modal.Title>
+        <Modal.Title>
+          <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+          Create Asset Return Request
+        </Modal.Title>
       </Modal.Header>
-      <Modal.Body>
-        {error && <div className="alert alert-danger">{error}</div>}
-        <p className="text-muted">Return request creation logic will be implemented here.</p>
-      </Modal.Body>
-      <Modal.Footer>
-        <Button variant="light" onClick={onHide}>Cancel</Button>
-        <Button variant="primary" onClick={() => onSave({})} disabled={submitting}>
-          {submitting ? 'Submitting...' : 'Submit Request'}
-        </Button>
-      </Modal.Footer>
+
+      <Form onSubmit={handleSubmit}>
+        <Modal.Body>
+          {modalErrorMessage && (
+            <Alert variant="danger" className="mb-3">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+              {modalErrorMessage}
+            </Alert>
+          )}
+
+          {clientValidationError && (
+            <Alert variant="danger" className="mb-3">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+              {clientValidationError}
+            </Alert>
+          )}
+
+          <Row className="g-3">
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Category"
+                required
+                options={categoryOptions}
+                value={formData.category_id}
+                onChange={(e) => handleChange('category_id', e.target.value)}
+                placeholder="Select category..."
+                showIcon={false}
+                disabled={!company}
+              />
+            </Col>
+
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Assignment"
+                required
+                options={assignmentOptions}
+                value={formData.assignment}
+                onChange={(e) => handleChange('assignment', e.target.value)}
+                placeholder={loadingAssignments ? 'Loading assignments...' : 'Select assignment...'}
+                showIcon={false}
+                disabled={!formData.category_id || loadingAssignments}
+              />
+            </Col>
+
+            <Col md={12}>
+              <Form.Group>
+                <Form.Label>Condition <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  type="text"
+                  value={formData.condition}
+                  onChange={(e) => handleChange('condition', e.target.value)}
+                  placeholder="Asset condition (e.g., Good, Damaged...)"
+                  required
+                />
+              </Form.Group>
+            </Col>
+
+            <Col md={12}>
+              <Form.Group>
+                <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={3}
+                  value={formData.reason}
+                  onChange={(e) => handleChange('reason', e.target.value)}
+                  placeholder="Reason for returning the asset..."
+                  required
+                />
+              </Form.Group>
+            </Col>
+          </Row>
+        </Modal.Body>
+
+        <Modal.Footer>
+          <Button variant="soft-secondary" onClick={onHide} disabled={submitting}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" disabled={submitting}>
+            {submitting ? (
+              <>
+                <IconifyIcon icon="solar:refresh-broken" className="me-1" /> Submitting...
+              </>
+            ) : (
+              <>
+                <IconifyIcon icon="solar:diskette-broken" className="me-1" /> Submit Request
+              </>
+            )}
+          </Button>
+        </Modal.Footer>
+      </Form>
     </Modal>
   )
 }
