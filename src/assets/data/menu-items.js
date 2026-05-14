@@ -756,7 +756,7 @@ export const MENU_ITEMS = [
         url: '/asset-management/all-asset-requests',
         parentKey: 'asset-management',
       },
-            {
+      {
         key: 'my-asset-requests',
         label: 'My Asset Requests',
         url: '/asset-management/my-asset-requests',
@@ -769,9 +769,15 @@ export const MENU_ITEMS = [
         parentKey: 'asset-management',
       },
       {
-        key: 'asset-return-request',
-        label: 'Asset Return Requests',
-        url: '/asset-management/asset-return-request',
+        key: 'all-asset-return-requests',
+        label: 'All Asset Return Requests',
+        url: '/asset-management/all-asset-return-requests',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'my-asset-return-requests',
+        label: 'My Asset Return Requests',
+        url: '/asset-management/my-asset-return-requests',
         parentKey: 'asset-management',
       },
     ],
