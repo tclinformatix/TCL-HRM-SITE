@@ -437,19 +437,15 @@ const AssetAssignmentDetailsPage = () => {
                       <hr className="my-2" />
                       <h6 className="text-primary mb-3 mt-2">Operator Information</h6>
                       <Row className="g-3">
-                        <Col md={4}>
+                        <Col md={6}>
                           <small className="text-muted d-block">Operator Name</small>
                           <div className="fw-medium text-dark">
                             {toText(detail?.operator_information?.employee_full_name || detail?.operator_information?.employee_id)}
                           </div>
                         </Col>
-                        <Col md={4}>
+                        <Col md={6}>
                           <small className="text-muted d-block">Operator ID</small>
                           <div className="fw-medium text-dark">{toText(detail?.operator_information?.employee_id)}</div>
-                        </Col>
-                        <Col md={4}>
-                          <small className="text-muted d-block">Operator Type</small>
-                          <div className="fw-medium text-dark">{toText(detail?.operator_information?.asset_request_type)}</div>
                         </Col>
                       </Row>
                     </Col>
