@@ -1,6 +1,9 @@
 // src/app/(admin)/asset-management/all-asset-return-requests/utils/assetReturnRequestApi.js
-import BaseURL from '@/components/BaseURL';
+
+import { ERP_BASE_URL } from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+
+const BaseURL = ERP_BASE_URL
 
 const getAuthHeaders = () => {
     const token = secureTokenManager.getToken('access_token');
