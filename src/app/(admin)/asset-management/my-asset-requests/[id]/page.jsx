@@ -67,7 +67,7 @@ const AssetRequestDetailsPage = () => {
     () => ({
       update: hasPermission('update'),
       submit: hasPermission('submit'),
-      resubmit: hasPermission('resubmit'),  
+      resubmit: hasPermission('resubmit'),
     }),
     [hasPermission],
   )
@@ -108,21 +108,24 @@ const AssetRequestDetailsPage = () => {
     await handleAction('resubmit')
   }
 
-  const loadSubCategories = useCallback(async (categoryId) => {
-    const companyId = request?.company_information?.company_pk || request?.company || searchParams.get('company')
-    if (!companyId || !categoryId) {
-      setSubCategoryOptions([])
-      return
-    }
-    try {
-      const utils = await assetRequestApi.getUtils(companyId, categoryId)
-      setSubCategoryOptions(
-        Array.isArray(utils?.sub_categories) ? utils.sub_categories.map((s) => ({ value: String(s.id), label: s.sub_category_name })) : [],
-      )
-    } catch (err) {
-      setSubCategoryOptions([])
-    }
-  }, [request?.company_information?.company_pk, request?.company, searchParams])
+  const loadSubCategories = useCallback(
+    async (categoryId) => {
+      const companyId = request?.company_information?.company_pk || request?.company || searchParams.get('company')
+      if (!companyId || !categoryId) {
+        setSubCategoryOptions([])
+        return
+      }
+      try {
+        const utils = await assetRequestApi.getUtils(companyId, categoryId)
+        setSubCategoryOptions(
+          Array.isArray(utils?.sub_categories) ? utils.sub_categories.map((s) => ({ value: String(s.id), label: s.sub_category_name })) : [],
+        )
+      } catch (err) {
+        setSubCategoryOptions([])
+      }
+    },
+    [request?.company_information?.company_pk, request?.company, searchParams],
+  )
 
   const loadRequest = useCallback(async () => {
     if (!requestId) return
@@ -302,11 +305,7 @@ const AssetRequestDetailsPage = () => {
                 {!editMode && (
                   <>
                     {canEdit && (
-                      <Button
-                        variant="warning"
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={() => setEditMode(true)}>
+                      <Button variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
                         <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                         Edit Request
                       </Button>
@@ -325,7 +324,11 @@ const AssetRequestDetailsPage = () => {
                       className="d-inline-flex align-items-center text-nowrap"
                       onClick={handleUpdate}
                       disabled={updating}>
-                      {updating ? <Spinner animation="border" size="sm" className="me-1" /> : <IconifyIcon icon="solar:diskette-broken" className="me-1" />}
+                      {updating ? (
+                        <Spinner animation="border" size="sm" className="me-1" />
+                      ) : (
+                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                      )}
                       Save Changes
                     </Button>
                   </>
@@ -406,7 +409,9 @@ const AssetRequestDetailsPage = () => {
                 {formData.duration_type === 'TEMPORARY' && (
                   <Col md={6}>
                     <Form.Group>
-                      <Form.Label>Duration (Months) <span className="text-danger">*</span></Form.Label>
+                      <Form.Label>
+                        Duration (Months) <span className="text-danger">*</span>
+                      </Form.Label>
                       <Form.Control
                         type="number"
                         min="1"
@@ -420,7 +425,9 @@ const AssetRequestDetailsPage = () => {
 
                 <Col md={6}>
                   <Form.Group>
-                    <Form.Label>Quantity <span className="text-danger">*</span></Form.Label>
+                    <Form.Label>
+                      Quantity <span className="text-danger">*</span>
+                    </Form.Label>
                     <Form.Control
                       type="number"
                       min="1"
@@ -433,7 +440,9 @@ const AssetRequestDetailsPage = () => {
 
                 <Col md={6}>
                   <Form.Group>
-                    <Form.Label>Required By <span className="text-danger">*</span></Form.Label>
+                    <Form.Label>
+                      Required By <span className="text-danger">*</span>
+                    </Form.Label>
                     <Form.Control
                       type="date"
                       value={formData.required_date}
@@ -446,7 +455,9 @@ const AssetRequestDetailsPage = () => {
 
                 <Col md={12}>
                   <Form.Group>
-                    <Form.Label>Description <span className="text-danger">*</span></Form.Label>
+                    <Form.Label>
+                      Description <span className="text-danger">*</span>
+                    </Form.Label>
                     <Form.Control
                       as="textarea"
                       rows={3}
@@ -459,7 +470,9 @@ const AssetRequestDetailsPage = () => {
 
                 <Col md={12}>
                   <Form.Group>
-                    <Form.Label>Justification <span className="text-danger">*</span></Form.Label>
+                    <Form.Label>
+                      Justification <span className="text-danger">*</span>
+                    </Form.Label>
                     <Form.Control
                       as="textarea"
                       rows={3}
@@ -554,9 +567,7 @@ const AssetRequestDetailsPage = () => {
                           <tr>
                             <td className="text-muted ps-3 py-2">Status</td>
                             <td className="text-end pe-3 py-2">
-                              <Badge bg={getStatusBadgeVariant(request?.status)}>
-                                {request?.status_display || toStatusLabel(request?.status)}
-                              </Badge>
+                              <Badge bg={getStatusBadgeVariant(request?.status)}>{request?.status_display || toStatusLabel(request?.status)}</Badge>
                             </td>
                           </tr>
                           <tr>
@@ -573,45 +584,38 @@ const AssetRequestDetailsPage = () => {
                       </Table>
                     </CardBody>
                   </Card>
-
-
-            
-
-
                 </div>
               </Col>
             </Row>
             {(request.can_submit || request.can_resubmit) && (
-                                <Row className="mt-3">
-                                    <Col xl={12} className="d-flex justify-content-end gap-2">
-                                        {canSubmit && (
-                                            <Button variant="primary" size="sm" disabled={actionLoading} onClick={handleSubmit}>
-                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                {actionLoading ? 'Submitting...' : 'Submit'}
-                                            </Button>
-                                        )}
-                                        {canResubmit && (
-                                            <Button variant="primary" size="sm" disabled={actionLoading} onClick={handleResubmit}>
-                                                <IconifyIcon icon="solar:restart-broken" className="me-1" />
-                                                {actionLoading ? 'Resubmitting...' : 'Resubmit'}
-                                            </Button>
-                                        )}
-                                    </Col>
-                                </Row>
-                            )}
-            
+              <Row className="mt-3">
+                <Col xl={12} className="d-flex justify-content-end gap-2">
+                  {canSubmit && (
+                    <Button variant="primary" size="sm" disabled={actionLoading} onClick={handleSubmit}>
+                      <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                      {actionLoading ? 'Submitting...' : 'Submit'}
+                    </Button>
+                  )}
+                  {canResubmit && (
+                    <Button variant="primary" size="sm" disabled={actionLoading} onClick={handleResubmit}>
+                      <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                      {actionLoading ? 'Resubmitting...' : 'Resubmit'}
+                    </Button>
+                  )}
+                </Col>
+              </Row>
+            )}
 
-                  <div className="mt-4">
-                    <SignatoryCard
-                    signatory_details={request?.signatory_details}
-                    signatory_history={request?.signatory_history}
-                    objectId={request?.id}
-                    modelName="AssetRequest"
-                    status={request?.status}
-                    onActionSuccess={loadRequest}
-                  />
-                  </div>
-           
+            <div className="mt-4">
+              <SignatoryCard
+                signatory_details={request?.signatory_details}
+                signatory_history={request?.signatory_history}
+                objectId={request?.id}
+                modelName="AssetRequest"
+                status={request?.status}
+                onActionSuccess={loadRequest}
+              />
+            </div>
           </>
         )}
 
