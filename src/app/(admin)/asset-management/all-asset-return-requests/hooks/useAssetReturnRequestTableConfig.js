@@ -19,6 +19,11 @@ const formatStatus = (value) => {
     .replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
+const formatDate = (date) => {
+  if (!date) return '—'
+  return new Date(date).toLocaleDateString('en-GB')
+}
+
 export const useAssetReturnRequestTableConfig = ({
   can,
   onView,
@@ -29,34 +34,61 @@ export const useAssetReturnRequestTableConfig = ({
   const columns = useMemo(
     () => [
       {
-        key: 'pk',
-        label: 'ID',
-        render: (val) => <span className="fw-bold text-dark">#{val || '—'}</span>,
-      },
-      {
         key: 'asset_details',
         label: 'Asset Details',
         render: (_, row) => (
           <div>
-            <div className="fw-bold text-dark">{truncateText(row.assignment?.asset_name || '—', 40)}</div>
+            <div className="fw-bold text-dark entity-name-link">{truncateText(row.assignment?.asset_name || '—', 40)}</div>
             <div className="d-flex align-items-center gap-2">
               <span className="fs-12 text-muted font-monospace">{row.assignment?.asset_code || '—'}</span>
-              <Badge bg="light" className="text-muted border fw-normal py-0 px-1">
-                {row.assignment?.operator_information?.employee_full_name || '—'}
+              <Badge bg="info" className="bg-opacity-10 text-info border-info fw-normal py-0 px-1" style={{ fontSize: '10px' }}>
+                {row.assignment?.asset_assignment_status || '—'}
               </Badge>
             </div>
           </div>
         ),
       },
       {
-        key: 'reason',
-        label: 'Reason',
-        render: (val) => truncateText(val || '—', 35),
+        key: 'operator',
+        label: 'Requester / Operator',
+        render: (_, row) => (
+          <div>
+            <div className="fs-13 fw-medium text-dark">{row.assignment?.operator_information?.employee_full_name || '—'}</div>
+            <div className="fs-12 text-muted">{row.assignment?.operator_information?.employee_id || '—'}</div>
+          </div>
+        ),
       },
       {
-        key: 'condition',
-        label: 'Condition',
-        render: (val) => <span className="text-muted fs-13">{truncateText(val || '—', 20)}</span>,
+        key: 'assignment_period',
+        label: 'Assignment Period',
+        render: (_, row) => (
+          <div className="fs-12 text-dark">
+            <div><span className="text-muted">From:</span> {formatDate(row.assignment?.assigned_from)}</div>
+            <div><span className="text-muted">To:</span> {formatDate(row.assignment?.assigned_to)}</div>
+          </div>
+        ),
+      },
+      {
+        key: 'request_type',
+        label: 'Type',
+        render: (_, row) => {
+          const type = row.assignment?.requester_information?.asset_request_type || '—'
+          return (
+            <Badge bg={type?.toLowerCase() === 'project' ? 'info' : 'primary'} className="bg-opacity-25 text-dark text-capitalize fw-semibold">
+              {type?.toLowerCase()}
+            </Badge>
+          )
+        },
+      },
+      {
+        key: 'reason',
+        label: 'Reason & Condition',
+        render: (_, row) => (
+          <div style={{ minWidth: '150px' }}>
+            <div className="fs-13 text-dark fw-medium" title={row.reason}>{truncateText(row.reason || '—', 30)}</div>
+            <div className="fs-12 text-muted italic" title={row.condition}>Cond: {truncateText(row.condition || '—', 20)}</div>
+          </div>
+        ),
       },
       {
         key: 'status',
@@ -65,15 +97,6 @@ export const useAssetReturnRequestTableConfig = ({
           <Badge bg={getStatusColor(val)} className="bg-opacity-25 text-dark fw-bold">
             {formatStatus(val)}
           </Badge>
-        ),
-      },
-      {
-        key: 'created_at',
-        label: 'Created Date',
-        render: (val) => (
-          <span className="fs-13 text-dark">
-            {val ? new Date(val).toLocaleDateString('en-GB') : '—'}
-          </span>
         ),
       },
     ],
@@ -88,6 +111,22 @@ export const useAssetReturnRequestTableConfig = ({
         icon: 'solar:eye-broken',
         variant: 'soft-info',
         onClick: onView,
+      },
+      {
+        key: 'edit',
+        label: 'Edit',
+        icon: 'solar:pen-2-broken',
+        variant: 'soft-primary',
+        visible: can.update,
+        onClick: onEdit,
+      },
+      {
+        key: 'delete',
+        label: 'Delete',
+        icon: 'solar:trash-bin-minimalistic-broken',
+        variant: 'soft-danger',
+        visible: can.delete,
+        onClick: onDelete,
       },
       {
         key: 'history',

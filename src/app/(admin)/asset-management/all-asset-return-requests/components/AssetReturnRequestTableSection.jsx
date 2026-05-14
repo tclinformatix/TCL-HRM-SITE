@@ -71,7 +71,7 @@ const AssetReturnRequestTableSection = ({
           rowClassName={rowClassName}
         />
 
-        {company && !tableLoading && pagination.totalPage > 1 && (
+        {company && !tableLoading && (
           <div className="mt-3">
             <PaginationBar 
               info={pagination} 
