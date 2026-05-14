@@ -133,14 +133,6 @@ export const useAllAssetRequestTableConfig = ({
         onClick: onView,
       },
       {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: can.delete,
-        onClick: onDelete,
-      },
-      {
         key: 'history',
         label: 'Request History',
         icon: 'solar:history-broken',

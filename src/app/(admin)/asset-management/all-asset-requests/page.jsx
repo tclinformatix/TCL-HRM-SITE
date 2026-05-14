@@ -61,7 +61,6 @@ const AllAssetRequestsPage = () => {
     'view',
     'create',
     'update',
-    'delete',
     'assign',
   ])
 
@@ -69,7 +68,6 @@ const AllAssetRequestsPage = () => {
     () => ({
       create: hasPermission('create'),
       update: hasPermission('update'),
-      delete: hasPermission('delete'),
       assign: hasPermission('assign'),
     }),
     [hasPermission],
@@ -331,10 +329,6 @@ const AllAssetRequestsPage = () => {
   const { columns, actions } = useAllAssetRequestTableConfig({
     can,
     onAssign: handleAssignOpen,
-    onDelete: (row) => {
-      setSelectedRequest(row)
-      deleteModal.show()
-    },
     onView: (row) => {
       router.push(`/asset-management/all-asset-requests/${row.id}?company=${company}`)
     },
@@ -396,19 +390,6 @@ const AllAssetRequestsPage = () => {
             />
           </Col>
         </Row>
-
-        <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={() => {
-            deleteModal.hide()
-            setSelectedRequest(null)
-          }}
-          onConfirm={handleDeleteConfirm}
-          submitting={deleting}
-          error={deleteError}
-          title="Delete Asset Request"
-          message={`Are you sure you want to delete asset request #${selectedRequest?.id}?`}
-        />
 
         <RecordHistoryModal
           show={historyModal.open}

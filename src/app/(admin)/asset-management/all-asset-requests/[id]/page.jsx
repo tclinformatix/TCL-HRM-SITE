@@ -53,12 +53,11 @@ const AllAssetRequestDetailsPage = () => {
   const recordHistory = useModal()
   const assignModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('all-asset-requests', ['view', 'assign', 'delete'])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('all-asset-requests', ['view', 'assign'])
 
   const can = useMemo(
     () => ({
       assign: hasPermission('assign'),
-      delete: hasPermission('delete'),
     }),
     [hasPermission],
   )
@@ -127,19 +126,6 @@ const AllAssetRequestDetailsPage = () => {
     }
   }
 
-  const handleDelete = async () => {
-    if (!window.confirm('Are you sure you want to delete this request?')) return
-    setActionLoading(true)
-    try {
-      await allAssetRequestApi.delete(requestId)
-      showToast('Request deleted successfully.', 'success')
-      router.push('/asset-management/all-asset-requests')
-    } catch (err) {
-      showToast(err.message || 'Failed to delete request.', 'danger')
-      setActionLoading(false)
-    }
-  }
-
   if (permissionsLoading || pageLoading) {
     return (
       <LoadingComponent
@@ -181,12 +167,7 @@ const AllAssetRequestDetailsPage = () => {
                   </Button>
                 )}
 
-                {can.delete && (
-                  <Button variant="soft-danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={handleDelete} disabled={actionLoading}>
-                    {actionLoading ? <Spinner animation="border" size="sm" className="me-1" /> : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />}
-                    Delete
-                  </Button>
-                )}
+
 
                 <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
                   <IconifyIcon icon="solar:history-broken" className="me-1" />
