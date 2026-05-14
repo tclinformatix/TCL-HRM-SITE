@@ -25,7 +25,6 @@ const DEFAULT_FORM = {
   project: '',
   operator: '',
   notes: '',
-  request: '',
   condition: '',
 }
 
@@ -46,8 +45,6 @@ function AssetAssignmentCreateModal({
   operatorOptions = [],
   locationOptions = [],
   projectOptions = [],
-  requestOptions = [],
-  approvedRequests = [],
 }) {
   const [form, setForm] = useState(DEFAULT_FORM)
 
@@ -56,31 +53,8 @@ function AssetAssignmentCreateModal({
     setForm(DEFAULT_FORM)
   }, [show])
 
-  // Filter requests based on selected asset
-  const filteredRequestOptions = useMemo(() => {
-    if (!form.asset) return requestOptions
-    return requestOptions
-  }, [form.asset, requestOptions])
 
-  // Auto-fill operator when request is selected
-  useEffect(() => {
-    if (form.request) {
-      const selectedRequest = approvedRequests.find((req) => String(req.id) === String(form.request))
-      if (selectedRequest?.requester?.employee_id) {
-        setForm((prev) => ({ ...prev, operator: selectedRequest.requester.employee_id }))
-      }
-    }
-  }, [form.request, approvedRequests])
-
-  // Create operator display options from approved requests
-  const operatorDisplayOptions = useMemo(() => {
-    return approvedRequests.map((req) => ({
-      value: req.requester?.employee_id || '',
-      label: req.requester?.employee_name || '',
-    }))
-  }, [approvedRequests])
-
-  const canSubmit = useMemo(() => Boolean(String(form.asset).trim() && String(form.operator).trim() && String(form.request).trim()), [form])
+  const canSubmit = useMemo(() => Boolean(String(form.asset).trim() && String(form.operator).trim()), [form])
 
   const handleChange = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -90,13 +64,12 @@ function AssetAssignmentCreateModal({
     e.preventDefault()
     await onSave({
       asset: toNumberOrUndefined(form.asset),
+      operator: String(form.operator || '').trim(),
       assigned_from: form.assigned_from || undefined,
       assigned_to: form.assigned_to || undefined,
       location: toNumberOrUndefined(form.location),
       project: toNumberOrUndefined(form.project),
-      operator: String(form.operator || '').trim(),
       notes: String(form.notes || '').trim(),
-      request: toNumberOrUndefined(form.request),
       condition: String(form.condition || '').trim() || undefined,
     })
   }
@@ -121,7 +94,7 @@ function AssetAssignmentCreateModal({
           {error && <div className="alert alert-danger py-2">{error}</div>}
 
           <Row className="g-3">
-            <Col md={4} className="asset-dropdown-truncate">
+            <Col md={6} className="asset-dropdown-truncate">
               <UniversalSearchableDropdown
                 label="Asset"
                 required
@@ -132,39 +105,33 @@ function AssetAssignmentCreateModal({
                 showIcon={false}
               />
             </Col>
-            <Col md={4} className="asset-dropdown-truncate">
-              <UniversalSearchableDropdown
-                label="Request"
-                required
-                options={filteredRequestOptions}
-                value={form.request}
-                onChange={(e) => handleChange('request', e.target.value)}
-                placeholder="Select approved request..."
-                showIcon={false}
-              />
-            </Col>
-            <Col md={4} className="asset-dropdown-truncate">
+
+            <Col md={6} className="asset-dropdown-truncate">
               <UniversalSearchableDropdown
                 label="Operator"
                 required
-                options={operatorDisplayOptions}
+                options={operatorOptions}
                 value={form.operator}
                 onChange={(e) => handleChange('operator', e.target.value)}
-                placeholder="Auto-filled from request..."
+                placeholder="Select operator..."
                 showIcon={false}
-                disabled
               />
             </Col>
+            <Col md={6}>
+              <Form.Label>Condition</Form.Label>
+              <Form.Control type="text" value={form.condition} onChange={(e) => handleChange('condition', e.target.value)} />
+            </Col>
 
-            <Col md={4}>
+            <Col md={6}>
               <Form.Label>Assigned From</Form.Label>
               <Form.Control type="date" value={form.assigned_from} onChange={(e) => handleChange('assigned_from', e.target.value)} />
             </Col>
-            <Col md={4}>
+            <Col md={6}>
               <Form.Label>Assigned To</Form.Label>
               <Form.Control type="date" value={form.assigned_to} onChange={(e) => handleChange('assigned_to', e.target.value)} />
             </Col>
-            <Col md={4} className="asset-dropdown-truncate">
+
+            <Col md={6} className="asset-dropdown-truncate">
               <UniversalSearchableDropdown
                 label="Location"
                 options={locationOptions}
@@ -175,8 +142,7 @@ function AssetAssignmentCreateModal({
                 isClearable
               />
             </Col>
-
-            <Col md={4} className="asset-dropdown-truncate">
+            <Col md={6} className="asset-dropdown-truncate">
               <UniversalSearchableDropdown
                 label="Project"
                 options={projectOptions}
@@ -187,14 +153,10 @@ function AssetAssignmentCreateModal({
                 isClearable
               />
             </Col>
-            <Col md={8}>
-              <Form.Label>Notes</Form.Label>
-              <Form.Control as="textarea" rows={3} value={form.notes} onChange={(e) => handleChange('notes', e.target.value)} />
-            </Col>
 
             <Col md={12}>
-              <Form.Label>Condition</Form.Label>
-              <Form.Control type="text" value={form.condition} onChange={(e) => handleChange('condition', e.target.value)} />
+              <Form.Label>Notes</Form.Label>
+              <Form.Control as="textarea" rows={3} value={form.notes} onChange={(e) => handleChange('notes', e.target.value)} />
             </Col>
           </Row>
         </Modal.Body>

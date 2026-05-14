@@ -22,10 +22,15 @@ const useOpt = (arr, valueKey, labelKey) =>
     if (!Array.isArray(arr)) return []
     const getVal   = typeof valueKey === 'function' ? valueKey : (item) => item?.[valueKey]
     const getLabel = typeof labelKey === 'function' ? labelKey : (item) => item?.[labelKey]
-    return arr.map((item) => ({
-      value: String(getVal(item)   ?? ''),
-      label: String(getLabel(item) ?? ''),
-    }))
+    return arr
+      .map((item) => ({
+        value: String(getVal(item) ?? ''),
+        label: String(getLabel(item) ?? ''),
+      }))
+      .filter((opt, index, self) => {
+        // Ensure non-empty and unique values to avoid React key warnings
+        return opt.value !== '' && self.findIndex((o) => o.value === opt.value) === index
+      })
   }, [arr, valueKey, labelKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
 export default useOpt

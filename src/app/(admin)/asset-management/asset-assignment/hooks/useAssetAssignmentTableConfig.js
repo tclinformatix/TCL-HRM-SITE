@@ -45,12 +45,12 @@ export const useAssetAssignmentTableConfig = ({
         icon: 'solar:eye-broken',
         variant: 'soft-info',
         visible: can.view,
-        onClick: (row) => window.location.assign(`/asset-management/asset-assignment/${row.pk ?? row.id}?company=${company}`),
+        onClick: (row) => window.location.assign(`/asset-management/asset-assignment/${row.pk}?company=${company}`),
       },
       {
         key: 'remove',
         label: 'Remove',
-        icon: 'solar:minus-circle-broken',
+        icon: 'solar:trash-bin-trash-broken',
         variant: 'soft-danger',
         visible: can.delete,
         onClick: (row) => {

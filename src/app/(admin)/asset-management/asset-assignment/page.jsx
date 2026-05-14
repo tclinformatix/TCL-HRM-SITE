@@ -70,7 +70,6 @@ const AssetAssignmentPage = () => {
 
   const status = searchParams.get('status') || ''
   const assetId = searchParams.get('asset_id') || ''
-  const requestId = searchParams.get('asset_request_id') || ''
   const locationId = searchParams.get('location_id') || ''
   const projectCode = searchParams.get('project_code') || ''
   const operatorEmployeeId = searchParams.get('operator_employee_id') || ''
@@ -94,7 +93,6 @@ const AssetAssignmentPage = () => {
   const [employees, setEmployees] = useState([])
   const [locations, setLocations] = useState([])
   const [projects, setProjects] = useState([])
-  const [approvedRequests, setApprovedRequests] = useState([])
 
   const loadStatusUtils = useCallback(async (companyId) => {
     if (!companyId) {
@@ -103,7 +101,6 @@ const AssetAssignmentPage = () => {
       setEmployees([])
       setLocations([])
       setProjects([])
-      setApprovedRequests([])
       return
     }
 
@@ -115,14 +112,12 @@ const AssetAssignmentPage = () => {
       setEmployees(data.employees || [])
       setLocations(data.locations || [])
       setProjects(data.projects || [])
-      setApprovedRequests(data.approved_asset_request || [])
     } catch (err) {
       setStatuses([])
       setAssets([])
       setEmployees([])
       setLocations([])
       setProjects([])
-      setApprovedRequests([])
       showToast(err.message || 'Failed to load assignment options.', 'danger')
     }
   }, [])
@@ -134,7 +129,6 @@ const AssetAssignmentPage = () => {
   const operatorOptions = useOpt(employees, 'employee_id', 'employee_full_name')
   const locationOptions = useOpt(locations, 'id', 'location_name')
   const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const requestOptions = useOpt(approvedRequests, 'id', (item) => `#${item.id} - ${item.description || 'N/A'}`)
 
   const canResetFilter = useMemo(() => Boolean(String(status || '').trim()), [status])
 
@@ -143,7 +137,6 @@ const AssetAssignmentPage = () => {
     return Boolean(
       (status && String(status).trim()) ||
         (assetId && String(assetId).trim()) ||
-        (requestId && String(requestId).trim()) ||
         (locationId && String(locationId).trim()) ||
         (projectCode && String(projectCode).trim()) ||
         (operatorEmployeeId && String(operatorEmployeeId).trim()) ||
@@ -151,7 +144,7 @@ const AssetAssignmentPage = () => {
         (assignedTo && String(assignedTo).trim()) ||
         (localSearchText && localSearchText.trim()),
     )
-  }, [status, assetId, requestId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo, localSearchText])
+  }, [status, assetId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo, localSearchText])
 
   const handleStatusChange = useCallback(
     (value) => {
@@ -161,7 +154,6 @@ const AssetAssignmentPage = () => {
   )
 
   const handleAssetChange = useCallback((value) => patchUrl('asset_id', value, null), [patchUrl])
-  const handleRequestChange = useCallback((value) => patchUrl('asset_request_id', value, null), [patchUrl])
   const handleLocationChange = useCallback((value) => patchUrl('location_id', value, null), [patchUrl])
   const handleProjectChange = useCallback((value) => patchUrl('project_code', value, null), [patchUrl])
   const handleOperatorChange = useCallback((value) => patchUrl('operator_employee_id', value, null), [patchUrl])
@@ -175,7 +167,6 @@ const AssetAssignmentPage = () => {
       'search',
       'page',
       'asset_id',
-      'asset_request_id',
       'location_id',
       'project_code',
       'operator_employee_id',
@@ -215,14 +206,13 @@ const AssetAssignmentPage = () => {
     const search = searchParams.get('search') || ''
     if (search.trim()) filters.search = search.trim()
     if (assetId) filters.asset_id = assetId
-    if (requestId) filters.asset_request_id = requestId
     if (locationId) filters.location_id = locationId
     if (projectCode) filters.project_code = projectCode
     if (operatorEmployeeId) filters.operator_employee_id = operatorEmployeeId
     if (assignedFrom) filters.assigned_from = assignedFrom
     if (assignedTo) filters.assigned_to = assignedTo
     return filters
-  }, [status, assetId, requestId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo])
+  }, [status, assetId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo])
 
   useEffect(() => {
     if (!company || companyLoading) return
@@ -265,7 +255,7 @@ const AssetAssignmentPage = () => {
     setRemoving(true)
     setRemoveError('')
     try {
-      await assetAssignmentApi.remove(selected.pk ?? selected.id)
+      await assetAssignmentApi.remove(selected.pk)
       showToast('Asset assignment removed successfully.', 'success')
       removeModal.hide()
       setSelected(null)
@@ -318,12 +308,8 @@ const AssetAssignmentPage = () => {
               locationOptions={locationOptions}
               location={locationId}
               onLocationChange={handleLocationChange}
-              projectOptions={projectOptions}
               project={projectCode}
               onProjectChange={handleProjectChange}
-              requestOptions={requestOptions}
-              request={requestId}
-              onRequestChange={handleRequestChange}
               assignedFrom={assignedFrom}
               assignedTo={assignedTo}
               onAssignedFromChange={handleAssignedFromChange}
@@ -357,7 +343,7 @@ const AssetAssignmentPage = () => {
                 patchUrl('page', String(p))
               }}
               company={company}
-              onRowClick={(row) => window.location.assign(`/asset-management/asset-assignment/${row.pk ?? row.id}?company=${company}`)}
+              onRowClick={(row) => window.location.assign(`/asset-management/asset-assignment/${row.pk}?company=${company}`)}
               rowClassName={() => 'entity-list-row'}
               searchDisabled={showCreateModal}
               emptyAction={
@@ -388,8 +374,6 @@ const AssetAssignmentPage = () => {
           operatorOptions={operatorOptions}
           locationOptions={locationOptions}
           projectOptions={projectOptions}
-          requestOptions={requestOptions}
-          approvedRequests={approvedRequests}
         />
 
         <DeleteConfirmModal
@@ -398,7 +382,7 @@ const AssetAssignmentPage = () => {
           onConfirm={handleRemoveConfirm}
           title="Remove Asset Assignment"
           message="Are you sure you want to remove this asset assignment?"
-          itemName={selected?.asset_name || selected?.asset_code || ''}
+          itemName={selected?.asset_name || ''}
           submitting={removing}
           error={removeError}
           confirmLabel="Remove"
@@ -408,7 +392,7 @@ const AssetAssignmentPage = () => {
         <RecordHistoryModal
           show={recordHistoryModal.open}
           onHide={recordHistoryModal.hide}
-          fetchData={() => assetAssignmentApi.getHistory(selected?.pk ?? selected?.id)}
+          fetchData={() => assetAssignmentApi.getHistory(selected?.pk)}
           modelName="Asset Assignment"
         />
 

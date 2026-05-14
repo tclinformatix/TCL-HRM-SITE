@@ -42,18 +42,17 @@ const getStatusBadgeVariant = (status) => {
   return 'secondary'
 }
 
-const resolveAssignmentId = (item) => item?.pk ?? item?.id ?? item?.asset_assignment_id
+const resolveAssignmentId = (item) => item?.pk || ''
 
 const buildEditForm = (detail) => ({
-  asset: detail?.asset ?? detail?.asset_id ?? detail?.asset_pk ?? '',
+  asset: detail?.asset || '',
   assigned_from: toDateInputValue(detail?.assigned_from),
   assigned_to: toDateInputValue(detail?.assigned_to),
-  location: detail?.location ?? detail?.location_id ?? '',
-  project: detail?.project ?? detail?.project_code ?? '',
-  operator: detail?.operator ?? detail?.operator_information?.employee_id ?? '',
-  notes: detail?.notes ?? '',
-  request: detail?.request ?? detail?.request_id ?? '',
-  condition: detail?.condition ?? '',
+  location: detail?.location || '',
+  project: detail?.project || '',
+  operator: detail?.operator || detail?.operator_information?.employee_id || '',
+  notes: detail?.notes || '',
+  condition: detail?.condition || '',
 })
 
 const AssetAssignmentDetailsPage = () => {
@@ -80,7 +79,7 @@ const AssetAssignmentDetailsPage = () => {
   const [assets, setAssets] = useState([])
   const [locations, setLocations] = useState([])
   const [projects, setProjects] = useState([])
-  const [approvedRequests, setApprovedRequests] = useState([])
+  const [employees, setEmployees] = useState([])
 
   const [editMode, setEditMode] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
@@ -92,7 +91,7 @@ const AssetAssignmentDetailsPage = () => {
       ? [
           {
             id: companyId,
-            company_name: detail?.company_name || detail?.company_details?.company_name || detail?.company_details?.name || `Company #${companyId}`,
+            company_name: detail?.company_name || `Company #${companyId}`,
           },
         ]
       : [],
@@ -102,24 +101,14 @@ const AssetAssignmentDetailsPage = () => {
   const assetOptions = useOpt(assets, 'asset_pk', (item) => `${item.asset_name} (${item.asset_code})`)
   const locationOptions = useOpt(locations, 'id', 'location_name')
   const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const requestOptions = useOpt(approvedRequests, 'id', (item) => `#${item.id} - ${item.description || 'N/A'}`)
-
-  const operatorDisplayOptions = useMemo(
-    () =>
-      approvedRequests
-        .map((item) => ({
-          value: item?.requester?.employee_id || '',
-          label: item?.requester?.employee_name || '',
-        }))
-        .filter((item) => item.value),
-    [approvedRequests],
-  )
+  const operatorOptions = useOpt(employees, 'employee_id', 'employee_full_name')
 
   const loadUtils = useCallback(async (nextCompanyId) => {
     if (!nextCompanyId) {
       setAssets([])
       setLocations([])
       setProjects([])
+      setEmployees([])
       setApprovedRequests([])
       return
     }
@@ -129,12 +118,12 @@ const AssetAssignmentDetailsPage = () => {
       setAssets(Array.isArray(utils?.assets) ? utils.assets : [])
       setLocations(Array.isArray(utils?.locations) ? utils.locations : [])
       setProjects(Array.isArray(utils?.projects) ? utils.projects : [])
-      setApprovedRequests(Array.isArray(utils?.approved_asset_request) ? utils.approved_asset_request : [])
+      setEmployees(Array.isArray(utils?.employees) ? utils.employees : [])
     } catch {
       setAssets([])
       setLocations([])
       setProjects([])
-      setApprovedRequests([])
+      setEmployees([])
     }
   }, [])
 
@@ -150,7 +139,7 @@ const AssetAssignmentDetailsPage = () => {
       setDetail(data)
       setEditForm(buildEditForm(data))
 
-      const resolvedCompanyId = String(searchParams.get('company') || data?.company || data?.company_id || data?.company_details?.id || '')
+      const resolvedCompanyId = String(searchParams.get('company') || data?.company || '')
       setCompanyId(resolvedCompanyId)
 
       if (resolvedCompanyId) {
@@ -166,18 +155,6 @@ const AssetAssignmentDetailsPage = () => {
   useEffect(() => {
     loadDetail()
   }, [loadDetail])
-
-  useEffect(() => {
-    if (!editForm.request) return
-    const selectedRequest = approvedRequests.find((item) => String(item?.id || '') === String(editForm.request))
-    const requesterEmployeeId = selectedRequest?.requester?.employee_id || ''
-    if (!requesterEmployeeId) return
-
-    setEditForm((prev) => {
-      if (String(prev.operator || '') === String(requesterEmployeeId)) return prev
-      return { ...prev, operator: requesterEmployeeId }
-    })
-  }, [editForm.request, approvedRequests])
 
   const handleBack = useCallback(() => {
     const query = searchParams.toString()
@@ -198,25 +175,14 @@ const AssetAssignmentDetailsPage = () => {
       return
     }
 
-    if (!String(editForm.request || '').trim()) {
-      setEditError('Request is required.')
-      return
-    }
-
-    if (!String(editForm.operator || '').trim()) {
-      setEditError('Operator is required.')
-      return
-    }
-
     const payload = {
       asset: toNumberOrUndefined(editForm.asset),
       assigned_from: editForm.assigned_from || undefined,
       assigned_to: editForm.assigned_to || undefined,
       location: toNumberOrUndefined(editForm.location),
-      project: editForm.project || undefined,
+      project: toNumberOrUndefined(editForm.project),
       operator: String(editForm.operator || '').trim(),
       notes: String(editForm.notes || '').trim(),
-      request: toNumberOrUndefined(editForm.request),
       condition: String(editForm.condition || '').trim() || undefined,
     }
 
@@ -318,9 +284,7 @@ const AssetAssignmentDetailsPage = () => {
                     )}
 
                     <Row className="g-3">
-
-
-                      <Col md={4}>
+                      <Col md={6}>
                         <UniversalSearchableDropdown
                           label="Asset"
                           required
@@ -332,32 +296,19 @@ const AssetAssignmentDetailsPage = () => {
                         />
                       </Col>
 
-                      <Col md={4}>
-                        <UniversalSearchableDropdown
-                          label="Request"
-                          required
-                          options={requestOptions}
-                          value={editForm.request}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, request: e.target.value }))}
-                          placeholder="Select approved request..."
-                          showIcon={false}
-                        />
-                      </Col>
-
-                      <Col md={4}>
+                      <Col md={6}>
                         <UniversalSearchableDropdown
                           label="Operator"
                           required
-                          options={operatorDisplayOptions}
+                          options={operatorOptions}
                           value={editForm.operator}
-                          disabled
-                          onChange={() => {}}
-                          placeholder="Auto-filled from request..."
+                          onChange={(e) => setEditForm((prev) => ({ ...prev, operator: e.target.value }))}
+                          placeholder="Select operator..."
                           showIcon={false}
                         />
                       </Col>
 
-                      <Col md={4}>
+                      <Col md={6}>
                         <Form.Group>
                           <Form.Label>Assigned From</Form.Label>
                           <Form.Control
@@ -369,7 +320,7 @@ const AssetAssignmentDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col md={4}>
+                      <Col md={6}>
                         <Form.Group>
                           <Form.Label>Assigned To</Form.Label>
                           <Form.Control
@@ -381,7 +332,7 @@ const AssetAssignmentDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col md={4}>
+                      <Col md={6}>
                         <UniversalSearchableDropdown
                           label="Location"
                           options={locationOptions}
@@ -393,7 +344,7 @@ const AssetAssignmentDetailsPage = () => {
                         />
                       </Col>
 
-                      <Col md={4}>
+                      <Col md={6}>
                         <UniversalSearchableDropdown
                           label="Project"
                           options={projectOptions}
@@ -405,7 +356,19 @@ const AssetAssignmentDetailsPage = () => {
                         />
                       </Col>
 
-                      <Col md={8}>
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label>Condition</Form.Label>
+                          <Form.Control
+                            type="text"
+                            value={editForm.condition}
+                            onChange={(e) => setEditForm((prev) => ({ ...prev, condition: e.target.value }))}
+                            disabled={savingEdit}
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col md={12}>
                         <Form.Group>
                           <Form.Label>Notes</Form.Label>
                           <Form.Control
@@ -417,23 +380,10 @@ const AssetAssignmentDetailsPage = () => {
                           />
                         </Form.Group>
                       </Col>
-
-                      <Col md={12}>
-                        <Form.Group>
-                          <Form.Label>Condition</Form.Label>
-                          <Form.Control
-                            type="text"
-                            value={editForm.condition}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, condition: e.target.value }))}
-                            disabled={savingEdit}
-                          />
-                        </Form.Group>
-                      </Col>
                     </Row>
                   </>
                 ) : (
                   <Row className="g-3">
-
                     <Col md={4}>
                       <small className="text-muted d-block">Asset</small>
                       <div className="fw-medium">{toText(detail?.asset_name || detail?.asset)}</div>
@@ -483,13 +433,13 @@ const AssetAssignmentDetailsPage = () => {
                     <Col md={4}>
                       <small className="text-muted d-block">Location</small>
                       <div className="fw-medium">
-                        {toText(detail?.location_information?.location_name || detail?.location_information?.reference_id || detail?.location)}
+                        {toText(detail?.location_information?.location_name || detail?.location)}
                       </div>
                     </Col>
                     <Col md={4}>
                       <small className="text-muted d-block">Project</small>
                       <div className="fw-medium">
-                        {toText(detail?.project_information?.project_name || detail?.project_information?.project_code || detail?.project)}
+                        {toText(detail?.project_information?.project_name || detail?.project)}
                       </div>
                     </Col>
                     <Col md={4}>

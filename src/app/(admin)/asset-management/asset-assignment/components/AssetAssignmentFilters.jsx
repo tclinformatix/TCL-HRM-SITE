@@ -23,9 +23,6 @@ function AssetAssignmentFilters({
   projectOptions = [],
   project = '',
   onProjectChange,
-  requestOptions = [],
-  request = '',
-  onRequestChange,
   assignedFrom = '',
   assignedTo = '',
   onAssignedFromChange,
@@ -115,7 +112,7 @@ function AssetAssignmentFilters({
         </Row>
 
         <Row className="align-items-end g-2 mt-2">
-          <Col xs={12} sm={6} lg={3}>
+          <Col xs={12} sm={6} lg={4}>
             <UniversalSearchableDropdown
               label="Location"
               options={locationOptions}
@@ -129,27 +126,13 @@ function AssetAssignmentFilters({
             />
           </Col>
 
-          <Col xs={12} sm={6} lg={3}>
+          <Col xs={12} sm={6} lg={4}>
             <UniversalSearchableDropdown
               label="Project"
               options={projectOptions}
               value={project}
               onChange={(e) => onProjectChange(e.target.value)}
               placeholder="All projects..."
-              showIcon={false}
-              disabled={disabled || !company}
-              isClearable
-              compact
-            />
-          </Col>
-
-          <Col xs={12} sm={6} lg={2}>
-            <UniversalSearchableDropdown
-              label="Request"
-              options={requestOptions}
-              value={request}
-              onChange={(e) => onRequestChange(e.target.value)}
-              placeholder="All requests..."
               showIcon={false}
               disabled={disabled || !company}
               isClearable
