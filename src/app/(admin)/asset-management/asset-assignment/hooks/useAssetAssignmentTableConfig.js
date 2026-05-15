@@ -53,6 +53,7 @@ export const useAssetAssignmentTableConfig = ({
         icon: 'solar:trash-bin-trash-broken',
         variant: 'soft-danger',
         visible: can.delete,
+        visibleWhen: (row) => row.asset_assignment_status?.toLowerCase() === 'assigned',
         onClick: (row) => {
           setSelected(row)
           setRemoveError('')

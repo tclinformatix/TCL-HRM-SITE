@@ -136,7 +136,7 @@ const TableView = ({
 
           {hasActions && (
             <td style={{ whiteSpace: 'nowrap', width: 1 }} onClick={(e) => e.stopPropagation?.()}>
-              <div className="d-flex gap-1 align-items-center">
+              <div className="d-flex gap-1 align-items-center justify-content-end">
                 {actions.map((action) => (
                   <ActionButton key={action.key} action={action} record={record} />
                 ))}
@@ -168,7 +168,7 @@ const TableView = ({
                 {col.label}
               </th>
             ))}
-            {hasActions && <th style={{ ...thStyle }}>Actions</th>}
+            {hasActions && <th style={{ ...thStyle, textAlign: 'end' }}>Actions</th>}
           </tr>
         </thead>
         <tbody>{renderBody()}</tbody>
