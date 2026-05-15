@@ -274,7 +274,7 @@ const AssetRequestDetailsPage = () => {
     )
   }
 
-  const canEdit = can.update && (request?.status === 'DRAFT' || request?.status === 'REJECTED')
+  const canEdit = can.update && request?.can_edit
   const canSubmit = request?.can_submit && can.submit
   const canResubmit = request?.can_resubmit && can.resubmit
 
