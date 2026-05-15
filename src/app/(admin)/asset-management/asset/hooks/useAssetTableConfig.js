@@ -28,12 +28,12 @@ export const useAssetTableConfig = ({
       {
         key: 'category_name',
         label: 'Category',
-        render: (value) => truncateText(value, 15),
-      },
-      {
-        key: 'sub_category_name',
-        label: 'Sub Category',
-        render: (value) => truncateText(value, 15),
+        render: (value, row) => (
+          <div className="d-flex flex-column">
+            <span className="text-dark fw-medium">{truncateText(value, 20)}</span>
+            <small className="text-muted">{truncateText(row.sub_category_name || row.sub_category || '—', 15)}</small>
+          </div>
+        ),
       },
       {
         key: 'status',

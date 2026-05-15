@@ -67,12 +67,12 @@ export const useAllAssetRequestTableConfig = ({
       {
         key: 'category_name',
         label: 'Category',
-        render: (value, row) => truncateText(row.category?.category_name || row.category?.name || value, 20),
-      },
-      {
-        key: 'sub_category',
-        label: 'Sub Category',
-        render: (value) => truncateText(value, 20),
+        render: (value, row) => (
+          <div className="d-flex flex-column">
+            <span className="text-dark fw-medium">{truncateText(row.category?.category_name || row.category?.name || value, 25)}</span>
+            <small className="text-muted">{truncateText(row.sub_category_name || row.sub_category || '—', 20)}</small>
+          </div>
+        ),
       },
       {
         key: 'quantity',
@@ -95,7 +95,7 @@ export const useAllAssetRequestTableConfig = ({
       },
       {
         key: 'asset_assignment_status',
-        label: 'Assignment',
+        label: 'Asset Assignment',
         render: (value) => (
           <Badge bg={value === 'Assigned' ? 'success' : 'secondary'} className="fw-semibold">
             {value || 'Pending'}

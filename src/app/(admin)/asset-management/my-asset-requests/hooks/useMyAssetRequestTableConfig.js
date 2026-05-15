@@ -33,9 +33,12 @@ export const useMyAssetRequestTableConfig = ({
         key: 'category_name',
         label: 'Category',
         render: (value, row) => (
-          <span className="fw-semibold text-dark entity-name-link">
-            {truncateText(row.category?.category_name || row.category?.name || value, 30)}
-          </span>
+          <div className="d-flex flex-column">
+            <span className="fw-semibold text-dark entity-name-link">
+              {truncateText(row.category?.category_name || row.category?.name || value, 25)}
+            </span>
+            <small className="text-muted">{truncateText(row.sub_category_name || row.sub_category || '—', 20)}</small>
+          </div>
         ),
       },
       {
@@ -61,11 +64,6 @@ export const useMyAssetRequestTableConfig = ({
         key: 'project',
         label: 'Project',
         render: (value) => truncateText(value || '—', 10),
-      },
-      {
-        key: 'sub_category',
-        label: 'Sub Category',
-        render: (value) => truncateText(value, 20),
       },
       {
         key: 'quantity',
