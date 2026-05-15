@@ -233,11 +233,11 @@ const MyAssetReturnRequestDetailsPage = () => {
                   <Row className="g-3">
                     <Col md={6}>
                       <label className="text-muted small mb-1">Asset Name</label>
-                      <p className="fw-medium mb-0 text-dark">{toText(request?.assignment?.asset_name)}</p>
+                      <p className="fw-medium mb-0 text-dark">{toText(request?.assignment?.asset_information?.asset_name || request?.asset_information?.asset_name)}</p>
                     </Col>
                     <Col md={6}>
                       <label className="text-muted small mb-1">Asset Code</label>
-                      <p className="fw-medium mb-0 font-monospace">{toText(request?.assignment?.asset_code)}</p>
+                      <p className="fw-medium mb-0 font-monospace">{toText(request?.assignment?.asset_information?.asset_code || request?.asset_information?.asset_code)}</p>
                     </Col>
                     <Col md={6}>
                       <label className="text-muted small mb-1">Assigned From</label>
