@@ -15,10 +15,7 @@ import { BrandingProvider } from '@/context/BrandingContext';
 import { AppNotificationProvider } from '@/context/AppNotificationContext';
 
 const AppProvidersWrapper = ({ children }) => {
-  const handleChangeTitle = () => {
-    if (document.visibilityState == 'hidden') document.title = 'Please come back 🥺'
-    else document.title = DEFAULT_PAGE_TITLE
-  }
+
 
   useEffect(() => {
     if (document) {
@@ -36,14 +33,21 @@ const AppProvidersWrapper = ({ children }) => {
               splashScreenElement?.classList.add('remove')
               observer.disconnect()
             }
-          })
-        })
-        observer.observe(nextSplashElement, { childList: true })
-      }
+          });
+        });
 
-      document.addEventListener('visibilitychange', handleChangeTitle)
+        observer.observe(nextSplashElement, {
+          childList: true,
+          subtree: true
+        });
+
+        return () => {
+          observer.disconnect();
+        };
+      }
     }
-  }, [])
+
+  }, []);
 
   return (
     <SessionProvider>
