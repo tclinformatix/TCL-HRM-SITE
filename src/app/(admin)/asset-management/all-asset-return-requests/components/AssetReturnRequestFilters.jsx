@@ -66,7 +66,7 @@ const AssetReturnRequestFilters = ({
 
           <Col xs={12} md={3}>
             <UniversalSearchableDropdown
-              label="Assignment"
+              label="Asset Assignment"
               options={assignmentOptions}
               value={filters.assignment_id}
               onChange={(e) => onFilterChange('assignment_id', e.target.value)}

@@ -43,7 +43,7 @@ export const useAllAssetRequestTableConfig = ({
       {
         key: 'description',
         label: 'Description',
-        render: (value) => <div className="fs-13 text-dark" style={{ minWidth: '150px', whiteSpace: 'normal' }}>{truncateText(value || '—', 40)}</div>,
+        render: (value) => <div className="fs-13 text-dark" style={{ minWidth: '80px', whiteSpace: 'normal' }}>{truncateText(value || '—', 25)}</div>,
       },
       {
         key: 'created_at',
@@ -62,7 +62,7 @@ export const useAllAssetRequestTableConfig = ({
       {
         key: 'project',
         label: 'Project',
-        render: (value) => truncateText(value || '—', 15),
+        render: (value) => truncateText(value || '—', 10),
       },
       {
         key: 'category_name',
