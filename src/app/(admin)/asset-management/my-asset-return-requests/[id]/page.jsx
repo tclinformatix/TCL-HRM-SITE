@@ -136,7 +136,7 @@ const MyAssetReturnRequestDetailsPage = () => {
     )
   }
 
-  const canEdit = can.update && String(request?.status || '').toUpperCase() === 'PENDING'
+  const canEdit = can.update && request?.can_edit
 
   return (
     <PageAccessGuard featureName="my-asset-return-requests" requiredAction="view">
