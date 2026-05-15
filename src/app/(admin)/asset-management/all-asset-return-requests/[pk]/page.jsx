@@ -95,10 +95,10 @@ const AssetReturnRequestDetailsPage = () => {
 
   if (permissionsLoading || loading) {
     return (
-      <LoadingComponent 
-        subName="Asset Management" 
-        title="Return Request Details" 
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'} 
+      <LoadingComponent
+        subName="Asset Management"
+        title="Return Request Details"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
       />
     )
   }
@@ -117,9 +117,9 @@ const AssetReturnRequestDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <div className="d-flex align-items-center gap-3">
-                <Button 
-                  variant="outline-secondary" 
-                  size="sm" 
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
                   onClick={() => router.push(`/asset-management/all-asset-return-requests${companyId ? `?company=${companyId}` : ''}`)}
                 >
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
@@ -235,7 +235,7 @@ const AssetReturnRequestDetailsPage = () => {
             signatory_details={request?.signatory_details}
             signatory_history={request?.signatory_history}
             objectId={request?.pk}
-            modelName="AssetReturnRequest"
+            modelName="assetreturnrequest"
             status={request?.status}
             onActionSuccess={loadRequest}
           />

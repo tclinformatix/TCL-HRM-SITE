@@ -193,8 +193,8 @@ const AllAssetRequestDetailsPage = () => {
                   <Col md={6}>
                     <label className="text-muted small mb-1">Requester</label>
                     <div className="d-flex align-items-center">
-                       <p className="fw-semibold mb-0 text-primary">{toText(request?.requester?.employee_name)}</p>
-                       <small className="text-muted ms-2">({toText(request?.requester?.employee_id)})</small>
+                      <p className="fw-semibold mb-0 text-primary">{toText(request?.requester?.employee_name)}</p>
+                      <small className="text-muted ms-2">({toText(request?.requester?.employee_id)})</small>
                     </div>
                   </Col>
                   <Col md={6}>
@@ -267,9 +267,9 @@ const AllAssetRequestDetailsPage = () => {
                       <tr>
                         <td className="text-muted ps-3 py-2">Assignment Status</td>
                         <td className="text-end pe-3 py-2">
-                           <Badge bg={request?.asset_assignment_status === 'Assigned' ? 'success' : 'secondary'}>
-                              {request?.asset_assignment_status || 'Pending'}
-                           </Badge>
+                          <Badge bg={request?.asset_assignment_status === 'Assigned' ? 'success' : 'secondary'}>
+                            {request?.asset_assignment_status || 'Pending'}
+                          </Badge>
                         </td>
                       </tr>
                       <tr>
@@ -319,7 +319,7 @@ const AllAssetRequestDetailsPage = () => {
             signatory_details={request?.signatory_details}
             signatory_history={request?.signatory_history}
             objectId={request?.id}
-            modelName="AssetRequest"
+            modelName="assetrequest"
             status={request?.status}
             onActionSuccess={loadRequest}
           />

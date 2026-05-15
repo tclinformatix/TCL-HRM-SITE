@@ -611,7 +611,7 @@ const AssetRequestDetailsPage = () => {
                 signatory_details={request?.signatory_details}
                 signatory_history={request?.signatory_history}
                 objectId={request?.id}
-                modelName="AssetRequest"
+                modelName="assetrequest"
                 status={request?.status}
                 onActionSuccess={loadRequest}
               />
