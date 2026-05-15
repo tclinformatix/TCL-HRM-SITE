@@ -144,159 +144,102 @@ const AssetReturnRequestDetailsPage = () => {
         </Row>
 
         <Row className="g-3">
-          {/* ── Left Column: Request & Asset Info ── */}
           <Col xl={8}>
-            <Card className="mb-3 border-0 shadow-sm">
-              <CardHeader className="py-2 bg-light border-bottom">
-                <div className="d-flex align-items-center justify-content-between">
-                  <h6 className="mb-0">Request Information</h6>
-                  <small className="text-muted">Created: {formatDateTime(request?.created_at)}</small>
-                </div>
+            <Card className="h-100">
+              <CardHeader className="py-2">
+                <h6 className="mb-0">Request Information</h6>
               </CardHeader>
               <CardBody>
                 <Row className="g-3">
                   <Col md={6}>
-                    <label className="text-muted fs-12 mb-1">Reason for Return</label>
-                    <div className="p-2 rounded bg-light bg-opacity-50 border" style={{ minHeight: '60px' }}>
-                      <span className="fw-medium text-dark">{toText(request?.reason)}</span>
-                    </div>
+                    <label className="text-muted small mb-1">Asset Name</label>
+                    <p className="fw-medium mb-0 text-dark">{toText(assignment?.asset_information?.asset_name)}</p>
                   </Col>
                   <Col md={6}>
-                    <label className="text-muted fs-12 mb-1">Asset Condition (at return)</label>
-                    <div className="p-2 rounded bg-light bg-opacity-50 border" style={{ minHeight: '60px' }}>
-                      <span className="fw-medium text-dark">{toText(request?.condition)}</span>
-                    </div>
+                    <label className="text-muted small mb-1">Asset Code</label>
+                    <p className="fw-medium mb-0 font-monospace">{toText(assignment?.asset_information?.asset_code)}</p>
                   </Col>
-                  {assignment.notes && (
-                    <Col md={12}>
-                      <label className="text-muted fs-12 mb-1">Original Assignment Notes</label>
-                      <div className="p-2 rounded bg-light bg-opacity-25 border">
-                        <span className="fs-13 text-muted italic">{toText(assignment.notes)}</span>
-                      </div>
-                    </Col>
-                  )}
+                  <Col md={6}>
+                    <label className="text-muted small mb-1">Assigned From</label>
+                    <p className="fw-medium mb-0">{formatDate(assignment?.assigned_from)}</p>
+                  </Col>
+                  <Col md={6}>
+                    <label className="text-muted small mb-1">Assigned To</label>
+                    <p className="fw-medium mb-0">{formatDate(assignment?.assigned_to)}</p>
+                  </Col>
+                  <Col md={6}>
+                    <label className="text-muted small mb-1">Requester</label>
+                    <p className="fw-medium mb-0">{toText(assignment?.requester_information?.employee_full_name)}</p>
+                  </Col>
+                  <Col md={6}>
+                    <label className="text-muted small mb-1">Operator</label>
+                    <p className="fw-medium mb-0">{toText(assignment?.operator_information?.employee_full_name)}</p>
+                  </Col>
+                  <Col md={12}>
+                    <hr className="my-2" />
+                  </Col>
+                  <Col md={12}>
+                    <label className="text-muted small mb-1">Condition at Return</label>
+                    <p className="fw-medium mb-0">{toText(request?.condition)}</p>
+                  </Col>
+                  <Col md={12}>
+                    <label className="text-muted small mb-1">Reason for Return</label>
+                    <p className="fw-medium mb-0">{toText(request?.reason)}</p>
+                  </Col>
                 </Row>
               </CardBody>
             </Card>
+          </Col>
 
-            <Card className="mb-3 border-0 shadow-sm">
-              <CardHeader className="py-2 bg-light border-bottom">
-                <h6 className="mb-0">Linked Assignment Information</h6>
-              </CardHeader>
-              <CardBody className="p-0">
-                <Table responsive className="mb-0 align-middle table-sm border-0">
-                  <tbody>
-                    <tr>
-                      <th className="bg-light ps-3 py-2" style={{ width: '30%' }}>Asset Name</th>
-                      <td className="ps-3 py-2 fw-bold text-dark">{toText(assetInfo.asset_name)}</td>
-                    </tr>
-                    <tr>
-                      <th className="bg-light ps-3 py-2">Asset Code</th>
-                      <td className="ps-3 py-2 font-monospace text-primary fw-bold">{toText(assetInfo.asset_code)}</td>
-                    </tr>
-                    <tr>
-                      <th className="bg-light ps-3 py-2">Assignment Status</th>
-                      <td className="ps-3 py-2">
-                        <Badge bg="info" className="bg-opacity-10 text-info border border-info fw-semibold">
-                          {toText(assignment.asset_assignment_status)}
-                        </Badge>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th className="bg-light ps-3 py-2">Period</th>
-                      <td className="ps-3 py-2">
-                        <div className="d-flex align-items-center gap-2">
-                          <span className="fw-medium">{formatDate(assignment.assigned_from)}</span>
-                          <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
-                          <span className="fw-medium">{formatDate(assignment.assigned_to)}</span>
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </Table>
-              </CardBody>
-            </Card>
-
-            {/* ── Signatory Details (Using project's standard SignatoryCard) ── */}
-            <div className="mt-3">
-              <SignatoryCard
-                signatory_details={request?.signatory_details}
-                signatory_history={request?.signatory_history}
-                objectId={request?.pk}
-                modelName="AssetReturnRequest"
-                status={request?.status}
-                onActionSuccess={loadRequest}
-              />
+          <Col xl={4}>
+            <div className="d-grid gap-3">
+              <Card>
+                <CardHeader className="py-2">
+                  <h6 className="mb-0">Request Status</h6>
+                </CardHeader>
+                <CardBody className="p-0">
+                  <Table borderless className="mb-0">
+                    <tbody>
+                      <tr>
+                        <td className="text-muted ps-3 py-2">Status</td>
+                        <td className="text-end pe-3 py-2">
+                          <Badge bg={getStatusColor(request?.status)} className="bg-opacity-25 text-dark fw-bold px-2 py-1">
+                            {request?.status || 'Unknown'}
+                          </Badge>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="text-muted ps-3 py-2">Created At</td>
+                        <td className="text-end pe-3 py-2">{formatDateTime(request?.created_at)}</td>
+                      </tr>
+                      <tr>
+                        <td className="text-muted ps-3 py-2">Last Updated</td>
+                        <td className="text-end pe-3 py-2">{formatDateTime(request?.updated_at)}</td>
+                      </tr>
+                    </tbody>
+                  </Table>
+                </CardBody>
+                <CardHeader className="py-2 border-top border-bottom-0">
+                  <Button variant="link" size="sm" className="p-0 text-decoration-none" onClick={recordHistory.show}>
+                    <IconifyIcon icon="solar:history-broken" className="me-1" />
+                    View History
+                  </Button>
+                </CardHeader>
+              </Card>
             </div>
           </Col>
-
-          {/* ── Right Column: Stakeholders ── */}
-          <Col xl={4}>
-            <Card className="mb-3 border-0 shadow-sm">
-              <CardHeader className="py-2 bg-light border-bottom">
-                <h6 className="mb-0">Stakeholders</h6>
-              </CardHeader>
-              <CardBody>
-                <div className="mb-4">
-                  <div className="d-flex align-items-center justify-content-between mb-2">
-                    <label className="text-muted fs-11 text-uppercase fw-bold mb-0">Operator / User</label>
-                    <Badge bg="light" className="text-muted border fw-normal py-0 px-1 fs-10">Current User</Badge>
-                  </div>
-                  <div className="d-flex align-items-center gap-3 border p-3 rounded bg-light bg-opacity-25">
-                    <div className="avatar-md bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center text-primary fw-bold fs-18 shadow-sm border border-primary border-opacity-10">
-                      {operator.employee_full_name?.charAt(0) || 'U'}
-                    </div>
-                    <div>
-                      <div className="fw-bold text-dark fs-15">{toText(operator.employee_full_name)}</div>
-                      <div className="text-muted fs-13 mb-1">{toText(operator.employee_id)}</div>
-                      <div className="fs-12 text-muted">{toText(assignment.location_information?.location_name || 'No location set')}</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="d-flex align-items-center justify-content-between mb-2">
-                    <label className="text-muted fs-11 text-uppercase fw-bold mb-0">Requester</label>
-                    <Badge bg="primary" className="bg-opacity-10 text-primary border border-primary border-opacity-25 fw-normal py-0 px-1 fs-10">
-                      {toText(requester.asset_request_type)}
-                    </Badge>
-                  </div>
-                  <div className="d-flex align-items-center gap-3 border p-3 rounded bg-light bg-opacity-25">
-                    <div className="avatar-md bg-secondary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center text-secondary fw-bold fs-18 shadow-sm border border-secondary border-opacity-10">
-                      {requester.employee_full_name?.charAt(0) || 'R'}
-                    </div>
-                    <div>
-                      <div className="fw-bold text-dark fs-15">{toText(requester.employee_full_name)}</div>
-                      <div className="text-muted fs-13 mb-1">{toText(requester.employee_id)}</div>
-                      {assignment.project_information?.name && (
-                        <div className="fs-12 text-info fw-medium">Project: {assignment.project_information.name}</div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-
-            <Card className="border-0 shadow-sm bg-primary bg-opacity-10">
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center gap-2 mb-2 text-primary">
-                  <IconifyIcon icon="solar:info-circle-broken" width={20} />
-                  <h6 className="mb-0">System Summary</h6>
-                </div>
-                <div className="fs-12 text-dark">
-                  <div className="d-flex justify-content-between mb-1">
-                    <span className="text-muted">Last Updated:</span>
-                    <span>{formatDateTime(request?.updated_at)}</span>
-                  </div>
-                  <div className="d-flex justify-content-between">
-                    <span className="text-muted">Workflow ID:</span>
-                    <span className="font-monospace fw-bold">{request?.pk}</span>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
         </Row>
+
+        <div className="mt-4">
+          <SignatoryCard
+            signatory_details={request?.signatory_details}
+            signatory_history={request?.signatory_history}
+            objectId={request?.pk}
+            modelName="AssetReturnRequest"
+            status={request?.status}
+            onActionSuccess={loadRequest}
+          />
+        </div>
 
         <RecordHistoryModal
           show={recordHistory.open}
