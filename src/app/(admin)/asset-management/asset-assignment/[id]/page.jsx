@@ -240,7 +240,7 @@ const AssetAssignmentDetailsPage = () => {
               </div>
 
               <div className="d-flex align-items-center gap-2">
-                {can.update && !editMode && (
+                {can.update && !editMode && detail?.asset_assignment_status?.toLowerCase() === 'assigned' && (
                   <Button variant="warning" size="sm" onClick={() => setEditMode(true)}>
                     <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                     Edit Assignment
