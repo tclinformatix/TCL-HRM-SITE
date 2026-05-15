@@ -50,7 +50,7 @@ export const useAssetAssignmentTableConfig = ({
       {
         key: 'remove',
         label: 'Remove',
-        icon: 'solar:trash-bin-trash-broken',
+        icon: 'solar:minus-circle-broken',
         variant: 'soft-danger',
         visible: can.delete,
         visibleWhen: (row) => row.asset_assignment_status?.toLowerCase() === 'assigned',
