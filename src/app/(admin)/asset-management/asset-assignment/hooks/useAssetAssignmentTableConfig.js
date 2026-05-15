@@ -53,7 +53,7 @@ export const useAssetAssignmentTableConfig = ({
         icon: 'solar:minus-circle-broken',
         variant: 'soft-danger',
         visible: can.delete,
-        visibleWhen: (row) => row.asset_assignment_status?.toLowerCase() === 'assigned',
+        visibleWhen: (row) => row.can_remove_assignment,
         onClick: (row) => {
           setSelected(row)
           setRemoveError('')
