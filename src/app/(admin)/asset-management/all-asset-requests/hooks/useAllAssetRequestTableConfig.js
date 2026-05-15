@@ -113,7 +113,7 @@ export const useAllAssetRequestTableConfig = ({
         label: 'Assign Asset',
         icon: 'solar:user-plus-broken',
         variant: 'soft-primary',
-        visible: (row) => can.assign && row.status === 'APPROVED' && row.asset_assignment_status !== 'Assigned',
+        visible: (row) => can.assign && row.status?.toUpperCase() === 'APPROVED' && row.asset_assignment_status?.toUpperCase() !== 'ASSIGNED',
         onClick: onAssign,
       },
       {

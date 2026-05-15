@@ -136,7 +136,7 @@ const AllAssetRequestDetailsPage = () => {
     )
   }
 
-  const canAssign = can.assign && request?.status === 'APPROVED' && (!request?.asset_assignment_status || request?.asset_assignment_status === 'Pending')
+  const canAssign = can.assign && request?.status?.toUpperCase() === 'APPROVED' && request?.asset_assignment_status?.toUpperCase() !== 'ASSIGNED'
 
   return (
     <PageAccessGuard featureName="all-asset-requests" requiredAction="view">

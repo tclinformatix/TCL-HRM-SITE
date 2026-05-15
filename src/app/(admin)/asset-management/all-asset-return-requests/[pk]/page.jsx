@@ -135,7 +135,7 @@ const AssetReturnRequestDetailsPage = () => {
                 {hasPermission('audit-view') && (
                   <Button variant="secondary" size="sm" onClick={recordHistory.show}>
                     <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    Audit Trail
+                    History
                   </Button>
                 )}
               </div>
