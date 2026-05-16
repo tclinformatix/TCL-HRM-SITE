@@ -15,6 +15,7 @@ import { showToast } from '@/utils/toast'
 import useTimedState from '@/hooks/useTimedState'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import AssetAssignModal from '../modals/AssetAssignModal'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -52,12 +53,14 @@ const AllAssetRequestDetailsPage = () => {
   const requestId = params?.id
   const recordHistory = useModal()
   const assignModal = useModal()
+  const deleteModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('all-asset-requests', ['view', 'assign'])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('all-asset-requests', ['view', 'assign', 'delete'])
 
   const can = useMemo(
     () => ({
       assign: hasPermission('assign'),
+      removeAssignment: hasPermission('delete'),
     }),
     [hasPermission],
   )
@@ -123,6 +126,22 @@ const AllAssetRequestDetailsPage = () => {
       setAssignError(err.message || 'Failed to assign asset.')
     } finally {
       setAssigning(false)
+    }
+  }
+
+  const handleRemoveAssignment = async () => {
+    if (!request?.can_remove_assignment) return
+
+    setActionLoading(true)
+    try {
+      await allAssetRequestApi.remove(request.asset_assignment.asset_id)
+      showToast('Assignment removed successfully.', 'success')
+      deleteModal.hide()
+      await loadRequest()
+    } catch (err) {
+      showToast(err.message || 'Failed to remove assignment.', 'danger')
+    } finally {
+      setActionLoading(false)
     }
   }
 
@@ -287,24 +306,51 @@ const AllAssetRequestDetailsPage = () => {
                 </CardBody>
               </Card>
 
-              {request?.assignment_details && (
+              {request?.asset_assignment && (
                 <Card className="border-primary border-opacity-25">
-                  <CardHeader className="py-2 bg-primary bg-opacity-10">
+                  <CardHeader className="py-2 bg-primary bg-opacity-10 d-flex align-items-center justify-content-between">
                     <h6 className="mb-0 text-primary">Assignment Details</h6>
+                    {request?.can_remove_assignment && can.removeAssignment && (
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="p-0 text-danger text-decoration-none d-inline-flex align-items-center"
+                        onClick={deleteModal.show}
+                        disabled={actionLoading}>
+                        {actionLoading ? (
+                          <Spinner animation="border" size="sm" className="me-1" />
+                        ) : (
+                          <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                        )}
+                        Remove
+                      </Button>
+                    )}
                   </CardHeader>
                   <CardBody>
                     <div className="d-flex flex-column gap-2">
                       <div>
-                        <small className="text-muted d-block">Assigned Asset</small>
-                        <span className="fw-semibold">{request.assignment_details.asset_name} ({request.assignment_details.asset_code})</span>
+                        <small className="text-muted d-block small">Assigned Asset</small>
+                        <span
+                          className="fw-semibold text-primary cursor-pointer hover-underline"
+                          onClick={() => router.push(`/asset-management/asset/${request.asset_assignment.asset_id}`)}>
+                          {request.asset_assignment.asset_name}
+                        </span>
+                      </div>
+                      <div className="row g-2">
+                        <div className="col-6">
+                          <small className="text-muted d-block small">Category</small>
+                          <span className="fw-medium">{request.asset_assignment.asset_category}</span>
+                        </div>
+                        <div className="col-6">
+                          <small className="text-muted d-block small">Sub Category</small>
+                          <span className="fw-medium">{request.asset_assignment.asset_sub_category}</span>
+                        </div>
                       </div>
                       <div>
-                        <small className="text-muted d-block">Location</small>
-                        <span className="fw-medium">{request.assignment_details.location_name}</span>
-                      </div>
-                      <div>
-                        <small className="text-muted d-block">Assigned On</small>
-                        <span className="fw-medium">{formatDate(request.assignment_details.assignment_date)}</span>
+                        <small className="text-muted d-block small">Status</small>
+                        <Badge bg="success" className="bg-opacity-10 text-success fw-normal">
+                          {toText(request.asset_assignment.status)}
+                        </Badge>
                       </div>
                     </div>
                   </CardBody>
@@ -341,6 +387,16 @@ const AllAssetRequestDetailsPage = () => {
           onHide={recordHistory.hide}
           fetchData={() => allAssetRequestApi.getHistory(requestId)}
           modelName={`Asset Request #${request?.request_code || request?.id || requestId}`}
+        />
+
+        <DeleteConfirmModal
+          show={deleteModal.open}
+          onHide={deleteModal.hide}
+          onConfirm={handleRemoveAssignment}
+          submitting={actionLoading}
+          title="Remove Assignment"
+          message="Are you sure you want to remove this asset assignment?"
+          itemName={request?.asset_assignment?.asset_name}
         />
       </>
     </PageAccessGuard>

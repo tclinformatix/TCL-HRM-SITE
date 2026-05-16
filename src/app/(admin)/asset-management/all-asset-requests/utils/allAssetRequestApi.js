@@ -94,4 +94,11 @@ export const allAssetRequestApi = {
     })
     return handleApiError(response)
   },
+  remove: async (assetId) => {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/asset-request/${assetId}/remove/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 }
