@@ -199,6 +199,7 @@ const AssetDetailsPage = () => {
   const recordHistory = useModal()
   const custodianHistoryModal = useModal()
   const statusHistoryModal = useModal()
+  const assignmentHistoryModal = useModal()
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
@@ -214,6 +215,7 @@ const AssetDetailsPage = () => {
 
   const can = useMemo(
     () => ({
+      view: hasPermission('view'),
       update: hasPermission('update'),
       auditView: hasPermission('audit-view'),
     }),
@@ -457,6 +459,11 @@ const AssetDetailsPage = () => {
   const assetStatusHistoryRows = useMemo(
     () => (Array.isArray(asset?.asset_status_history) ? asset.asset_status_history : []),
     [asset?.asset_status_history],
+  )
+
+  const assetAssignmentHistoryRows = useMemo(
+    () => (Array.isArray(asset?.asset_assignment_history) ? asset.asset_assignment_history : []),
+    [asset?.asset_assignment_history],
   )
 
   const statusOptions = useMemo(() => {
@@ -713,16 +720,22 @@ const AssetDetailsPage = () => {
                           Audit Trail
                         </Dropdown.Item>
                       )}
-                      {assetCustodianHistoryRows.length > 0 && (
+                      {can.view && (
                         <Dropdown.Item onClick={custodianHistoryModal.show}>
                           <IconifyIcon icon="solar:users-group-rounded-bold-duotone" className="me-2 text-info" />
                           Custodian History
                         </Dropdown.Item>
                       )}
-                      {assetStatusHistoryRows.length > 0 && (
+                      {can.view && (
                         <Dropdown.Item onClick={statusHistoryModal.show}>
                           <IconifyIcon icon="solar:bill-list-bold-duotone" className="me-2 text-primary" />
                           Status History
+                        </Dropdown.Item>
+                      )}
+                      {can.view && (
+                        <Dropdown.Item onClick={assignmentHistoryModal.show}>
+                          <IconifyIcon icon="solar:clipboard-list-bold-duotone" className="me-2 text-warning" />
+                          Assignment History
                         </Dropdown.Item>
                       )}
                     </Dropdown.Menu>
@@ -928,13 +941,21 @@ const AssetDetailsPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {assetCustodianHistoryRows.map((historyItem, idx) => (
-                  <tr key={`${historyItem?.custodian || 'custodian'}-${historyItem?.assigned_from || 'from'}-${idx}`}>
-                    <td className="ps-3">{toText(historyItem?.custodian_information?.employee_full_name || historyItem?.custodian)}</td>
-                    <td>{toText(historyItem?.assigned_from)}</td>
-                    <td className="pe-3">{toText(historyItem?.assigned_to)}</td>
+                {assetCustodianHistoryRows.length > 0 ? (
+                  assetCustodianHistoryRows.map((historyItem, idx) => (
+                    <tr key={`${historyItem?.custodian || 'custodian'}-${historyItem?.assigned_from || 'from'}-${idx}`}>
+                      <td className="ps-3">{toText(historyItem?.custodian_information?.employee_full_name || historyItem?.custodian)}</td>
+                      <td>{toText(historyItem?.assigned_from)}</td>
+                      <td className="pe-3">{toText(historyItem?.assigned_to)}</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={3} className="text-center py-4 text-muted">
+                      No custodian history found.
+                    </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </Table>
           </Modal.Body>
@@ -953,16 +974,72 @@ const AssetDetailsPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {assetStatusHistoryRows.map((historyItem, idx) => (
-                  <tr key={`${historyItem?.current_status || 'status'}-${historyItem?.created_at || 'created'}-${idx}`}>
-                    <td className="ps-3">
-                      <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                        {toText(historyItem?.current_status)}
-                      </Badge>
+                {assetStatusHistoryRows.length > 0 ? (
+                  assetStatusHistoryRows.map((historyItem, idx) => (
+                    <tr key={`${historyItem?.current_status || 'status'}-${historyItem?.created_at || 'created'}-${idx}`}>
+                      <td className="ps-3">
+                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                          {toText(historyItem?.current_status)}
+                        </Badge>
+                      </td>
+                      <td className="pe-3">{toText(historyItem?.created_at)}</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={2} className="text-center py-4 text-muted">
+                      No status history found.
                     </td>
-                    <td className="pe-3">{toText(historyItem?.created_at)}</td>
                   </tr>
-                ))}
+                )}
+              </tbody>
+            </Table>
+          </Modal.Body>
+        </Modal>
+
+        <Modal show={assignmentHistoryModal.open} onHide={assignmentHistoryModal.hide} size="xl" centered>
+          <Modal.Header closeButton>
+            <Modal.Title className="fs-16">Assignment History</Modal.Title>
+          </Modal.Header>
+          <Modal.Body className="p-0">
+            <Table responsive className="mb-0 align-middle">
+              <thead className="bg-light text-nowrap">
+                <tr>
+                  <th className="ps-3">Status</th>
+                  <th>Assigned From</th>
+                  <th>Assigned To</th>
+                  <th>Location</th>
+                  <th>Project</th>
+                  <th>Operator</th>
+                  <th>Condition</th>
+                  <th className="pe-3">Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {assetAssignmentHistoryRows.length > 0 ? (
+                  assetAssignmentHistoryRows.map((historyItem) => (
+                    <tr key={historyItem.id}>
+                      <td className="ps-3">
+                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                          {toText(historyItem?.status)}
+                        </Badge>
+                      </td>
+                      <td>{toText(historyItem?.assigned_from)}</td>
+                      <td>{toText(historyItem?.assigned_to)}</td>
+                      <td>{toText(historyItem?.location)}</td>
+                      <td>{toText(historyItem?.project)}</td>
+                      <td>{toText(historyItem?.operator)}</td>
+                      <td>{toText(historyItem?.condition)}</td>
+                      <td className="pe-3">{toText(historyItem?.notes)}</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={8} className="text-center py-4 text-muted">
+                      No assignment history found.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </Table>
           </Modal.Body>
