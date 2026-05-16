@@ -135,7 +135,7 @@ const AllAssetRequestDetailsPage = () => {
 
     setActionLoading(true)
     try {
-      await allAssetRequestApi.remove(request.asset_assignment.asset_id)
+      await allAssetRequestApi.remove(request.asset_assignment.assignment_id)
       showToast('Assignment removed successfully.', 'success')
       deleteModal.hide()
       await loadRequest()
