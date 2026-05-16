@@ -55,12 +55,12 @@ const AllAssetRequestDetailsPage = () => {
   const assignModal = useModal()
   const deleteModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('all-asset-requests', ['view', 'assign', 'delete'])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('all-asset-requests', ['view', 'assign', 'remove'])
 
   const can = useMemo(
     () => ({
       assign: hasPermission('assign'),
-      removeAssignment: hasPermission('delete'),
+      removeAssignment: hasPermission('remove'),
     }),
     [hasPermission],
   )
