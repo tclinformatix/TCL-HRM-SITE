@@ -156,7 +156,7 @@ const AllAssetRequestDetailsPage = () => {
     )
   }
 
-  const canAssign = can.assign && request?.status?.toUpperCase() === 'APPROVED' && request?.asset_assignment_status?.toUpperCase() !== 'ASSIGNED'
+  const canAssign = can.assign && !request?.asset_assignment
 
   return (
     <PageAccessGuard featureName="all-asset-requests" requiredAction="view">
@@ -287,8 +287,8 @@ const AllAssetRequestDetailsPage = () => {
                       <tr>
                         <td className="text-muted ps-3 py-2">Assignment Status</td>
                         <td className="text-end pe-3 py-2">
-                          <Badge bg={request?.asset_assignment_status === 'Assigned' ? 'success' : 'secondary'}>
-                            {request?.asset_assignment_status || 'Pending'}
+                          <Badge bg={request?.asset_assignment ? 'success' : 'secondary'}>
+                            {request?.asset_assignment?.status || 'Pending'}
                           </Badge>
                         </td>
                       </tr>
