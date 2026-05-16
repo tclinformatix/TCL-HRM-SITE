@@ -88,8 +88,9 @@ const AllAssetRequestDetailsPage = () => {
       // Load Assignment Utils if it's approved and not assigned
       const companyId = details?.company_information?.company_pk || details?.company || searchParams.get('company')
       const categoryId = details?.sub_category?.category?.id || details?.category || details?.category_id
+      const subCategoryId = details?.sub_category?.id
       if (companyId) {
-        const utils = await allAssetRequestApi.getUtils(companyId, categoryId)
+        const utils = await allAssetRequestApi.getUtils(companyId, categoryId, subCategoryId)
         setAssetOptions(Array.isArray(utils?.assets) ? utils.assets : [])
         setLocationOptions(Array.isArray(utils?.locations) ? utils.locations : [])
       }
