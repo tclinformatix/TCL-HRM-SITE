@@ -584,6 +584,44 @@ const AssetRequestDetailsPage = () => {
                       </Table>
                     </CardBody>
                   </Card>
+
+                  {request?.asset_assignment && (
+                    <Card>
+                      <CardHeader className="py-2">
+                        <h6 className="mb-0">Assigned Asset</h6>
+                      </CardHeader>
+                      <CardBody className="p-0">
+                        <Table borderless className="mb-0 align-middle">
+                          <tbody>
+                            <tr>
+                              <td className="text-muted ps-3 py-2 small">Asset Name</td>
+                              <td
+                                className="text-end pe-3 py-2 fw-medium text-primary cursor-pointer hover-underline"
+                                onClick={() => router.push(`/asset-management/asset/${request.asset_assignment.asset_id}`)}>
+                                {toText(request.asset_assignment.asset_name)}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="text-muted ps-3 py-2 small">Category</td>
+                              <td className="text-end pe-3 py-2">{toText(request.asset_assignment.asset_category)}</td>
+                            </tr>
+                            <tr>
+                              <td className="text-muted ps-3 py-2 small">Sub Category</td>
+                              <td className="text-end pe-3 py-2">{toText(request.asset_assignment.asset_sub_category)}</td>
+                            </tr>
+                            <tr>
+                              <td className="text-muted ps-3 py-2 small">Status</td>
+                              <td className="text-end pe-3 py-2">
+                                <Badge bg="success" className="bg-opacity-10 text-success fw-normal">
+                                  {toText(request.asset_assignment.status)}
+                                </Badge>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </Table>
+                      </CardBody>
+                    </Card>
+                  )}
                 </div>
               </Col>
             </Row>

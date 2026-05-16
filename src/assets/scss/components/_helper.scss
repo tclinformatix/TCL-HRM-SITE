@@ -57,3 +57,6 @@ $value in $theme-colors {
 .border-transparent {
     --#{$prefix}border-color: transparent !important;
 }
+.hover-underline:hover {
+    text-decoration: underline !important;
+}
