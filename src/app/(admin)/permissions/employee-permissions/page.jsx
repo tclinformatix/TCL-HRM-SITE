@@ -12,10 +12,13 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import useUrlFilter from '@/hooks/useUrlFilter';
 
 const EmployeePermissionPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
+
+    const patchUrl = useUrlFilter();
 
     const {
         permissions: pagePermissions,
@@ -72,11 +75,35 @@ const EmployeePermissionPage = () => {
     const [userPermissions, setUserPermissions] = useState([]);
 
     // Filter states
-    const [selectedCompany, setSelectedCompany] = useState('');
-    const [selectedLocation, setSelectedLocation] = useState('');
-    const [selectedDepartment, setSelectedDepartment] = useState('');
+    const [selectedCompany, setSelectedCompany] = useState(() => {
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('company') || '';
+        }
+        return '';
+    });
+    const [selectedLocation, setSelectedLocation] = useState(() => {
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('location') || '';
+        }
+        return '';
+    });
+    const [selectedDepartment, setSelectedDepartment] = useState(() => {
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('department') || '';
+        }
+        return '';
+    });
     const [selectedEmployee, setSelectedEmployee] = useState(null);
-    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
+    const [employeeSearchTerm, setEmployeeSearchTerm] = useState(() => {
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('search') || '';
+        }
+        return '';
+    });
 
     // UI states
     const [expandedFeatures, setExpandedFeatures] = useState(new Set());
@@ -96,9 +123,46 @@ const EmployeePermissionPage = () => {
     const [permissionFilter, setPermissionFilter] = useState('all'); // all, granted, denied, none
 
     // Filtered data
-    const [filteredDepartments, setFilteredDepartments] = useState([]);
-    const [filteredLocations, setFilteredLocations] = useState([]);
-    const [filteredEmployees, setFilteredEmployees] = useState([]);
+    const filteredLocations = useMemo(() => {
+        if (!selectedCompany) return [];
+        return locations.filter(loc => loc.company.toString() === selectedCompany);
+    }, [selectedCompany, locations]);
+
+    const filteredDepartments = useMemo(() => {
+        if (!selectedLocation) return [];
+        return departments.filter(dept => dept.location.toString() === selectedLocation);
+    }, [selectedLocation, departments]);
+
+    const filteredEmployees = useMemo(() => {
+        if (!selectedCompany) return [];
+        let filtered = employees.filter(emp =>
+            emp.company_id && emp.company_id.toString() === selectedCompany
+        );
+
+        if (selectedLocation) {
+            filtered = filtered.filter(emp =>
+                emp.location_id && emp.location_id.toString() === selectedLocation
+            );
+        }
+
+        if (selectedDepartment) {
+            filtered = filtered.filter(emp =>
+                emp.department_id && emp.department_id.toString() === selectedDepartment
+            );
+        }
+
+        if (employeeSearchTerm.trim()) {
+            const searchLower = employeeSearchTerm.toLowerCase().trim();
+            filtered = filtered.filter(emp =>
+                (emp.full_name && emp.full_name.toLowerCase().includes(searchLower)) ||
+                (emp.employee_id && emp.employee_id.toLowerCase().includes(searchLower)) ||
+                (emp.email && emp.email.toLowerCase().includes(searchLower)) ||
+                (emp.formatted_name && emp.formatted_name.toLowerCase().includes(searchLower))
+            );
+        }
+
+        return filtered;
+    }, [selectedCompany, selectedLocation, selectedDepartment, employees, employeeSearchTerm]);
 
     // Extended permissions states
     const [userExtendedPermissions, setUserExtendedPermissions] = useState([]);
@@ -607,6 +671,18 @@ const EmployeePermissionPage = () => {
         }
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView, updateLoadingState]);
 
+    // Auto-select the first company once company choices are loaded
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const params = new URLSearchParams(window.location.search);
+        const urlCompany = params.get('company');
+        if (companies && companies.length > 0 && !selectedCompany && !urlCompany) {
+            const firstCompanyId = companies[0].id.toString();
+            setSelectedCompany(firstCompanyId);
+            patchUrl('company', firstCompanyId);
+        }
+    }, [companies, selectedCompany, patchUrl]);
+
     //Effect for fectching permissions
     useEffect(() => {
         if (selectedEmployee?.employee_id) {
@@ -624,81 +700,52 @@ const EmployeePermissionPage = () => {
     }, [selectedEmployee, fetchUserPermissions, fetchUserExtendedPermissions]);
 
 
-    // Effect for filtering departments and locations based on company
+    // Sync employee from URL employee_id once employees are loaded
     useEffect(() => {
-        if (selectedCompany) {
-            const companyLocations = locations.filter(loc => loc.company.toString() === selectedCompany);
-            setFilteredLocations(companyLocations);
-
-            // Reset dependent filters
-            setSelectedLocation('');
-            setSelectedDepartment('');
-            setSelectedEmployee(null);
-            setShowEmployeeList(true);
-        } else {
-            setFilteredLocations([]);
-        }
-    }, [selectedCompany, locations]);
-
-    useEffect(() => {
-        if (selectedLocation) {
-            const companyDepartments = departments.filter(dept => dept.location.toString() === selectedLocation);
-            setFilteredDepartments(companyDepartments);
-
-            // Reset dependent filters
-            setSelectedDepartment('');
-            setSelectedEmployee(null);
-            setShowEmployeeList(true);
-        } else {
-            setFilteredDepartments([]);
-        }
-    }, [selectedLocation, departments]);
-
-    // Effect for filtering employees
-    useEffect(() => {
-        if (selectedCompany) {
-            let filtered = employees.filter(emp =>
-                emp.company_id && emp.company_id.toString() === selectedCompany
-            );
-
-            if (selectedLocation) {
-                filtered = filtered.filter(emp =>
-                    emp.location_id && emp.location_id.toString() === selectedLocation
-                );
+        if (employees.length > 0 && typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const urlEmployeeId = params.get('employee_id');
+            if (urlEmployeeId && (!selectedEmployee || selectedEmployee.employee_id !== urlEmployeeId)) {
+                const targetEmp = employees.find(emp => emp.employee_id === urlEmployeeId);
+                if (targetEmp) {
+                    setSelectedEmployee(targetEmp);
+                    setShowEmployeeList(false);
+                }
             }
-
-            if (selectedDepartment) {
-                filtered = filtered.filter(emp =>
-                    emp.department_id && emp.department_id.toString() === selectedDepartment
-                );
-            }
-
-            if (employeeSearchTerm.trim()) {
-                const searchLower = employeeSearchTerm.toLowerCase().trim();
-                filtered = filtered.filter(emp =>
-                    (emp.full_name && emp.full_name.toLowerCase().includes(searchLower)) ||
-                    (emp.employee_id && emp.employee_id.toLowerCase().includes(searchLower)) ||
-                    (emp.email && emp.email.toLowerCase().includes(searchLower)) ||
-                    (emp.formatted_name && emp.formatted_name.toLowerCase().includes(searchLower))
-                );
-            }
-
-            setFilteredEmployees(filtered);
-        } else {
-            setFilteredEmployees([]);
         }
-    }, [selectedCompany, selectedLocation, selectedDepartment, employees, employeeSearchTerm]);
-
-    // Effect for fetching user permissions when employee is selected
-    useEffect(() => {
-        if (selectedEmployee?.id) {
-            fetchUserPermissions(selectedEmployee.id);
-        } else {
-            setUserPermissions([]);
-        }
-    }, [selectedEmployee, fetchUserPermissions]);
+    }, [employees, selectedEmployee]);
 
     // Helper functions
+
+    // Filter Sync Handlers
+    const handleCompanyChange = (val) => {
+        setSelectedCompany(val);
+        setSelectedLocation('');
+        setSelectedDepartment('');
+        setSelectedEmployee(null);
+        setShowEmployeeList(true);
+        patchUrl({ company: val }, ['location', 'department', 'employee_id']);
+    };
+
+    const handleLocationChange = (val) => {
+        setSelectedLocation(val);
+        setSelectedDepartment('');
+        setSelectedEmployee(null);
+        setShowEmployeeList(true);
+        patchUrl({ location: val }, ['department', 'employee_id']);
+    };
+
+    const handleDepartmentChange = (val) => {
+        setSelectedDepartment(val);
+        setSelectedEmployee(null);
+        setShowEmployeeList(true);
+        patchUrl({ department: val }, ['employee_id']);
+    };
+
+    const handleSearchChange = (val) => {
+        setEmployeeSearchTerm(val);
+        patchUrl('search', val);
+    };
 
     const toggleCompanySelection = useCallback((companyId) => {
         // Don't allow deselecting employee's working company
@@ -991,7 +1038,8 @@ const EmployeePermissionPage = () => {
     }, [userPermissions, permissions, selectedCompany]);
 
     const clearFilters = () => {
-        setSelectedCompany('');
+        const defaultCompany = companies && companies.length > 0 ? companies[0].id.toString() : '';
+        setSelectedCompany(defaultCompany);
         setSelectedLocation('');
         setSelectedDepartment('');
         setSelectedEmployee(null);
@@ -1009,11 +1057,13 @@ const EmployeePermissionPage = () => {
         setPermissionFilter('all');
         setShowEmployeeList(true);
         setShowCompanyAccessModal(false); // Close modal when clearing filters
+        patchUrl({ company: defaultCompany }, ['location', 'department', 'search', 'employee_id']);
     };
 
     const handleEmployeeSelect = (employee) => {
         setSelectedEmployee(employee);
         setShowEmployeeList(false);
+        patchUrl('employee_id', employee.employee_id);
     };
 
     const handleChangeEmployee = () => {
@@ -1029,6 +1079,7 @@ const EmployeePermissionPage = () => {
         setCompaniesToRemove(new Set());
         setLocationsToRemove(new Set());
         setShowCompanyAccessModal(false); // Close modal when changing employee
+        patchUrl({}, ['employee_id']);
     };
 
     const assignPermissions = async () => {
@@ -1776,7 +1827,7 @@ const EmployeePermissionPage = () => {
                                             <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                             <Form.Select
                                                 value={selectedCompany}
-                                                onChange={(e) => setSelectedCompany(e.target.value)}
+                                                onChange={(e) => handleCompanyChange(e.target.value)}
                                                 disabled={loadingStates.companies}
                                             >
                                                 <option value="">Select Company</option>
@@ -1793,7 +1844,7 @@ const EmployeePermissionPage = () => {
                                             <Form.Label>Location</Form.Label>
                                             <Form.Select
                                                 value={selectedLocation}
-                                                onChange={(e) => setSelectedLocation(e.target.value)}
+                                                onChange={(e) => handleLocationChange(e.target.value)}
                                                 disabled={!selectedCompany}
                                             >
                                                 <option value="">All Locations</option>
@@ -1810,7 +1861,7 @@ const EmployeePermissionPage = () => {
                                             <Form.Label>Department</Form.Label>
                                             <Form.Select
                                                 value={selectedDepartment}
-                                                onChange={(e) => setSelectedDepartment(e.target.value)}
+                                                onChange={(e) => handleDepartmentChange(e.target.value)}
                                                 disabled={!selectedCompany || !selectedLocation}
                                             >
                                                 <option value="">All Departments</option>
@@ -1833,7 +1884,7 @@ const EmployeePermissionPage = () => {
                                                     type="text"
                                                     placeholder="Name, ID, or Email..."
                                                     value={employeeSearchTerm}
-                                                    onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                                                    onChange={(e) => handleSearchChange(e.target.value)}
                                                     disabled={!selectedCompany}
                                                 />
                                             </InputGroup>
