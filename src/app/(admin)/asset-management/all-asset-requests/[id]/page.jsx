@@ -156,7 +156,7 @@ const AllAssetRequestDetailsPage = () => {
     )
   }
 
-  const canAssign = can.assign && !request?.asset_assignment
+  const canAssign = can.assign && (request?.asset_assignment?.status || '').toUpperCase() !== 'ASSIGNED'
 
   return (
     <PageAccessGuard featureName="all-asset-requests" requiredAction="view">
