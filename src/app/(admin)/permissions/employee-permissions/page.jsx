@@ -70,6 +70,8 @@ const EmployeePermissionPage = () => {
     return await response.json()
   }, [API_BASE_URL, API_TOKEN])
 
+  const isInitialCompanyLoad = useRef(true)
+
   const {
     companies,
     companyId,
@@ -77,6 +79,10 @@ const EmployeePermissionPage = () => {
     handleCompanyChange,
   } = useCompanyFilter(fetchCompaniesList, {
     onCompanySelected: (id) => {
+      if (isInitialCompanyLoad.current) {
+        isInitialCompanyLoad.current = false
+        return
+      }
       // Reset dependent filters when company changes
       setSelectedLocation('')
       setSelectedDepartment('')
