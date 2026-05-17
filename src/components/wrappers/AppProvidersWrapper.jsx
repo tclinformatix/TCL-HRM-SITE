@@ -13,6 +13,7 @@ import { NotificationProvider } from '@/context/useNotificationContext';
 import { MenuPermissionProvider } from '@/context/MenuPermissionContext';
 import { BrandingProvider } from '@/context/BrandingContext';
 import { AppNotificationProvider } from '@/context/AppNotificationContext';
+import { Toaster } from 'react-hot-toast';
 
 const AppProvidersWrapper = ({ children }) => {
 
@@ -59,6 +60,7 @@ const AppProvidersWrapper = ({ children }) => {
                 {children}
               </MenuPermissionProvider>
             </AppNotificationProvider>
+            <Toaster position="top-right" reverseOrder={false} />
             <Toaster position="top-right" reverseOrder={false} />
           </NotificationProvider>
         </LayoutProvider>
