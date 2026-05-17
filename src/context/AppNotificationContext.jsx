@@ -53,8 +53,11 @@ export const AppNotificationProvider = ({ children }) => {
         ws.onopen = () => {
             setIsConnected(true);
             setAuthError(false);
-            // We no longer send fetch_all and fetch_unread via WS here
-            // because we are using REST API for initial load as requested.
+            
+            // Fetch initial data via WebSocket
+            ws.send(JSON.stringify({ action: 'fetch_all' }));
+            ws.send(JSON.stringify({ action: 'fetch_unread' }));
+
             if (reconnectTimeoutRef.current) {
                 clearTimeout(reconnectTimeoutRef.current);
             }
@@ -149,7 +152,6 @@ export const AppNotificationProvider = ({ children }) => {
     }, []);
 
     useEffect(() => {
-        fetchInitialDataFromAPI();
         connect();
         return () => {
             if (wsRef.current) {
@@ -159,7 +161,7 @@ export const AppNotificationProvider = ({ children }) => {
                 clearTimeout(reconnectTimeoutRef.current);
             }
         };
-    }, [connect, fetchInitialDataFromAPI]);
+    }, [connect]);
     
     const fetchAll = useCallback(() => {
         if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {

@@ -15,12 +15,7 @@ import { BrandingProvider } from '@/context/BrandingContext';
 import { AppNotificationProvider } from '@/context/AppNotificationContext';
 
 const AppProvidersWrapper = ({ children }) => {
-  const handleChangeTitle = () => {
-    if (document.visibilityState == 'hidden')
-      document.title = 'Please come back 🥺';
-    else
-      document.title = DEFAULT_PAGE_TITLE;
-  };
+
 
   useEffect(() => {
     if (document) {
@@ -52,11 +47,6 @@ const AppProvidersWrapper = ({ children }) => {
       }
     }
 
-    document.addEventListener('visibilitychange', handleChangeTitle);
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleChangeTitle);
-    };
   }, []);
 
   return (
