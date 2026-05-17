@@ -14,6 +14,7 @@ import { MenuPermissionProvider } from '@/context/MenuPermissionContext';
 import { BrandingProvider } from '@/context/BrandingContext';
 import { AppNotificationProvider } from '@/context/AppNotificationContext';
 
+
 const AppProvidersWrapper = ({ children }) => {
 
 
