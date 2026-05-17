@@ -1820,22 +1820,16 @@ const EmployeePermissionPage = () => {
                             <CardBody>
                                 <Row className="g-3">
                                     <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                            <UniversalSearchableDropdown
-                                                options={companyOptions}
-                                                value={selectedCompany}
-                                                onChange={(e) => handleCompanyChange(e.target.value)}
-                                                disabled={loadingStates.companies}
-                                            >
-                                                <option value="">Select Company</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
+                                        <UniversalSearchableDropdown
+                                            label="Company"
+                                            options={companyOptions}
+                                            value={selectedCompany}
+                                            onChange={(e) => handleCompanyChange(e.target.value)}
+                                            disabled={loadingStates.companies}
+                                            placeholder="Select Company"
+                                            showIcon={false}
+                                            required
+                                        />
                                     </Col>
                                     <Col md={3}>
                                         <Form.Group>
