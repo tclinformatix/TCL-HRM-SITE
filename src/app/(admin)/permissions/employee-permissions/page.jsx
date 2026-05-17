@@ -104,13 +104,7 @@ const EmployeePermissionPage = () => {
     const [userPermissions, setUserPermissions] = useState([]);
 
     // Filter states
-    const [selectedCompany, setSelectedCompany] = useState(() => {
-        if (typeof window !== 'undefined') {
-            const params = new URLSearchParams(window.location.search);
-            return params.get('company') || '';
-        }
-        return '';
-    });
+    const selectedCompany = companyId; // Use id from hook
     const [selectedLocation, setSelectedLocation] = useState(() => {
         if (typeof window !== 'undefined') {
             const params = new URLSearchParams(window.location.search);
@@ -668,18 +662,6 @@ const EmployeePermissionPage = () => {
         }
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView, updateLoadingState]);
 
-    // Auto-select the first company once company choices are loaded
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-        const params = new URLSearchParams(window.location.search);
-        const urlCompany = params.get('company');
-        if (companies && companies.length > 0 && !selectedCompany && !urlCompany) {
-            const firstCompanyId = companies[0].id.toString();
-            setSelectedCompany(firstCompanyId);
-            patchUrl('company', firstCompanyId);
-        }
-    }, [companies, selectedCompany, patchUrl]);
-
     //Effect for fectching permissions
     useEffect(() => {
         if (selectedEmployee?.employee_id) {
@@ -715,15 +697,6 @@ const EmployeePermissionPage = () => {
     // Helper functions
 
     // Filter Sync Handlers
-    const handleCompanyChange = (val) => {
-        setSelectedCompany(val);
-        setSelectedLocation('');
-        setSelectedDepartment('');
-        setSelectedEmployee(null);
-        setShowEmployeeList(true);
-        patchUrl({ company: val }, ['location', 'department', 'employee_id']);
-    };
-
     const handleLocationChange = (val) => {
         setSelectedLocation(val);
         setSelectedDepartment('');
@@ -1036,7 +1009,7 @@ const EmployeePermissionPage = () => {
 
     const clearFilters = () => {
         const defaultCompany = companies && companies.length > 0 ? companies[0].id.toString() : '';
-        setSelectedCompany(defaultCompany);
+        handleCompanyChange(defaultCompany);
         setSelectedLocation('');
         setSelectedDepartment('');
         setSelectedEmployee(null);
