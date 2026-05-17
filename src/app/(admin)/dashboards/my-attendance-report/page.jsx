@@ -104,6 +104,7 @@ const EmployeeAttendanceReportPage = () => {
     });
     const [showNotesModal, setShowNotesModal] = useState(false);
     const [selectedNotes, setSelectedNotes] = useState('');
+    const [selectedNotesDate, setSelectedNotesDate] = useState('');
 
     // Current report period (only updates when report is actually fetched)
     const [currentReportPeriod, setCurrentReportPeriod] = useState('monthly');
@@ -195,7 +196,7 @@ const EmployeeAttendanceReportPage = () => {
     // Function to show notes modal:
     const showFullNotes = (notes, date) => {
         setSelectedNotes(notes || 'No notes available');
-        setSelectedDate(date);
+        setSelectedNotesDate(date);
         setShowNotesModal(true);
     };
 
@@ -1584,7 +1585,7 @@ const EmployeeAttendanceReportPage = () => {
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:document-text-broken" className="me-2" />
-                            Attendance Notes - {formatDate(selectedDate)}
+                            Attendance Notes - {formatDate(selectedNotesDate)}
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>

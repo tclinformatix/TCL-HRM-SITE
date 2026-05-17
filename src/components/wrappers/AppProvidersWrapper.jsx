@@ -13,6 +13,7 @@ import { NotificationProvider } from '@/context/useNotificationContext';
 import { MenuPermissionProvider } from '@/context/MenuPermissionContext';
 import { BrandingProvider } from '@/context/BrandingContext';
 import { AppNotificationProvider } from '@/context/AppNotificationContext';
+import { Toaster } from 'react-hot-toast';
 
 const AppProvidersWrapper = ({ children }) => {
 

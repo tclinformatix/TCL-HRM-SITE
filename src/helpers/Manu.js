@@ -18,21 +18,32 @@ export const findAllParent = (menuItems, menuItem) => {
 };
 
 export const getMenuItemFromURL = (items, url) => {
+  if (!items || !url) return null;
+  const cleanUrl = url.replace(/\/+$/, '') || '/';
+
   if (items instanceof Array) {
     for (const item of items) {
-      const foundItem = getMenuItemFromURL(item, url);
-      if (foundItem) {
-        return foundItem;
-      }
+      const foundItem = getMenuItemFromURL(item, cleanUrl);
+      if (foundItem) return foundItem;
     }
   } else {
-    if (items.url == url) return items;
-    if (items.children != null) {
-      for (const item of items.children) {
-        if (item.url == url) return item;
+    // 1. Try exact match
+    if (items.url && items.url.replace(/\/+$/, '') === cleanUrl) {
+      return items;
+    }
+    // 2. Try prefix match (e.g., /mess-fooding/mess-fooding-disbursement/19 starts with /mess-fooding/mess-fooding-disbursement/)
+    if (items.url && items.url !== '/' && cleanUrl.startsWith(items.url.replace(/\/+$/, '') + '/')) {
+      return items;
+    }
+    // 3. Recursively check nested children
+    if (items.children) {
+      for (const child of items.children) {
+        const found = getMenuItemFromURL(child, cleanUrl);
+        if (found) return found;
       }
     }
   }
+  return null;
 };
 
 export const findMenuItem = (menuItems, menuItemKey) => {
