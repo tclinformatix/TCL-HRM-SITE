@@ -61,7 +61,6 @@ const AppProvidersWrapper = ({ children }) => {
               </MenuPermissionProvider>
             </AppNotificationProvider>
             <Toaster position="top-right" reverseOrder={false} />
-            <Toaster position="top-right" reverseOrder={false} />
           </NotificationProvider>
         </LayoutProvider>
       </BrandingProvider>
