@@ -157,14 +157,39 @@ const MenuItemLink = ({ item, className }) => {
 
 const AppMenu = ({ menuItems }) => {
   const pathname = usePathname();
-  const [activeMenuItems, setActiveMenuItems] = useState([]);
-  const previousPathnameRef = useRef(pathname);
+  
+  // Initialize from sessionStorage to maintain state across full reloads
+  const [activeMenuItems, setActiveMenuItems] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = sessionStorage.getItem('activeMenuItems');
+        return saved ? JSON.parse(saved) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    return [];
+  });
+  
+
+  // Sync activeMenuItems to sessionStorage whenever it changes
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('activeMenuItems', JSON.stringify(activeMenuItems));
+    } catch (e) {}
+  }, [activeMenuItems]);
 
   const toggleMenu = useCallback((menuItem, show) => {
-    if (show && menuItems) {
-      setActiveMenuItems([menuItem.key, ...findAllParent(menuItems, menuItem)]);
+    if (menuItems) {
+      let newActiveItems;
+      if (show) {
+        newActiveItems = [menuItem.key, ...findAllParent(menuItems, menuItem)];
+      } else {
+        newActiveItems = activeMenuItems.filter(key => key !== menuItem.key);
+      }
+      setActiveMenuItems(newActiveItems);
     }
-  }, [menuItems]);
+  }, [menuItems, activeMenuItems]);
 
   const getActiveClass = useCallback((item) => {
     return activeMenuItems?.includes(item.key) ? 'active' : '';
@@ -211,20 +236,12 @@ const AppMenu = ({ menuItems }) => {
     }, 400);
   }, []);
 
-  // SIMPLE FIX: Only run when pathname actually changes
+  // Update active menu items when URL path changes
   useEffect(() => {
-    // Skip if pathname hasn't changed
-    if (previousPathnameRef.current === pathname) {
-      return;
-    }
-
     // Skip if no menu items
     if (!menuItems || menuItems.length === 0) {
       return;
     }
-
-    // Update ref
-    previousPathnameRef.current = pathname;
 
     // Clean the pathname for comparison
     const trimmedURL = pathname?.replace(/\/+$/, '') || '/';
@@ -242,12 +259,28 @@ const AppMenu = ({ menuItems }) => {
           scrollToActiveItem(trimmedURL);
         }
       } else {
-        // Clear active items if no match found
-        setActiveMenuItems([]);
+        // Fallback: if it doesn't match any menu prefix, keep last active selection from sessionStorage
+        try {
+          const saved = sessionStorage.getItem('activeMenuItems');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.length > 0) {
+              setActiveMenuItems(parsed);
+            }
+          }
+        } catch (e) {}
       }
     } catch (error) {
-      // console.warn('Error setting active menu items:', error);
-      setActiveMenuItems([]);
+      // Restore on error as well
+      try {
+        const saved = sessionStorage.getItem('activeMenuItems');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.length > 0) {
+            setActiveMenuItems(parsed);
+          }
+        }
+      } catch (e) {}
     }
   }, [pathname, menuItems, scrollToActiveItem]);
 
