@@ -19,6 +19,7 @@ import AddEditLineItemModal from './components/AddEditLineItemModal'
 import { detailsApi } from './utils/detailsApi'
 import { usePageSetup } from './utils/usePageSetup'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
+import ItemRequisitionHistoryModal from '@/components/ItemRequisitionHistoryModal'
 
 // ── Page Component ─────────────────────────────────────────────────────────
 const RequisitionDetailsPage = () => {
@@ -36,6 +37,7 @@ const RequisitionDetailsPage = () => {
   const deleteReqModal = useModal()
   const historyModal = useModal()
   const lineItemHistoryModal = useModal()
+  const itemRequisitionHistoryModal = useModal()
 
   // ── Data state ─────────────────────────────────────────────────────────
   const [requisition, setRequisition] = useState(null)
@@ -251,6 +253,7 @@ const RequisitionDetailsPage = () => {
               loading={loadingItems}
               canEdit={canEdit}
               canAuditView={uiPermissions.canAuditView}
+              canViewRequisitionList={uiPermissions.canViewRequisitionList}
               searchText={lineItemSearch}
               onSearchChange={setLineItemSearch}
               onClearSearch={() => setLineItemSearch('')}
@@ -258,6 +261,7 @@ const RequisitionDetailsPage = () => {
               onEditItem={(item) => { setSelectedItem(item); setModalError(''); editItemModal.show() }}
               onDeleteItem={(item) => { setSelectedItem(item); setModalError(''); deleteItemModal.show() }}
               onViewHistory={(item) => { setSelectedItem(item); lineItemHistoryModal.show() }}
+              onItemHistory={(item) => { setSelectedItem(item); itemRequisitionHistoryModal.show() }}
             />
 
             {/* Signatories full row */}
@@ -367,6 +371,19 @@ const RequisitionDetailsPage = () => {
           }
           fetchData={() => detailsApi.getLineItemHistory(selectedItem?.id)}
           onHide={() => { lineItemHistoryModal.hide(); setSelectedItem(null) }}
+        />
+
+        {/* ── Item Requisition History ─────────────────────────────────── */}
+        <ItemRequisitionHistoryModal
+          show={itemRequisitionHistoryModal.open}
+          onHide={() => { itemRequisitionHistoryModal.hide(); setSelectedItem(null) }}
+          item_id={selectedItem?.requisition_item}
+          project_code={requisition?.project_code}
+          item_type={selectedItem?.requisition_item_type}
+          project_work_id={selectedItem?.project_work}
+          boq_header_line_item_id={selectedItem?.boq_header_line_item_id}
+          budgeting_line_item_id={selectedItem?.budgeting_line_item_id}
+          status={requisition?.requisition_status}
         />
       </>
     </PageAccessGuard>

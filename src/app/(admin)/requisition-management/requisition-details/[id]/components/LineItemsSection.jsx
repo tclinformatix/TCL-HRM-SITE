@@ -25,7 +25,7 @@ const TH = ({ children, align = 'start', style }) => (
 const COL_COUNT = 13
 
 // ── Data row ──────────────────────────────────────────────────────────────────
-const DataRow = ({ item, index, canEdit, canAuditView, onEdit, onDelete, onHistory }) => (
+const DataRow = ({ item, index, canEdit, canAuditView, canViewRequisitionList, onEdit, onDelete, onHistory, onItemHistory }) => (
   <tr style={{ verticalAlign: 'middle' }}>
     <td className="text-muted ps-2" style={{ width: 36 }}>
       <small>{index}</small>
@@ -37,17 +37,32 @@ const DataRow = ({ item, index, canEdit, canAuditView, onEdit, onDelete, onHisto
       <small className="text-muted">{item.project_work_name || '—'}</small>
     </td>
     <td>
-      <span className="fw-medium" style={{ fontSize: '0.83rem' }}>{item.item_name || '—'}</span>
-      {item.item_sub_category && (
-        <small className="d-block text-muted" style={{ fontSize: '0.7rem' }}>
-          {item.item_sub_category}
-        </small>
-      )}
-      {item.item_category && (
-        <small className="d-block text-muted" style={{ fontSize: '0.7rem' }}>
-          {item.item_category}
-        </small>
-      )}
+      <div className='d-flex gap-1 align-items-center justify-content-between'>
+        <div className='d-flex flex-column gap-1'>
+          <span className="fw-medium" style={{ fontSize: '0.83rem' }}>{item.item_name || '—'}</span>
+          {item.item_sub_category && (
+            <small className="d-block text-muted" style={{ fontSize: '0.7rem' }}>
+              {item.item_sub_category}
+            </small>
+          )}
+          {item.item_category && (
+            <small className="d-block text-muted" style={{ fontSize: '0.7rem' }}>
+              {item.item_category}
+            </small>
+          )}
+        </div>
+
+        {canViewRequisitionList && (
+          <Button
+            variant="soft-info"
+            size="sm"
+            title="Item Requisition History"
+            onClick={() => onItemHistory(item)}
+          >
+            <IconifyIcon icon="solar:info-circle-broken" className="fs-16" />
+          </Button>
+        )}
+      </div>
     </td>
     <td className="text-end">
       <small className="text-muted"><Num v={item.boq_planned_quantity} /></small>
@@ -123,6 +138,7 @@ const LineItemsSection = ({
   loading,
   canEdit,
   canAuditView,
+  canViewRequisitionList,
   searchText,
   onSearchChange,
   onClearSearch,
@@ -130,6 +146,7 @@ const LineItemsSection = ({
   onEditItem,
   onDeleteItem,
   onViewHistory,
+  onItemHistory,
 }) => {
   const isEmpty = !loading && lineItems.length === 0
 
@@ -186,7 +203,7 @@ const LineItemsSection = ({
                 <TH style={{ minWidth: 36 }}>#</TH>
                 <TH style={{ minWidth: 110 }}>Type</TH>
                 <TH style={{ minWidth: 140 }}>Project Work</TH>
-                <TH style={{ minWidth: 200 }}>Item</TH>
+                <TH style={{ minWidth: 220 }}>Item</TH>
                 <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>Budget Quantity</TH>
                 <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>Requisition Quantity</TH>
                 <TH align="center" style={{ minWidth: 100, maxWidth: 120 }}>Total Committed Quantity</TH>
@@ -235,9 +252,11 @@ const LineItemsSection = ({
                     index={idx + 1}
                     canEdit={canEdit}
                     canAuditView={canAuditView}
+                    canViewRequisitionList={canViewRequisitionList}
                     onEdit={onEditItem}
                     onDelete={onDeleteItem}
                     onHistory={onViewHistory}
+                    onItemHistory={onItemHistory}
                   />
                 ))
               )}

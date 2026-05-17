@@ -265,7 +265,7 @@ const AddEditLineItemModal = ({
   return (
     <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
       <Modal.Header closeButton>
-        <Modal.Title className="fs-6">
+        <Modal.Title>
           {isEdit
             ? `Edit Line ${lineItem?.line_no ?? ''} — ${lineItem?.item_name ?? ''}`
             : 'Add Line Item'}

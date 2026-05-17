@@ -11,20 +11,26 @@ export const usePageSetup = () => {
     ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'submit'],
   )
 
+  const { loading: listPermLoading, hasPermission: hasListPermission } = usePagePermissions(
+    'requisition-list',
+    ['view'],
+  )
+
   const uiPermissions = useMemo(
     () => ({
-      canView:           hasPermission('view'),
-      canCreate:         hasPermission('create'),
-      canUpdate:         hasPermission('update'),
-      canDelete:         hasPermission('delete'),
-      canAuditView:      hasPermission('audit-view'),
-      canAuditViewModel: hasPermission('audit-view-model'),
-      canApprove:        hasPermission('approve'),
-      canReject:         hasPermission('reject'),
-      canSubmit:         hasPermission('submit'),
+      canView:                  hasPermission('view'),
+      canCreate:                hasPermission('create'),
+      canUpdate:                hasPermission('update'),
+      canDelete:                hasPermission('delete'),
+      canAuditView:             hasPermission('audit-view'),
+      canAuditViewModel:        hasPermission('audit-view-model'),
+      canApprove:               hasPermission('approve'),
+      canReject:                hasPermission('reject'),
+      canSubmit:                hasPermission('submit'),
+      canViewRequisitionList:   hasListPermission('view'),
       isSuperUser,
     }),
-    [hasPermission, isSuperUser],
+    [hasPermission, hasListPermission, isSuperUser],
   )
 
   const [alert, setAlert] = useState({ show: false, message: '', type: '' })
@@ -41,5 +47,5 @@ export const usePageSetup = () => {
     [],
   )
 
-  return { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert }
+  return { uiPermissions, permissionsLoading: permissionsLoading || listPermLoading, alert, showAlert, dismissAlert }
 }
