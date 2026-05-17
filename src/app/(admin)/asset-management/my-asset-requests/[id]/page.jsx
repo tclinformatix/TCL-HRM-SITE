@@ -310,6 +310,10 @@ const AssetRequestDetailsPage = () => {
                         Edit Request
                       </Button>
                     )}
+                    <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                      <IconifyIcon icon="solar:history-broken" className="me-1" />
+                      History
+                    </Button>
                   </>
                 )}
 
