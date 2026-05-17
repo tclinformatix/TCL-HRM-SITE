@@ -29,6 +29,7 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
 const EmployeePermissionPage = () => {
   const API_BASE_URL = BaseURL
