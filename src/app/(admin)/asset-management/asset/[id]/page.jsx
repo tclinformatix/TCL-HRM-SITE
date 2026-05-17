@@ -143,6 +143,11 @@ const isDateLikeField = (fieldKey) => {
   return key.includes('date') || key.includes('expiry')
 }
 
+const isBooleanFieldKey = (key) => {
+  const normalized = String(key || '').toLowerCase()
+  return normalized === 'requires_fuel_log' || normalized === 'requires_meter_log' || normalized === 'requires_work_log'
+}
+
 const NUMBER_FIELD_CONFIGS = {
   purchase_cost: { step: '0.01', min: '0' },
   land_area: { step: '0.01', min: '0' },
@@ -157,7 +162,7 @@ const toRequirementUpdateForm = (details) => {
   Object.entries(requirements).forEach(([fieldKey, requirement]) => {
     if (!fieldKey || normalizeRequirement(requirement) === 'HIDDEN') return
     const rawValue = details?.[fieldKey]
-    next[fieldKey] = isDateLikeField(fieldKey) ? toDateInputValue(rawValue) : (rawValue ?? '')
+    next[fieldKey] = isBooleanFieldKey(fieldKey) ? Boolean(rawValue) : isDateLikeField(fieldKey) ? toDateInputValue(rawValue) : (rawValue ?? '')
   })
 
   return next
@@ -494,7 +499,7 @@ const AssetDetailsPage = () => {
       .filter(([fieldKey, requirement]) => requirement !== 'HIDDEN' && !baseFieldKeys.has(fieldKey))
       .map(([fieldKey]) => {
         const numberConfig = NUMBER_FIELD_CONFIGS[fieldKey]
-        const type = isDateLikeField(fieldKey) ? 'date' : numberConfig ? 'number' : 'text'
+        const type = isBooleanFieldKey(fieldKey) ? 'checkbox' : isDateLikeField(fieldKey) ? 'date' : numberConfig ? 'number' : 'text'
 
         return {
           key: fieldKey,
@@ -512,8 +517,8 @@ const AssetDetailsPage = () => {
 
     return editableFields.every((field) => {
       const formValue = updateForm[field.key] ?? ''
-      const assetValue = field.type === 'date' ? toDateInputValue(asset?.[field.key]) : String(asset?.[field.key] ?? '')
-      return String(formValue ?? '') === String(assetValue ?? '')
+      const assetValue = field.type === 'date' ? toDateInputValue(asset?.[field.key]) : field.type === 'checkbox' ? Boolean(asset?.[field.key]) : String(asset?.[field.key] ?? '')
+      return field.type === 'checkbox' ? Boolean(formValue) === Boolean(assetValue) : String(formValue ?? '') === String(assetValue ?? '')
     })
   }, [asset, editableFields, updateForm])
 
@@ -582,12 +587,12 @@ const AssetDetailsPage = () => {
     const payload = {}
     editableFields.forEach((field) => {
       const currentValue = updateForm[field.key]
-      const normalizedCurrent = field.type === 'date' ? toDateInputValue(currentValue) : String(currentValue ?? '').trim()
-      const normalizedOriginal = field.type === 'date' ? toDateInputValue(asset?.[field.key]) : String(asset?.[field.key] ?? '').trim()
+      const normalizedCurrent = field.type === 'checkbox' ? Boolean(currentValue) : field.type === 'date' ? toDateInputValue(currentValue) : String(currentValue ?? '').trim()
+      const normalizedOriginal = field.type === 'checkbox' ? Boolean(asset?.[field.key]) : field.type === 'date' ? toDateInputValue(asset?.[field.key]) : String(asset?.[field.key] ?? '').trim()
 
       if (normalizedCurrent === normalizedOriginal) return
 
-      if (normalizedCurrent === '') {
+      if (field.type !== 'checkbox' && normalizedCurrent === '') {
         payload[field.key] = null
         return
       }
@@ -779,6 +784,23 @@ const AssetDetailsPage = () => {
                         )
                       }
 
+                      if (field.type === 'checkbox') {
+                        return (
+                          <Col md={6} key={field.key} className="d-flex align-items-center pt-3">
+                            <Form.Group>
+                              <Form.Check
+                                type="checkbox"
+                                id={field.key}
+                                label={field.label}
+                                checked={Boolean(value)}
+                                onChange={(e) => handleUpdateFormChange(field.key, e.target.checked)}
+                                disabled={updatingAsset}
+                              />
+                            </Form.Group>
+                          </Col>
+                        )
+                      }
+
                       return (
                         <Col md={6} key={field.key}>
                           <Form.Group>
@@ -848,12 +870,23 @@ const AssetDetailsPage = () => {
                 <CardBody>
                   <Table size="sm" responsive className="mb-0 align-middle">
                     <tbody>
-                      {specificationRows.map(([label, value]) => (
-                        <tr key={label}>
-                          <th style={{ width: '38%' }}>{label}</th>
-                          <td>{toText(value)}</td>
-                        </tr>
-                      ))}
+                      {specificationRows.map(([label, value]) => {
+                        const isBool = typeof value === 'boolean'
+                        return (
+                          <tr key={label}>
+                            <th style={{ width: '38%' }}>{label}</th>
+                            <td>
+                              {isBool ? (
+                                <Badge bg={value ? 'success' : 'secondary'} className={`bg-opacity-10 text-${value ? 'success' : 'secondary'} fw-normal`}>
+                                  {value ? 'Yes' : 'No'}
+                                </Badge>
+                              ) : (
+                                toText(value)
+                              )}
+                            </td>
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </Table>
                 </CardBody>

@@ -22,6 +22,11 @@ const EMPTY_FORM = {
   insured_value: '',
 }
 
+const isBooleanField = (item) => {
+  const key = String(item?.api_field_key || item?.field_key || '').toLowerCase()
+  return key === 'requires_fuel_log' || key === 'requires_meter_log' || key === 'requires_work_log'
+}
+
 
 const REQUIREMENT_PRIORITY = {
   REQUIRED: 0,
@@ -464,6 +469,14 @@ const AssetModal = ({
       return
     }
 
+    if (key === 'sub_category') {
+      setFormData((prev) => ({
+        ...prev,
+        sub_category: value,
+      }))
+      return
+    }
+
     setFormData((prev) => ({ ...prev, [key]: value }))
   }
 
@@ -501,6 +514,12 @@ const AssetModal = ({
     visibleDynamicRequirements.forEach((item) => {
       const rawValue = dynamicValues[item.field_key]
       const isRequired = item.requirement === 'REQUIRED'
+      const isBoolean = isBooleanField(item)
+
+      if (isBoolean) {
+        dynamicPayload[item.api_field_key || item.field_key] = Boolean(rawValue)
+        return
+      }
 
       if (isRequired && (rawValue === undefined || rawValue === null || String(rawValue).trim() === '')) {
         if (!dynamicValidationError) dynamicValidationError = `${item.field_name} is required.`
@@ -700,6 +719,7 @@ const AssetModal = ({
               const isRequired = item.requirement === 'REQUIRED'
               const isLandAreaUnitField = item.api_field_key === 'land_area_unit'
               const dynamicDropdownField = getDynamicDropdownField(item)
+              const isBoolean = isBooleanField(item)
               const dynamicDropdownOptions =
                 dynamicDropdownField === 'current_location'
                   ? locationDropdownOptions
@@ -740,6 +760,17 @@ const AssetModal = ({
                       showIcon={false}
                       disabled={assetUtilsLoading}
                     />
+                  ) : isBoolean ? (
+                    <Form.Group className="h-100 d-flex align-items-end mb-3">
+                      <Form.Check
+                        type="checkbox"
+                        id={item.field_key}
+                        label={item.field_name}
+                        checked={Boolean(dynamicValues[item.field_key])}
+                        onChange={(e) => handleDynamicChange(item.field_key, e.target.checked)}
+                        className="py-2"
+                      />
+                    </Form.Group>
                   ) : (
                     <Form.Group>
                       <Form.Label>
