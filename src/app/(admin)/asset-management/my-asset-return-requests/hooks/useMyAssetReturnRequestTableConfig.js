@@ -99,6 +99,7 @@ export const useMyAssetReturnRequestTableConfig = ({
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
         visible: can.delete,
+        visibleWhen: (row) => row.status?.toUpperCase() === 'PENDING',
         onClick: onDelete,
       },
       {

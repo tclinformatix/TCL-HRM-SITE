@@ -14,6 +14,7 @@ import { assetReturnRequestApi } from '../utils/assetReturnRequestApi'
 import { showToast } from '@/utils/toast'
 import useTimedState from '@/hooks/useTimedState'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -47,11 +48,12 @@ const MyAssetReturnRequestDetailsPage = () => {
   const requestId = params?.id
   const recordHistory = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('my-asset-return-requests', ['view', 'update'])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('my-asset-return-requests', ['view', 'update', 'delete'])
 
   const can = useMemo(
     () => ({
       update: hasPermission('update'),
+      delete: hasPermission('delete'),
     }),
     [hasPermission],
   )
@@ -60,7 +62,10 @@ const MyAssetReturnRequestDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
   const [updating, setUpdating] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useTimedState('')
   const [error, setError] = useTimedState('')
+  const deleteModal = useModal()
 
   // Form State
   const [formData, setFormData] = useState({
@@ -126,6 +131,22 @@ const MyAssetReturnRequestDetailsPage = () => {
     }
   }
 
+  const handleDeleteConfirm = async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await assetReturnRequestApi.delete(requestId)
+      showToast('Asset return request deleted successfully.', 'success')
+      deleteModal.hide()
+      router.push('/asset-management/my-asset-return-requests')
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete asset return request.')
+      showToast(err.message || 'Failed to delete asset return request.', 'danger')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   if (permissionsLoading || pageLoading) {
     return (
       <LoadingComponent
@@ -168,6 +189,16 @@ const MyAssetReturnRequestDetailsPage = () => {
                         Edit Request
                       </Button>
                     )}
+                    {can.delete && request?.status?.toUpperCase() === 'PENDING' && (
+                      <Button variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={deleteModal.show}>
+                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                        Delete Request
+                      </Button>
+                    )}
+                    <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                      <IconifyIcon icon="solar:history-broken" className="me-1" />
+                      History
+                    </Button>
                   </>
                 )}
 
@@ -327,6 +358,16 @@ const MyAssetReturnRequestDetailsPage = () => {
           onHide={recordHistory.hide}
           fetchData={() => assetReturnRequestApi.getHistory(requestId)}
           modelName={`Asset Return Request #${request?.pk || requestId}`}
+        />
+
+        <DeleteConfirmModal
+          show={deleteModal.open}
+          onHide={deleteModal.hide}
+          onConfirm={handleDeleteConfirm}
+          submitting={deleting}
+          error={deleteError}
+          title="Delete Asset Return Request"
+          message={`Are you sure you want to delete asset return request #${request?.pk || requestId}?`}
         />
       </>
     </PageAccessGuard>
