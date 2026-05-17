@@ -14,24 +14,28 @@ const AssetAssignModal = ({
   locationOptions = [],
   submitting = false,
   error = '',
+  requiredDate,
 }) => {
   const [formData, setFormData] = useState({
     asset: '',
     location: '',
-    assignment_date: new Date().toISOString().split('T')[0],
+    assignment_date: '',
     remarks: '',
   })
 
   useEffect(() => {
     if (show) {
+      const defaultDate = requiredDate
+        ? String(requiredDate).split('T')[0]
+        : new Date().toISOString().split('T')[0]
       setFormData({
         asset: '',
         location: '',
-        assignment_date: new Date().toISOString().split('T')[0],
+        assignment_date: defaultDate,
         remarks: '',
       })
     }
-  }, [show])
+  }, [show, requiredDate])
 
   const handleChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))

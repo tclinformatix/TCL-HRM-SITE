@@ -420,6 +420,7 @@ const AllAssetRequestsPage = () => {
           locationOptions={locationOptions}
           submitting={assigning}
           error={assignError}
+          requiredDate={selectedRequest?.required_date}
         />
 
         <style jsx global>{`

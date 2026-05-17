@@ -381,6 +381,7 @@ const AllAssetRequestDetailsPage = () => {
           locationOptions={locationOptions}
           submitting={assigning}
           error={assignError}
+          requiredDate={request?.required_date}
         />
 
         <RecordHistoryModal
