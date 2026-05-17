@@ -268,10 +268,14 @@ const MyAssetRequestsPage = () => {
     setSubmitting(true)
     setModalError('')
     try {
-      await assetRequestApi.create(data)
+      const response = await assetRequestApi.create(data)
       showToast('Asset request created successfully.', 'success')
       requestModal.hide()
-      fetchRequests(company, page, pageSize, activeFilters)
+      if (response && response.id) {
+        router.push(`/asset-management/my-asset-requests/${response.id}?company=${company}`)
+      } else {
+        fetchRequests(company, page, pageSize, activeFilters)
+      }
     } catch (err) {
       setModalError(err.message || 'Failed to create asset request.')
     } finally {

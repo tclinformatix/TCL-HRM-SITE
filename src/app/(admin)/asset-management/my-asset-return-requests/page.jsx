@@ -250,10 +250,15 @@ const MyAssetReturnRequestsPage = () => {
     setSubmitting(true)
     setModalError('')
     try {
-      await assetReturnRequestApi.create(data)
+      const response = await assetReturnRequestApi.create(data)
       showToast('Asset return request created successfully.', 'success')
       requestModal.hide()
-      fetchRequests(company, page, pageSize, activeFilters)
+      const pk = response?.pk || response?.id
+      if (pk) {
+        router.push(`/asset-management/my-asset-return-requests/${pk}?company=${company}`)
+      } else {
+        fetchRequests(company, page, pageSize, activeFilters)
+      }
     } catch (err) {
       setModalError(err.message || 'Failed to create asset return request.')
     } finally {
