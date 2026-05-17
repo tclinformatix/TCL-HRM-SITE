@@ -112,6 +112,7 @@ export const useMyAssetRequestTableConfig = ({
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
         visible: can.delete,
+        visibleWhen: (row) => row.status?.toUpperCase() === 'DRAFT',
         onClick: onDelete,
       },
       {
