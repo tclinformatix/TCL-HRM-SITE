@@ -18,39 +18,40 @@ import EditRequisitionModal from './components/EditRequisitionModal'
 import AddEditLineItemModal from './components/AddEditLineItemModal'
 import { detailsApi } from './utils/detailsApi'
 import { usePageSetup } from './utils/usePageSetup'
+import SignatoryCard from '@/components/signatory/SignatoryCard'
 
 // ── Page Component ─────────────────────────────────────────────────────────
 const RequisitionDetailsPage = () => {
   const { id } = useParams()
-  const router  = useRouter()
+  const router = useRouter()
 
   const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup()
 
   // ── Modals ─────────────────────────────────────────────────────────────
-  const editReqModal    = useModal()
-  const addItemModal    = useModal()
-  const editItemModal   = useModal()
+  const editReqModal = useModal()
+  const addItemModal = useModal()
+  const editItemModal = useModal()
   const deleteItemModal = useModal()
-  const submitReqModal  = useModal()
-  const deleteReqModal  = useModal()
-  const historyModal        = useModal()
+  const submitReqModal = useModal()
+  const deleteReqModal = useModal()
+  const historyModal = useModal()
   const lineItemHistoryModal = useModal()
 
   // ── Data state ─────────────────────────────────────────────────────────
-  const [requisition,    setRequisition]    = useState(null)
-  const [lineItems,      setLineItems]      = useState([])
+  const [requisition, setRequisition] = useState(null)
+  const [lineItems, setLineItems] = useState([])
   const [lineItemsTotal, setLineItemsTotal] = useState(null)
-  const [loadingDetail,  setLoadingDetail]  = useState(true)
-  const [loadingItems,   setLoadingItems]   = useState(false)
-  const [submitting,     setSubmitting]     = useState(false)
-  const [modalError,     setModalError]     = useTimedState('')
-  const [selectedItem,   setSelectedItem]   = useState(null)
+  const [loadingDetail, setLoadingDetail] = useState(true)
+  const [loadingItems, setLoadingItems] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [modalError, setModalError] = useTimedState('')
+  const [selectedItem, setSelectedItem] = useState(null)
   const [lineItemSearch, setLineItemSearch] = useState('')
 
   // ── Derived permissions ────────────────────────────────────────────────
   const isDraft = requisition?.requisition_status === 'DRAFT'
 
-  const canEdit   = uiPermissions.canUpdate && isDraft
+  const canEdit = uiPermissions.canUpdate && isDraft
   const canSubmit = uiPermissions.canSubmit && isDraft && lineItems.length > 0
   const canDelete = uiPermissions.canDelete && isDraft
 
@@ -77,18 +78,22 @@ const RequisitionDetailsPage = () => {
     }
   }, [id, showAlert])
 
+  const loadDetails = useCallback(async () => {
+    if (!id) return
+      ; (async () => {
+        setLoadingDetail(true)
+        try {
+          await Promise.all([fetchRequisition(), fetchLineItems()])
+        } finally {
+          setLoadingDetail(false)
+        }
+      })()
+  }, [id, fetchRequisition, fetchLineItems]);
+
   // ── Initial load ───────────────────────────────────────────────────────
   useEffect(() => {
-    if (!id) return
-    ;(async () => {
-      setLoadingDetail(true)
-      try {
-        await Promise.all([fetchRequisition(), fetchLineItems()])
-      } finally {
-        setLoadingDetail(false)
-      }
-    })()
-  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+    loadDetails()
+  }, [loadDetails]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Client-side line item search ───────────────────────────────────────
   const filteredLineItems = useMemo(() => {
@@ -254,6 +259,20 @@ const RequisitionDetailsPage = () => {
               onDeleteItem={(item) => { setSelectedItem(item); setModalError(''); deleteItemModal.show() }}
               onViewHistory={(item) => { setSelectedItem(item); lineItemHistoryModal.show() }}
             />
+
+            {/* Signatories full row */}
+            {requisition.requisition_status === 'SUBMITTED' && (
+              <Col xs={12}>
+                <SignatoryCard
+                  signatory_details={requisition.signatory_details ?? {}}
+                  signatory_history={requisition.signatory_history ?? {}}
+                  objectId={requisition.id}
+                  modelName="requisition"
+                  status={requisition.requisition_status}
+                  uiPermissions={{ ...uiPermissions }}
+                  onActionSuccess={loadDetails}
+                />
+            </Col>)}
           </>
         )}
 
