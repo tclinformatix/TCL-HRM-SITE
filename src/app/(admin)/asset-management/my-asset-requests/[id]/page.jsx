@@ -662,7 +662,7 @@ const AssetRequestDetailsPage = () => {
         )}
 
         <RecordHistoryModal
-          show={recordHistory.isShowing}
+          show={recordHistory.open}
           onHide={recordHistory.hide}
           fetchData={() => assetRequestApi.getHistory(requestId)}
           modelName={`Asset Request #${request?.request_code || request?.id || requestId}`}

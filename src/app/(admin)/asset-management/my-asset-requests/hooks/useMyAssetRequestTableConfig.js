@@ -86,7 +86,7 @@ export const useMyAssetRequestTableConfig = ({
       },
       {
         key: 'asset_assignment_status',
-        label: 'Assignment',
+        label: 'Asset Assignment',
         render: (value) => (
           <Badge bg="light" className="text-muted fw-normal border">
             {value || 'Pending'}
