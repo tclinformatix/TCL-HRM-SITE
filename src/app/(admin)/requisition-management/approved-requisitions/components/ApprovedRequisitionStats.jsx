@@ -13,6 +13,7 @@ import { formatAmount } from '@/utils/numberFormatter'
  */
 const ApprovedRequisitionStats = ({ stats }) => {
   const [isOpen, setIsOpen] = useState(true)
+  const [animate, setAnimate] = useState(false)
 
   // Load user collapse preference from localStorage
   useEffect(() => {
@@ -21,6 +22,19 @@ const ApprovedRequisitionStats = ({ stats }) => {
       setIsOpen(saved === 'true')
     }
   }, [])
+
+  // Trigger smooth mounting/opening animation for progress bars
+  useEffect(() => {
+    if (isOpen && stats) {
+      setAnimate(false)
+      const timer = setTimeout(() => {
+        setAnimate(true)
+      }, 100)
+      return () => clearTimeout(timer)
+    } else {
+      setAnimate(false)
+    }
+  }, [isOpen, stats])
 
   const handleToggle = () => {
     const nextState = !isOpen
@@ -221,7 +235,7 @@ const ApprovedRequisitionStats = ({ stats }) => {
                           <div className="d-flex align-items-center gap-2">
                             <div className="flex-grow-1">
                               <ProgressBar
-                                now={pct}
+                                now={animate ? pct : 0}
                                 className="progress-sm"
                                 variant={colorName}
                                 style={{ height: '6px' }}
@@ -275,7 +289,7 @@ const ApprovedRequisitionStats = ({ stats }) => {
                               <div className="d-flex align-items-center gap-2">
                                 <div className="flex-grow-1">
                                   <ProgressBar
-                                    now={pct}
+                                    now={animate ? pct : 0}
                                     className="progress-sm"
                                     style={{ height: '6px' }}
                                     variant="success"
