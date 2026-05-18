@@ -46,7 +46,7 @@ const RequisitionTableSection = ({
         </span>
 
         <div className="d-flex gap-2 flex-wrap align-items-center">
-          <InputGroup className="req-search-input">
+          <InputGroup className="req-search-input" style={{ width: 300 }}>
             <InputGroup.Text className="bg-light border-end-0">
               <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
             </InputGroup.Text>

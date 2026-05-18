@@ -22,6 +22,20 @@ const ApprovedRequisitionFilters = ({
   projectOptions = [],
   priorityOptions = [],
 }) => {
+  const ensureDateTimeFormat = (val, defaultTime = '00:00:00') => {
+    if (!val) return ''
+    const t = val.replace(' ', 'T')
+    if (t.includes('T')) {
+      const parts = t.split('T')
+      const timeParts = parts[1].split(':')
+      if (timeParts.length === 2) {
+        return `${t}:00`
+      }
+      return t
+    }
+    return `${t}T${defaultTime}`
+  }
+
   return (
     <Card className="mb-3">
       <CardBody className="py-2">
@@ -67,28 +81,30 @@ const ApprovedRequisitionFilters = ({
           </Col>
 
           {/* Approval Date From */}
-          <Col xs={12} sm={6} md={2}>
+          <Col xs={12} sm={6} md={2.5} lg={2.2}>
             <Form.Group>
               <Form.Label className="mb-1 small text-muted fw-medium">Approval Date From</Form.Label>
               <Form.Control
-                type="date"
+                type="datetime-local"
+                step="1"
                 id="approval-date-from"
-                value={filters.approval_date_from || ''}
-                onChange={(e) => onFilterChange('approval_date_from', e.target.value)}
+                value={ensureDateTimeFormat(filters.approval_date_from, '00:00:00')}
+                onChange={(e) => onFilterChange('approval_date_from', e.target.value.replace('T', ' '))}
                 style={{ height: 38 }}
               />
             </Form.Group>
           </Col>
 
           {/* Approval Date To */}
-          <Col xs={12} sm={6} md={2}>
+          <Col xs={12} sm={6} md={2.5} lg={2.2}>
             <Form.Group>
               <Form.Label className="mb-1 small text-muted fw-medium">Approval Date To</Form.Label>
               <Form.Control
-                type="date"
+                type="datetime-local"
+                step="1"
                 id="approval-date-to"
-                value={filters.approval_date_to || ''}
-                onChange={(e) => onFilterChange('approval_date_to', e.target.value)}
+                value={ensureDateTimeFormat(filters.approval_date_to, '23:59:59')}
+                onChange={(e) => onFilterChange('approval_date_to', e.target.value.replace('T', ' '))}
                 style={{ height: 38 }}
               />
             </Form.Group>
