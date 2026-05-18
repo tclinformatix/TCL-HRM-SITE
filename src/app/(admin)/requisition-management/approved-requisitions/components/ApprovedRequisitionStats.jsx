@@ -319,6 +319,11 @@ const ApprovedRequisitionStats = ({ stats }) => {
 
       {/* ── Premium Styling ────────────────────────────────────────────── */}
       <style jsx global>{`
+        /* Custom slow progress bar animation */
+        .progress-bar {
+          transition: width 1.5s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+        }
+
         /* KPI Cards Clean */
         .kpi-card-clean {
           transition: transform 0.25s ease, box-shadow 0.25s ease;
