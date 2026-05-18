@@ -379,7 +379,7 @@ const UniversalSearchableDropdown = ({
           updateMenuPosition()
           setIsOpen((o) => !o)
         }}>
-        <div className="d-flex flex-wrap align-items-center gap-1 flex-grow-1">
+        <div className="d-flex flex-wrap align-items-center gap-1 flex-grow-1" style={{ minWidth: 0 }}>
           {isMulti && selected?.length > 0 ? (
             selected.map((item) => (
               <span key={item[valueKey]} className="badge bg-primary-subtle text-primary d-flex align-items-center gap-1">
@@ -398,12 +398,16 @@ const UniversalSearchableDropdown = ({
               </span>
             ))
           ) : selected ? (
-            <span className="text-dark d-flex align-items-center justify-content-start gap-1 text-start">
-              {showIcon && <IconifyIcon icon={icon} className="fs-14" />}
-              {getDisplayText(selected)}
+            <span
+              className="text-dark text-truncate text-start d-block w-100"
+              title={getDisplayText(selected)}
+              style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+            >
+              {showIcon && <IconifyIcon icon={icon} className="fs-14 me-1 d-inline-block" style={{ verticalAlign: 'middle' }} />}
+              <span style={{ verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{getDisplayText(selected)}</span>
             </span>
           ) : (
-            <span className="text-muted">
+            <span className="text-muted text-truncate text-start d-block w-100" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {placeholder}
               {required && ' *'}
             </span>

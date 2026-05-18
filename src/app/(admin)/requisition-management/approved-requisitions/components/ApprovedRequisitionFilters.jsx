@@ -52,7 +52,7 @@ const ApprovedRequisitionFilters = ({
       <CardBody className="py-2">
         <Row className="align-items-end g-2">
           {/* Company */}
-          <Col xs={12} sm={6} md={2} lg={2}>
+          <Col xs={12} sm={6} md={3} lg={3}>
             <UniversalSearchableDropdown
               className="w-100"
               options={companyOptions}
@@ -61,11 +61,12 @@ const ApprovedRequisitionFilters = ({
               onChange={(e) => onCompanyChange(e.target.value)}
               placeholder="Select Company"
               showIcon={false}
+              compact={true}
             />
           </Col>
 
           {/* Project */}
-          <Col xs={12} sm={6} md={2} lg={2}>
+          <Col xs={12} sm={6} md={3} lg={3}>
             <UniversalSearchableDropdown
               className="w-100"
               options={projectOptions}
@@ -75,6 +76,7 @@ const ApprovedRequisitionFilters = ({
               placeholder="All projects"
               showIcon={false}
               disabled={!company}
+              compact={true}
             />
           </Col>
 
@@ -110,14 +112,28 @@ const ApprovedRequisitionFilters = ({
               />
             </Form.Group>
           </Col>
+        </Row>
 
-          {/* Action Buttons */}
-          <Col xs={12} sm={12} md={2} lg={2} className="d-flex justify-content-end gap-2 pb-1">
-            <Button variant="outline-secondary" size="sm" onClick={onClearFilters}>
+        {/* Action Buttons Row */}
+        <Row className="mt-2">
+          <Col className="d-flex justify-content-end gap-2">
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              onClick={onClearFilters}
+              style={{ height: 38 }}
+              className="d-inline-flex align-items-center"
+            >
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
             {canAuditViewModel && (
-              <Button variant="secondary" size="sm" onClick={onOpenHistory}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onOpenHistory}
+                style={{ height: 38 }}
+                className="d-inline-flex align-items-center"
+              >
                 <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
               </Button>
             )}
