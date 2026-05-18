@@ -91,6 +91,16 @@ export const useAssetCategoryTableConfig = ({
   const actions = useMemo(
     () => [
       {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        visible: can.view,
+        onClick: (c) => {
+          router.push(`/asset-management/asset-category/${c.id}`)
+        },
+      },
+      {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
