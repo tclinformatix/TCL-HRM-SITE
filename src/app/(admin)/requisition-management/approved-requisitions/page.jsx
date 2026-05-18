@@ -16,6 +16,7 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
 import ApprovedRequisitionFilters from './components/ApprovedRequisitionFilters'
 import ApprovedRequisitionTableSection from './components/ApprovedRequisitionTableSection'
+import ApprovedRequisitionStats from './components/ApprovedRequisitionStats'
 
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
@@ -69,6 +70,7 @@ const ApprovedRequisitionsPage = () => {
 
   // ── Table ─────────────────────────────────────────────────────────────────
   const [requisitions, setRequisitions] = useState([])
+  const [statistics, setStatistics] = useState(null)
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
 
@@ -123,6 +125,7 @@ const ApprovedRequisitionsPage = () => {
         const resolvedPage = data.current_page ?? page ?? 1
         const pg = data.pagination || {}
         setRequisitions(data.results || [])
+        setStatistics(data.statistics || null)
         setPagination({
           currentPage: resolvedPage,
           totalPage: pg.total_pages ?? 1,
@@ -269,6 +272,9 @@ const ApprovedRequisitionsPage = () => {
               canAuditViewModel={can.auditViewModel}
               onOpenHistory={historyModal.show}
             />
+
+            {/* ── Statistics Summary ──────────────────────────── */}
+            <ApprovedRequisitionStats stats={statistics} />
 
             {/* ── Table Section ────────────────────────────────── */}
             <ApprovedRequisitionTableSection
