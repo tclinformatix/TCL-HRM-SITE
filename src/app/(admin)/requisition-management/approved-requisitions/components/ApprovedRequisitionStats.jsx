@@ -56,11 +56,14 @@ const ApprovedRequisitionStats = ({ stats }) => {
   // Format currency with BDT/Tk prefix
   const formatVal = (val) => `৳${formatAmount(val || 0)}`
 
-  // Calculate PO fulfillment percentage
+  // Calculate PO fulfillment percentage and monetary values
   const raisedCount = po_stats?.raised_for_po?.count || 0
   const notRaisedCount = po_stats?.not_raised_for_po?.count || 0
   const totalPOCount = raisedCount + notRaisedCount
   const poRate = totalPOCount > 0 ? Math.round((raisedCount / totalPOCount) * 100) : 0
+  const raisedAmount = parseFloat(po_stats?.raised_for_po?.total_amount || 0)
+  const notRaisedAmount = parseFloat(po_stats?.not_raised_for_po?.total_amount || 0)
+  const totalPOAmount = raisedAmount + notRaisedAmount
 
   return (
     <div className="mb-4">
@@ -179,8 +182,11 @@ const ApprovedRequisitionStats = ({ stats }) => {
                     </div>
                   </div>
                   <div className="mt-2">
-                    <span className="text-purple opacity-75 small">
+                    <span className="text-purple opacity-75 small d-block">
                       {raisedCount} of {totalPOCount} raised for PO
+                    </span>
+                    <span className="text-purple-emphasis small fw-medium d-block mt-0.5" style={{ fontSize: '11px' }}>
+                      {formatVal(raisedAmount)} of {formatVal(totalPOAmount)}
                     </span>
                   </div>
                 </CardBody>
@@ -191,7 +197,7 @@ const ApprovedRequisitionStats = ({ stats }) => {
           {/* ── Breakdown Details ──────────────────────────────────────── */}
           <Row className="g-3">
             {/* Priority Distribution */}
-            <Col xs={12} md={6}>
+            <Col xs={12} lg={4}>
               <Card className="border shadow-sm h-100 breakdown-card">
                 <CardBody className="p-3">
                   <h6 className="card-title text-muted fw-semibold small mb-3 uppercase-tracking d-flex align-items-center gap-1">
@@ -253,8 +259,73 @@ const ApprovedRequisitionStats = ({ stats }) => {
               </Card>
             </Col>
 
+            {/* PO Fulfillment Breakdown */}
+            <Col xs={12} lg={4}>
+              <Card className="border shadow-sm h-100 breakdown-card">
+                <CardBody className="p-3">
+                  <h6 className="card-title text-muted fw-semibold small mb-3 uppercase-tracking d-flex align-items-center gap-1">
+                    <IconifyIcon icon="solar:cart-large-bold-duotone" className="text-purple fs-18" />
+                    PO Fulfillment Breakdown
+                  </h6>
+                  <div className="d-flex flex-column gap-3">
+                    {/* PO Raised */}
+                    <div className="po-item hover-translate-x transition-all">
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span className="d-flex align-items-center gap-2">
+                          <Badge bg="success" className="px-2 py-1 text-uppercase fw-semibold" style={{ minWidth: '80px' }}>
+                            PO Raised
+                          </Badge>
+                          <span className="text-muted small">({raisedCount} reqs)</span>
+                        </span>
+                        <span className="fw-semibold text-dark small">{formatVal(raisedAmount)}</span>
+                      </div>
+                      <div className="d-flex align-items-center gap-2">
+                        <div className="flex-grow-1">
+                          <ProgressBar
+                            now={animate ? poRate : 0}
+                            className="progress-sm"
+                            variant="success"
+                            style={{ height: '6px' }}
+                          />
+                        </div>
+                        <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
+                          {poRate}%
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Pending PO */}
+                    <div className="po-item hover-translate-x transition-all">
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span className="d-flex align-items-center gap-2">
+                          <Badge bg="warning" className="px-2 py-1 text-uppercase fw-semibold" style={{ minWidth: '80px' }}>
+                            Pending PO
+                          </Badge>
+                          <span className="text-muted small">({notRaisedCount} reqs)</span>
+                        </span>
+                        <span className="fw-semibold text-dark small">{formatVal(notRaisedAmount)}</span>
+                      </div>
+                      <div className="d-flex align-items-center gap-2">
+                        <div className="flex-grow-1">
+                          <ProgressBar
+                            now={animate ? (100 - poRate) : 0}
+                            className="progress-sm"
+                            variant="warning"
+                            style={{ height: '6px' }}
+                          />
+                        </div>
+                        <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
+                          {100 - poRate}%
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </CardBody>
+              </Card>
+            </Col>
+
             {/* Project Allocation */}
-            <Col xs={12} md={6}>
+            <Col xs={12} lg={4}>
               <Card className="border shadow-sm h-100 breakdown-card">
                 <CardBody className="p-3">
                   <h6 className="card-title text-muted fw-semibold small mb-3 uppercase-tracking d-flex align-items-center gap-1">
