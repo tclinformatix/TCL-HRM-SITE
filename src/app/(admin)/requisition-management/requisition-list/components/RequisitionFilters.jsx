@@ -126,7 +126,7 @@ const RequisitionFilters = ({
                 type="date"
                 value={filters.date_from}
                 onChange={(e) => onFilterChange('date_from', e.target.value)}
-                style={{ height: 42 }}
+                style={{ height: 38 }}
               />
             </div>
           </Col>
@@ -139,19 +139,19 @@ const RequisitionFilters = ({
                 type="date"
                 value={filters.date_to}
                 onChange={(e) => onFilterChange('date_to', e.target.value)}
-                style={{ height: 42 }}
+                style={{ height: 38 }}
               />
             </div>
           </Col>
 
           {/* Action Buttons */}
           <Col className="d-flex align-items-end justify-content-end gap-2 pb-1">
-            <Button variant="outline-secondary" size="sm" onClick={onClearFilters} style={{ height: 42 }} className="d-inline-flex align-items-center">
-              <IconifyIcon icon="solar:restart-broken" className="me-1 fs-16" /> Reset
+            <Button variant="outline-secondary" size="sm" onClick={onClearFilters} style={{ height: 38 }} className="d-inline-flex align-items-center">
+              <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
             {canAuditViewModel && (
-              <Button variant="secondary" size="sm" onClick={onOpenHistory} style={{ height: 42 }} className="d-inline-flex align-items-center">
-                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1 fs-16" /> History
+              <Button variant="secondary" size="sm" onClick={onOpenHistory} style={{ height: 38 }} className="d-inline-flex align-items-center">
+                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
               </Button>
             )}
           </Col>
