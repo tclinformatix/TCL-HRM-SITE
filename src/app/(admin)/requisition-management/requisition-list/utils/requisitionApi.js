@@ -55,6 +55,7 @@ export const requisitionApi = {
         if (params.date_to)      queryParams.append('date_to', params.date_to);
         if (params.page && params.page !== 0) queryParams.append('page', params.page);
         if (params.page_size)    queryParams.append('page_size', params.page_size);
+        if (params.company)      queryParams.append('company', params.company);
 
         const qs = queryParams.toString();
         const url = `${API_BASE_URL}/api/requisition-management/requisitions/fetch-requisitions/${qs ? '?' + qs : ''}`;
@@ -151,6 +152,18 @@ export const requisitionApi = {
             `${API_BASE_URL}/api/requisition-management/requisitions/get-summary/`,
             { headers: getHeaders() }
         );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch company, status/priority and optional projects/employees using company_id.
+     */
+    getManagementUtils: async (companyId = null) => {
+        let url = `${API_BASE_URL}/api/requisition-management/requisition-management-utils/informations/utils/`;
+        if (companyId) {
+            url += `?company_id=${companyId}`;
+        }
+        const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
 

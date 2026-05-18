@@ -63,4 +63,16 @@ export const approvedRequisitionApi = {
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiError(response)
   },
+
+  /**
+   * Fetch company, status/priority and optional projects/employees using company_id.
+   */
+  getManagementUtils: async (companyId = null) => {
+    let url = `${API_BASE_URL}/api/requisition-management/requisition-management-utils/informations/utils/`
+    if (companyId) {
+      url += `?company_id=${companyId}`
+    }
+    const response = await fetch(url, { headers: getHeaders() })
+    return handleApiError(response)
+  },
 }

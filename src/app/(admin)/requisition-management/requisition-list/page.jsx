@@ -133,6 +133,10 @@ const RequisitionListPage = () => {
   const submitModal  = useModal()
   const createModal  = useModal()
 
+  const [companies, setCompanies] = useState([])
+  const [company, setCompany] = useState('')
+  const [statusFilterOptions, setStatusFilterOptions] = useState([])
+  const [priorityFilterOptions, setPriorityFilterOptions] = useState([])
   const [requisitions, setRequisitions] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
@@ -154,6 +158,7 @@ const RequisitionListPage = () => {
     created_by: searchParams.get('created_by') || '',
     date_from:  searchParams.get('date_from')  || '',
     date_to:    searchParams.get('date_to')    || '',
+    company:    searchParams.get('company')    || '',
   }), [searchParams])
 
   const page     = useMemo(() => Number(searchParams.get('page')      || 1),  [searchParams])
@@ -207,33 +212,64 @@ const RequisitionListPage = () => {
   useEffect(() => {
     ;(async () => {
       try {
+        const utilsData = await requisitionApi.getManagementUtils()
+        const companyList = utilsData.companies || []
+        setCompanies(companyList)
+
+        // Parse status options
+        const statusOpts = Object.entries(utilsData.requisition_status || {}).map(([value, label]) => ({ value, label }))
+        setStatusFilterOptions(statusOpts)
+
+        // Parse priority options
+        const priorityOpts = Object.entries(utilsData.requisition_priority || {}).map(([value, label]) => ({ value, label }))
+        setPriorityFilterOptions(priorityOpts)
+
+        let targetCompanyId = searchParams.get('company') || searchParams.get('company_id')
+        if (companyList.length > 0) {
+          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
+            targetCompanyId = String(companyList[0].id)
+          }
+          setCompany(targetCompanyId)
+          if (!searchParams.get('company')) {
+            patchUrl({ company: targetCompanyId })
+          }
+        }
+
         await fetchRequisitions({
           ...urlFilters,
+          company: targetCompanyId || undefined,
           search: searchParams.get('search') || '',
           page,
           page_size: pageSize,
         })
-        loadFilterOptions()
-      } catch {
-        // errors handled inside helpers
+        await loadFilterOptions(targetCompanyId)
+      } catch (err) {
+        // handled silently
       } finally {
         setInitLoading(false)
       }
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const loadFilterOptions = useCallback(async () => {
+  const loadFilterOptions = useCallback(async (companyId) => {
+    if (!companyId) return
     try {
-      const data = await requisitionApi.getAll({ page_size: 200 })
-      const results = data.results || []
-      const projectMap = new Map()
-      const creatorMap = new Map()
-      results.forEach((r) => {
-        if (r.project_code) projectMap.set(r.project_code, r.project_name || r.project_code)
-        if (r.created_by && r.created_by_name) creatorMap.set(String(r.created_by), r.created_by_name)
-      })
-      setProjectOptions([...projectMap.entries()].map(([value, label]) => ({ value, label })))
-      setCreatorOptions([...creatorMap.entries()].map(([value, label]) => ({ value, label })))
+      const data = await requisitionApi.getManagementUtils(companyId)
+      const projects = data.projects || []
+      setProjectOptions(
+        projects.map((p) => ({
+          value: p.project_code,
+          label: p.project_name || p.project_code,
+        }))
+      )
+
+      const employees = data.employees || []
+      setCreatorOptions(
+        employees.map((e) => ({
+          value: String(e.employee_id),
+          label: e.employee_full_name,
+        }))
+      )
     } catch {
       // silent – filter dropdowns are optional
     }
@@ -259,14 +295,23 @@ const RequisitionListPage = () => {
     }
   }, [showAlert])
 
+  const handleCompanyChange = useCallback(async (id) => {
+    setCompany(id)
+    setRequisitions([])
+    setPagination(EMPTY_PAGINATION)
+    setSearchText('')
+    await loadFilterOptions(id)
+    patchUrl({ company: id, page: '1' }, ['project', 'status', 'priority', 'created_by', 'date_from', 'date_to', 'search'])
+  }, [patchUrl, loadFilterOptions])
+
   const handleFilterChange = useCallback((key, value) => {
     patchUrl({ [key]: value, page: '1' })
   }, [patchUrl])
 
   const handleClearFilters = useCallback(() => {
     setSearchText('')
-    patchUrl({}, ['project', 'status', 'priority', 'created_by', 'date_from', 'date_to', 'search', 'page'])
-  }, [patchUrl])
+    patchUrl({ company }, ['project', 'status', 'priority', 'created_by', 'date_from', 'date_to', 'search', 'page'])
+  }, [patchUrl, company])
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!selectedRecord?.id) return
@@ -380,6 +425,11 @@ const RequisitionListPage = () => {
               creatorOptions={creatorOptions}
               canAuditViewModel={uiPermissions.canAuditViewModel}
               onOpenHistory={historyModal.show}
+              companyOptions={companies.map((c) => ({ value: String(c.id), label: c.company_name }))}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              statusOptions={statusFilterOptions}
+              priorityOptions={priorityFilterOptions}
             />
 
             <Alert variant="primary" className="mb-3">

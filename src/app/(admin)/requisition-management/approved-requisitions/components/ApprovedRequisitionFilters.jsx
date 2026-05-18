@@ -2,13 +2,13 @@
 
 import { Row, Col, Card, CardBody, Form, Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
 /**
  * ApprovedRequisitionFilters
  *
  * Renders the filter card for Approved Requisitions.
- * Features ONLY Approval Date From and Approval Date To filters.
- * Permanent Reset button.
+ * Features Company, Project, Priority, Approval Date From, and Approval Date To filters.
  */
 const ApprovedRequisitionFilters = ({
   filters,
@@ -16,13 +16,58 @@ const ApprovedRequisitionFilters = ({
   onClearFilters,
   canAuditViewModel = false,
   onOpenHistory,
+  companyOptions = [],
+  company = '',
+  onCompanyChange = () => {},
+  projectOptions = [],
+  priorityOptions = [],
 }) => {
   return (
     <Card className="mb-3">
       <CardBody className="py-2">
         <Row className="align-items-end g-2">
+          {/* Company */}
+          <Col xs={12} sm={6} md={3} lg={2.5}>
+            <UniversalSearchableDropdown
+              className="w-100"
+              options={companyOptions}
+              value={company}
+              label="Company"
+              onChange={(e) => onCompanyChange(e.target.value)}
+              placeholder="Select Company"
+              showIcon={false}
+            />
+          </Col>
+
+          {/* Project */}
+          <Col xs={12} sm={6} md={3} lg={2.5}>
+            <UniversalSearchableDropdown
+              className="w-100"
+              options={projectOptions}
+              value={filters.project || ''}
+              label="Project"
+              onChange={(e) => onFilterChange('project', e.target.value)}
+              placeholder="All projects"
+              showIcon={false}
+              disabled={!company}
+            />
+          </Col>
+
+          {/* Priority */}
+          <Col xs={12} sm={6} md={2} lg={1.5}>
+            <UniversalSearchableDropdown
+              className="w-100"
+              options={priorityOptions}
+              value={filters.priority || ''}
+              label="Priority"
+              onChange={(e) => onFilterChange('priority', e.target.value)}
+              placeholder="All priorities"
+              showIcon={false}
+            />
+          </Col>
+
           {/* Approval Date From */}
-          <Col xs={12} sm={6} md={3}>
+          <Col xs={12} sm={6} md={2}>
             <Form.Group>
               <Form.Label className="mb-1 small text-muted fw-medium">Approval Date From</Form.Label>
               <Form.Control
@@ -36,7 +81,7 @@ const ApprovedRequisitionFilters = ({
           </Col>
 
           {/* Approval Date To */}
-          <Col xs={12} sm={6} md={3}>
+          <Col xs={12} sm={6} md={2}>
             <Form.Group>
               <Form.Label className="mb-1 small text-muted fw-medium">Approval Date To</Form.Label>
               <Form.Control

@@ -69,6 +69,9 @@ const ApprovedRequisitionsPage = () => {
   const pageSizeRef = useRef(initialPageSizeRef.current)
 
   // ── Table ─────────────────────────────────────────────────────────────────
+  const [managementUtils, setManagementUtils] = useState(null)
+  const [companies, setCompanies] = useState([])
+  const [company, setCompany] = useState('')
   const [requisitions, setRequisitions] = useState([])
   const [statistics, setStatistics] = useState(null)
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
@@ -77,6 +80,35 @@ const ApprovedRequisitionsPage = () => {
   useEffect(() => {
     requisitionsRef.current = requisitions
   }, [requisitions])
+
+  const [projectOptions, setProjectOptions] = useState([])
+
+  const priorityOptions = useMemo(() => {
+    return Object.entries(managementUtils?.requisition_priority || {}).map(([value, label]) => ({
+      value,
+      label,
+    }))
+  }, [managementUtils])
+
+  const companyName = useMemo(() => {
+    return companies.find((c) => String(c.id) === String(company))?.company_name || ''
+  }, [companies, company])
+
+  const loadFilterOptions = useCallback(async (companyId) => {
+    if (!companyId) return
+    try {
+      const data = await approvedRequisitionApi.getManagementUtils(companyId)
+      const projects = data.projects || []
+      setProjectOptions(
+        projects.map((p) => ({
+          value: p.project_code,
+          label: p.project_name || p.project_code,
+        }))
+      )
+    } catch {
+      // silent
+    }
+  }, [])
 
   const displayRequisitions = useMemo(() => {
     if (!searchText) return requisitions
@@ -101,17 +133,22 @@ const ApprovedRequisitionsPage = () => {
 
   // ── Tab Title ─────────────────────────────────────────────────────────────
   useEffect(() => {
-    document.title = 'Approved Requisitions - NEXORA'
+    document.title = companyName
+      ? `Approved Requisitions - ${companyName} - NEXORA`
+      : 'Approved Requisitions - NEXORA'
     return () => {
       document.title = 'NEXORA'
     }
-  }, [])
+  }, [companyName])
 
   // ── Active Filters from URL ───────────────────────────────────────────────
   const urlFilters = useMemo(
     () => ({
       approval_date_from: searchParams.get('approval_date_from') || '',
       approval_date_to: searchParams.get('approval_date_to') || getTodayDateString(),
+      company: searchParams.get('company') || '',
+      project: searchParams.get('project') || '',
+      priority: searchParams.get('priority') || '',
     }),
     [searchParams],
   )
@@ -152,21 +189,44 @@ const ApprovedRequisitionsPage = () => {
   useEffect(() => {
     ;(async () => {
       try {
+        const utilsData = await approvedRequisitionApi.getManagementUtils()
+        setManagementUtils(utilsData)
+        
+        const companyList = utilsData.companies || []
+        setCompanies(companyList)
+
+        let targetCompanyId = searchParams.get('company') || searchParams.get('company_id')
+        if (companyList.length > 0) {
+          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
+            targetCompanyId = String(companyList[0].id)
+          }
+          setCompany(targetCompanyId)
+        }
+
         const initialSearch = searchParams.get('search') || ''
         const urlDateTo = searchParams.get('approval_date_to')
         const todayStr = getTodayDateString()
 
-        let targetFilters = { ...urlFilters }
-        if (!urlDateTo) {
-          targetFilters.approval_date_to = todayStr
-
-          // Sync URL single source of truth
-          const params = new URLSearchParams(searchParams.toString())
-          params.set('approval_date_to', todayStr)
-          router.replace(`${pathname}?${params.toString()}`)
+        let targetFilters = {
+          approval_date_from: searchParams.get('approval_date_from') || '',
+          approval_date_to: urlDateTo || todayStr,
+          company: targetCompanyId || undefined,
+          project: searchParams.get('project') || undefined,
+          priority: searchParams.get('priority') || undefined,
         }
 
+        // Sync URL parameters
+        const params = new URLSearchParams(searchParams.toString())
+        if (!urlDateTo) {
+          params.set('approval_date_to', todayStr)
+        }
+        if (targetCompanyId && !searchParams.get('company')) {
+          params.set('company', targetCompanyId)
+        }
+        router.replace(`${pathname}?${params.toString()}`)
+
         await fetchApprovedRequisitions(initialPageRef.current, initialPageSizeRef.current, initialSearch, targetFilters)
+        await loadFilterOptions(targetCompanyId)
       } catch (err) {
         showToast(err.message || 'Failed to load approved requisitions.', 'danger')
       } finally {
@@ -218,6 +278,30 @@ const ApprovedRequisitionsPage = () => {
     [fetchApprovedRequisitions, urlFilters],
   )
 
+  const handleCompanyChange = useCallback(
+    async (id) => {
+      setCompany(id)
+      setRequisitions([])
+      setStatistics(null)
+      setPagination(EMPTY_PAGINATION)
+      setSearchText('')
+      activeBackendSearch.current = ''
+      
+      const newFilters = {
+        company: id,
+        approval_date_from: '',
+        approval_date_to: getTodayDateString(),
+        project: '',
+        priority: '',
+      }
+      
+      await loadFilterOptions(id)
+      fetchApprovedRequisitions(1, pageSizeRef.current, '', newFilters)
+      patchUrl({ company: id, page: '1' }, ['approval_date_from', 'approval_date_to', 'project', 'priority', 'search'])
+    },
+    [fetchApprovedRequisitions, patchUrl, loadFilterOptions],
+  )
+
   const handleFilterChange = useCallback(
     (key, value) => {
       const newFilters = { ...urlFilters, [key]: value }
@@ -235,9 +319,12 @@ const ApprovedRequisitionsPage = () => {
     const defaultFilters = {
       approval_date_from: '',
       approval_date_to: todayStr,
+      company,
+      project: '',
+      priority: '',
     }
     fetchApprovedRequisitions(1, pageSizeRef.current, '', defaultFilters)
-  }, [fetchApprovedRequisitions])
+  }, [fetchApprovedRequisitions, company])
 
   // ── Table Configuration Columns & Actions ──────────────────────────────────
   const { columns, actions } = useApprovedRequisitionsTableConfig({
@@ -271,6 +358,11 @@ const ApprovedRequisitionsPage = () => {
               onClearFilters={handleClearFilters}
               canAuditViewModel={can.auditViewModel}
               onOpenHistory={historyModal.show}
+              companyOptions={companies.map((c) => ({ value: String(c.id), label: c.company_name }))}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              projectOptions={projectOptions}
+              priorityOptions={priorityOptions}
             />
 
             {/* ── Statistics Summary ──────────────────────────── */}
