@@ -77,96 +77,98 @@ const ApprovedRequisitionStats = ({ stats }) => {
           <Row className="g-3 mb-3">
             {/* Card 1: Total Requisitions */}
             <Col xs={12} sm={6} lg={3}>
-              <Card className="border-0 shadow-sm overflow-hidden h-100 kpi-card bg-gradient-blue text-white">
-                <CardBody className="position-relative">
+              <Card className="border shadow-sm h-100 kpi-card-clean bg-primary-subtle">
+                <CardBody className="py-3 px-3 position-relative">
                   <div className="d-flex justify-content-between align-items-center">
                     <div>
-                      <p className="text-white-50 small mb-1 fw-medium uppercase-tracking">Total Requisitions</p>
-                      <h3 className="mb-0 fw-bold">{total_count}</h3>
+                      <p className="text-primary-emphasis small mb-1 fw-bold uppercase-tracking text-uppercase">Total Requisitions</p>
+                      <h3 className="mb-0 fw-bold text-primary-emphasis fs-24">{total_count}</h3>
                     </div>
-                    <div className="kpi-icon-wrapper bg-white bg-opacity-20 text-white rounded-3 flex-centered">
-                      <IconifyIcon icon="solar:bill-list-bold-duotone" className="fs-28" />
+                    <div className="kpi-icon-wrapper-clean bg-white bg-opacity-75 text-primary rounded-3 flex-centered shadow-sm">
+                      <IconifyIcon icon="solar:bill-list-bold-duotone" className="fs-24" />
                     </div>
                   </div>
-                  <div className="mt-3">
-                    <span className="text-white-50 small">All active approved requisitions</span>
+                  <div className="mt-2">
+                    <span className="text-primary-emphasis opacity-75 small">All active approved requisitions</span>
                   </div>
-                  <div className="decorative-bubble bubble-1"></div>
                 </CardBody>
               </Card>
             </Col>
 
             {/* Card 2: Total Amount */}
             <Col xs={12} sm={6} lg={3}>
-              <Card className="border-0 shadow-sm overflow-hidden h-100 kpi-card bg-gradient-green text-white">
-                <CardBody className="position-relative">
+              <Card className="border shadow-sm h-100 kpi-card-clean bg-success-subtle">
+                <CardBody className="py-3 px-3 position-relative">
                   <div className="d-flex justify-content-between align-items-center">
                     <div>
-                      <p className="text-white-50 small mb-1 fw-medium uppercase-tracking">Approved Value</p>
-                      <h3 className="mb-0 fw-bold text-truncate" style={{ maxWidth: '180px' }}>
+                      <p className="text-success-emphasis small mb-1 fw-bold uppercase-tracking text-uppercase">Approved Value</p>
+                      <h3 className="mb-0 fw-bold text-success-emphasis fs-24 text-truncate" style={{ maxWidth: '180px' }}>
                         {formatVal(total_amount)}
                       </h3>
                     </div>
-                    <div className="kpi-icon-wrapper bg-white bg-opacity-20 text-white rounded-3 flex-centered">
-                      <IconifyIcon icon="solar:wad-of-money-bold-duotone" className="fs-28" />
+                    <div className="kpi-icon-wrapper-clean bg-white bg-opacity-75 text-success rounded-3 flex-centered shadow-sm">
+                      <IconifyIcon icon="solar:wad-of-money-bold-duotone" className="fs-24" />
                     </div>
                   </div>
-                  <div className="mt-3">
-                    <span className="text-white-50 small">Cumulative requested funds</span>
+                  <div className="mt-2">
+                    <span className="text-success-emphasis opacity-75 small">Cumulative requested funds</span>
                   </div>
-                  <div className="decorative-bubble bubble-2"></div>
                 </CardBody>
               </Card>
             </Col>
 
             {/* Card 3: Overdue Requisitions */}
             <Col xs={12} sm={6} lg={3}>
-              <Card className={`border-0 shadow-sm overflow-hidden h-100 kpi-card text-white ${
-                overdue_count > 0 ? 'bg-gradient-red' : 'bg-gradient-gray'
+              <Card className={`border shadow-sm h-100 kpi-card-clean ${
+                overdue_count > 0 ? 'bg-danger-subtle' : 'bg-light'
               }`}>
-                <CardBody className="position-relative">
+                <CardBody className="py-3 px-3 position-relative">
                   <div className="d-flex justify-content-between align-items-center">
                     <div>
-                      <p className="text-white-50 small mb-1 fw-medium uppercase-tracking">Overdue Deliveries</p>
-                      <h3 className="mb-0 fw-bold">{overdue_count}</h3>
+                      <p className={`small mb-1 fw-bold uppercase-tracking text-uppercase ${
+                        overdue_count > 0 ? 'text-danger-emphasis' : 'text-secondary-emphasis'
+                      }`}>Overdue Deliveries</p>
+                      <h3 className={`mb-0 fw-bold fs-24 ${
+                        overdue_count > 0 ? 'text-danger-emphasis' : 'text-secondary-emphasis'
+                      }`}>{overdue_count}</h3>
                     </div>
-                    <div className="kpi-icon-wrapper bg-white bg-opacity-20 text-white rounded-3 flex-centered">
-                      <IconifyIcon icon="solar:alarm-bold-duotone" className="fs-28" />
+                    <div className={`kpi-icon-wrapper-clean bg-white bg-opacity-75 rounded-3 flex-centered shadow-sm ${
+                      overdue_count > 0 ? 'text-danger' : 'text-secondary'
+                    }`}>
+                      <IconifyIcon icon="solar:alarm-bold-duotone" className="fs-24" />
                     </div>
                   </div>
-                  <div className="mt-3">
+                  <div className="mt-2">
                     {overdue_count > 0 ? (
-                      <span className="bg-white bg-opacity-25 px-2 py-0.5 rounded text-white small fw-medium">
+                      <span className="bg-white bg-opacity-75 text-danger px-2 py-0.5 rounded small fw-bold">
                         Requires Attention
                       </span>
                     ) : (
-                      <span className="text-white-50 small">All deliveries on track</span>
+                      <span className="text-secondary opacity-75 small">All deliveries on track</span>
                     )}
                   </div>
-                  <div className="decorative-bubble bubble-3"></div>
                 </CardBody>
               </Card>
             </Col>
 
             {/* Card 4: PO Stats */}
             <Col xs={12} sm={6} lg={3}>
-              <Card className="border-0 shadow-sm overflow-hidden h-100 kpi-card bg-gradient-purple text-white">
-                <CardBody className="position-relative">
+              <Card className="border shadow-sm h-100 kpi-card-clean bg-purple-subtle">
+                <CardBody className="py-3 px-3 position-relative">
                   <div className="d-flex justify-content-between align-items-center">
                     <div>
-                      <p className="text-white-50 small mb-1 fw-medium uppercase-tracking">PO Fulfillment</p>
-                      <h3 className="mb-0 fw-bold">{poRate}%</h3>
+                      <p className="text-purple small mb-1 fw-bold uppercase-tracking text-uppercase">PO Fulfillment</p>
+                      <h3 className="mb-0 fw-bold text-purple fs-24">{poRate}%</h3>
                     </div>
-                    <div className="kpi-icon-wrapper bg-white bg-opacity-20 text-white rounded-3 flex-centered">
-                      <IconifyIcon icon="solar:cart-large-bold-duotone" className="fs-28" />
+                    <div className="kpi-icon-wrapper-clean bg-white bg-opacity-75 text-purple rounded-3 flex-centered shadow-sm">
+                      <IconifyIcon icon="solar:cart-large-bold-duotone" className="fs-24" />
                     </div>
                   </div>
-                  <div className="mt-3">
-                    <span className="text-white-50 small">
+                  <div className="mt-2">
+                    <span className="text-purple opacity-75 small">
                       {raisedCount} of {totalPOCount} raised for PO
                     </span>
                   </div>
-                  <div className="decorative-bubble bubble-4"></div>
                 </CardBody>
               </Card>
             </Col>
@@ -303,23 +305,21 @@ const ApprovedRequisitionStats = ({ stats }) => {
 
       {/* ── Premium Styling ────────────────────────────────────────────── */}
       <style jsx global>{`
-        /* KPI Cards */
-        .kpi-card {
+        /* KPI Cards Clean */
+        .kpi-card-clean {
           transition: transform 0.25s ease, box-shadow 0.25s ease;
-          border-radius: 12px;
-          min-height: 125px;
+          border-radius: 8px;
+          min-height: 110px;
         }
-        .kpi-card:hover {
+        .kpi-card-clean:hover {
           transform: translateY(-3px);
-          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08) !important;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05) !important;
         }
-        .kpi-icon-wrapper {
-          width: 48px;
-          height: 48px;
-          backdrop-filter: blur(4px);
+        .kpi-icon-wrapper-clean {
+          width: 42px;
+          height: 42px;
         }
         .uppercase-tracking {
-          text-transform: uppercase;
           letter-spacing: 0.8px;
           font-size: 11px;
         }
@@ -333,34 +333,16 @@ const ApprovedRequisitionStats = ({ stats }) => {
           justify-content: center;
         }
 
-        /* Gradient Backgrounds */
-        .bg-gradient-blue {
-          background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+        /* Border custom styling */
+        .border-purple {
+          border-left: 4px solid #8b5cf6 !important;
         }
-        .bg-gradient-green {
-          background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+        .bg-purple-subtle {
+          background-color: rgba(139, 92, 246, 0.1) !important;
         }
-        .bg-gradient-red {
-          background: linear-gradient(135deg, #dc2626 0%, #f43f5e 100%);
+        .text-purple {
+          color: #8b5cf6 !important;
         }
-        .bg-gradient-gray {
-          background: linear-gradient(135deg, #64748b 0%, #94a3b8 100%);
-        }
-        .bg-gradient-purple {
-          background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
-        }
-
-        /* Decorative Bubbles */
-        .decorative-bubble {
-          position: absolute;
-          border-radius: 50%;
-          background: rgba(255, 255, 255, 0.08);
-          pointer-events: none;
-        }
-        .bubble-1 { width: 90px; height: 90px; right: -20px; bottom: -30px; }
-        .bubble-2 { width: 110px; height: 110px; right: -30px; bottom: -40px; }
-        .bubble-3 { width: 80px; height: 80px; right: -10px; bottom: -20px; }
-        .bubble-4 { width: 100px; height: 100px; right: -25px; bottom: -35px; }
 
         /* Breakdown Cards & Lists */
         .breakdown-card {
