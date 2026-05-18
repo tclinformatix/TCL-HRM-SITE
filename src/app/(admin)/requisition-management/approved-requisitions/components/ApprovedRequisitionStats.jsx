@@ -196,69 +196,67 @@ const ApprovedRequisitionStats = ({ stats }) => {
 
           {/* ── Breakdown Details ──────────────────────────────────────── */}
           <Row className="g-3">
-            {/* Priority Distribution */}
+            {/* Project Allocation */}
             <Col xs={12} lg={4}>
               <Card className="border shadow-sm h-100 breakdown-card">
                 <CardBody className="p-3">
                   <h6 className="card-title text-muted fw-semibold small mb-3 uppercase-tracking d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:shield-warning-broken" className="text-warning fs-18" />
-                    Priority Distribution
+                    <IconifyIcon icon="solar:folder-with-files-broken" className="text-info fs-18" />
+                    Project Allocation
                   </h6>
-                  <div className="d-flex flex-column gap-3">
-                    {Object.entries(priority_breakdown).map(([key, item]) => {
-                      const pCount = item.count || 0
-                      const pAmount = item.total_amount || 0
-                      const pct = total_count > 0 ? Math.round((pCount / total_count) * 100) : 0
-                      
-                      // Theme config matching help
-                      let colorName = 'secondary'
-                      let bgClass = 'bg-secondary'
-                      if (key === 'URGENT') {
-                        colorName = 'dark'
-                        bgClass = 'bg-dark'
-                      } else if (key === 'HIGH') {
-                        colorName = 'danger'
-                        bgClass = 'bg-danger'
-                      } else if (key === 'MEDIUM') {
-                        colorName = 'warning'
-                        bgClass = 'bg-warning'
-                      } else if (key === 'LOW') {
-                        colorName = 'info'
-                        bgClass = 'bg-info'
-                      }
+                  <div className="project-list-scroll scrollbar-slim" style={{ maxHeight: '202px', overflowY: 'auto' }}>
+                    {project_breakdown.length > 0 ? (
+                      <div className="d-flex flex-column gap-3 pe-1">
+                        {project_breakdown.map((proj) => {
+                          const projCount = proj.count || 0
+                          const projAmount = parseFloat(proj.total_amount || 0)
+                          const pct = total_amount > 0 ? Math.round((projAmount / total_amount) * 100) : 0
 
-                      return (
-                        <div key={key} className="priority-item hover-translate-x transition-all">
-                          <div className="d-flex justify-content-between align-items-center mb-1">
-                            <span className="d-flex align-items-center gap-2">
-                              <Badge bg={colorName} className="px-2 py-1 text-uppercase fw-semibold" style={{ minWidth: '65px' }}>
-                                {item.label || key}
-                              </Badge>
-                              <span className="text-muted small">({pCount} reqs)</span>
-                            </span>
-                            <span className="fw-semibold text-dark small">{formatVal(pAmount)}</span>
-                          </div>
-                          <div className="d-flex align-items-center gap-2">
-                            <div className="flex-grow-1">
-                              <ProgressBar
-                                now={animate ? pct : 0}
-                                className="progress-sm"
-                                variant={colorName}
-                                style={{ height: '6px' }}
-                              />
+                          return (
+                            <div key={proj.project_code} className="project-item hover-translate-x transition-all">
+                              <div className="d-flex justify-content-between align-items-start mb-1">
+                                <div className="text-truncate flex-grow-1 me-2" style={{ maxWidth: '70%' }}>
+                                  <span className="fw-medium text-dark d-block text-truncate fs-13">
+                                    {proj.project_name || 'Unnamed Project'}
+                                  </span>
+                                  <small className="text-muted uppercase-tracking-sm fs-11">
+                                    {proj.project_code} · {projCount} reqs
+                                  </small>
+                                </div>
+                                <div className="text-end">
+                                  <span className="fw-semibold text-dark fs-13 d-block">
+                                    {formatVal(projAmount)}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="d-flex align-items-center gap-2">
+                                <div className="flex-grow-1">
+                                  <ProgressBar
+                                    now={animate ? pct : 0}
+                                    className="progress-sm"
+                                    style={{ height: '6px' }}
+                                    variant="success"
+                                  />
+                                </div>
+                                <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
+                                  {pct}%
+                                </span>
+                              </div>
                             </div>
-                            <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
-                              {pct}%
-                            </span>
-                          </div>
-                        </div>
-                      )
-                    })}
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-center py-4">
+                        <IconifyIcon icon="solar:folder-empty-broken" className="fs-32 text-muted mb-2" />
+                        <p className="text-muted small mb-0">No project allocations</p>
+                      </div>
+                    )}
                   </div>
                 </CardBody>
               </Card>
             </Col>
-
+           
             {/* PO Fulfillment Breakdown */}
             <Col xs={12} lg={4}>
               <Card className="border shadow-sm h-100 breakdown-card">
@@ -324,66 +322,69 @@ const ApprovedRequisitionStats = ({ stats }) => {
               </Card>
             </Col>
 
-            {/* Project Allocation */}
+            {/* Priority Distribution */}
             <Col xs={12} lg={4}>
               <Card className="border shadow-sm h-100 breakdown-card">
                 <CardBody className="p-3">
                   <h6 className="card-title text-muted fw-semibold small mb-3 uppercase-tracking d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:folder-with-files-broken" className="text-info fs-18" />
-                    Project Allocation
+                    <IconifyIcon icon="solar:shield-warning-broken" className="text-warning fs-18" />
+                    Priority Distribution
                   </h6>
-                  <div className="project-list-scroll scrollbar-slim" style={{ maxHeight: '202px', overflowY: 'auto' }}>
-                    {project_breakdown.length > 0 ? (
-                      <div className="d-flex flex-column gap-3 pe-1">
-                        {project_breakdown.map((proj) => {
-                          const projCount = proj.count || 0
-                          const projAmount = parseFloat(proj.total_amount || 0)
-                          const pct = total_amount > 0 ? Math.round((projAmount / total_amount) * 100) : 0
+                  <div className="d-flex flex-column gap-3">
+                    {Object.entries(priority_breakdown).map(([key, item]) => {
+                      const pCount = item.count || 0
+                      const pAmount = item.total_amount || 0
+                      const pct = total_count > 0 ? Math.round((pCount / total_count) * 100) : 0
+                      
+                      // Theme config matching help
+                      let colorName = 'secondary'
+                      let bgClass = 'bg-secondary'
+                      if (key === 'URGENT') {
+                        colorName = 'dark'
+                        bgClass = 'bg-dark'
+                      } else if (key === 'HIGH') {
+                        colorName = 'danger'
+                        bgClass = 'bg-danger'
+                      } else if (key === 'MEDIUM') {
+                        colorName = 'warning'
+                        bgClass = 'bg-warning'
+                      } else if (key === 'LOW') {
+                        colorName = 'info'
+                        bgClass = 'bg-info'
+                      }
 
-                          return (
-                            <div key={proj.project_code} className="project-item hover-translate-x transition-all">
-                              <div className="d-flex justify-content-between align-items-start mb-1">
-                                <div className="text-truncate flex-grow-1 me-2" style={{ maxWidth: '70%' }}>
-                                  <span className="fw-medium text-dark d-block text-truncate fs-13">
-                                    {proj.project_name || 'Unnamed Project'}
-                                  </span>
-                                  <small className="text-muted uppercase-tracking-sm fs-11">
-                                    {proj.project_code} · {projCount} reqs
-                                  </small>
-                                </div>
-                                <div className="text-end">
-                                  <span className="fw-semibold text-dark fs-13 d-block">
-                                    {formatVal(projAmount)}
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="d-flex align-items-center gap-2">
-                                <div className="flex-grow-1">
-                                  <ProgressBar
-                                    now={animate ? pct : 0}
-                                    className="progress-sm"
-                                    style={{ height: '6px' }}
-                                    variant="success"
-                                  />
-                                </div>
-                                <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
-                                  {pct}%
-                                </span>
-                              </div>
+                      return (
+                        <div key={key} className="priority-item hover-translate-x transition-all">
+                          <div className="d-flex justify-content-between align-items-center mb-1">
+                            <span className="d-flex align-items-center gap-2">
+                              <Badge bg={colorName} className="px-2 py-1 text-uppercase fw-semibold" style={{ minWidth: '65px' }}>
+                                {item.label || key}
+                              </Badge>
+                              <span className="text-muted small">({pCount} reqs)</span>
+                            </span>
+                            <span className="fw-semibold text-dark small">{formatVal(pAmount)}</span>
+                          </div>
+                          <div className="d-flex align-items-center gap-2">
+                            <div className="flex-grow-1">
+                              <ProgressBar
+                                now={animate ? pct : 0}
+                                className="progress-sm"
+                                variant={colorName}
+                                style={{ height: '6px' }}
+                              />
                             </div>
-                          )
-                        })}
-                      </div>
-                    ) : (
-                      <div className="text-center py-4">
-                        <IconifyIcon icon="solar:folder-empty-broken" className="fs-32 text-muted mb-2" />
-                        <p className="text-muted small mb-0">No project allocations</p>
-                      </div>
-                    )}
+                            <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
+                              {pct}%
+                            </span>
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
                 </CardBody>
               </Card>
             </Col>
+            
           </Row>
         </div>
       </Collapse>
