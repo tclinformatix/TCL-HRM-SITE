@@ -83,12 +83,6 @@ const ApprovedRequisitionsPage = () => {
 
   const [projectOptions, setProjectOptions] = useState([])
 
-  const priorityOptions = useMemo(() => {
-    return Object.entries(managementUtils?.requisition_priority || {}).map(([value, label]) => ({
-      value,
-      label,
-    }))
-  }, [managementUtils])
 
   const companyName = useMemo(() => {
     return companies.find((c) => String(c.id) === String(company))?.company_name || ''
@@ -304,6 +298,37 @@ const ApprovedRequisitionsPage = () => {
 
   const handleFilterChange = useCallback(
     (key, value) => {
+      if (key === 'approval_date_from' || key === 'approval_date_to') {
+        const now = new Date()
+        
+        // 1. Can't be in the future
+        if (value) {
+          const selectedDate = new Date(value.replace(' ', 'T'))
+          if (selectedDate > now) {
+            showToast('Approval date cannot be in the future.', 'danger')
+            return
+          }
+        }
+
+        // 2. From date can't exceed To date
+        if (key === 'approval_date_from' && value && urlFilters.approval_date_to) {
+          const fromDate = new Date(value.replace(' ', 'T'))
+          const toDate = new Date(urlFilters.approval_date_to.replace(' ', 'T'))
+          if (fromDate > toDate) {
+            showToast('From date cannot exceed To date.', 'danger')
+            return
+          }
+        }
+        if (key === 'approval_date_to' && value && urlFilters.approval_date_from) {
+          const fromDate = new Date(urlFilters.approval_date_from.replace(' ', 'T'))
+          const toDate = new Date(value.replace(' ', 'T'))
+          if (fromDate > toDate) {
+            showToast('From date cannot exceed To date.', 'danger')
+            return
+          }
+        }
+      }
+
       const newFilters = { ...urlFilters, [key]: value }
       activeBackendSearch.current = ''
       setSearchText('')
@@ -362,7 +387,6 @@ const ApprovedRequisitionsPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               projectOptions={projectOptions}
-              priorityOptions={priorityOptions}
             />
 
             {/* ── Statistics Summary ──────────────────────────── */}

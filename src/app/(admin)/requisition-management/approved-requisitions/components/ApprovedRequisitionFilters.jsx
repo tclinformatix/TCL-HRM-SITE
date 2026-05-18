@@ -36,12 +36,23 @@ const ApprovedRequisitionFilters = ({
     return `${t}T${defaultTime}`
   }
 
+  const getMaxDateTimeString = () => {
+    const now = new Date()
+    const yyyy = now.getFullYear()
+    const mm = String(now.getMonth() + 1).padStart(2, '0')
+    const dd = String(now.getDate()).padStart(2, '0')
+    const hh = String(now.getHours()).padStart(2, '0')
+    const min = String(now.getMinutes()).padStart(2, '0')
+    const ss = String(now.getSeconds()).padStart(2, '0')
+    return `${yyyy}-${mm}-${dd}T${hh}:${min}:${ss}`
+  }
+
   return (
     <Card className="mb-3">
       <CardBody className="py-2">
         <Row className="align-items-end g-2">
           {/* Company */}
-          <Col xs={12} sm={6} md={3} lg={2.5}>
+          <Col xs={12} sm={6} md={2} lg={2}>
             <UniversalSearchableDropdown
               className="w-100"
               options={companyOptions}
@@ -54,7 +65,7 @@ const ApprovedRequisitionFilters = ({
           </Col>
 
           {/* Project */}
-          <Col xs={12} sm={6} md={3} lg={2.5}>
+          <Col xs={12} sm={6} md={2} lg={2}>
             <UniversalSearchableDropdown
               className="w-100"
               options={projectOptions}
@@ -67,27 +78,15 @@ const ApprovedRequisitionFilters = ({
             />
           </Col>
 
-          {/* Priority */}
-          <Col xs={12} sm={6} md={2} lg={1.5}>
-            <UniversalSearchableDropdown
-              className="w-100"
-              options={priorityOptions}
-              value={filters.priority || ''}
-              label="Priority"
-              onChange={(e) => onFilterChange('priority', e.target.value)}
-              placeholder="All priorities"
-              showIcon={false}
-            />
-          </Col>
-
           {/* Approval Date From */}
-          <Col xs={12} sm={6} md={2.5} lg={2.2}>
+          <Col xs={12} sm={6} md={3} lg={3}>
             <Form.Group>
               <Form.Label className="mb-1 small text-muted fw-medium">Approval Date From</Form.Label>
               <Form.Control
                 type="datetime-local"
                 step="1"
                 id="approval-date-from"
+                max={filters.approval_date_to ? ensureDateTimeFormat(filters.approval_date_to, '23:59:59') : getMaxDateTimeString()}
                 value={ensureDateTimeFormat(filters.approval_date_from, '00:00:00')}
                 onChange={(e) => onFilterChange('approval_date_from', e.target.value.replace('T', ' '))}
                 style={{ height: 38 }}
@@ -96,13 +95,15 @@ const ApprovedRequisitionFilters = ({
           </Col>
 
           {/* Approval Date To */}
-          <Col xs={12} sm={6} md={2.5} lg={2.2}>
+          <Col xs={12} sm={6} md={3} lg={3}>
             <Form.Group>
               <Form.Label className="mb-1 small text-muted fw-medium">Approval Date To</Form.Label>
               <Form.Control
                 type="datetime-local"
                 step="1"
                 id="approval-date-to"
+                min={filters.approval_date_from ? ensureDateTimeFormat(filters.approval_date_from, '00:00:00') : undefined}
+                max={getMaxDateTimeString()}
                 value={ensureDateTimeFormat(filters.approval_date_to, '23:59:59')}
                 onChange={(e) => onFilterChange('approval_date_to', e.target.value.replace('T', ' '))}
                 style={{ height: 38 }}
@@ -111,7 +112,7 @@ const ApprovedRequisitionFilters = ({
           </Col>
 
           {/* Action Buttons */}
-          <Col className="d-flex justify-content-end gap-2 pb-1">
+          <Col xs={12} sm={12} md={2} lg={2} className="d-flex justify-content-end gap-2 pb-1">
             <Button variant="outline-secondary" size="sm" onClick={onClearFilters}>
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
