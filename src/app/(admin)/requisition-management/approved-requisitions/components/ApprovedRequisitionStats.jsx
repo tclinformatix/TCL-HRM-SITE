@@ -11,7 +11,7 @@ import { formatAmount } from '@/utils/numberFormatter'
  * A premium dashboard statistics component for Approved Requisitions.
  * Displays KPI cards, priority distributions, and project allocations.
  */
-const ApprovedRequisitionStats = ({ stats }) => {
+const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false }) => {
   const [isOpen, setIsOpen] = useState(true)
   const [animate, setAnimate] = useState(false)
 
@@ -48,6 +48,7 @@ const ApprovedRequisitionStats = ({ stats }) => {
     total_count = 0,
     total_amount = 0,
     priority_breakdown = {},
+    status_breakdown = {},
     po_stats = {},
     project_breakdown = [],
     overdue_count = 0,
@@ -106,7 +107,9 @@ const ApprovedRequisitionStats = ({ stats }) => {
                     </div>
                   </div>
                   <div className="mt-2">
-                    <span className="text-primary-emphasis opacity-75 small">All active approved requisitions</span>
+                    <span className="text-primary-emphasis opacity-75 small">
+                      {isApprovedOnly ? 'All active approved requisitions' : 'All matching requisitions'}
+                    </span>
                   </div>
                 </CardBody>
               </Card>
@@ -118,8 +121,10 @@ const ApprovedRequisitionStats = ({ stats }) => {
                 <CardBody className="py-3 px-3 position-relative">
                   <div className="d-flex justify-content-between align-items-center">
                     <div>
-                      <p className="text-success-emphasis small mb-1 fw-bold uppercase-tracking text-uppercase">Approved Value</p>
-                      <h3 className="mb-0 fw-bold text-success-emphasis fs-24 text-truncate" style={{ maxWidth: '180px' }}>
+                      <p className="text-success-emphasis small mb-1 fw-bold uppercase-tracking text-uppercase">
+                        {isApprovedOnly ? 'Approved Value' : 'Total Value'}
+                      </p>
+                      <h3 className="mb-0 fw-bold text-success-emphasis fs-24">
                         {formatVal(total_amount)}
                       </h3>
                     </div>
@@ -128,7 +133,9 @@ const ApprovedRequisitionStats = ({ stats }) => {
                     </div>
                   </div>
                   <div className="mt-2">
-                    <span className="text-success-emphasis opacity-75 small">Cumulative requested funds</span>
+                    <span className="text-success-emphasis opacity-75 small">
+                      {isApprovedOnly ? 'Cumulative approved funds' : 'Cumulative requested funds'}
+                    </span>
                   </div>
                 </CardBody>
               </Card>
@@ -196,132 +203,6 @@ const ApprovedRequisitionStats = ({ stats }) => {
 
           {/* ── Breakdown Details ──────────────────────────────────────── */}
           <Row className="g-3">
-            {/* Project Allocation */}
-            <Col xs={12} lg={4}>
-              <Card className="border shadow-sm h-100 breakdown-card">
-                <CardBody className="p-3">
-                  <h6 className="card-title text-muted fw-semibold small mb-3 uppercase-tracking d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:folder-with-files-broken" className="text-info fs-18" />
-                    Project Allocation
-                  </h6>
-                  <div className="project-list-scroll scrollbar-slim" style={{ maxHeight: '202px', overflowY: 'auto' }}>
-                    {project_breakdown.length > 0 ? (
-                      <div className="d-flex flex-column gap-3 pe-1">
-                        {project_breakdown.map((proj) => {
-                          const projCount = proj.count || 0
-                          const projAmount = parseFloat(proj.total_amount || 0)
-                          const pct = total_amount > 0 ? Math.round((projAmount / total_amount) * 100) : 0
-
-                          return (
-                            <div key={proj.project_code} className="project-item hover-translate-x transition-all">
-                              <div className="d-flex justify-content-between align-items-start mb-1">
-                                <div className="text-truncate flex-grow-1 me-2" style={{ maxWidth: '70%' }}>
-                                  <span className="fw-medium text-dark d-block text-truncate fs-13">
-                                    {proj.project_name || 'Unnamed Project'}
-                                  </span>
-                                  <small className="text-muted uppercase-tracking-sm fs-11">
-                                    {proj.project_code} · {projCount} reqs
-                                  </small>
-                                </div>
-                                <div className="text-end">
-                                  <span className="fw-semibold text-dark fs-13 d-block">
-                                    {formatVal(projAmount)}
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="d-flex align-items-center gap-2">
-                                <div className="flex-grow-1">
-                                  <ProgressBar
-                                    now={animate ? pct : 0}
-                                    className="progress-sm"
-                                    style={{ height: '6px' }}
-                                    variant="success"
-                                  />
-                                </div>
-                                <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
-                                  {pct}%
-                                </span>
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    ) : (
-                      <div className="text-center py-4">
-                        <IconifyIcon icon="solar:folder-empty-broken" className="fs-32 text-muted mb-2" />
-                        <p className="text-muted small mb-0">No project allocations</p>
-                      </div>
-                    )}
-                  </div>
-                </CardBody>
-              </Card>
-            </Col>
-           
-            {/* PO Fulfillment Breakdown */}
-            <Col xs={12} lg={4}>
-              <Card className="border shadow-sm h-100 breakdown-card">
-                <CardBody className="p-3">
-                  <h6 className="card-title text-muted fw-semibold small mb-3 uppercase-tracking d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:cart-large-bold-duotone" className="text-purple fs-18" />
-                    PO Fulfillment Breakdown
-                  </h6>
-                  <div className="d-flex flex-column gap-3">
-                    {/* PO Raised */}
-                    <div className="po-item hover-translate-x transition-all">
-                      <div className="d-flex justify-content-between align-items-center mb-1">
-                        <span className="d-flex align-items-center gap-2">
-                          <Badge bg="success" className="px-2 py-1 text-uppercase fw-semibold" style={{ minWidth: '80px' }}>
-                            PO Raised
-                          </Badge>
-                          <span className="text-muted small">({raisedCount} reqs)</span>
-                        </span>
-                        <span className="fw-semibold text-dark small">{formatVal(raisedAmount)}</span>
-                      </div>
-                      <div className="d-flex align-items-center gap-2">
-                        <div className="flex-grow-1">
-                          <ProgressBar
-                            now={animate ? poRate : 0}
-                            className="progress-sm"
-                            variant="success"
-                            style={{ height: '6px' }}
-                          />
-                        </div>
-                        <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
-                          {poRate}%
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Pending PO */}
-                    <div className="po-item hover-translate-x transition-all">
-                      <div className="d-flex justify-content-between align-items-center mb-1">
-                        <span className="d-flex align-items-center gap-2">
-                          <Badge bg="warning" className="px-2 py-1 text-uppercase fw-semibold" style={{ minWidth: '80px' }}>
-                            Pending PO
-                          </Badge>
-                          <span className="text-muted small">({notRaisedCount} reqs)</span>
-                        </span>
-                        <span className="fw-semibold text-dark small">{formatVal(notRaisedAmount)}</span>
-                      </div>
-                      <div className="d-flex align-items-center gap-2">
-                        <div className="flex-grow-1">
-                          <ProgressBar
-                            now={animate ? (100 - poRate) : 0}
-                            className="progress-sm"
-                            variant="warning"
-                            style={{ height: '6px' }}
-                          />
-                        </div>
-                        <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
-                          {100 - poRate}%
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </CardBody>
-              </Card>
-            </Col>
-
             {/* Priority Distribution */}
             <Col xs={12} lg={4}>
               <Card className="border shadow-sm h-100 breakdown-card">
@@ -384,7 +265,196 @@ const ApprovedRequisitionStats = ({ stats }) => {
                 </CardBody>
               </Card>
             </Col>
-            
+
+            {/* Middle Column: PO Fulfillment or Status Distribution */}
+            {isApprovedOnly ? (
+              <Col xs={12} lg={4}>
+                <Card className="border shadow-sm h-100 breakdown-card">
+                  <CardBody className="p-3">
+                    <h6 className="card-title text-muted fw-semibold small mb-3 uppercase-tracking d-flex align-items-center gap-1">
+                      <IconifyIcon icon="solar:cart-large-bold-duotone" className="text-purple fs-18" />
+                      PO Fulfillment Breakdown
+                    </h6>
+                    <div className="d-flex flex-column gap-3">
+                      {/* PO Raised */}
+                      <div className="po-item hover-translate-x transition-all">
+                        <div className="d-flex justify-content-between align-items-center mb-1">
+                          <span className="d-flex align-items-center gap-2">
+                            <Badge bg="success" className="px-2 py-1 text-uppercase fw-semibold" style={{ minWidth: '80px' }}>
+                              PO Raised
+                            </Badge>
+                            <span className="text-muted small">({raisedCount} reqs)</span>
+                          </span>
+                          <span className="fw-semibold text-dark small">{formatVal(raisedAmount)}</span>
+                        </div>
+                        <div className="d-flex align-items-center gap-2">
+                          <div className="flex-grow-1">
+                            <ProgressBar
+                              now={animate ? poRate : 0}
+                              className="progress-sm"
+                              variant="success"
+                              style={{ height: '6px' }}
+                            />
+                          </div>
+                          <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
+                            {poRate}%
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Pending PO */}
+                      <div className="po-item hover-translate-x transition-all">
+                        <div className="d-flex justify-content-between align-items-center mb-1">
+                          <span className="d-flex align-items-center gap-2">
+                            <Badge bg="warning" className="px-2 py-1 text-uppercase fw-semibold" style={{ minWidth: '80px' }}>
+                              Pending PO
+                            </Badge>
+                            <span className="text-muted small">({notRaisedCount} reqs)</span>
+                          </span>
+                          <span className="fw-semibold text-dark small">{formatVal(notRaisedAmount)}</span>
+                        </div>
+                        <div className="d-flex align-items-center gap-2">
+                          <div className="flex-grow-1">
+                            <ProgressBar
+                              now={animate ? (100 - poRate) : 0}
+                              className="progress-sm"
+                              variant="warning"
+                              style={{ height: '6px' }}
+                            />
+                          </div>
+                          <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
+                            {100 - poRate}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </CardBody>
+                </Card>
+              </Col>
+            ) : (
+              <Col xs={12} lg={4}>
+                <Card className="border shadow-sm h-100 breakdown-card">
+                  <CardBody className="p-3">
+                    <h6 className="card-title text-muted fw-semibold small mb-3 uppercase-tracking d-flex align-items-center gap-1">
+                      <IconifyIcon icon="solar:round-transfer-horizontal-broken" className="text-primary fs-18" />
+                      Status Distribution
+                    </h6>
+                    <div className="status-list-scroll scrollbar-slim" style={{ maxHeight: '202px', overflowY: 'auto' }}>
+                      {Object.entries(status_breakdown || {}).length > 0 ? (
+                        <div className="d-flex flex-column gap-3 pe-1">
+                          {Object.entries(status_breakdown).map(([key, item]) => {
+                            const sCount = item.count || 0
+                            const sAmount = parseFloat(item.total_amount || 0)
+                            const pct = total_count > 0 ? Math.round((sCount / total_count) * 100) : 0
+
+                            // Dynamic status badge coloring
+                            let badgeBg = 'secondary'
+                            if (key === 'APPROVED') badgeBg = 'success'
+                            else if (key === 'SUBMITTED') badgeBg = 'primary'
+                            else if (key === 'REJECTED') badgeBg = 'danger'
+                            else if (key === 'DRAFT') badgeBg = 'secondary'
+                            else if (key === 'RECIEVED') badgeBg = 'info'
+
+                            return (
+                              <div key={key} className="status-item hover-translate-x transition-all">
+                                <div className="d-flex justify-content-between align-items-center mb-1">
+                                  <span className="d-flex align-items-center gap-2">
+                                    <Badge bg={badgeBg} className="px-2 py-1 text-uppercase fw-semibold" style={{ minWidth: '75px' }}>
+                                      {item.label || key}
+                                    </Badge>
+                                    <span className="text-muted small">({sCount} reqs)</span>
+                                  </span>
+                                  <span className="fw-semibold text-dark small">{formatVal(sAmount)}</span>
+                                </div>
+                                <div className="d-flex align-items-center gap-2">
+                                  <div className="flex-grow-1">
+                                    <ProgressBar
+                                      now={animate ? pct : 0}
+                                      className="progress-sm"
+                                      variant={badgeBg}
+                                      style={{ height: '6px' }}
+                                    />
+                                  </div>
+                                  <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
+                                    {pct}%
+                                  </span>
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      ) : (
+                        <div className="text-center py-4">
+                          <IconifyIcon icon="solar:checklist-broken" className="fs-32 text-muted mb-2" />
+                          <p className="text-muted small mb-0">No status distribution</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardBody>
+                </Card>
+              </Col>
+            )}
+
+            {/* Project Allocation */}
+            <Col xs={12} lg={4}>
+              <Card className="border shadow-sm h-100 breakdown-card">
+                <CardBody className="p-3">
+                  <h6 className="card-title text-muted fw-semibold small mb-3 uppercase-tracking d-flex align-items-center gap-1">
+                    <IconifyIcon icon="solar:folder-with-files-broken" className="text-info fs-18" />
+                    Project Allocation
+                  </h6>
+                  <div className="project-list-scroll scrollbar-slim" style={{ maxHeight: '202px', overflowY: 'auto' }}>
+                    {project_breakdown.length > 0 ? (
+                      <div className="d-flex flex-column gap-3 pe-1">
+                        {project_breakdown.map((proj) => {
+                          const projCount = proj.count || 0
+                          const projAmount = parseFloat(proj.total_amount || 0)
+                          const pct = total_amount > 0 ? Math.round((projAmount / total_amount) * 100) : 0
+
+                          return (
+                            <div key={proj.project_code} className="project-item hover-translate-x transition-all">
+                              <div className="d-flex justify-content-between align-items-start mb-1">
+                                <div className="text-truncate flex-grow-1 me-2" style={{ maxWidth: '70%' }}>
+                                  <span className="fw-medium text-dark d-block text-truncate fs-13">
+                                    {proj.project_name || 'Unnamed Project'}
+                                  </span>
+                                  <small className="text-muted uppercase-tracking-sm fs-11">
+                                    {proj.project_code} · {projCount} reqs
+                                  </small>
+                                </div>
+                                <div className="text-end">
+                                  <span className="fw-semibold text-dark fs-13 d-block">
+                                    {formatVal(projAmount)}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="d-flex align-items-center gap-2">
+                                <div className="flex-grow-1">
+                                  <ProgressBar
+                                    now={animate ? pct : 0}
+                                    className="progress-sm"
+                                    style={{ height: '6px' }}
+                                    variant="success"
+                                  />
+                                </div>
+                                <span className="text-muted small fw-medium" style={{ minWidth: '30px', textAlign: 'right' }}>
+                                  {pct}%
+                                </span>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-center py-4">
+                        <IconifyIcon icon="solar:folder-empty-broken" className="fs-32 text-muted mb-2" />
+                        <p className="text-muted small mb-0">No project allocations</p>
+                      </div>
+                    )}
+                  </div>
+                </CardBody>
+              </Card>
+            </Col>
           </Row>
         </div>
       </Collapse>

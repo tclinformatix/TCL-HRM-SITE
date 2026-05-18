@@ -18,6 +18,7 @@ import useTimedState from '@/hooks/useTimedState'
 import RequisitionFilters from './components/RequisitionFilters'
 import RequisitionTableSection from '../components/RequisitionTableSection'
 import CreateRequisitionModal from './components/CreateRequisitionModal'
+import ApprovedRequisitionStats from '../approved-requisitions/components/ApprovedRequisitionStats'
 import { requisitionApi } from './utils/requisitionApi'
 import { usePageSetup } from './utils/usePageSetup'
 import { STATUS_COLORS, PRIORITY_COLORS, EMPTY_PAGINATION, fmtDate, fmt } from './utils/helper'
@@ -138,6 +139,7 @@ const RequisitionListPage = () => {
   const [statusFilterOptions, setStatusFilterOptions] = useState([])
   const [priorityFilterOptions, setPriorityFilterOptions] = useState([])
   const [requisitions, setRequisitions] = useState([])
+  const [statistics, setStatistics] = useState(null)
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
   const [initLoading, setInitLoading] = useState(true)
@@ -281,6 +283,7 @@ const RequisitionListPage = () => {
       const data = await requisitionApi.getAll(params)
       const pg = data.pagination || {}
       setRequisitions(data.results || [])
+      setStatistics(data.statistics || null)
       setPagination({
         currentPage:  pg.current_page  ?? 1,
         totalPage:    pg.total_pages   ?? 1,
@@ -431,6 +434,9 @@ const RequisitionListPage = () => {
               statusOptions={statusFilterOptions}
               priorityOptions={priorityFilterOptions}
             />
+
+            {/* ── Requisition Analytics Summary ─────────────────── */}
+            <ApprovedRequisitionStats stats={statistics} isApprovedOnly={false} />
 
             <Alert variant="primary" className="mb-3">
               <IconifyIcon icon="solar:info-circle-broken" className="me-2" />

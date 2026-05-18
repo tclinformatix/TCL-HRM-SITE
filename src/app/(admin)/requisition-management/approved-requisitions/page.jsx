@@ -390,7 +390,7 @@ const ApprovedRequisitionsPage = () => {
             />
 
             {/* ── Statistics Summary ──────────────────────────── */}
-            <ApprovedRequisitionStats stats={statistics} />
+            <ApprovedRequisitionStats stats={statistics} isApprovedOnly={true} />
 
             {/* ── Table Section ────────────────────────────────── */}
             <RequisitionTableSection
