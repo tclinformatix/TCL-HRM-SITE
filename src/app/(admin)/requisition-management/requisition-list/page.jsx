@@ -16,7 +16,7 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import useTimedState from '@/hooks/useTimedState'
 
 import RequisitionFilters from './components/RequisitionFilters'
-import RequisitionTableSection from './components/RequisitionTableSection'
+import RequisitionTableSection from '../components/RequisitionTableSection'
 import CreateRequisitionModal from './components/CreateRequisitionModal'
 import { requisitionApi } from './utils/requisitionApi'
 import { usePageSetup } from './utils/usePageSetup'
@@ -442,6 +442,7 @@ const RequisitionListPage = () => {
             </Alert>
 
             <RequisitionTableSection
+              title="All Requisitions"
               data={requisitions}
               columns={COLUMNS}
               actions={tableActions}

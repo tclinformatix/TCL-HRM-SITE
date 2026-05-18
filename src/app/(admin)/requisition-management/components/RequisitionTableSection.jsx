@@ -4,12 +4,12 @@ import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
 
 /**
- * ApprovedRequisitionTableSection
+ * RequisitionTableSection
  *
- * Renders the search toolbar, data table, and pagination bar.
- * Matches the layout and styling of RequisitionTableSection.jsx exactly.
+ * A reusable table section for requisition lists (e.g. All Requisitions, Approved Requisitions).
  */
-const ApprovedRequisitionTableSection = ({
+const RequisitionTableSection = ({
+  title = 'Requisitions',
   data,
   columns,
   actions,
@@ -22,15 +22,26 @@ const ApprovedRequisitionTableSection = ({
   onPageSizeChange,
   onPageChange,
   onRowClick,
+  emptyAction,
+  canCreate = false,
+  onCreateRequisition,
+  createLabel = 'Create Requisition',
+  searchPlaceholder = 'Search requisition no, description…',
+  emptyText,
 }) => {
+  const totalCount = pagination.totalRecords ?? pagination.totalData ?? 0
+  const resolvedEmptyText = emptyText || (searchText
+    ? `No requisitions match "${searchText}".`
+    : 'No requisitions found for the selected filters.')
+
   return (
     <>
       {/* ── Toolbar ─────────────────────────────────────────────────────── */}
       <div className="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
         <span className="fw-medium">
-          Approved Requisitions
+          {title}
           <span className="text-muted ms-2 small">
-            ({pagination.totalRecords ?? 0} records · page {pagination.currentPage}/{pagination.totalPage})
+            ({totalCount} records · page {pagination.currentPage}/{pagination.totalPage})
           </span>
         </span>
 
@@ -41,7 +52,7 @@ const ApprovedRequisitionTableSection = ({
             </InputGroup.Text>
             <Form.Control
               className="border-start-0 bg-light"
-              placeholder="Search requisition no, description…"
+              placeholder={searchPlaceholder}
               value={searchText}
               onChange={(e) => onSearchChange(e.target.value)}
             />
@@ -51,6 +62,13 @@ const ApprovedRequisitionTableSection = ({
               </Button>
             )}
           </InputGroup>
+
+          {canCreate && (
+            <Button variant="primary" size="sm" onClick={onCreateRequisition} style={{ whiteSpace: 'nowrap' }}>
+              <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+              {createLabel}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -63,11 +81,8 @@ const ApprovedRequisitionTableSection = ({
             actions={actions}
             loading={tableLoading}
             bordered
-            emptyText={
-              searchText
-                ? `No approved requisitions match "${searchText}".`
-                : 'No approved requisitions found for the selected filters.'
-            }
+            emptyText={resolvedEmptyText}
+            emptyAction={emptyAction}
             srStartsFrom={Number((pagination.currentPage - 1) * (pageSize || 20))}
             onRowClick={onRowClick}
             rowClassName={() => 'entity-list-row'}
@@ -85,4 +100,4 @@ const ApprovedRequisitionTableSection = ({
   )
 }
 
-export default ApprovedRequisitionTableSection
+export default RequisitionTableSection

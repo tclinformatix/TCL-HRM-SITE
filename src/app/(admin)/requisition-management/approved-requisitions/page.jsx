@@ -15,7 +15,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
 import ApprovedRequisitionFilters from './components/ApprovedRequisitionFilters'
-import ApprovedRequisitionTableSection from './components/ApprovedRequisitionTableSection'
+import RequisitionTableSection from '../components/RequisitionTableSection'
 import ApprovedRequisitionStats from './components/ApprovedRequisitionStats'
 
 import { usePagePermissions } from '@/hooks/usePermissions'
@@ -369,7 +369,8 @@ const ApprovedRequisitionsPage = () => {
             <ApprovedRequisitionStats stats={statistics} />
 
             {/* ── Table Section ────────────────────────────────── */}
-            <ApprovedRequisitionTableSection
+            <RequisitionTableSection
+              title="Approved Requisitions"
               data={displayRequisitions}
               columns={columns}
               actions={actions}
@@ -382,6 +383,11 @@ const ApprovedRequisitionsPage = () => {
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchApprovedRequisitions(page, pageSizeRef.current, activeBackendSearch.current, urlFilters)}
               onRowClick={(row) => router.push(`/requisition-management/requisition-details/${row.id}`)}
+              emptyText={
+                searchText
+                  ? `No approved requisitions match "${searchText}".`
+                  : 'No approved requisitions found for the selected filters.'
+              }
             />
           </Col>
         </Row>
