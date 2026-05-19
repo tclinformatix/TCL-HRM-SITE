@@ -1695,7 +1695,10 @@ const HRLeaveRequestsPage = () => {
             label: 'View Details',
             icon: 'solar:eye-broken',
             variant: 'soft-info',
-            onClick: handleShowDetails
+            onClick: (record) => {
+                const params = new URLSearchParams(searchParams.toString());
+                router.push(`/leave-management/hr-leave-requests/${record.id}?${params.toString()}`);
+            }
         },
         {
             key: 'edit',
@@ -1705,7 +1708,10 @@ const HRLeaveRequestsPage = () => {
             visible: uiPermissions.canUpdate,
             visibleWhen: (record) => record.status === 'Pending',
             disabled: submitting,
-            onClick: (record) => handleShowModal('edit', record)
+            onClick: (record) => {
+                const params = new URLSearchParams(searchParams.toString());
+                router.push(`/leave-management/hr-leave-requests/${record.id}?edit=true&${params.toString()}`);
+            }
         },
         {
             key: 'delete',
@@ -1725,7 +1731,7 @@ const HRLeaveRequestsPage = () => {
             disabled: downloadingPDF,
             onClick: handleDownloadIndividualPDF
         }
-    ], [uiPermissions, submitting, downloadingPDF, handleShowDetails, handleShowModal, handleConfirmAction, handleDownloadIndividualPDF]);
+    ], [uiPermissions, submitting, downloadingPDF, handleConfirmAction, handleDownloadIndividualPDF, router, searchParams]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
