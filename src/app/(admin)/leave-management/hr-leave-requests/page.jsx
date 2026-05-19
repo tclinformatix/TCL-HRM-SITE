@@ -18,6 +18,7 @@ import PaginationBar from '@/components/PaginationBar';
 import TableView from '@/components/TableView';
 import HrLeaveRequestsFilters from './components/HrLeaveRequestsFilters';
 import { useHrLeaveRequestsTableConfig } from './hooks/useHrLeaveRequestsTableConfig';
+import HrLeaveRequestsTableSection from './components/HrLeaveRequestsTableSection';
 
 const HRLeaveRequestsPage = () => {
     const searchParams = useSearchParams();
@@ -1731,76 +1732,29 @@ const HRLeaveRequestsPage = () => {
                             onBulkDownload={handleShowBulkDownloadModal}
                         />
 
-                        <Card className="mt-3 border-0 shadow-sm">
-                            <CardHeader className="py-2 border-bottom bg-light bg-opacity-50">
-                                <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-                                    <small className="text-muted">
-                                        {selectedCompany && !tableLoading && (
-                                            <>
-                                                Page <span className="fw-semibold text-dark">{currentPage}</span> of{' '}
-                                                <span className="fw-semibold text-dark">{totalPages}</span> —{' '}
-                                                <span className="fw-semibold text-dark">{totalCount}</span> total record{totalCount !== 1 ? 's' : ''}
-                                            </>
-                                        )}
-                                    </small>
-
-                                    <div className="d-flex align-items-center gap-3">
-                                        {selectedCompany && (
-                                            <div style={{ width: 320 }}>
-                                                <InputGroup size="sm" className="shadow-sm">
-                                                    <InputGroup.Text className="bg-light border-end-0">
-                                                        <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                                                    </InputGroup.Text>
-                                                    <Form.Control
-                                                        className="border-start-0 bg-light"
-                                                        type="text"
-                                                        placeholder="Search by name, ID..."
-                                                        value={searchInput}
-                                                        onChange={(e) => { setSearchInput(e.target.value); }}
-                                                        autoComplete="off"
-                                                    />
-                                                    {searchInput && (
-                                                        <Button variant="outline-secondary" className="border-start-0 bg-light" onClick={() => { setSearchInput(''); setSearchTerm(''); setCurrentPage(1); }}>
-                                                            <IconifyIcon icon="solar:close-circle-broken" />
-                                                        </Button>
-                                                    )}
-                                                </InputGroup>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </CardHeader>
-                            <CardBody className="p-0">
-                                <TableView
-                                    data={filteredRequests}
-                                    columns={columns}
-                                    actions={actions}
-                                    loading={tableLoading}
-                                    emptyText={!selectedCompany ? 'Select a company to load records.' : 'No leave requests found.'}
-                                    srStartsFrom={((currentPage - 1) * pageSize)}
-                                />
-                            </CardBody>
-
-                            {/* Pagination Controls */}
-                            {totalCount > 0 && (
-                                <CardFooter className="d-flex justify-content-end align-items-center p-3 border-top">
-                                    <PaginationBar
-                                        info={{
-                                            currentPage: currentPage,
-                                            totalPage: totalPages,
-                                            previousPage: currentPage > 1,
-                                            nextPage: currentPage < totalPages
-                                        }}
-                                        onPage={setCurrentPage}
-                                        pageSize={pageSize}
-                                        onPageSizeChange={(size) => {
-                                            setPageSize(size);
-                                            setCurrentPage(1);
-                                        }}
-                                    />
-                                </CardFooter>
-                            )}
-                        </Card>
+                        <HrLeaveRequestsTableSection
+                            data={filteredRequests}
+                            columns={columns}
+                            actions={actions}
+                            loading={tableLoading}
+                            company={selectedCompany}
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            totalCount={totalCount}
+                            pageSize={pageSize}
+                            onPageChange={setCurrentPage}
+                            onPageSizeChange={(size) => {
+                                setPageSize(size);
+                                setCurrentPage(1);
+                            }}
+                            searchInput={searchInput}
+                            onSearchInputChange={(val) => setSearchInput(val)}
+                            onClearSearch={() => {
+                                setSearchInput('');
+                                setSearchTerm('');
+                                setCurrentPage(1);
+                            }}
+                        />
                     </Col>
                 </Row>
 
