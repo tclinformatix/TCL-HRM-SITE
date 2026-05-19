@@ -19,6 +19,7 @@ import TableView from '@/components/TableView';
 import HrLeaveRequestsFilters from './components/HrLeaveRequestsFilters';
 import { useHrLeaveRequestsTableConfig } from './hooks/useHrLeaveRequestsTableConfig';
 import HrLeaveRequestsTableSection from './components/HrLeaveRequestsTableSection';
+import { hrLeaveRequestsApi } from './utils/hrLeaveRequestsApi';
 
 const HRLeaveRequestsPage = () => {
     const searchParams = useSearchParams();
@@ -66,12 +67,7 @@ const HRLeaveRequestsPage = () => {
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null); // { type: 'approve'|'reject'|'delete', request: leaveRequest }
     const [rejectReason, setRejectReason] = useState(''); // For reject confirmation
-    const [selectedStatuses, setSelectedStatuses] = useState(['Pending']); // Default to Approved
     const [modalError, setModalError] = useState({ show: false, message: '' });
-    const [bulkDownloadError, setBulkDownloadError] = useState({ show: false, message: '' });
-
-    const [showLeaveHistory, setShowLeaveHistory] = useState(true);
-    const [showAllLayerStatus, setShowAllLayerStatus] = useState(true);
 
     // Loading states
     const [loading, setLoading] = useState(true);
@@ -92,15 +88,9 @@ const HRLeaveRequestsPage = () => {
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
-    const [showDetailsModal, setShowDetailsModal] = useState(false);
     const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
     const [selectedRequest, setSelectedRequest] = useState(null);
 
-    const [showBulkDownloadModal, setShowBulkDownloadModal] = useState(false);
-    const [bulkDownloadType, setBulkDownloadType] = useState('selected');
-    const [selectedDate, setSelectedDate] = useState('');
-    const [startDate, setStartDate] = useState('');
-    const [endDate, setEndDate] = useState('');
     const [downloadingPDF, setDownloadingPDF] = useState(false);
     const [downloadingBulkPDF, setDownloadingBulkPDF] = useState(false);
 
@@ -322,286 +312,7 @@ const HRLeaveRequestsPage = () => {
         );
     };
 
-    // Leave History Section Component
-    const LeaveHistorySection = ({ leaveHistory, showLeaveHistory, toggleSection }) => {
-        if (!leaveHistory) return null;
 
-        return (
-            <div className="mt-4 border-top pt-3">
-
-                {/* Latest Approved Leave */}
-                {leaveHistory.latest_approved_leave && leaveHistory.latest_approved_leave.length > 0 && (
-                    <Card className="mb-3 border">
-                        <CardHeader
-                            className="bg-light cursor-pointer"
-                            onClick={() => toggleSection('latestApprovedLeave')}
-                            style={{ cursor: 'pointer' }}
-                        >
-                            <div className="d-flex justify-content-between align-items-center">
-                                <span>
-                                    <IconifyIcon icon="solar:check-circle-bold" className="text-success me-2" />
-                                    Latest Approved Leave
-                                </span>
-                                <IconifyIcon
-                                    icon={showLeaveHistory.latestApprovedLeave ? "solar:alt-arrow-up-bold" : "solar:alt-arrow-down-bold"}
-                                />
-                            </div>
-                        </CardHeader>
-                        {showLeaveHistory.latestApprovedLeave && (
-                            <CardBody>
-                                <Row>
-                                    <Col md={6}>
-                                        <p className="mb-2"><strong>Leave Type:</strong> {leaveHistory.latest_approved_leave.leave_type}</p>
-                                        <p className="mb-2"><strong>Start Date:</strong> {formatDate(leaveHistory.latest_approved_leave.leave_start_date)}</p>
-                                        <p className="mb-2"><strong>End Date:</strong> {formatDate(leaveHistory.latest_approved_leave.leave_end_date)}</p>
-                                    </Col>
-                                    <Col md={6}>
-                                        <p className="mb-2"><strong>Leave Days:</strong> {leaveHistory.latest_approved_leave.leave_days}</p>
-                                        <p className="mb-2"><strong>Status:</strong> <Badge bg="success">{leaveHistory.latest_approved_leave.status}</Badge></p>
-                                        <p className="mb-2"><strong>Working Days:</strong> {leaveHistory.latest_approved_leave.excluded_days_info.working_days_applied}</p>
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        )}
-                    </Card>
-                )}
-
-                {/* Employee Leave Balance */}
-                {leaveHistory.employee_leave_balance && leaveHistory.employee_leave_balance.length > 0 && (
-                    <Card className="mb-3 border">
-                        <CardHeader
-                            className="bg-light cursor-pointer"
-                            onClick={() => toggleSection('employeeLeaveBalance')}
-                            style={{ cursor: 'pointer' }}
-                        >
-                            <div className="d-flex justify-content-between align-items-center">
-                                <span>
-                                    <IconifyIcon icon="solar:wallet-bold" className="text-primary me-2" />
-                                    Leave Balance
-                                </span>
-                                <IconifyIcon
-                                    icon={showLeaveHistory.employeeLeaveBalance ? "solar:alt-arrow-up-bold" : "solar:alt-arrow-down-bold"}
-                                />
-                            </div>
-                        </CardHeader>
-                        {showLeaveHistory.employeeLeaveBalance && (
-                            <CardBody>
-                                <Table striped bordered hover size="sm">
-                                    <thead>
-                                        <tr>
-                                            <th>Leave Type</th>
-                                            <th>Available</th>
-                                            <th>Used</th>
-                                            <th>Total</th>
-                                            <th>Carry Forward</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {leaveHistory.employee_leave_balance.map((balance, idx) => (
-                                            <tr key={idx}>
-                                                <td>{balance.leave_type}</td>
-                                                <td><Badge bg="success">{balance.available_balance}</Badge></td>
-                                                <td><Badge bg="warning">{balance.total_used_days}</Badge></td>
-                                                <td>{balance.leave_balance}</td>
-                                                <td>{balance.carry_forward_balance}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </Table>
-                            </CardBody>
-                        )}
-                    </Card>
-                )}
-
-                {/* All Employee Leaves */}
-                {leaveHistory.all_employee_leaves && leaveHistory.all_employee_leaves.length > 0 && (
-                    <Card className="mb-3 border">
-                        <CardHeader
-                            className="bg-light cursor-pointer"
-                            onClick={() => toggleSection('allEmployeeLeaves')}
-                            style={{ cursor: 'pointer' }}
-                        >
-                            <div className="d-flex justify-content-between align-items-center">
-                                <span>
-                                    <IconifyIcon icon="solar:calendar-bold" className="text-warning me-2" />
-                                    All Leave History ({leaveHistory.all_employee_leaves.length})
-                                </span>
-                                <IconifyIcon
-                                    icon={showLeaveHistory.allEmployeeLeaves ? "solar:alt-arrow-up-bold" : "solar:alt-arrow-down-bold"}
-                                />
-                            </div>
-                        </CardHeader>
-                        {showLeaveHistory.allEmployeeLeaves && (
-                            <CardBody>
-                                <div className="table-responsive">
-                                    <Table striped bordered hover size="sm">
-                                        <thead>
-                                            <tr>
-                                                <th>Start Date</th>
-                                                <th>End Date</th>
-                                                <th>Days</th>
-                                                <th>Leave Type</th>
-                                                <th>Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {leaveHistory.all_employee_leaves.map((leave, idx) => (
-                                                <tr key={idx}>
-                                                    <td>{formatDate(leave.leave_start_date)}</td>
-                                                    <td>{formatDate(leave.leave_end_date)}</td>
-                                                    <td>{leave.leave_days}</td>
-                                                    <td>{leave.leave_type}</td>
-                                                    <td>
-                                                        <Badge bg={
-                                                            leave.status === 'Approved' ? 'success' :
-                                                                leave.status === 'Rejected' ? 'danger' :
-                                                                    leave.status === 'Cancelled' ? 'warning' : 'secondary'
-                                                        }>
-                                                            {leave.status}
-                                                        </Badge>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </Table>
-                                </div>
-                            </CardBody>
-                        )}
-                    </Card>
-                )}
-            </div>
-        );
-    };
-
-    // All Layers Status Section Component
-    const AllLayerStatusSection = ({ approvalData, showStatus, toggleStatus }) => {
-        if (!approvalData || !approvalData.approvals || approvalData.approvals.length === 0) {
-            return null;
-        }
-
-        return (
-            <Card className="mb-3 border">
-                <CardHeader
-                    className="bg-light cursor-pointer"
-                    onClick={toggleStatus}
-                    style={{ cursor: 'pointer' }}
-                >
-                    <div className="d-flex justify-content-between align-items-center">
-                        <span>
-                            <IconifyIcon icon="solar:layers-minimalistic-bold" className="text-primary me-2" />
-                            All Layer Status ({approvalData.approvals.length} layers)
-                        </span>
-                        <IconifyIcon
-                            icon={showStatus ? "solar:alt-arrow-up-bold" : "solar:alt-arrow-down-bold"}
-                        />
-                    </div>
-                </CardHeader>
-                {showStatus && (
-                    <CardBody>
-                        {approvalData.approvals.map((layer, layerIdx) => (
-                            <Card key={layerIdx} className="mb-3 border">
-                                <CardHeader className="bg-light">
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <strong>{layer.layer_name}</strong>
-                                            <Badge bg="secondary" className="ms-2">
-                                                {layer.layer_type}
-                                            </Badge>
-                                        </div>
-                                        <Badge bg={getStatusBadge(layer.layer_status)}>
-                                            {layer.layer_status}
-                                        </Badge>
-                                    </div>
-                                    <small className="text-muted">
-                                        {layer.department} • {layer.location}
-                                    </small>
-                                </CardHeader>
-                                <CardBody>
-                                    {layer.total_signatories > 0 ? (
-                                        <div className="table-responsive">
-                                            <Table size="sm" className="mb-0">
-                                                <thead>
-                                                    <tr>
-                                                        <th>Signatory</th>
-                                                        <th>Designation</th>
-                                                        <th>Status</th>
-                                                        <th>Action Date</th>
-                                                        <th>Comments</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {layer.all_signatories.map((signatory, sigIdx) => (
-                                                        <tr key={sigIdx}>
-                                                            <td>
-                                                                <div>
-                                                                    <div>{signatory.employee_name}</div>
-                                                                    <small className="text-muted">
-                                                                        {signatory.employee_id}
-                                                                    </small>
-                                                                </div>
-                                                            </td>
-                                                            <td>{signatory.designation}</td>
-                                                            <td>
-                                                                <Badge bg={getStatusBadge(signatory.status)}>
-                                                                    {signatory.status}
-                                                                </Badge>
-                                                                {signatory.is_auto_approved && (
-                                                                    <Badge bg="info" className="ms-1">Auto</Badge>
-                                                                )}
-                                                                {signatory.is_auto_rejected && (
-                                                                    <Badge bg="warning" className="ms-1">Auto</Badge>
-                                                                )}
-                                                            </td>
-                                                            <td>
-                                                                <small>
-                                                                    {signatory.action_date
-                                                                        ? formatDate(signatory.action_date)
-                                                                        : '-'
-                                                                    }
-                                                                </small>
-                                                            </td>
-                                                            <td>
-                                                                <small>{signatory.comments || '-'}</small>
-                                                            </td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </Table>
-                                        </div>
-                                    ) : (
-                                        <div className="text-center text-muted py-2">
-                                            <small>No signatories assigned to this layer</small>
-                                        </div>
-                                    )}
-
-                                    {(layer.who_approved || layer.who_rejected) && (
-                                        <div className="mt-2 pt-2 border-top">
-                                            <small className="text-muted">
-                                                {layer.who_approved && (
-                                                    <span className="text-success">
-                                                        ✓ Approved by: {typeof layer.who_approved === 'object'
-                                                            ? layer.who_approved.employee_name
-                                                            : layer.who_approved}
-                                                    </span>
-                                                )}
-                                                {layer.who_rejected && (
-                                                    <span className="text-danger">
-                                                        ✗ Rejected by: {typeof layer.who_rejected === 'object'
-                                                            ? layer.who_rejected.employee_name
-                                                            : layer.who_rejected}
-                                                    </span>
-                                                )}
-                                            </small>
-                                        </div>
-                                    )}
-                                </CardBody>
-                            </Card>
-                        ))}
-                    </CardBody>
-                )}
-            </Card>
-        );
-    };
 
     // Add this function after existing API functions
     const fetchCompanyHolidays = useCallback(async (companyId) => {
@@ -712,59 +423,16 @@ const HRLeaveRequestsPage = () => {
     }, [holidays]);
 
     // API Functions
-    const fetchCompanies = useCallback(async () => {
+    const fetchUtils = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setCompanies(data);
-            }
+            const data = await hrLeaveRequestsApi.getUtils();
+            if (data.companies) setCompanies(data.companies);
+            if (data.employees) setEmployees(data.employees);
+            if (data.leave_types) setLeavePolicies(data.leave_types);
         } catch (error) {
-            // console.error('Error fetching companies:', error);
-            showAlert('Failed to load companies', 'danger');
+            showAlert('Failed to load filter options', 'danger');
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
-
-    const fetchEmployees = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setEmployees(data);
-            }
-        } catch (error) {
-            // console.error('Error fetching employees:', error);
-            showAlert('Failed to load employees', 'danger');
-        }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
-
-    const fetchLeavePolicies = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setLeavePolicies(data);
-            }
-        } catch (error) {
-            // console.error('Error fetching leave policies:', error);
-            showAlert('Failed to load leave policies', 'danger');
-        }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [showAlert]);
 
     const handleLeavePolicyChange = async (policyId) => {
         setFormData({ ...formData, leave_policy: policyId });
@@ -1127,62 +795,30 @@ const HRLeaveRequestsPage = () => {
     };
 
     // Handler for bulk download modal
-    const handleShowBulkDownloadModal = () => {
-        const today = new Date().toISOString().split('T')[0];
-        setSelectedDate(today);
-        setStartDate('');
-        setEndDate('');
-        setBulkDownloadType('selected');
-        setSelectedStatuses(['Pending']);
-        setBulkDownloadError({ show: false, message: '' });
-        setShowBulkDownloadModal(true);
-    };
-
-    const handleCloseBulkDownloadModal = () => {
-        setShowBulkDownloadModal(false);
-        setSelectedDate('');
-        setStartDate('');
-        setEndDate('');
-        setBulkDownloadType('selected');
-        setSelectedStatuses(['Pending']);
-        setBulkDownloadError({ show: false, message: '' });
-    };
-
-    // Bulk download PDF
+    // Bulk download PDF - One-Click triggered from page filters
     const handleBulkDownloadPDF = async () => {
-        // Clear previous errors
-        setBulkDownloadError({ show: false, message: '' }); // ADD THIS
-
-        if (bulkDownloadType === 'selected' && !selectedDate) {
-            setBulkDownloadError({ show: true, message: 'Please select a date' }); // CHANGE THIS
-            return;
-        }
-        if (bulkDownloadType === 'range' && (!startDate || !endDate)) {
-            setBulkDownloadError({ show: true, message: 'Please select both start and end dates' }); // CHANGE THIS
-            return;
-        }
-        if (bulkDownloadType === 'range' && new Date(startDate) > new Date(endDate)) {
-            setBulkDownloadError({ show: true, message: 'Start date cannot be after end date' }); // CHANGE THIS
-            return;
-        }
-        if (selectedStatuses.length === 0) {
-            setBulkDownloadError({ show: true, message: 'Please select at least one status' }); // CHANGE THIS
-            return;
-        }
-
         try {
             setDownloadingBulkPDF(true);
 
+            // Determine status(es) to send based on current page filters
+            let statuses = ['Pending', 'Approved', 'Rejected', 'Cancelled'];
+            if (selectedStatus) {
+                statuses = [selectedStatus];
+            }
+
             const requestBody = {
                 company_id: selectedCompany,
-                leave_status: selectedStatuses,
+                leave_status: statuses,
             };
 
-            if (bulkDownloadType === 'selected') {
-                requestBody.selected_date = selectedDate;
+            // Use the dateRange start and end from main filters if present, otherwise default to current year
+            if (dateRange.start && dateRange.end) {
+                requestBody.start_date = dateRange.start;
+                requestBody.end_date = dateRange.end;
             } else {
-                requestBody.start_date = startDate;
-                requestBody.end_date = endDate;
+                const currentYear = new Date().getFullYear();
+                requestBody.start_date = `${currentYear}-01-01`;
+                requestBody.end_date = `${currentYear}-12-31`;
             }
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-bulk-leave-pdf/`, {
@@ -1199,24 +835,23 @@ const HRLeaveRequestsPage = () => {
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                const filename = bulkDownloadType === 'selected'
-                    ? `Leave_Summary_${selectedDate}.pdf`
-                    : `Leave_Summary_${startDate}_to_${endDate}.pdf`;
+                const filename = (dateRange.start && dateRange.end)
+                    ? `Leave_Summary_${dateRange.start}_to_${dateRange.end}.pdf`
+                    : `Leave_Summary_Year_${new Date().getFullYear()}.pdf`;
                 a.download = filename;
                 document.body.appendChild(a);
                 a.click();
                 window.URL.revokeObjectURL(url);
                 document.body.removeChild(a);
 
-                showAlert('PDF downloaded successfully', 'success');
-                handleCloseBulkDownloadModal();
+                showAlert('Bulk Leave Summary PDF downloaded successfully', 'success');
             } else {
                 const error = await response.json();
-                setBulkDownloadError({ show: true, message: `Failed to download PDF: ${error.error || 'Unknown error'}` }); // CHANGE THIS
+                showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error downloading bulk PDF:', error);
-            setBulkDownloadError({ show: true, message: 'Failed to download PDF. Please try again.' }); // CHANGE THIS
+            console.error(error);
+            showAlert('Failed to download bulk PDF. Please try again.', 'danger');
         } finally {
             setDownloadingBulkPDF(false);
         }
@@ -1444,11 +1079,7 @@ const HRLeaveRequestsPage = () => {
         if (!permissionsLoading && uiPermissions.canView) {
             const loadData = async () => {
                 setLoading(true);
-                await Promise.all([
-                    fetchCompanies(),
-                    fetchEmployees(),
-                    fetchLeavePolicies()
-                ]);
+                await fetchUtils();
                 // fetchLeaveRequests will be called after selectedCompany is set
                 // No need to call it here
                 setLoading(false);
@@ -1457,7 +1088,7 @@ const HRLeaveRequestsPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchLeavePolicies]);
+    }, [permissionsLoading, uiPermissions.canView, fetchUtils]);
 
     // Add this useEffect after existing useEffects
     useEffect(() => {
@@ -1729,7 +1360,7 @@ const HRLeaveRequestsPage = () => {
                             canCreate={uiPermissions.canCreate}
                             onCreateRequest={() => handleShowModal('create')}
                             downloadingBulkPDF={downloadingBulkPDF}
-                            onBulkDownload={handleShowBulkDownloadModal}
+                            onBulkDownload={handleBulkDownloadPDF}
                         />
 
                         <HrLeaveRequestsTableSection
@@ -2229,411 +1860,6 @@ const HRLeaveRequestsPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* Request Details Modal */}
-                <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} size="lg" centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
-                            Leave Request Details
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        {selectedRequest && (
-                            <div>
-                                <Row>
-                                    <Col md={6}>
-                                        <h6>Employee Information</h6>
-                                        <div className="mb-3">
-                                            <strong>Name:</strong> {selectedRequest.employee_name}<br />
-                                            <strong>ID:</strong> {selectedRequest.employee}<br />
-                                            <strong>Company:</strong> {selectedRequest.company_name}<br />
-                                            <strong>Department:</strong> {selectedRequest.department_name} <br />
-                                            {selectedRequest.created_by && (
-                                                <>
-                                                    <strong>Created By:</strong> {selectedRequest.created_by}
-                                                </>
-                                            )}
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <h6>Leave Details</h6>
-                                        <div className="mb-3">
-                                            <strong>Type:</strong> {selectedRequest.leave_type}<br />
-                                            <strong>Duration:</strong> {selectedRequest.leave_days} days<br />
-                                            <strong>Start:</strong> {formatDate(selectedRequest.leave_start_date)}<br />
-                                            <strong>End:</strong> {formatDate(selectedRequest.leave_end_date)}
-                                        </div>
-                                    </Col>
-                                </Row>
-
-                                {selectedRequest.leave_reason && (
-                                    <div className="mb-3">
-                                        <h6>Reason</h6>
-                                        <p className="bg-light p-3 rounded">{selectedRequest.leave_reason}</p>
-                                    </div>
-                                )}
-
-                                {selectedRequest.documents && selectedRequest.documents.length > 0 && (
-                                    <div className="mb-3">
-                                        <h6>Supporting Documents</h6>
-                                        <div className="border rounded p-3">
-                                            {selectedRequest.documents.map((doc, index) => (
-                                                <div key={doc.id} className="d-flex align-items-center justify-content-between mb-2 p-2 bg-light rounded">
-                                                    <div className="d-flex align-items-center flex-grow-1">
-                                                        <IconifyIcon icon="solar:document-text-bold" className="text-primary fs-20 me-2" />
-                                                        <div>
-                                                            <a
-                                                                href={doc.document}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="text-primary text-decoration-none"
-                                                            >
-                                                                Document {index + 1}
-                                                            </a>
-                                                            <div className="small text-muted">
-                                                                Uploaded: {new Date(doc.uploaded_at).toLocaleDateString()}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <Button
-                                                        variant="soft-primary"
-                                                        size="sm"
-                                                        as="a"
-                                                        href={doc.document}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                    >
-                                                        <IconifyIcon icon="solar:eye-broken" />
-                                                    </Button>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div className="mb-3">
-                                    <h6>Status & Timeline</h6>
-                                    <div className="d-flex align-items-center gap-3">
-                                        <Badge bg={getStatusBadge(selectedRequest.status)} className="fs-14">
-                                            {selectedRequest.status}
-                                        </Badge>
-                                        <small className="text-muted">
-                                            Submitted: {formatDate(selectedRequest.created_at)}
-                                        </small>
-                                    </div>
-                                </div>
-
-                                {selectedRequest && selectedRequest.leave_history && (
-                                    <LeaveHistorySection
-                                        leaveHistory={selectedRequest.leave_history}
-                                        showLeaveHistory={showLeaveHistory}
-                                        toggleSection={toggleLeaveHistorySection}
-                                    />
-                                )}
-
-                                {selectedRequest && (
-                                    <AllLayerStatusSection
-                                        approvalData={selectedRequest}
-                                        showStatus={showAllLayerStatus}
-                                        toggleStatus={toggleAllLayerStatus}
-                                    />
-                                )}
-                            </div>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
-                            Close
-                        </Button>
-                    </Modal.Footer>
-                </Modal>
-                {/* Bulk Download Modal */}
-                <Modal show={showBulkDownloadModal} onHide={handleCloseBulkDownloadModal} centered size="lg">
-                    <Modal.Header closeButton className="border-0 pb-0">
-                        <Modal.Title className="d-flex align-items-center">
-                            <div className="rounded-circle bg-primary bg-opacity-10 p-2 me-3">
-                                <IconifyIcon
-                                    icon="solar:download-minimalistic-bold"
-                                    className="text-primary"
-                                    style={{ fontSize: '24px' }}
-                                />
-                            </div>
-                            <div>
-                                <h5 className="mb-0">Bulk Download Leave Summary</h5>
-                                <small className="text-muted">Generate PDF report for leave requests</small>
-                            </div>
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body className="pt-2">
-                        {/* Error Alert */}
-                        {bulkDownloadError.show && (
-                            <Alert
-                                variant="danger"
-                                dismissible
-                                onClose={() => setBulkDownloadError({ show: false, message: '' })}
-                                className="mb-3"
-                            >
-                                <div className="d-flex align-items-center">
-                                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2 fs-20" />
-                                    <div>{bulkDownloadError.message}</div>
-                                </div>
-                            </Alert>
-                        )}
-                        <Alert variant="info" className="mb-4 border-0" style={{ backgroundColor: '#e3f2fd' }}>
-                            <div className="d-flex align-items-start">
-                                <IconifyIcon
-                                    icon="solar:info-circle-broken"
-                                    className="me-3 mt-1 text-info"
-                                    style={{ fontSize: '20px' }}
-                                />
-                                <div className="flex-grow-1">
-                                    <h6 className="mb-2 text-info">Download Options</h6>
-                                    <p className="mb-0 small">
-                                        Choose to download leave summary for a specific date or a date range.
-                                        The PDF will include all approved leave requests for the selected period.
-                                    </p>
-                                </div>
-                            </div>
-                        </Alert>
-
-                        {/* Download Type Selection */}
-                        <Card className="mb-4 border-0 shadow-sm">
-                            <CardBody>
-                                <Form.Group className="mb-3">
-                                    <Form.Label className="fw-semibold mb-3 d-flex align-items-center">
-                                        <IconifyIcon icon="solar:calendar-search-broken" className="me-2 text-primary" />
-                                        Select Download Type
-                                    </Form.Label>
-                                    <div className="d-flex gap-3">
-                                        <div
-                                            className={`flex-fill p-3 border rounded cursor-pointer ${bulkDownloadType === 'selected' ? 'border-primary bg-primary bg-opacity-10' : 'border-secondary'}`}
-                                            style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                                            onClick={() => setBulkDownloadType('selected')}
-                                        >
-                                            <Form.Check
-                                                type="radio"
-                                                id="download-type-selected"
-                                                name="downloadType"
-                                                checked={bulkDownloadType === 'selected'}
-                                                onChange={() => setBulkDownloadType('selected')}
-                                                label={
-                                                    <div>
-                                                        <div className="fw-semibold">Specific Date</div>
-                                                        <small className="text-muted">Download for a single date</small>
-                                                    </div>
-                                                }
-                                            />
-                                        </div>
-                                        <div
-                                            className={`flex-fill p-3 border rounded cursor-pointer ${bulkDownloadType === 'range' ? 'border-primary bg-primary bg-opacity-10' : 'border-secondary'}`}
-                                            style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                                            onClick={() => setBulkDownloadType('range')}
-                                        >
-                                            <Form.Check
-                                                type="radio"
-                                                id="download-type-range"
-                                                name="downloadType"
-                                                checked={bulkDownloadType === 'range'}
-                                                onChange={() => setBulkDownloadType('range')}
-                                                label={
-                                                    <div>
-                                                        <div className="fw-semibold">Date Range</div>
-                                                        <small className="text-muted">Download for a period</small>
-                                                    </div>
-                                                }
-                                            />
-                                        </div>
-                                    </div>
-                                </Form.Group>
-
-                                {/* Date Inputs */}
-                                {bulkDownloadType === 'selected' ? (
-                                    <Form.Group>
-                                        <Form.Label className="d-flex align-items-center">
-                                            <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
-                                            Select Date <span className="text-danger ms-1">*</span>
-                                        </Form.Label>
-                                        <Form.Control
-                                            type="date"
-                                            value={selectedDate}
-                                            onChange={(e) => setSelectedDate(e.target.value)}
-                                            max={new Date().toISOString().split('T')[0]}
-                                        />
-                                        <Form.Text className="text-muted">
-                                            Select the date for which you want to download the leave summary
-                                        </Form.Text>
-                                    </Form.Group>
-                                ) : (
-                                    <Row>
-                                        <Col md={6}>
-                                            <Form.Group>
-                                                <Form.Label className="d-flex align-items-center">
-                                                    <IconifyIcon icon="solar:calendar-broken" className="me-2" />
-                                                    Start Date <span className="text-danger ms-1">*</span>
-                                                </Form.Label>
-                                                <Form.Control
-                                                    type="date"
-                                                    value={startDate}
-                                                    onChange={(e) => setStartDate(e.target.value)}
-                                                    max={endDate || new Date().toISOString().split('T')[0]}
-                                                />
-                                            </Form.Group>
-                                        </Col>
-                                        <Col md={6}>
-                                            <Form.Group>
-                                                <Form.Label className="d-flex align-items-center">
-                                                    <IconifyIcon icon="solar:calendar-broken" className="me-2" />
-                                                    End Date <span className="text-danger ms-1">*</span>
-                                                </Form.Label>
-                                                <Form.Control
-                                                    type="date"
-                                                    value={endDate}
-                                                    onChange={(e) => setEndDate(e.target.value)}
-                                                    min={startDate}
-                                                    max={new Date().toISOString().split('T')[0]}
-                                                />
-                                            </Form.Group>
-                                        </Col>
-                                        <Col xs={12}>
-                                            <Form.Text className="text-muted">
-                                                Select the date range for the leave summary report
-                                            </Form.Text>
-                                        </Col>
-                                    </Row>
-                                )}
-                            </CardBody>
-                        </Card>
-
-                        {/* Status Selection */}
-                        <Card className="mb-4 border-0 shadow-sm">
-                            <CardBody>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold mb-3 d-flex align-items-center">
-                                        <IconifyIcon icon="solar:filter-broken" className="me-2 text-primary" />
-                                        Select Status(es) <span className="text-danger ms-1">*</span>
-                                    </Form.Label>
-
-                                    <div className="d-flex flex-wrap gap-2 mb-3">
-                                        <Form.Check
-                                            type="checkbox"
-                                            id="status-all"
-                                            label="Select All"
-                                            checked={selectedStatuses.length === 4}
-                                            onChange={(e) => {
-                                                if (e.target.checked) {
-                                                    setSelectedStatuses(['Pending', 'Approved', 'Rejected', 'Cancelled']);
-                                                } else {
-                                                    setSelectedStatuses([]);
-                                                }
-                                            }}
-                                            className="border rounded px-4 py-2 bg-light"
-                                        />
-                                    </div>
-
-                                    <div className="d-flex flex-wrap gap-2">
-                                        {['Approved', 'Pending', 'Rejected', 'Cancelled'].map(status => (
-                                            <div
-                                                key={status}
-                                                className={`p-2 rounded cursor-pointer ${selectedStatuses.includes(status)
-                                                    ? 'bg-primary bg-opacity-10'
-                                                    : 'border-secondary'
-                                                    }`}
-                                                style={{ cursor: 'pointer', transition: 'all 0.2s', minWidth: '120px' }}
-                                                onClick={() => {
-                                                    if (selectedStatuses.includes(status)) {
-                                                        setSelectedStatuses(selectedStatuses.filter(s => s !== status));
-                                                    } else {
-                                                        setSelectedStatuses([...selectedStatuses, status]);
-                                                    }
-                                                }}
-                                            >
-                                                <Form.Check
-                                                    type="checkbox"
-                                                    id={`status-${status}`}
-                                                    checked={selectedStatuses.includes(status)}
-                                                    onChange={() => { }}
-                                                    label={
-                                                        <div className="d-flex align-items-center">
-                                                            <Badge bg={getStatusBadge(status)} className="me-2">
-                                                                {status}
-                                                            </Badge>
-                                                        </div>
-                                                    }
-                                                />
-                                            </div>
-                                        ))}
-                                    </div>
-                                    <Form.Text className="text-muted mt-2 d-block">
-                                        Select one or more status types to include in the report
-                                    </Form.Text>
-                                </Form.Group>
-                            </CardBody>
-                        </Card>
-
-                        {/* Preview Info */}
-                        <Card className="border-0" style={{ backgroundColor: '#f8f9fa' }}>
-                            <CardBody>
-                                <h6 className="mb-3 d-flex align-items-center">
-                                    <IconifyIcon icon="solar:document-text-broken" className="me-2 text-success" />
-                                    PDF Report Will Include:
-                                </h6>
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="d-flex align-items-start mb-2">
-                                            <IconifyIcon icon="solar:check-circle-broken" className="text-success me-2 mt-1" />
-                                            <small>Employee leave details</small>
-                                        </div>
-                                        <div className="d-flex align-items-start mb-2">
-                                            <IconifyIcon icon="solar:check-circle-broken" className="text-success me-2 mt-1" />
-                                            <small>Leave types and durations</small>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="d-flex align-items-start mb-2">
-                                            <IconifyIcon icon="solar:check-circle-broken" className="text-success me-2 mt-1" />
-                                            <small>Approval status</small>
-                                        </div>
-                                        <div className="d-flex align-items-start mb-2">
-                                            <IconifyIcon icon="solar:check-circle-broken" className="text-success me-2 mt-1" />
-                                            <small>Date-wise summary</small>
-                                        </div>
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
-                    </Modal.Body>
-                    <Modal.Footer className="border-0 pt-0">
-                        <Button
-                            variant="outline-secondary"
-                            onClick={handleCloseBulkDownloadModal}
-                            disabled={downloadingBulkPDF}
-                            className="px-4"
-                        >
-                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="primary"
-                            onClick={handleBulkDownloadPDF}
-                            disabled={downloadingBulkPDF ||
-                                (bulkDownloadType === 'selected' && !selectedDate) ||
-                                (bulkDownloadType === 'range' && (!startDate || !endDate))}
-                            className="px-4"
-                        >
-                            {downloadingBulkPDF ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-2" />
-                                    Generating PDF...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:download-minimalistic-bold" className="me-2" />
-                                    Download PDF
-                                </>
-                            )}
-                        </Button>
-                    </Modal.Footer>
-                </Modal>
             </>
         </PageAccessGuard >
     );

@@ -146,29 +146,6 @@ export const hrLeaveRequestsApi = {
   },
 
 
-  // Fetch all employees
-  fetchEmployees: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-      headers: getHeaders(),
-    })
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Failed to fetch employees' }))
-      throw new Error(error.error || 'Failed to fetch employees')
-    }
-    return response.json()
-  },
-
-  // Fetch all leave policies
-  fetchLeavePolicies: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
-      headers: getHeaders(),
-    })
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Failed to fetch leave policies' }))
-      throw new Error(error.error || 'Failed to fetch leave policies')
-    }
-    return response.json()
-  },
 
   // Fetch individual leave policy details
   fetchLeavePolicyDetails: async (policyId) => {

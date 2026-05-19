@@ -14,6 +14,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { showToast } from '@/utils/toast';
+import { hrLeaveRequestsApi } from '../utils/hrLeaveRequestsApi';
 
 const API_BASE_URL = BaseURL;
 
@@ -126,38 +127,16 @@ const HRLeaveRequestDetailsPage = () => {
     };
 
     // API fetches
-    const fetchCompanies = useCallback(async () => {
+    const fetchUtils = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' }
-            });
-            if (response.ok) setCompanies(await response.json());
+            const data = await hrLeaveRequestsApi.getUtils();
+            if (data.companies) setCompanies(data.companies);
+            if (data.employees) setEmployees(data.employees);
+            if (data.leave_types) setLeavePolicies(data.leave_types);
         } catch (err) {
-            console.error('Failed to load companies:', err);
+            console.error('Failed to load filter options:', err);
         }
-    }, [API_TOKEN]);
-
-    const fetchEmployees = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' }
-            });
-            if (response.ok) setEmployees(await response.json());
-        } catch (err) {
-            console.error('Failed to load employees:', err);
-        }
-    }, [API_TOKEN]);
-
-    const fetchLeavePolicies = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' }
-            });
-            if (response.ok) setLeavePolicies(await response.json());
-        } catch (err) {
-            console.error('Failed to load leave policies:', err);
-        }
-    }, [API_TOKEN]);
+    }, []);
 
     const fetchCompanyHolidays = useCallback(async (companyId) => {
         if (!companyId) return;
@@ -342,15 +321,11 @@ const HRLeaveRequestDetailsPage = () => {
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
             const loadInitials = async () => {
-                await Promise.all([
-                    fetchCompanies(),
-                    fetchEmployees(),
-                    fetchLeavePolicies()
-                ]);
+                await fetchUtils();
             };
             loadInitials();
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchLeavePolicies]);
+    }, [permissionsLoading, uiPermissions.canView, fetchUtils]);
 
     useEffect(() => {
         if (pk && employees.length > 0) {
