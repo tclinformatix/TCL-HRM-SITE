@@ -77,7 +77,7 @@ const HRLeaveRequestsPage = () => {
 
     // Filter States
     const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '');
-    const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || '');
+    const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || 'Pending');
     const [selectedEmployee, setSelectedEmployee] = useState(() => searchParams.get('employee_id') || '');
     const [selectedLeaveType, setSelectedLeaveType] = useState(() => searchParams.get('leave_type') || '');
     const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
@@ -1822,7 +1822,7 @@ const HRLeaveRequestsPage = () => {
                             onResetFilter={() => {
                                 setSelectedCompany(companies[0]?.id?.toString() || '');
                                 setSelectedLocation('');
-                                setSelectedStatus('');
+                                setSelectedStatus('Pending');
                                 setSelectedLeaveType('');
                                 setSelectedEmployee('');
                                 setSearchTerm('');
@@ -1830,7 +1830,7 @@ const HRLeaveRequestsPage = () => {
                                 setDateRange({ start: '', end: '' });
                                 setCurrentPage(1);
                             }}
-                            canResetFilter={Boolean(selectedLocation || selectedStatus || selectedLeaveType || selectedEmployee || searchInput || dateRange.start || dateRange.end)}
+                            canResetFilter={Boolean(selectedLocation || (selectedStatus && selectedStatus !== 'Pending') || selectedLeaveType || selectedEmployee || searchInput || dateRange.start || dateRange.end)}
                             canCreate={uiPermissions.canCreate}
                             onCreateRequest={() => handleShowModal('create')}
                             downloadingBulkPDF={downloadingBulkPDF}
