@@ -66,15 +66,17 @@ const HRLeaveRequestsPage = () => {
     const [submitting, setSubmitting] = useState(false);
 
     // Filter States
-    const [selectedCompany, setSelectedCompany] = useState('');
-    const [selectedStatus, setSelectedStatus] = useState('Pending');
-    const [selectedEmployee, setSelectedEmployee] = useState('');
-    const [selectedLeaveType, setSelectedLeaveType] = useState('');
-    const [searchTerm, setSearchTerm] = useState('');
-    const [selectedLocation, setSelectedLocation] = useState(''); // ADD THIS LINE
-    const [employeeSearchTerm, setEmployeeSearchTerm] = useState(''); // ADD THIS LINE
-    const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false); // ADD THIS LINE
-    const [dateRange, setDateRange] = useState({ start: '', end: '' });
+    const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '');
+    const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || 'Pending');
+    const [selectedEmployee, setSelectedEmployee] = useState(() => searchParams.get('employee_id') || '');
+    const [selectedLeaveType, setSelectedLeaveType] = useState(() => searchParams.get('policy_id') || '');
+    const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
+    const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
+    const [selectedLocation, setSelectedLocation] = useState(() => searchParams.get('location') || ''); // ADD THIS LINE
+    const [dateRange, setDateRange] = useState(() => ({
+        start: searchParams.get('start_date') || '',
+        end: searchParams.get('end_date') || ''
+    }));
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -820,6 +822,15 @@ const HRLeaveRequestsPage = () => {
             if (selectedEmployee) params.append('employee_id', selectedEmployee);
             if (dateRange.start) params.append('start_date', dateRange.start);
             if (dateRange.end) params.append('end_date', dateRange.end);
+            if (selectedLeaveType) params.append('policy_id', selectedLeaveType);
+            if (selectedLocation) params.append('location', selectedLocation);
+            if (searchTerm.trim()) params.append('search', searchTerm.trim());
+
+            // Add filtering by id, only from query param
+            const queryId = searchParams.get('id');
+            if (queryId) {
+                params.append('id', queryId);
+            }
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/fetch-all/?${params}`, {
                 headers: {
@@ -1493,7 +1504,35 @@ const HRLeaveRequestsPage = () => {
             fetchLeaveRequests();
         }
     }, [selectedCompany, uiPermissions.canView, fetchLeaveRequests]);
+    // Sync state changes with URL query parameters
+    useEffect(() => {
+        const updates = {
+            company: selectedCompany,
+            status: selectedStatus,
+            employee_id: selectedEmployee,
+            policy_id: selectedLeaveType,
+            location: selectedLocation,
+            search: searchTerm,
+            start_date: dateRange.start,
+            end_date: dateRange.end,
+            page: String(currentPage),
+            page_size: String(pageSize),
+        };
 
+        patchUrl(updates);
+    }, [
+        selectedCompany,
+        selectedStatus,
+        selectedEmployee,
+        selectedLeaveType,
+        selectedLocation,
+        searchTerm,
+        dateRange.start,
+        dateRange.end,
+        currentPage,
+        pageSize,
+        patchUrl
+    ]);
     useEffect(() => {
         setSelectedEmployee('');
         setSelectedLeaveType('');
@@ -1518,8 +1557,11 @@ const HRLeaveRequestsPage = () => {
 
         // Filter by leave type
         if (selectedLeaveType) {
+            const selectedPolicy = leavePolicies.find(p => p.id?.toString() === selectedLeaveType.toString());
+            const selectedTypeName = selectedPolicy?.leave_type || '';
             filtered = filtered.filter(request =>
-                request.leave_type?.toLowerCase() === selectedLeaveType.toLowerCase()
+                (request.leave_policy?.toString() === selectedLeaveType.toString()) ||
+                (selectedTypeName && request.leave_type?.toLowerCase() === selectedTypeName.toLowerCase())
             );
         }
 
@@ -1554,7 +1596,7 @@ const HRLeaveRequestsPage = () => {
         }
 
         setFilteredRequests(filtered);
-    }, [leaveRequests, selectedStatus, selectedEmployee, selectedLeaveType, selectedLocation, dateRange, searchTerm]);
+    }, [leaveRequests, selectedStatus, selectedEmployee, selectedLeaveType, selectedLocation, dateRange, searchTerm, leavePolicies]);
 
     // Reset to page 1 when filters change
     useEffect(() => {
