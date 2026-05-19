@@ -12,6 +12,7 @@ import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import FileUploadComponent from '@/components/FileUploadComponent';
+import PaginationBar from '@/components/PaginationBar';
 
 const HRLeaveRequestsPage = () => {
     const API_BASE_URL = BaseURL;
@@ -99,7 +100,8 @@ const HRLeaveRequestsPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
-    const [pageSize] = useState(10); // items per page
+    const [pageSize, setPageSize] = useState(10); // items per page
+    const [tableLoading, setTableLoading] = useState(false);
 
     // Form States
     const [formData, setFormData] = useState({
@@ -811,15 +813,20 @@ const HRLeaveRequestsPage = () => {
 
     const fetchLeaveRequests = useCallback(async () => {
         try {
-            setLoading(true); // Show loading state
+            setTableLoading(true); // Show table loading state
             const params = new URLSearchParams();
 
             params.append('status', selectedStatus);
+            params.append('page', String(currentPage));
+            params.append('page_size', String(pageSize));
 
             if (selectedCompany) params.append('company_id', selectedCompany);
             if (selectedEmployee) params.append('employee_id', selectedEmployee);
             if (dateRange.start) params.append('start_date', dateRange.start);
             if (dateRange.end) params.append('end_date', dateRange.end);
+            if (selectedLeaveType) params.append('leave_type', selectedLeaveType);
+            if (selectedLocation) params.append('location', selectedLocation);
+            if (searchTerm.trim()) params.append('search', searchTerm.trim());
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/fetch-all/?${params}`, {
                 headers: {
@@ -845,9 +852,22 @@ const HRLeaveRequestsPage = () => {
         } catch (error) {
             showAlert('Failed to load leave requests', 'danger');
         } finally {
-            setLoading(false); // Hide loading state after fetch completes
+            setTableLoading(false); // Hide table loading state after fetch completes
         }
-    }, [API_BASE_URL, API_TOKEN, selectedCompany, selectedStatus, selectedEmployee, dateRange, pageSize, showAlert]);
+    }, [
+        API_BASE_URL,
+        API_TOKEN,
+        selectedCompany,
+        selectedStatus,
+        selectedEmployee,
+        dateRange,
+        pageSize,
+        showAlert,
+        currentPage,
+        selectedLeaveType,
+        selectedLocation,
+        searchTerm
+    ]);
 
     const createRequest = async () => {
         if (!uiPermissions.canCreate) {
@@ -1489,9 +1509,13 @@ const HRLeaveRequestsPage = () => {
 
     // Load requests when filters change
     useEffect(() => {
-        if (selectedCompany && uiPermissions.canView) {
-            fetchLeaveRequests();
+        if (!selectedCompany || !uiPermissions.canView) {
+            return;
         }
+        const handler = setTimeout(() => {
+            fetchLeaveRequests();
+        }, 300);
+        return () => clearTimeout(handler);
     }, [selectedCompany, uiPermissions.canView, fetchLeaveRequests]);
 
     useEffect(() => {
@@ -1879,9 +1903,26 @@ const HRLeaveRequestsPage = () => {
                                     </Col>
                                 </Row>
                             </CardHeader>
+                        </Card>
 
+                        <Card className="mt-3">
                             <CardBody className="p-0">
-                                {filteredRequests.length === 0 ? (
+                                {selectedCompany && (
+                                    <div className="px-3 py-2 border-bottom bg-white d-flex align-items-center justify-content-between">
+                                        <small className="text-muted">
+                                            Page <span className="fw-semibold text-dark">{currentPage}</span> of{' '}
+                                            <span className="fw-semibold text-dark">{totalPages}</span> —{' '}
+                                            <span className="fw-semibold text-dark">{totalCount}</span> total record{totalCount !== 1 ? 's' : ''}
+                                        </small>
+                                    </div>
+                                )}
+
+                                {tableLoading ? (
+                                    <div className="text-center py-5">
+                                        <Spinner animation="border" variant="primary" />
+                                        <h5 className="text-muted mt-3">Loading Leave Requests...</h5>
+                                    </div>
+                                ) : filteredRequests.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Leave Requests Found</h5>
@@ -1910,7 +1951,7 @@ const HRLeaveRequestsPage = () => {
                                             <tbody>
                                                 {filteredRequests.map((request, idx) => (
                                                     <tr key={request.id}>
-                                                        <td>{idx + 1}</td>
+                                                        <td>{((currentPage - 1) * pageSize) + idx + 1}</td>
                                                         <td>
                                                             <div className="d-flex align-items-center">
                                                                 <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
@@ -2012,56 +2053,22 @@ const HRLeaveRequestsPage = () => {
                             </CardBody>
 
                             {/* Pagination Controls */}
-                            {totalPages > 1 && (
-                                <CardFooter className="d-flex justify-content-between align-items-center">
-                                    <div className="text-muted">
-                                        Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, totalCount)} of {totalCount} requests
-                                    </div>
-                                    <div className="d-flex gap-2">
-                                        <Button
-                                            variant="outline-primary"
-                                            size="sm"
-                                            disabled={currentPage === 1}
-                                            onClick={() => setCurrentPage(prev => prev - 1)}
-                                        >
-                                            <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
-                                            Previous
-                                        </Button>
-                                        <div className="d-flex align-items-center gap-1">
-                                            {[...Array(totalPages)].map((_, index) => {
-                                                const page = index + 1;
-                                                // Show first page, last page, current page, and adjacent pages
-                                                if (
-                                                    page === 1 ||
-                                                    page === totalPages ||
-                                                    (page >= currentPage - 1 && page <= currentPage + 1)
-                                                ) {
-                                                    return (
-                                                        <Button
-                                                            key={page}
-                                                            variant={currentPage === page ? 'primary' : 'outline-primary'}
-                                                            size="sm"
-                                                            onClick={() => setCurrentPage(page)}
-                                                        >
-                                                            {page}
-                                                        </Button>
-                                                    );
-                                                } else if (page === currentPage - 2 || page === currentPage + 2) {
-                                                    return <span key={page}>...</span>;
-                                                }
-                                                return null;
-                                            })}
-                                        </div>
-                                        <Button
-                                            variant="outline-primary"
-                                            size="sm"
-                                            disabled={currentPage === totalPages}
-                                            onClick={() => setCurrentPage(prev => prev + 1)}
-                                        >
-                                            Next
-                                            <IconifyIcon icon="solar:alt-arrow-right-broken" className="ms-1" />
-                                        </Button>
-                                    </div>
+                            {totalCount > 0 && (
+                                <CardFooter className="d-flex justify-content-end align-items-center p-3 border-top">
+                                    <PaginationBar
+                                        info={{
+                                            currentPage: currentPage,
+                                            totalPage: totalPages,
+                                            previousPage: currentPage > 1,
+                                            nextPage: currentPage < totalPages
+                                        }}
+                                        onPage={setCurrentPage}
+                                        pageSize={pageSize}
+                                        onPageSizeChange={(size) => {
+                                            setPageSize(size);
+                                            setCurrentPage(1);
+                                        }}
+                                    />
                                 </CardFooter>
                             )}
                         </Card>
