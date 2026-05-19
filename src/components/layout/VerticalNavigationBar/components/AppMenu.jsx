@@ -3,7 +3,7 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { findAllParent, findMenuItem, getMenuItemFromURL } from '@/helpers/Manu';
 import clsx from 'clsx';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useState, useRef } from 'react';
 import { Collapse } from 'react-bootstrap';
 
@@ -96,15 +96,20 @@ const MenuItem = ({ item, className, linkClassName }) => {
 };
 
 const MenuItemLink = ({ item, className }) => {
-  // Handle navigation with window.location.href to avoid _rsc parameter issues
+  const router = useRouter();
+
+  // Handle navigation using client-side routing to avoid hard page reloads
   const handleNavigation = (e) => {
     e.preventDefault();
     if (item.url && !item.isDisabled) {
       // Clean URL without trailing slashes
       const cleanUrl = item.url.replace(/\/+$/, '') || '/';
 
-      // Use window.location.href for clean navigation
-      window.location.href = cleanUrl;
+      // Client-side navigate
+      router.push(cleanUrl);
+
+      // Fetch fresh Server Component data without a full page reload
+      router.refresh();
     }
   };
 

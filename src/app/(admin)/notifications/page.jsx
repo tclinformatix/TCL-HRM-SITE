@@ -19,6 +19,7 @@ import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useAppNotifications } from '@/context/AppNotificationContext';
 import { useNotificationContext } from '@/context/useNotificationContext';
+import { useRouter } from 'next/navigation';
 
 const getToken = () => {
     if (typeof window !== 'undefined') {
@@ -100,6 +101,7 @@ const getNotificationConfig = (type) => {
 const NotificationCard = ({ userNotification, onMarkAsRead, onSelect, isSelected }) => {
     const { notification, read, time_ago, id, read_at } = userNotification;
     const config = getNotificationConfig(notification.notification_type);
+    const router = useRouter();
 
     const { showNotification } = useNotificationContext();
 
@@ -159,7 +161,7 @@ const NotificationCard = ({ userNotification, onMarkAsRead, onSelect, isSelected
             return;
         }
 
-        window.location.href = notification.link;
+        window.open(notification.link, '_blank');
     };
 
     const handleMarkAsRead = async (e) => {

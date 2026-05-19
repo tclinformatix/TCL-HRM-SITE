@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, Form, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Modal, InputGroup, Spinner } from 'react-bootstrap';
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -42,6 +43,7 @@ ChartJS.register(
 );
 
 const HRDashboardPage = () => {
+    const router = useRouter();
     // ✅ PERMISSIONS: Hook for HR dashboard permissions
     const {
         permissions,
@@ -2262,7 +2264,11 @@ const HRDashboardPage = () => {
         if (!config) return null;
 
         const handleNavigate = (url) => {
-            window.location.href = url;
+            if (url.startsWith('http') || url.startsWith('//')) {
+                window.location.href = url;
+            } else {
+                router.push(url);
+            }
         };
 
         return (

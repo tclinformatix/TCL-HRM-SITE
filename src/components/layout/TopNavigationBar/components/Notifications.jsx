@@ -10,7 +10,7 @@ import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useNotificationContext } from '@/context/useNotificationContext';
 import { useAppNotifications } from '@/context/AppNotificationContext';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 const getToken = () => {
     if (typeof window !== 'undefined') {
@@ -39,6 +39,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const { notification, read, time_ago, id } = userNotification;
   const style = getNotificationStyle(notification.notification_type);
   const { showNotification } = useNotificationContext();
+  const router = useRouter();
 
   const handleDownloadLink = async (url) => {
     try {
@@ -105,7 +106,11 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
       return;
     }
 
-    window.location.href = notification.link;
+    if (notification.link.startsWith('http') || notification.link.startsWith('//')) {
+      window.location.href = notification.link;
+    } else {
+      router.push(notification.link);
+    }
   };
 
   return (
