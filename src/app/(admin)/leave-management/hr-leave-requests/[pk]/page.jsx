@@ -11,12 +11,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import BaseURL from '@/components/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
 import { showToast } from '@/utils/toast';
 import { hrLeaveRequestsApi } from '../utils/hrLeaveRequestsApi';
-
-const API_BASE_URL = BaseURL;
 
 // Helper to format date strings cleanly
 const formatDate = (dateString) => {
@@ -38,8 +34,6 @@ const HRLeaveRequestDetailsPage = () => {
     const { pk } = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
-
-    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Page permissions hook
     const {
@@ -142,45 +136,31 @@ const HRLeaveRequestDetailsPage = () => {
         if (!companyId) return;
         try {
             setLoadingHolidays(true);
-            const response = await fetch(`${API_BASE_URL}/api/business_company/holidays/company/${companyId}/holidays/`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' }
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setHolidays(data.holidays || []);
-            }
+            const data = await hrLeaveRequestsApi.fetchHolidays(companyId);
+            setHolidays(data.holidays || []);
         } catch (err) {
             console.error('Error fetching holidays:', err);
         } finally {
             setLoadingHolidays(false);
         }
-    }, [API_TOKEN]);
+    }, []);
 
     const fetchEarnedLeaveEligibility = useCallback(async (employeeId) => {
         if (!employeeId) return;
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/fetch-employee-earned-leave-eligibility/?employee_id=${employeeId}`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' }
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setIsEarnedLeaveEligible(data.is_eligible === true);
-            } else {
-                setIsEarnedLeaveEligible(false);
-            }
+            const data = await hrLeaveRequestsApi.fetchEarnedLeaveEligibility(employeeId);
+            setIsEarnedLeaveEligible(data.is_eligible === true);
         } catch (err) {
             console.error('Error checking earned leave:', err);
             setIsEarnedLeaveEligible(false);
         }
-    }, [API_TOKEN]);
+    }, []);
 
     const handleLeavePolicyChange = async (policyId) => {
         setFormData(prev => ({ ...prev, leave_policy: policyId }));
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/${policyId}/fetch-policy/`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' }
-            });
-            if (response.ok) setSelectedLeavePolicy(await response.json());
+            const policy = await hrLeaveRequestsApi.fetchLeavePolicyDetails(policyId);
+            setSelectedLeavePolicy(policy);
         } catch (err) {
             console.error('Error fetching policy details:', err);
         }
@@ -274,40 +254,32 @@ const HRLeaveRequestDetailsPage = () => {
     const fetchDetail = useCallback(async () => {
         setLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${pk}/fetch-request/`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' }
+            const fullData = await hrLeaveRequestsApi.getDetail(pk);
+            setRecord(fullData);
+
+            // Derive company ID of employee
+            const employeeObj = employees.find(emp => emp.employee_id === fullData.employee);
+            const companyId = employeeObj ? employeeObj.employee_company : '';
+
+            setExistingDocuments(fullData.documents || []);
+            setDocumentsToRemove([]);
+            setDocuments([]);
+
+            // Set edit states
+            setFormData({
+                company: companyId,
+                employee: fullData.employee,
+                leave_policy: fullData.leave_policy,
+                leave_start_date: fullData.leave_start_date,
+                leave_end_date: fullData.leave_end_date,
+                leave_reason: fullData.leave_reason || '',
+                status: fullData.status
             });
-            if (response.ok) {
-                const fullData = await response.json();
-                setRecord(fullData);
 
-                // Derive company ID of employee
-                const employeeObj = employees.find(emp => emp.employee_id === fullData.employee);
-                const companyId = employeeObj ? employeeObj.employee_company : '';
+            if (companyId) fetchCompanyHolidays(companyId);
+            if (fullData.employee) fetchEarnedLeaveEligibility(fullData.employee);
+            if (fullData.leave_policy) handleLeavePolicyChange(fullData.leave_policy);
 
-                setExistingDocuments(fullData.documents || []);
-                setDocumentsToRemove([]);
-                setDocuments([]);
-
-                // Set edit states
-                setFormData({
-                    company: companyId,
-                    employee: fullData.employee,
-                    leave_policy: fullData.leave_policy,
-                    leave_start_date: fullData.leave_start_date,
-                    leave_end_date: fullData.leave_end_date,
-                    leave_reason: fullData.leave_reason || '',
-                    status: fullData.status
-                });
-
-                if (companyId) fetchCompanyHolidays(companyId);
-                if (fullData.employee) fetchEarnedLeaveEligibility(fullData.employee);
-                if (fullData.leave_policy) handleLeavePolicyChange(fullData.leave_policy);
-
-            } else {
-                showToast('Failed to load leave request details.', 'danger');
-                router.push('/leave-management/hr-leave-requests');
-            }
         } catch (err) {
             console.error('Error fetching details:', err);
             showToast('Failed to load leave request details.', 'danger');
@@ -315,7 +287,7 @@ const HRLeaveRequestDetailsPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [pk, API_TOKEN, employees, fetchCompanyHolidays, fetchEarnedLeaveEligibility, router]);
+    }, [pk, employees, fetchCompanyHolidays, fetchEarnedLeaveEligibility, router]);
 
     // Initial boot load
     useEffect(() => {
@@ -387,24 +359,15 @@ const HRLeaveRequestDetailsPage = () => {
                 });
             }
 
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${pk}/update/`, {
-                method: 'PUT',
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` },
-                body: formDataToSend
-            });
+            await hrLeaveRequestsApi.update(pk, formDataToSend);
 
-            if (response.ok) {
-                showToast('Leave request updated successfully.', 'success');
-                setEditMode(false);
-                fetchDetail();
-            } else {
-                const error = await response.json();
-                setErrorMsg(error.error || 'Failed to update leave request');
-                showToast(error.error || 'Failed to update leave request', 'danger');
-            }
+            showToast('Leave request updated successfully.', 'success');
+            setEditMode(false);
+            fetchDetail();
         } catch (err) {
             console.error('Update error:', err);
-            setErrorMsg('Network error updating request');
+            setErrorMsg(err.message || 'Failed to update leave request');
+            showToast(err.message || 'Failed to update leave request', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -414,41 +377,25 @@ const HRLeaveRequestDetailsPage = () => {
         if (!confirmAction) return;
         setSubmitting(true);
         try {
-            let response;
             if (confirmAction.type === 'approve') {
-                response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${pk}/approve/`, {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' }
-                });
+                await hrLeaveRequestsApi.approve(pk);
             } else if (confirmAction.type === 'reject') {
-                response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${pk}/reject/`, {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ reason: rejectReason || 'Rejected by HR' })
-                });
+                await hrLeaveRequestsApi.reject(pk, { reason: rejectReason || 'Rejected by HR' });
             } else if (confirmAction.type === 'delete') {
-                response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${pk}/delete/`, {
-                    method: 'DELETE',
-                    headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' }
-                });
+                await hrLeaveRequestsApi.delete(pk);
             }
 
-            if (response.ok) {
-                showToast(`Leave request ${confirmAction.type}d successfully.`, 'success');
-                setConfirmAction(null);
-                setRejectReason('');
-                if (confirmAction.type === 'delete') {
-                    router.push('/leave-management/hr-leave-requests');
-                } else {
-                    fetchDetail();
-                }
+            showToast(`Leave request ${confirmAction.type}d successfully.`, 'success');
+            setConfirmAction(null);
+            setRejectReason('');
+            if (confirmAction.type === 'delete') {
+                router.push('/leave-management/hr-leave-requests');
             } else {
-                const error = await response.json();
-                showToast(`Action failed: ${error.detail || error.error || 'Unknown error'}`, 'danger');
+                fetchDetail();
             }
         } catch (err) {
             console.error(err);
-            showToast('Failed to complete action.', 'danger');
+            showToast(err.message || 'Failed to complete action.', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -458,27 +405,17 @@ const HRLeaveRequestDetailsPage = () => {
         if (!record) return;
         try {
             setDownloadingPDF(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-request-pdf/`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ leave_request_id: record.id })
-            });
+            const blob = await hrLeaveRequestsApi.downloadRequestPDF({ leave_request_id: record.id });
 
-            if (response.ok) {
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `Leave_Request_${record.id}_${record.employee_name}.pdf`;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-                showToast('PDF downloaded successfully.', 'success');
-            } else {
-                const error = await response.json();
-                showToast(error.error || 'Failed to download PDF.', 'danger');
-            }
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Leave_Request_${record.id}_${record.employee_name}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            showToast('PDF downloaded successfully.', 'success');
         } catch (err) {
             console.error(err);
             showToast('Failed to download PDF.', 'danger');

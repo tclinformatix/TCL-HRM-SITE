@@ -11,8 +11,6 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
-import BaseURL from '@/components/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
 import FileUploadComponent from '@/components/FileUploadComponent';
 import PaginationBar from '@/components/PaginationBar';
 import TableView from '@/components/TableView';
@@ -26,9 +24,6 @@ const HRLeaveRequestsPage = () => {
     const router = useRouter();
     const pathname = usePathname();
     const patchUrl = useUrlFilter();
-
-    const API_BASE_URL = BaseURL;
-    const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // ✅ PERMISSIONS: Hook for hr-leave-requests permissions
     const {
@@ -320,24 +315,16 @@ const HRLeaveRequestsPage = () => {
 
         try {
             setLoadingHolidays(true);
-            const response = await fetch(`${API_BASE_URL}/api/business_company/holidays/company/${companyId}/holidays/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setHolidays(data.holidays || []);
-                return data.holidays || [];
-            }
+            const data = await hrLeaveRequestsApi.fetchHolidays(companyId);
+            setHolidays(data.holidays || []);
+            return data.holidays || [];
         } catch (error) {
             console.error('Error fetching holidays:', error);
         } finally {
             setLoadingHolidays(false);
         }
         return [];
-    }, [API_BASE_URL, API_TOKEN]);
+    }, []);
 
     const validateDates = () => {
         const errors = {};
@@ -438,17 +425,8 @@ const HRLeaveRequestsPage = () => {
         setFormData({ ...formData, leave_policy: policyId });
 
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/${policyId}/fetch-policy/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (response.ok) {
-                const policy = await response.json();
-                setSelectedLeavePolicy(policy);
-            }
+            const policy = await hrLeaveRequestsApi.fetchLeavePolicyDetails(policyId);
+            setSelectedLeavePolicy(policy);
         } catch (error) {
             console.error('Error fetching policy:', error);
         }
@@ -458,63 +436,41 @@ const HRLeaveRequestsPage = () => {
         if (!employeeId) return;
 
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/fetch-employee-earned-leave-eligibility/?employee_id=${employeeId}`, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setIsEarnedLeaveEligible(data.is_eligible === true);
-            } else {
-                setIsEarnedLeaveEligible(false);
-            }
+            const data = await hrLeaveRequestsApi.fetchEarnedLeaveEligibility(employeeId);
+            setIsEarnedLeaveEligible(data.is_eligible === true);
         } catch (error) {
             console.error('Error fetching earned leave eligibility:', error);
             setIsEarnedLeaveEligible(false);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, []);
 
 
     const fetchLeaveRequests = useCallback(async () => {
         try {
             setTableLoading(true); // Show table loading state
-            const params = new URLSearchParams();
+            const filters = {
+                status: selectedStatus || undefined,
+                company_id: selectedCompany || undefined,
+                employee_id: selectedEmployee || undefined,
+                start_date: dateRange.start || undefined,
+                end_date: dateRange.end || undefined,
+                leave_type: selectedLeaveType || undefined,
+                location: selectedLocation || undefined,
+                search: searchTerm.trim() || undefined
+            };
 
-            if (selectedStatus) params.append('status', selectedStatus);
-            params.append('page', String(currentPage));
-            params.append('page_size', String(pageSize));
+            const data = await hrLeaveRequestsApi.list(pageSize, currentPage, filters);
 
-            if (selectedCompany) params.append('company_id', selectedCompany);
-            if (selectedEmployee) params.append('employee_id', selectedEmployee);
-            if (dateRange.start) params.append('start_date', dateRange.start);
-            if (dateRange.end) params.append('end_date', dateRange.end);
-            if (selectedLeaveType) params.append('leave_type', selectedLeaveType);
-            if (selectedLocation) params.append('location', selectedLocation);
-            if (searchTerm.trim()) params.append('search', searchTerm.trim());
-
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/fetch-all/?${params}`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                // Handle paginated response
-                if (data.results) {
-                    setLeaveRequests(data.results);
-                    setTotalCount(data.count || 0);
-                    setTotalPages(Math.ceil((data.count || 0) / pageSize));
-                } else {
-                    // Fallback for non-paginated response
-                    setLeaveRequests(data);
-                    setTotalCount(data.length);
-                    setTotalPages(1);
-                }
+            // Handle paginated response
+            if (data.results) {
+                setLeaveRequests(data.results);
+                setTotalCount(data.count || 0);
+                setTotalPages(Math.ceil((data.count || 0) / pageSize));
+            } else {
+                // Fallback for non-paginated response
+                setLeaveRequests(data);
+                setTotalCount(data.length);
+                setTotalPages(1);
             }
         } catch (error) {
             showAlert('Failed to load leave requests', 'danger');
@@ -522,8 +478,6 @@ const HRLeaveRequestsPage = () => {
             setTableLoading(false); // Hide table loading state after fetch completes
         }
     }, [
-        API_BASE_URL,
-        API_TOKEN,
         selectedCompany,
         selectedStatus,
         selectedEmployee,
@@ -569,27 +523,15 @@ const HRLeaveRequestsPage = () => {
                 });
             }
 
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/create/`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    // Don't set Content-Type - let browser set it with boundary for FormData
-                },
-                body: formDataToSend
-            });
+            await hrLeaveRequestsApi.create(formDataToSend);
 
-            if (response.ok) {
-                showAlert('Leave request created successfully', 'success');
-                fetchLeaveRequests();
-                handleCloseModal();
-                setDocuments([]);
-                setValidationErrors({});
-            } else {
-                const error = await response.json();
-                setModalError({ show: true, message: `${error.error || 'Unknown error'}` }); // CHANGE THIS
-            }
+            showAlert('Leave request created successfully', 'success');
+            fetchLeaveRequests();
+            handleCloseModal();
+            setDocuments([]);
+            setValidationErrors({});
         } catch (error) {
-            setModalError({ show: true, message: 'Failed to create leave request' }); // CHANGE THIS
+            setModalError({ show: true, message: error.message || 'Failed to create leave request' }); // CHANGE THIS
         } finally {
             setSubmitting(false);
         }
@@ -674,27 +616,15 @@ const HRLeaveRequestsPage = () => {
                 });
             }
 
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${selectedRequest.id}/update/`, {
-                method: 'PUT',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    // Don't set Content-Type - let browser set it with boundary for FormData
-                },
-                body: formDataToSend
-            });
+            await hrLeaveRequestsApi.update(selectedRequest.id, formDataToSend);
 
-            if (response.ok) {
-                showAlert('Leave request updated successfully', 'success');
-                fetchLeaveRequests();
-                handleCloseModal();
-                setDocuments([]);
-                setValidationErrors({});
-            } else {
-                const error = await response.json();
-                setModalError({ show: true, message: `${error.error || 'Unknown error'}` }); // CHANGE THIS
-            }
+            showAlert('Leave request updated successfully', 'success');
+            fetchLeaveRequests();
+            handleCloseModal();
+            setDocuments([]);
+            setValidationErrors({});
         } catch (error) {
-            setModalError({ show: true, message: 'Failed to update leave request' }); // CHANGE THIS
+            setModalError({ show: true, message: error.message || 'Failed to update leave request' }); // CHANGE THIS
         } finally {
             setSubmitting(false);
         }
@@ -708,24 +638,11 @@ const HRLeaveRequestsPage = () => {
 
         try {
             setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${requestId}/delete/`, {
-                method: 'DELETE',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (response.ok) {
-                showAlert('Leave request deleted successfully', 'success');
-                fetchLeaveRequests();
-            } else {
-                const error = await response.json();
-                showAlert(`Failed to delete request: ${error.error || 'Unknown error'}`, 'danger');
-            }
+            await hrLeaveRequestsApi.delete(requestId);
+            showAlert('Leave request deleted successfully', 'success');
+            fetchLeaveRequests();
         } catch (error) {
-            // console.error('Error deleting request:', error);
-            showAlert('Failed to delete leave request', 'danger');
+            showAlert(error.message || 'Failed to delete leave request', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -739,24 +656,11 @@ const HRLeaveRequestsPage = () => {
 
         try {
             setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${requestId}/approve/`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (response.ok) {
-                showAlert('Leave request approved successfully', 'success');
-                fetchLeaveRequests();
-            } else {
-                const error = await response.json();
-                showAlert(`Failed to approve request: ${error.detail || 'Unknown error'}`, 'danger');
-            }
+            await hrLeaveRequestsApi.approve(requestId);
+            showAlert('Leave request approved successfully', 'success');
+            fetchLeaveRequests();
         } catch (error) {
-            // console.error('Error approving request:', error);
-            showAlert('Failed to approve leave request', 'danger');
+            showAlert(error.message || 'Failed to approve leave request', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -770,31 +674,16 @@ const HRLeaveRequestsPage = () => {
 
         try {
             setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${requestId}/reject/`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ reason: reason || 'Rejected by HR' })
-            });
-
-            if (response.ok) {
-                showAlert('Leave request rejected successfully', 'success');
-                fetchLeaveRequests();
-            } else {
-                const error = await response.json();
-                showAlert(`Failed to reject request: ${error.error || 'Unknown error'}`, 'danger');
-            }
+            await hrLeaveRequestsApi.reject(requestId, { reason: reason || 'Rejected by HR' });
+            showAlert('Leave request rejected successfully', 'success');
+            fetchLeaveRequests();
         } catch (error) {
-            // console.error('Error rejecting request:', error);
-            showAlert('Failed to reject leave request', 'danger');
+            showAlert(error.message || 'Failed to reject leave request', 'danger');
         } finally {
             setSubmitting(false);
         }
     };
 
-    // Handler for bulk download modal
     // Bulk download PDF - One-Click triggered from page filters
     const handleBulkDownloadPDF = async () => {
         try {
@@ -821,34 +710,20 @@ const HRLeaveRequestsPage = () => {
                 requestBody.end_date = `${currentYear}-12-31`;
             }
 
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-bulk-leave-pdf/`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(requestBody)
-            });
+            const blob = await hrLeaveRequestsApi.downloadBulkPDF(requestBody);
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const filename = (dateRange.start && dateRange.end)
+                ? `Leave_Summary_${dateRange.start}_to_${dateRange.end}.pdf`
+                : `Leave_Summary_Year_${new Date().getFullYear()}.pdf`;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
 
-            if (response.ok) {
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                const filename = (dateRange.start && dateRange.end)
-                    ? `Leave_Summary_${dateRange.start}_to_${dateRange.end}.pdf`
-                    : `Leave_Summary_Year_${new Date().getFullYear()}.pdf`;
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-
-                showAlert('Bulk Leave Summary PDF downloaded successfully', 'success');
-            } else {
-                const error = await response.json();
-                showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger');
-            }
+            showAlert('Bulk Leave Summary PDF downloaded successfully', 'success');
         } catch (error) {
             console.error(error);
             showAlert('Failed to download bulk PDF. Please try again.', 'danger');
@@ -862,33 +737,19 @@ const HRLeaveRequestsPage = () => {
         try {
             setDownloadingPDF(true);
 
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-request-pdf/`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    leave_request_id: request.id
-                })
+            const blob = await hrLeaveRequestsApi.downloadRequestPDF({
+                leave_request_id: request.id
             });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Leave_Request_${request.id}_${request.employee_name}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
 
-            if (response.ok) {
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `Leave_Request_${request.id}_${request.employee_name}.pdf`;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-
-                showAlert('PDF downloaded successfully', 'success');
-            } else {
-                const error = await response.json();
-                showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger');
-            }
+            showAlert('PDF downloaded successfully', 'success');
         } catch (error) {
             console.error('Error downloading PDF:', error);
             showAlert('Failed to download PDF', 'danger');
@@ -935,25 +796,16 @@ const HRLeaveRequestsPage = () => {
             // Wrap in async IIFE to handle the async operations properly
             (async () => {
                 try {
-                    // Fetch full request details
-                    const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${request.id}/fetch-request/`, {
-                        headers: {
-                            'Authorization': `Bearer ${API_TOKEN}`,
-                            'Content-Type': 'application/json',
-                        },
-                    });
+                    const fullData = await hrLeaveRequestsApi.getDetail(request.id);
+                    setSelectedRequest(fullData);
 
-                    if (response.ok) {
-                        const fullData = await response.json();
-                        setSelectedRequest(fullData);
+                    // Get the company from the employee
+                    const employee = employees.find(emp => emp.employee_id === fullData.employee);
+                    const companyId = employee ? employee.employee_company : '';
 
-                        // Get the company from the employee
-                        const employee = employees.find(emp => emp.employee_id === fullData.employee);
-                        const companyId = employee ? employee.employee_company : '';
-
-                        // Set existing documents
-                        setExistingDocuments(fullData.documents || []);
-                        setDocumentsToRemove([]);
+                    // Set existing documents
+                    setExistingDocuments(fullData.documents || []);
+                    setDocumentsToRemove([]);
 
                         // Set filtered data FIRST before setting form data
                         if (companyId) {
@@ -980,10 +832,6 @@ const HRLeaveRequestsPage = () => {
                             status: fullData.status
                         });
 
-                    } else {
-                        showAlert('Failed to load request details', 'danger');
-                        setShowModal(false);
-                    }
                 } catch (error) {
                     console.error('Error fetching request details:', error);
                     showAlert('Failed to load request details', 'danger');
@@ -992,25 +840,6 @@ const HRLeaveRequestsPage = () => {
                     setModalDataLoading(false);
                 }
             })();
-        }
-    };
-
-    const handleShowDetails = async (request) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${request.id}/fetch-request/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setSelectedRequest(data);
-                setShowDetailsModal(true);
-            }
-        } catch (error) {
-            // console.error('Error fetching request details:', error);
-            showAlert('Failed to load request details', 'danger');
         }
     };
 

@@ -64,12 +64,19 @@ export const hrLeaveRequestsApi = {
     return response.json()
   },
 
-  // Create a new leave request
+  // Create a new leave request (supports JSON or FormData)
   create: async (data) => {
+    const isFormData = data instanceof FormData;
+    const headers = {
+      Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
+    };
+    if (!isFormData) {
+      headers['Content-Type'] = 'application/json';
+    }
     const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/create/`, {
       method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
+      headers,
+      body: isFormData ? data : JSON.stringify(data),
     })
     if (!response.ok) {
       const error = await response.json().catch(() => ({ error: 'Failed to create leave request' }))
@@ -78,12 +85,20 @@ export const hrLeaveRequestsApi = {
     return response.json()
   },
 
-  // Update an existing leave request
+  // Update an existing leave request (supports JSON or FormData)
   update: async (pk, data) => {
+    const isFormData = data instanceof FormData;
+    const headers = {
+      Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
+    };
+    if (!isFormData) {
+      headers['Content-Type'] = 'application/json';
+    }
+    // Supports both PUT and PATCH depending on what data is sent (multipart update might require PUT or PATCH)
     const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${pk}/update/`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(data),
+      method: isFormData ? 'PUT' : 'PATCH',
+      headers,
+      body: isFormData ? data : JSON.stringify(data),
     })
     if (!response.ok) {
       const error = await response.json().catch(() => ({ error: 'Failed to update leave request' }))
