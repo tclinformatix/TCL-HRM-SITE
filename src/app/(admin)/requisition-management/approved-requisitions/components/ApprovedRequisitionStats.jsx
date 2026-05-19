@@ -11,7 +11,7 @@ import { formatAmount } from '@/utils/numberFormatter'
  * A premium dashboard statistics component for Approved Requisitions.
  * Displays KPI cards, priority distributions, and project allocations.
  */
-const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false }) => {
+const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClick }) => {
   const [isOpen, setIsOpen] = useState(true)
   const [animate, setAnimate] = useState(false)
 
@@ -220,7 +220,19 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false }) => {
                           const pct = total_amount > 0 ? Math.round((projAmount / total_amount) * 100) : 0
 
                           return (
-                            <div key={proj.project_code} className="project-item hover-translate-x transition-all">
+                            <div
+                              key={proj.project_code}
+                              className="project-item hover-translate-x transition-all"
+                              onClick={() => onProjectClick?.(proj.project_code)}
+                              style={{ cursor: onProjectClick ? 'pointer' : 'default' }}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  onProjectClick?.(proj.project_code)
+                                }
+                              }}
+                            >
                               <div className="d-flex justify-content-between align-items-start mb-1">
                                 <div className="text-truncate flex-grow-1 me-2" style={{ maxWidth: '70%' }}>
                                   <span className="fw-medium text-dark d-block text-truncate fs-13">
@@ -509,6 +521,12 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false }) => {
         .breakdown-card {
           border-radius: 12px;
           background: #ffffff;
+        }
+        .project-item {
+          cursor: pointer;
+        }
+        .project-item:hover .fw-medium {
+          color: #3b82f6 !important;
         }
         .hover-translate-x:hover {
           transform: translateX(4px);

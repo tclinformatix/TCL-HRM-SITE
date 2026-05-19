@@ -436,7 +436,11 @@ const RequisitionListPage = () => {
             />
 
             {/* ── Requisition Analytics Summary ─────────────────── */}
-            <ApprovedRequisitionStats stats={statistics} isApprovedOnly={false} />
+            <ApprovedRequisitionStats
+              stats={statistics}
+              isApprovedOnly={false}
+              onProjectClick={(projectCode) => handleFilterChange('project', projectCode)}
+            />
 
             <Alert variant="primary" className="mb-3">
               <IconifyIcon icon="solar:info-circle-broken" className="me-2" />

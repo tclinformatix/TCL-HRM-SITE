@@ -390,7 +390,11 @@ const ApprovedRequisitionsPage = () => {
             />
 
             {/* ── Statistics Summary ──────────────────────────── */}
-            <ApprovedRequisitionStats stats={statistics} isApprovedOnly={true} />
+            <ApprovedRequisitionStats
+              stats={statistics}
+              isApprovedOnly={true}
+              onProjectClick={(projectCode) => handleFilterChange('project', projectCode)}
+            />
 
             {/* ── Table Section ────────────────────────────────── */}
             <RequisitionTableSection
