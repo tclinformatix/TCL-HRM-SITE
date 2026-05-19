@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Alert, Col, Row } from 'react-bootstrap'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -25,6 +25,8 @@ import ItemRequisitionHistoryModal from '@/components/ItemRequisitionHistoryModa
 const RequisitionDetailsPage = () => {
   const { id } = useParams()
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const from = searchParams.get('from')
 
   const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup()
 
@@ -239,7 +241,13 @@ const RequisitionDetailsPage = () => {
               canSubmit={canSubmit}
               canDelete={canDelete}
               canAuditView={uiPermissions.canAuditView}
-              onBack={() => router.push('/requisition-management/requisition-list')}
+              onBack={() => {
+                if (from === 'approved') {
+                  router.push('/requisition-management/approved-requisitions')
+                } else {
+                  router.push('/requisition-management/requisition-list')
+                }
+              }}
               onEdit={editReqModal.show}
               onSubmit={submitReqModal.show}
               onDelete={() => { setModalError(''); deleteReqModal.show() }}

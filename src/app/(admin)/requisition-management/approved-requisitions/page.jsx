@@ -410,7 +410,7 @@ const ApprovedRequisitionsPage = () => {
               pageSize={pageSize}
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchApprovedRequisitions(page, pageSizeRef.current, activeBackendSearch.current, urlFilters)}
-              onRowClick={(row) => router.push(`/requisition-management/requisition-details/${row.id}`)}
+              onRowClick={(row) => router.push(`/requisition-management/requisition-details/${row.id}?from=approved`)}
               emptyText={
                 searchText
                   ? `No approved requisitions match "${searchText}".`
