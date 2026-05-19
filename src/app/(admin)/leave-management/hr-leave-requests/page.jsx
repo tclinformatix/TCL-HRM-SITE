@@ -1227,10 +1227,24 @@ const HRLeaveRequestsPage = () => {
         }
     };
 
+    const getLeaveRequestId = (request) => request?.id ?? request?.pk ?? request?.leave_request_id;
+
+    const isLeaveRequestDownloading = useCallback((record) => {
+        const recordId = getLeaveRequestId(record);
+        if (recordId == null || downloadingPDFId == null) return false;
+        return String(downloadingPDFId) === String(recordId);
+    }, [downloadingPDFId]);
+
     // Individual PDF download
     const handleDownloadIndividualPDF = async (request) => {
+        const requestId = getLeaveRequestId(request);
+        if (requestId == null) {
+            showAlert('Unable to download PDF: missing request ID', 'danger');
+            return;
+        }
+
         try {
-            setDownloadingPDFId(request.id);
+            setDownloadingPDFId(requestId);
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-request-pdf/`, {
                 method: 'POST',
@@ -1239,7 +1253,7 @@ const HRLeaveRequestsPage = () => {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    leave_request_id: request.id
+                    leave_request_id: requestId
                 })
             });
 
@@ -1248,7 +1262,7 @@ const HRLeaveRequestsPage = () => {
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `Leave_Request_${request.id}_${request.employee_name}.pdf`;
+                a.download = `Leave_Request_${requestId}_${request.employee_name}.pdf`;
                 document.body.appendChild(a);
                 a.click();
                 window.URL.revokeObjectURL(url);
@@ -1727,12 +1741,12 @@ const HRLeaveRequestsPage = () => {
         {
             key: 'download_pdf',
             label: 'Download PDF',
-            icon: (record) => downloadingPDFId === record.id ? 'spinner' : 'solar:download-minimalistic-broken',
-            variant: (record) => downloadingPDFId === record.id ? 'soft-secondary' : 'soft-primary',
-            disabled: (record) => downloadingPDFId !== null,
+            icon: (record) => isLeaveRequestDownloading(record) ? 'spinner' : 'solar:download-minimalistic-broken',
+            variant: (record) => isLeaveRequestDownloading(record) ? 'soft-secondary' : 'soft-primary',
+            disabled: (record) => isLeaveRequestDownloading(record),
             onClick: handleDownloadIndividualPDF
         }
-    ], [uiPermissions, submitting, downloadingPDFId, handleShowDetails, handleShowModal, handleConfirmAction, handleDownloadIndividualPDF]);
+    ], [uiPermissions, submitting, isLeaveRequestDownloading, handleShowDetails, handleShowModal, handleConfirmAction, handleDownloadIndividualPDF]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
