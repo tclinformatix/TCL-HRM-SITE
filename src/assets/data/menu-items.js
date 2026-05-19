@@ -799,6 +799,31 @@ export const MENU_ITEMS = [
         url: '/asset-management/my-asset-return-requests',
         parentKey: 'asset-management',
       },
+      {
+        key: 'asset-meter-reading',
+        label: 'Asset Meter Reading',
+        url: '/asset-management/asset-meter-reading',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'asset-fuel-log',
+        label: 'Asset Fuel Log',
+        url: '/asset-management/asset-fuel-log',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'asset-work-log',
+        label: 'Asset Work Log',
+        url: '/asset-management/asset-work-log',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'asset-maintenance-plan',
+        label: 'Asset Maintenance Plan',
+        url: '/asset-management/asset-maintenance-plan',
+        parentKey: 'asset-management',
+      },
+
     ],
   },
   {
