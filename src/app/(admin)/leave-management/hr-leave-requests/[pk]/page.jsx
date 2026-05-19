@@ -13,6 +13,7 @@ import LoadingComponent from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { showToast } from '@/utils/toast';
 import { hrLeaveRequestsApi } from '../utils/hrLeaveRequestsApi';
+import { HrLeaveRequestConfirmModal } from '../modals/HrLeaveRequestConfirmModal';
 
 // Helper to format date strings cleanly
 const formatDate = (dateString) => {
@@ -1050,50 +1051,17 @@ const HRLeaveRequestDetailsPage = () => {
                 )}
 
                 {/* Confirmation Modals */}
-                <Modal show={Boolean(confirmAction)} onHide={() => { setConfirmAction(null); setRejectReason(''); }} centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title className="d-flex align-items-center">
-                            <IconifyIcon
-                                icon={confirmAction?.type === 'approve' ? "solar:check-circle-broken" :
-                                    confirmAction?.type === 'reject' ? "solar:close-circle-broken" : "solar:trash-bin-trash-broken"}
-                                className={`me-2 fs-24 text-${confirmAction?.type === 'approve' ? 'success' : 'danger'}`}
-                            />
-                            {confirmAction?.type === 'approve' && 'Approve Leave Request'}
-                            {confirmAction?.type === 'reject' && 'Reject Leave Request'}
-                            {confirmAction?.type === 'delete' && 'Delete Leave Request'}
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        <p>
-                            Are you sure you want to <strong>{confirmAction?.type}</strong> this leave request for {record?.employee_name} (ID: {record?.employee})?
-                        </p>
-                        {confirmAction?.type === 'reject' && (
-                            <Form.Group className="mt-3">
-                                <Form.Label className="fw-bold text-dark fs-12">Rejection Reason / Comments <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
-                                    as="textarea"
-                                    rows={3}
-                                    value={rejectReason}
-                                    onChange={(e) => setRejectReason(e.target.value)}
-                                    placeholder="Enter rejection reason..."
-                                    required
-                                />
-                            </Form.Group>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <Button variant="light" onClick={() => { setConfirmAction(null); setRejectReason(''); }} disabled={submitting}>
-                            Cancel
-                        </Button>
-                        <Button
-                            variant={confirmAction?.type === 'approve' ? 'success' : 'danger'}
-                            onClick={handleConfirmSubmit}
-                            disabled={submitting || (confirmAction?.type === 'reject' && !rejectReason.trim())}
-                        >
-                            {submitting ? 'Processing...' : `Confirm ${confirmAction?.type}`}
-                        </Button>
-                    </Modal.Footer>
-                </Modal>
+                <HrLeaveRequestConfirmModal
+                    show={Boolean(confirmAction)}
+                    onHide={() => { setConfirmAction(null); setRejectReason(''); }}
+                    confirmAction={confirmAction}
+                    employeeName={record?.employee_name || ''}
+                    employeeId={record?.employee}
+                    rejectReason={rejectReason}
+                    setRejectReason={setRejectReason}
+                    onConfirm={handleConfirmSubmit}
+                    submitting={submitting}
+                />
             </div>
         </PageAccessGuard>
     );
