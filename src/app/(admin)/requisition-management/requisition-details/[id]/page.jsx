@@ -84,15 +84,15 @@ const RequisitionDetailsPage = () => {
 
   const loadDetails = useCallback(async () => {
     if (!id) return
-      ; (async () => {
-        setLoadingDetail(true)
-        try {
-          await Promise.all([fetchRequisition(), fetchLineItems()])
-        } finally {
-          setLoadingDetail(false)
-        }
-      })()
-  }, [id, fetchRequisition, fetchLineItems]);
+    ;(async () => {
+      setLoadingDetail(true)
+      try {
+        await Promise.all([fetchRequisition(), fetchLineItems()])
+      } finally {
+        setLoadingDetail(false)
+      }
+    })()
+  }, [id, fetchRequisition, fetchLineItems])
 
   // ── Initial load ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -104,60 +104,66 @@ const RequisitionDetailsPage = () => {
     if (!lineItemSearch.trim()) return lineItems
     const q = lineItemSearch.toLowerCase()
     return lineItems.filter(
-      (li) =>
-        li.item_name?.toLowerCase().includes(q) ||
-        li.item_sku?.toLowerCase().includes(q) ||
-        li.item_type_display?.toLowerCase().includes(q),
+      (li) => li.item_name?.toLowerCase().includes(q) || li.item_sku?.toLowerCase().includes(q) || li.item_type_display?.toLowerCase().includes(q),
     )
   }, [lineItems, lineItemSearch])
 
   // ── Action handlers ────────────────────────────────────────────────────
-  const handleEditRequisition = useCallback(async (payload) => {
-    setSubmitting(true)
-    setModalError('')
-    try {
-      const updated = await detailsApi.updateRequisition(id, payload)
-      setRequisition(updated)
-      editReqModal.hide()
-      showAlert('Requisition updated successfully.', 'success')
-    } catch (err) {
-      setModalError(err.message || 'Failed to update requisition.')
-    } finally {
-      setSubmitting(false)
-    }
-  }, [id, editReqModal, showAlert]) // eslint-disable-line react-hooks/exhaustive-deps
+  const handleEditRequisition = useCallback(
+    async (payload) => {
+      setSubmitting(true)
+      setModalError('')
+      try {
+        const updated = await detailsApi.updateRequisition(id, payload)
+        setRequisition(updated)
+        editReqModal.hide()
+        showAlert('Requisition updated successfully.', 'success')
+      } catch (err) {
+        setModalError(err.message || 'Failed to update requisition.')
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [id, editReqModal, showAlert],
+  ) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleAddLineItem = useCallback(async (payload) => {
-    setSubmitting(true)
-    setModalError('')
-    try {
-      await detailsApi.createLineItem({ ...payload, requisition: id })
-      addItemModal.hide()
-      showAlert('Line item added successfully.', 'success')
-      await Promise.all([fetchLineItems(), fetchRequisition()])
-    } catch (err) {
-      setModalError(err.message || 'Failed to add line item.')
-    } finally {
-      setSubmitting(false)
-    }
-  }, [id, addItemModal, showAlert, fetchLineItems, fetchRequisition]) // eslint-disable-line react-hooks/exhaustive-deps
+  const handleAddLineItem = useCallback(
+    async (payload) => {
+      setSubmitting(true)
+      setModalError('')
+      try {
+        await detailsApi.createLineItem({ ...payload, requisition: id })
+        addItemModal.hide()
+        showAlert('Line item added successfully.', 'success')
+        await Promise.all([fetchLineItems(), fetchRequisition()])
+      } catch (err) {
+        setModalError(err.message || 'Failed to add line item.')
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [id, addItemModal, showAlert, fetchLineItems, fetchRequisition],
+  ) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleEditLineItem = useCallback(async (payload) => {
-    if (!selectedItem?.id) return
-    setSubmitting(true)
-    setModalError('')
-    try {
-      await detailsApi.updateLineItem(selectedItem.id, payload)
-      editItemModal.hide()
-      setSelectedItem(null)
-      showAlert('Line item updated successfully.', 'success')
-      await Promise.all([fetchLineItems(), fetchRequisition()])
-    } catch (err) {
-      setModalError(err.message || 'Failed to update line item.')
-    } finally {
-      setSubmitting(false)
-    }
-  }, [selectedItem, editItemModal, showAlert, fetchLineItems, fetchRequisition])
+  const handleEditLineItem = useCallback(
+    async (payload) => {
+      if (!selectedItem?.id) return
+      setSubmitting(true)
+      setModalError('')
+      try {
+        await detailsApi.updateLineItem(selectedItem.id, payload)
+        editItemModal.hide()
+        setSelectedItem(null)
+        showAlert('Line item updated successfully.', 'success')
+        await Promise.all([fetchLineItems(), fetchRequisition()])
+      } catch (err) {
+        setModalError(err.message || 'Failed to update line item.')
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [selectedItem, editItemModal, showAlert, fetchLineItems, fetchRequisition],
+  )
 
   const handleDeleteLineItemConfirm = useCallback(async () => {
     if (!selectedItem?.id) return
@@ -250,8 +256,13 @@ const RequisitionDetailsPage = () => {
               }}
               onEdit={editReqModal.show}
               onSubmit={submitReqModal.show}
-              onDelete={() => { setModalError(''); deleteReqModal.show() }}
-              onDownloadPdf={() => {/* PDF download — to be implemented */}}
+              onDelete={() => {
+                setModalError('')
+                deleteReqModal.show()
+              }}
+              onDownloadPdf={() => {
+                /* PDF download — to be implemented */
+              }}
               onHistory={historyModal.show}
             />
 
@@ -265,33 +276,53 @@ const RequisitionDetailsPage = () => {
               searchText={lineItemSearch}
               onSearchChange={setLineItemSearch}
               onClearSearch={() => setLineItemSearch('')}
-              onAddItem={() => { setModalError(''); addItemModal.show() }}
-              onEditItem={(item) => { setSelectedItem(item); setModalError(''); editItemModal.show() }}
-              onDeleteItem={(item) => { setSelectedItem(item); setModalError(''); deleteItemModal.show() }}
-              onViewHistory={(item) => { setSelectedItem(item); lineItemHistoryModal.show() }}
-              onItemHistory={(item) => { setSelectedItem(item); itemRequisitionHistoryModal.show() }}
+              onAddItem={() => {
+                setModalError('')
+                addItemModal.show()
+              }}
+              onEditItem={(item) => {
+                setSelectedItem(item)
+                setModalError('')
+                editItemModal.show()
+              }}
+              onDeleteItem={(item) => {
+                setSelectedItem(item)
+                setModalError('')
+                deleteItemModal.show()
+              }}
+              onViewHistory={(item) => {
+                setSelectedItem(item)
+                lineItemHistoryModal.show()
+              }}
+              onItemHistory={(item) => {
+                setSelectedItem(item)
+                itemRequisitionHistoryModal.show()
+              }}
             />
 
             {/* Signatories full row */}
-            {requisition.requisition_status === 'SUBMITTED' && (
-              <Col xs={12}>
-                <SignatoryCard
-                  signatory_details={requisition.signatory_details ?? {}}
-                  signatory_history={requisition.signatory_history ?? {}}
-                  objectId={requisition.id}
-                  modelName="requisition"
-                  status={requisition.requisition_status}
-                  uiPermissions={{ ...uiPermissions }}
-                  onActionSuccess={loadDetails}
-                />
-            </Col>)}
+
+            <Col xs={12}>
+              <SignatoryCard
+                signatory_details={requisition.signatory_details ?? {}}
+                signatory_history={requisition.signatory_history ?? {}}
+                objectId={requisition.id}
+                modelName="requisition"
+                status={requisition.requisition_status}
+                uiPermissions={{ ...uiPermissions }}
+                onActionSuccess={loadDetails}
+              />
+            </Col>
           </>
         )}
 
         {/* ── Edit Requisition ────────────────────────────────────────── */}
         <EditRequisitionModal
           show={editReqModal.open}
-          onHide={() => { editReqModal.hide(); setModalError('') }}
+          onHide={() => {
+            editReqModal.hide()
+            setModalError('')
+          }}
           onSave={handleEditRequisition}
           requisition={requisition}
           submitting={submitting}
@@ -301,7 +332,10 @@ const RequisitionDetailsPage = () => {
         {/* ── Add Line Item ────────────────────────────────────────────── */}
         <AddEditLineItemModal
           show={addItemModal.open}
-          onHide={() => { addItemModal.hide(); setModalError('') }}
+          onHide={() => {
+            addItemModal.hide()
+            setModalError('')
+          }}
           onSave={handleAddLineItem}
           mode="add"
           requisition={requisition}
@@ -312,7 +346,11 @@ const RequisitionDetailsPage = () => {
         {/* ── Edit Line Item ───────────────────────────────────────────── */}
         <AddEditLineItemModal
           show={editItemModal.open}
-          onHide={() => { editItemModal.hide(); setSelectedItem(null); setModalError('') }}
+          onHide={() => {
+            editItemModal.hide()
+            setSelectedItem(null)
+            setModalError('')
+          }}
           onSave={handleEditLineItem}
           mode="edit"
           lineItem={selectedItem}
@@ -329,7 +367,11 @@ const RequisitionDetailsPage = () => {
           itemName={selectedItem?.item_name || '—'}
           submitting={submitting}
           error={modalError}
-          onHide={() => { deleteItemModal.hide(); setSelectedItem(null); setModalError('') }}
+          onHide={() => {
+            deleteItemModal.hide()
+            setSelectedItem(null)
+            setModalError('')
+          }}
           onConfirm={handleDeleteLineItemConfirm}
         />
 
@@ -337,7 +379,10 @@ const RequisitionDetailsPage = () => {
         {submitReqModal.open && (
           <ActionConfirmModal
             show={submitReqModal.open}
-            onHide={() => { submitReqModal.hide(); setModalError('') }}
+            onHide={() => {
+              submitReqModal.hide()
+              setModalError('')
+            }}
             onConfirm={handleSubmitRequisition}
             actionName="Submit"
             icon="solar:check-circle-broken"
@@ -357,34 +402,34 @@ const RequisitionDetailsPage = () => {
           itemName={requisition?.requisition_no || '—'}
           submitting={submitting}
           error={modalError}
-          onHide={() => { deleteReqModal.hide(); setModalError('') }}
+          onHide={() => {
+            deleteReqModal.hide()
+            setModalError('')
+          }}
           onConfirm={handleDeleteRequisition}
         />
 
         {/* ── Requisition History ─────────────────────────────────────── */}
-        <RecordHistoryModal
-          show={historyModal.open}
-          modelName="Requisition"
-          fetchData={() => detailsApi.getHistory(id)}
-          onHide={historyModal.hide}
-        />
+        <RecordHistoryModal show={historyModal.open} modelName="Requisition" fetchData={() => detailsApi.getHistory(id)} onHide={historyModal.hide} />
 
         {/* ── Line Item History ────────────────────────────────────────── */}
         <RecordHistoryModal
           show={lineItemHistoryModal.open}
-          modelName={
-            selectedItem
-              ? `Line Item — ${selectedItem.item_name || `Line ${selectedItem.line_no}`}`
-              : 'Line Item'
-          }
+          modelName={selectedItem ? `Line Item — ${selectedItem.item_name || `Line ${selectedItem.line_no}`}` : 'Line Item'}
           fetchData={() => detailsApi.getLineItemHistory(selectedItem?.id)}
-          onHide={() => { lineItemHistoryModal.hide(); setSelectedItem(null) }}
+          onHide={() => {
+            lineItemHistoryModal.hide()
+            setSelectedItem(null)
+          }}
         />
 
         {/* ── Item Requisition History ─────────────────────────────────── */}
         <ItemRequisitionHistoryModal
           show={itemRequisitionHistoryModal.open}
-          onHide={() => { itemRequisitionHistoryModal.hide(); setSelectedItem(null) }}
+          onHide={() => {
+            itemRequisitionHistoryModal.hide()
+            setSelectedItem(null)
+          }}
           item_id={selectedItem?.requisition_item}
           project_code={requisition?.project_code}
           item_type={selectedItem?.requisition_item_type}
