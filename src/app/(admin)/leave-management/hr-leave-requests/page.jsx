@@ -7,6 +7,8 @@ import {
     InputGroup, Alert, Badge, Table, Spinner, Modal
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import useUrlFilter from '@/hooks/useUrlFilter';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
@@ -14,6 +16,11 @@ import { secureTokenManager } from '@/utils/secureTokenManager';
 import FileUploadComponent from '@/components/FileUploadComponent';
 
 const HRLeaveRequestsPage = () => {
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const pathname = usePathname();
+    const patchUrl = useUrlFilter();
+
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
@@ -91,6 +98,9 @@ const HRLeaveRequestsPage = () => {
     const [endDate, setEndDate] = useState('');
     const [downloadingPDF, setDownloadingPDF] = useState(false);
     const [downloadingBulkPDF, setDownloadingBulkPDF] = useState(false);
+
+    const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
+    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
 
     const [filteredEmployees, setFilteredEmployees] = useState([]);
     const [filteredLeavePolicies, setFilteredLeavePolicies] = useState([]);
@@ -1758,11 +1768,13 @@ const HRLeaveRequestsPage = () => {
                                                 disabled={!selectedCompany}
                                             >
                                                 <option value="">All Leave Types</option>
-                                                {[...new Set(leaveRequests.map(req => req.leave_type))].map(type => (
-                                                    <option key={type} value={type}>
-                                                        {type}
-                                                    </option>
-                                                ))}
+                                                {leavePolicies
+                                                    .filter(policy => !selectedCompany || policy.company?.toString() === selectedCompany.toString())
+                                                    .map(policy => (
+                                                        <option key={policy.id} value={policy.id}>
+                                                            {policy.leave_type}
+                                                        </option>
+                                                    ))}
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
