@@ -7,14 +7,22 @@ import {
     InputGroup, Alert, Badge, Table, Spinner, Modal
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import useUrlFilter from '@/hooks/useUrlFilter';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import FileUploadComponent from '@/components/FileUploadComponent';
 import PaginationBar from '@/components/PaginationBar';
+import TableView from '@/components/TableView';
 
 const HRLeaveRequestsPage = () => {
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const pathname = usePathname();
+    const patchUrl = useUrlFilter();
+
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
@@ -67,15 +75,18 @@ const HRLeaveRequestsPage = () => {
     const [submitting, setSubmitting] = useState(false);
 
     // Filter States
-    const [selectedCompany, setSelectedCompany] = useState('');
-    const [selectedStatus, setSelectedStatus] = useState('Pending');
-    const [selectedEmployee, setSelectedEmployee] = useState('');
-    const [selectedLeaveType, setSelectedLeaveType] = useState('');
-    const [searchTerm, setSearchTerm] = useState('');
-    const [selectedLocation, setSelectedLocation] = useState(''); // ADD THIS LINE
+    const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '');
+    const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || 'Pending');
+    const [selectedEmployee, setSelectedEmployee] = useState(() => searchParams.get('employee_id') || '');
+    const [selectedLeaveType, setSelectedLeaveType] = useState(() => searchParams.get('leave_type') || '');
+    const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
+    const [selectedLocation, setSelectedLocation] = useState(() => searchParams.get('location') || ''); // ADD THIS LINE
     const [employeeSearchTerm, setEmployeeSearchTerm] = useState(''); // ADD THIS LINE
     const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false); // ADD THIS LINE
-    const [dateRange, setDateRange] = useState({ start: '', end: '' });
+    const [dateRange, setDateRange] = useState(() => ({
+        start: searchParams.get('start_date') || '',
+        end: searchParams.get('end_date') || ''
+    }));
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -97,10 +108,10 @@ const HRLeaveRequestsPage = () => {
     const [selectedLeavePolicy, setSelectedLeavePolicy] = useState(null);
     const [validationErrors, setValidationErrors] = useState({});
 
-    const [currentPage, setCurrentPage] = useState(1);
+    const [currentPage, setCurrentPage] = useState(() => Number(searchParams.get('page')) || 1);
     const [totalPages, setTotalPages] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
-    const [pageSize, setPageSize] = useState(10); // items per page
+    const [pageSize, setPageSize] = useState(() => Number(searchParams.get('page_size')) || 10);
     const [tableLoading, setTableLoading] = useState(false);
 
     // Form States
@@ -1517,7 +1528,35 @@ const HRLeaveRequestsPage = () => {
         }, 300);
         return () => clearTimeout(handler);
     }, [selectedCompany, uiPermissions.canView, fetchLeaveRequests]);
+    // Sync state changes with URL query parameters
+    useEffect(() => {
+        const updates = {
+            company: selectedCompany,
+            status: selectedStatus,
+            employee_id: selectedEmployee,
+            leave_type: selectedLeaveType,
+            location: selectedLocation,
+            search: searchTerm,
+            start_date: dateRange.start,
+            end_date: dateRange.end,
+            page: String(currentPage),
+            page_size: String(pageSize),
+        };
 
+        patchUrl(updates);
+    }, [
+        selectedCompany,
+        selectedStatus,
+        selectedEmployee,
+        selectedLeaveType,
+        selectedLocation,
+        searchTerm,
+        dateRange.start,
+        dateRange.end,
+        currentPage,
+        pageSize,
+        patchUrl
+    ]);
     useEffect(() => {
         setSelectedEmployee('');
         setSelectedLeaveType('');
@@ -1584,6 +1623,106 @@ const HRLeaveRequestsPage = () => {
     useEffect(() => {
         setCurrentPage(1);
     }, [selectedCompany, selectedStatus, selectedEmployee, selectedLeaveType, selectedLocation, dateRange, searchTerm]);
+
+    // TableView Columns Configuration
+    const columns = useMemo(() => [
+        {
+            key: 'employee_name',
+            label: 'Employee',
+            render: (value, record) => (
+                <div className="d-flex align-items-center">
+                    <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                        <IconifyIcon icon="solar:user-broken" className="text-muted" />
+                    </div>
+                    <div>
+                        <div className="fw-medium">{record.employee_name}</div>
+                        <small className="text-muted">ID: {record.employee}</small>
+                    </div>
+                </div>
+            )
+        },
+        {
+            key: 'leave_type',
+            label: 'Leave Type',
+            render: (value, record) => (
+                <Badge bg="info">{record.leave_type}</Badge>
+            )
+        },
+        {
+            key: 'duration',
+            label: 'Duration',
+            render: (value, record) => (
+                <div className="small">
+                    <div>{formatDate(record.leave_start_date)}</div>
+                    <div className="text-muted">to {formatDate(record.leave_end_date)}</div>
+                </div>
+            )
+        },
+        {
+            key: 'leave_days',
+            label: 'Days',
+            render: (value, record) => (
+                <Badge bg="secondary">{record.leave_days} days</Badge>
+            )
+        },
+        {
+            key: 'status',
+            label: 'Status',
+            render: (value, record) => (
+                <Badge bg={getStatusBadge(record.status)}>
+                    {record.status}
+                </Badge>
+            )
+        },
+        {
+            key: 'created_at',
+            label: 'Submitted',
+            render: (value, record) => (
+                <small className="text-muted">
+                    {formatDate(record.created_at)}
+                </small>
+            )
+        }
+    ], []);
+
+    // TableView Actions Configuration
+    const actions = useMemo(() => [
+        {
+            key: 'view',
+            label: 'View Details',
+            icon: 'solar:eye-broken',
+            variant: 'soft-info',
+            onClick: handleShowDetails
+        },
+        {
+            key: 'edit',
+            label: 'Edit Request',
+            icon: 'solar:pen-2-broken',
+            variant: 'soft-primary',
+            visible: uiPermissions.canUpdate,
+            visibleWhen: (record) => record.status === 'Pending',
+            disabled: submitting,
+            onClick: (record) => handleShowModal('edit', record)
+        },
+        {
+            key: 'delete',
+            label: 'Delete Request',
+            icon: 'solar:trash-bin-trash-broken',
+            variant: 'soft-danger',
+            visible: uiPermissions.canDelete,
+            visibleWhen: (record) => record.status !== 'Approved',
+            disabled: submitting,
+            onClick: (record) => handleConfirmAction('delete', record)
+        },
+        {
+            key: 'download_pdf',
+            label: 'Download PDF',
+            icon: 'solar:download-minimalistic-broken',
+            variant: 'soft-primary',
+            disabled: downloadingPDF,
+            onClick: handleDownloadIndividualPDF
+        }
+    ], [uiPermissions, submitting, downloadingPDF, handleShowDetails, handleShowModal, handleConfirmAction, handleDownloadIndividualPDF]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -1917,139 +2056,14 @@ const HRLeaveRequestsPage = () => {
                                     </div>
                                 )}
 
-                                {tableLoading ? (
-                                    <div className="text-center py-5">
-                                        <Spinner animation="border" variant="primary" />
-                                        <h5 className="text-muted mt-3">Loading Leave Requests...</h5>
-                                    </div>
-                                ) : filteredRequests.length === 0 ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Leave Requests Found</h5>
-                                        <p className="text-muted">
-                                            {leaveRequests.length === 0 ?
-                                                'No leave requests found for the selected filters.' :
-                                                'No requests match your current search criteria.'
-                                            }
-                                        </p>
-                                    </div>
-                                ) : (
-                                    <div className="table-responsive">
-                                        <Table className="align-middle text-nowrap table-hover mb-0">
-                                            <thead className="bg-light-subtle">
-                                                <tr>
-                                                    <th>#</th>
-                                                    <th>Employee</th>
-                                                    <th>Leave Type</th>
-                                                    <th>Duration</th>
-                                                    <th>Days</th>
-                                                    <th>Status</th>
-                                                    <th>Submitted</th>
-                                                    <th style={{ width: '200px' }}>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {filteredRequests.map((request, idx) => (
-                                                    <tr key={request.id}>
-                                                        <td>{((currentPage - 1) * pageSize) + idx + 1}</td>
-                                                        <td>
-                                                            <div className="d-flex align-items-center">
-                                                                <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
-                                                                    <IconifyIcon icon="solar:user-broken" className="text-muted" />
-                                                                </div>
-                                                                <div>
-                                                                    <div className="fw-medium">{request.employee_name}</div>
-                                                                    <small className="text-muted">ID: {request.employee}</small>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="info">{request.leave_type}</Badge>
-                                                        </td>
-                                                        <td>
-                                                            <div className="small">
-                                                                <div>{formatDate(request.leave_start_date)}</div>
-                                                                <div className="text-muted">to {formatDate(request.leave_end_date)}</div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="secondary">{request.leave_days} days</Badge>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg={getStatusBadge(request.status)}>
-                                                                {request.status}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            <small className="text-muted">
-                                                                {formatDate(request.created_at)}
-                                                            </small>
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex gap-1">
-                                                                <Button
-                                                                    variant="soft-info"
-                                                                    onClick={() => handleShowDetails(request)}
-                                                                    title="View Details"
-                                                                >
-                                                                    <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
-                                                                {uiPermissions.canUpdate && request.status === 'Pending' && (
-                                                                    <Button
-                                                                        variant="soft-primary"
-                                                                        onClick={() => handleShowModal('edit', request)}
-                                                                        disabled={submitting}
-                                                                        title="Edit Request"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:pen-2-broken" />
-                                                                    </Button>
-                                                                )}
-                                                                {/* {uiPermissions.canApprove && request.status === 'Pending' && (
-                                                                    <Button
-                                                                        variant="soft-success"
-                                                                        onClick={() => handleConfirmAction('approve', request)}
-                                                                        disabled={submitting}
-                                                                        title="Approve Request"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:check-circle-broken" />
-                                                                    </Button>
-                                                                )}
-                                                                {uiPermissions.canReject && request.status === 'Pending' && (
-                                                                    <Button
-                                                                        variant="soft-danger"
-                                                                        onClick={() => handleConfirmAction('reject', request)}
-                                                                        disabled={submitting}
-                                                                        title="Reject Request"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:close-circle-broken" />
-                                                                    </Button>
-                                                                )} */}
-                                                                {uiPermissions.canDelete && request.status !== 'Approved' && (
-                                                                    <Button
-                                                                        variant="soft-danger"
-                                                                        onClick={() => handleConfirmAction('delete', request)}
-                                                                        disabled={submitting}
-                                                                        title="Delete Request"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                    </Button>
-                                                                )}
-                                                                <Button
-                                                                    variant="soft-primary"
-                                                                    onClick={() => handleDownloadIndividualPDF(request)}
-                                                                    disabled={downloadingPDF}
-                                                                    title="Download PDF"
-                                                                >
-                                                                    <IconifyIcon icon="solar:download-minimalistic-broken" />
-                                                                </Button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </Table>
-                                    </div>
-                                )}
+                                <TableView
+                                    data={filteredRequests}
+                                    columns={columns}
+                                    actions={actions}
+                                    loading={tableLoading}
+                                    emptyText={!selectedCompany ? 'Select a company to load records.' : 'No leave requests found.'}
+                                    srStartsFrom={((currentPage - 1) * pageSize)}
+                                />
                             </CardBody>
 
                             {/* Pagination Controls */}
