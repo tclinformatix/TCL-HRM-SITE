@@ -121,33 +121,21 @@ const HrLeaveRequestsFilters = ({
     fetchCompanyUtils()
   }, [selectedCompany])
 
-  // Memoize option lists to prepend a default "All" choice
+  // Memoize option lists without the default "All" choices
   const locationOptions = useMemo(() => {
-    return [
-      { id: '', name: 'All Locations' },
-      ...locations.map((loc) => ({ id: loc.name, name: loc.name })),
-    ]
+    return locations.map((loc) => ({ id: loc.name, name: loc.name }))
   }, [locations])
 
   const statusOptionsWithAll = useMemo(() => {
-    return [
-      { value: '', label: 'All Statuses' },
-      ...statusOptions,
-    ]
+    return statusOptions
   }, [statusOptions])
 
   const leaveTypeOptions = useMemo(() => {
-    return [
-      { id: '', leave_type: 'All Leave Types' },
-      ...leaveTypes.map((t) => ({ id: t.leave_type, leave_type: t.leave_type })),
-    ]
+    return leaveTypes.map((t) => ({ id: t.leave_type, leave_type: t.leave_type }))
   }, [leaveTypes])
 
   const employeeOptions = useMemo(() => {
-    return [
-      { value: '', label: 'All Employees' },
-      ...employees,
-    ]
+    return employees
   }, [employees])
 
   return (
@@ -237,7 +225,7 @@ const HrLeaveRequestsFilters = ({
               options={locationOptions}
               value={selectedLocation}
               onChange={(e) => onLocationChange(e.target.value)}
-              placeholder="All Locations"
+              placeholder="Select Location"
               valueKey="id"
               labelKey="name"
               disabled={!selectedCompany}
@@ -253,7 +241,7 @@ const HrLeaveRequestsFilters = ({
               options={statusOptionsWithAll}
               value={selectedStatus}
               onChange={(e) => onStatusChange(e.target.value)}
-              placeholder="All Statuses"
+              placeholder="Select Status"
               valueKey="value"
               labelKey="label"
               showIcon={false}
@@ -268,7 +256,7 @@ const HrLeaveRequestsFilters = ({
               options={leaveTypeOptions}
               value={selectedLeaveType}
               onChange={(e) => onLeaveTypeChange(e.target.value)}
-              placeholder="All Leave Types"
+              placeholder="Select Leave Type"
               valueKey="id"
               labelKey="leave_type"
               disabled={!selectedCompany}
@@ -286,7 +274,7 @@ const HrLeaveRequestsFilters = ({
               options={employeeOptions}
               value={selectedEmployee}
               onChange={(e) => onEmployeeChange(e.target.value)}
-              placeholder="All Employees"
+              placeholder="Select Employee"
               valueKey="value"
               labelKey="label"
               disabled={!selectedCompany}

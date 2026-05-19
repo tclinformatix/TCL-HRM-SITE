@@ -25,16 +25,25 @@ const ActionButton = memo(({ action, record }) => {
   // 2. Per-row condition — if provided and returns false, hide for this row
   if (typeof visibleWhen === 'function' && !visibleWhen(record)) return null
 
+  const resolvedIcon = typeof icon === 'function' ? icon(record) : icon
+  const resolvedVariant = typeof variant === 'function' ? variant(record) : variant
+
   return (
     <Button
-      variant={variant}
+      variant={resolvedVariant}
       size="sm"
       title={label}
       onClick={() => onClick?.(record)}
       disabled={typeof disabled === 'function' ? disabled(record) : disabled}
       className="d-inline-flex align-items-center justify-content-center"
       style={{ width: '32px', height: '32px', padding: 0 }}>
-      {icon && <IconifyIcon icon={icon} className="fs-18" />}
+      {resolvedIcon && (
+        resolvedIcon === 'spinner' ? (
+          <Spinner animation="border" size="sm" style={{ width: '14px', height: '14px', borderWidth: '1.5px' }} />
+        ) : (
+          <IconifyIcon icon={resolvedIcon} className="fs-18" />
+        )
+      )}
     </Button>
   )
 })

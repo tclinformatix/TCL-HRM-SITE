@@ -99,7 +99,7 @@ const HRLeaveRequestsPage = () => {
     const [selectedDate, setSelectedDate] = useState('');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
-    const [downloadingPDF, setDownloadingPDF] = useState(false);
+    const [downloadingPDFId, setDownloadingPDFId] = useState(null);
     const [downloadingBulkPDF, setDownloadingBulkPDF] = useState(false);
 
     const [filteredEmployees, setFilteredEmployees] = useState([]);
@@ -825,6 +825,12 @@ const HRLeaveRequestsPage = () => {
             if (selectedLocation) params.append('location', selectedLocation);
             if (searchTerm.trim()) params.append('search', searchTerm.trim());
 
+            // Add filtering by id, only from query param
+            const queryId = searchParams.get('id');
+            if (queryId) {
+                params.append('id', queryId);
+            }
+
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/fetch-all/?${params}`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -863,7 +869,8 @@ const HRLeaveRequestsPage = () => {
         currentPage,
         selectedLeaveType,
         selectedLocation,
-        searchTerm
+        searchTerm,
+        searchParams
     ]);
 
     const createRequest = async () => {
@@ -1223,7 +1230,7 @@ const HRLeaveRequestsPage = () => {
     // Individual PDF download
     const handleDownloadIndividualPDF = async (request) => {
         try {
-            setDownloadingPDF(true);
+            setDownloadingPDFId(request.id);
 
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/reports/download-request-pdf/`, {
                 method: 'POST',
@@ -1256,7 +1263,7 @@ const HRLeaveRequestsPage = () => {
             console.error('Error downloading PDF:', error);
             showAlert('Failed to download PDF', 'danger');
         } finally {
-            setDownloadingPDF(false);
+            setDownloadingPDFId(null);
         }
     };
 
@@ -1720,12 +1727,12 @@ const HRLeaveRequestsPage = () => {
         {
             key: 'download_pdf',
             label: 'Download PDF',
-            icon: 'solar:download-minimalistic-broken',
-            variant: 'soft-primary',
-            disabled: downloadingPDF,
+            icon: (record) => downloadingPDFId === record.id ? 'spinner' : 'solar:download-minimalistic-broken',
+            variant: (record) => downloadingPDFId === record.id ? 'soft-secondary' : 'soft-primary',
+            disabled: (record) => downloadingPDFId !== null,
             onClick: handleDownloadIndividualPDF
         }
-    ], [uiPermissions, submitting, downloadingPDF, handleShowDetails, handleShowModal, handleConfirmAction, handleDownloadIndividualPDF]);
+    ], [uiPermissions, submitting, downloadingPDFId, handleShowDetails, handleShowModal, handleConfirmAction, handleDownloadIndividualPDF]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
