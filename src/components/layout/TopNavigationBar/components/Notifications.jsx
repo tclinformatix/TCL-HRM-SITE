@@ -10,6 +10,7 @@ import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useNotificationContext } from '@/context/useNotificationContext';
 import { useAppNotifications } from '@/context/AppNotificationContext';
+import { usePathname } from 'next/navigation';
 
 const getToken = () => {
     if (typeof window !== 'undefined') {
@@ -202,6 +203,12 @@ const Notifications = () => {
   
   const [markingAsRead, setMarkingAsRead] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
+
+  // Close dropdown on route change
+  useEffect(() => {
+    setIsOpen(false);
+  }, [pathname]);
 
   // Mark notifications as read
   const handleMarkAsRead = useCallback(async (notificationIds, markAll = false) => {
@@ -239,7 +246,7 @@ const Notifications = () => {
   const totalCount = allNotifications.length;
 
   return (
-    <Dropdown className="topbar-item" onToggle={handleToggle}>
+    <Dropdown className="topbar-item" show={isOpen} onToggle={handleToggle}>
       <DropdownToggle
         as={'a'}
         type="button"
@@ -335,7 +342,11 @@ const Notifications = () => {
         {/* Footer */}
         {totalCount > 0 && (
           <div className="text-center py-3 border-top">
-            <Link href="/notifications" className="btn btn-primary btn-sm">
+            <Link 
+              href="/notifications" 
+              className="btn btn-primary btn-sm"
+              onClick={() => setIsOpen(false)}
+            >
               View All Notifications
               <IconifyIcon icon="bx:right-arrow-alt" className="ms-1" />
             </Link>
