@@ -24,8 +24,10 @@ export const useHrLeaveRequestsTableConfig = ({
                         <IconifyIcon icon="solar:user-broken" className="text-muted" />
                     </div>
                     <div>
-                        <div className="fw-medium">{record.employee_name}</div>
-                        <small className="text-muted">ID: {record.employee}</small>
+                        <a href="#" className="fw-semibold text-primary text-decoration-none cursor-pointer text-underline-hover" onClick={(e) => e.preventDefault()}>
+                            {record.employee_name}
+                        </a>
+                        <small className="text-muted d-block">ID: {record.employee}</small>
                     </div>
                 </div>
             )

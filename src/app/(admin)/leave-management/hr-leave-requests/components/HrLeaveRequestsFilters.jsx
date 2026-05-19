@@ -152,7 +152,7 @@ const HrLeaveRequestsFilters = ({
 
   return (
     <Card className="mb-3 border shadow-sm animate__animated animate__fadeIn">
-      <Card.Body className="py-3 px-4">
+      <Card.Body className="p-3">
         {/* Header section with title and global actions */}
         <Row className="align-items-center g-2 mb-3">
           <Col md={6}>
@@ -175,7 +175,7 @@ const HrLeaveRequestsFilters = ({
               disabled={!canResetFilter}
               className="d-flex align-items-center px-3 border-dashed"
             >
-              <IconifyIcon icon="solar:restart-broken" className="me-1fs-16" /> Reset
+              <IconifyIcon icon="solar:restart-broken" className="me-1 fs-16" /> Reset
             </Button>
             {selectedCompany && onBulkDownload && (
               <Button
@@ -214,7 +214,7 @@ const HrLeaveRequestsFilters = ({
         <hr className="my-2 opacity-10" />
 
         {/* Filters Grid */}
-        <Row className="g-3 align-items-end mt-1">
+        <Row className="g-3 align-items-end">
           {/* Company Filter */}
           <Col md={3} sm={6}>
             <UniversalSearchableDropdown

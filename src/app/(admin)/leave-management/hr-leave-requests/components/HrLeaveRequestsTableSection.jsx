@@ -24,6 +24,16 @@ const HrLeaveRequestsTableSection = ({
 }) => {
     return (
         <Card className="mt-3 border-0 shadow-sm animate__animated animate__fadeIn">
+            <style>{`
+                .text-underline-hover {
+                    cursor: pointer !important;
+                }
+                .text-underline-hover:hover {
+                    text-decoration: underline !important;
+                    text-underline-offset: 3px;
+                    color: #0b5ed7 !important;
+                }
+            `}</style>
             <CardHeader className="py-2 border-bottom bg-light bg-opacity-50">
                 <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
                     <small className="text-muted">
