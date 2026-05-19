@@ -218,7 +218,7 @@ const HrLeaveRequestsFilters = ({
           {/* Company Filter */}
           <Col md={3} sm={6}>
             <UniversalSearchableDropdown
-              label={<span className="fs-12 fw-bold text-muted text-uppercase mb-1">Company</span>}
+              label={<span className="d-block fs-12 fw-bold text-muted text-uppercase mb-2">Company</span>}
               options={companies}
               value={selectedCompany}
               onChange={(e) => onCompanyChange(e.target.value)}
@@ -233,7 +233,7 @@ const HrLeaveRequestsFilters = ({
           {/* Location Filter */}
           <Col md={3} sm={6}>
             <UniversalSearchableDropdown
-              label={<span className="fs-12 fw-bold text-muted text-uppercase mb-1">Location</span>}
+              label={<span className="d-block fs-12 fw-bold text-muted text-uppercase mb-2">Location</span>}
               options={locationOptions}
               value={selectedLocation}
               onChange={(e) => onLocationChange(e.target.value)}
@@ -249,7 +249,7 @@ const HrLeaveRequestsFilters = ({
           {/* Status Filter */}
           <Col md={3} sm={6}>
             <UniversalSearchableDropdown
-              label={<span className="fs-12 fw-bold text-muted text-uppercase mb-1">Status</span>}
+              label={<span className="d-block fs-12 fw-bold text-muted text-uppercase mb-2">Status</span>}
               options={statusOptionsWithAll}
               value={selectedStatus}
               onChange={(e) => onStatusChange(e.target.value)}
@@ -264,7 +264,7 @@ const HrLeaveRequestsFilters = ({
           {/* Leave Type Filter */}
           <Col md={3} sm={6}>
             <UniversalSearchableDropdown
-              label={<span className="fs-12 fw-bold text-muted text-uppercase mb-1">Leave Type</span>}
+              label={<span className="d-block fs-12 fw-bold text-muted text-uppercase mb-2">Leave Type</span>}
               options={leaveTypeOptions}
               value={selectedLeaveType}
               onChange={(e) => onLeaveTypeChange(e.target.value)}
@@ -280,9 +280,9 @@ const HrLeaveRequestsFilters = ({
 
         <Row className="g-3 align-items-end mt-2">
           {/* Employee Filter */}
-          <Col md={6}>
+          <Col md={3} sm={6}>
             <UniversalSearchableDropdown
-              label={<span className="fs-12 fw-bold text-muted text-uppercase mb-1">Employee</span>}
+              label={<span className="d-block fs-12 fw-bold text-muted text-uppercase mb-2">Employee</span>}
               options={employeeOptions}
               value={selectedEmployee}
               onChange={(e) => onEmployeeChange(e.target.value)}
@@ -299,7 +299,7 @@ const HrLeaveRequestsFilters = ({
           {/* Date range filters */}
           <Col md={3} sm={6}>
             <Form.Group>
-              <Form.Label className="fs-12 fw-bold text-muted text-uppercase mb-1">Start Date</Form.Label>
+              <Form.Label className="fs-12 fw-bold text-muted text-uppercase mb-2">Start Date</Form.Label>
               <Form.Control
                 type="date"
                 size="sm"
@@ -312,14 +312,13 @@ const HrLeaveRequestsFilters = ({
 
           <Col md={3} sm={6}>
             <Form.Group>
-              <Form.Label className="fs-12 fw-bold text-muted text-uppercase mb-1">End Date</Form.Label>
+              <Form.Label className="fs-12 fw-bold text-muted text-uppercase mb-2">End Date</Form.Label>
               <Form.Control
                 type="date"
                 size="sm"
                 value={endDate}
-                min={startDate}
+                min={startDate || undefined}
                 onChange={(e) => onEndDateChange(e.target.value)}
-                disabled={!startDate}
                 style={{ height: '38px' }}
               />
             </Form.Group>
