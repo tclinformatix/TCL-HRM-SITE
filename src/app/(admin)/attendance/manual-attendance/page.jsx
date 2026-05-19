@@ -338,7 +338,9 @@ const ManualAttendancePage = () => {
                     // Check if employee has existing attendance record
                     const attendanceRecord = employee.attendance_record;
                     const hasExistingRecord = attendanceRecord && attendanceRecord.id;
-
+                    
+                    let applied_for_leave = false;
+                    let leave_link = '';
                     let status = 'absent';
                     let checkInTime = '';
                     let checkOutTime = '';
@@ -351,6 +353,8 @@ const ManualAttendancePage = () => {
                     let originalLeaveId = null; // Add this to capture original leave ID
 
                     if (hasExistingRecord) {
+                        applied_for_leave = attendanceRecord.leave_details.applied_for_leave
+                        leave_link = attendanceRecord.leave_details.link
                         status = attendanceRecord.status || 'absent';
                         checkInTime = attendanceRecord.check_in_time ?
                             new Date(attendanceRecord.check_in_time).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) : '';
@@ -390,7 +394,9 @@ const ManualAttendancePage = () => {
                         overtime_hours: overtimeHours,
                         existing_record: hasExistingRecord,
                         is_holiday: employee.is_holiday,
-                        original_leave_id: originalLeaveId // Add this new field
+                        original_leave_id: originalLeaveId,
+                        applied_for_leave: applied_for_leave,
+                        leave_link: leave_link
                     };
                 });
 
@@ -1318,6 +1324,21 @@ const ManualAttendancePage = () => {
                                                             </div>
                                                         </td>
                                                         <td>
+                                                            {employee.applied_for_leave && employee.leave_link && (
+                                                                <div className="mb-1">
+                                                                    <a
+                                                                        href={employee.leave_link}
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
+                                                                        className="text-primary fw-medium small"
+                                                                        style={{ textDecoration: 'none' }}
+                                                                        onMouseEnter={e => e.target.style.textDecoration = 'underline'}
+                                                                        onMouseLeave={e => e.target.style.textDecoration = 'none'}
+                                                                    >
+                                                                        *Applied for leave
+                                                                    </a>
+                                                                </div>
+                                                            )}
                                                             <Button
                                                                 variant={`outline-${getStatusColor(employee.status)}`}
                                                                 size="sm"
