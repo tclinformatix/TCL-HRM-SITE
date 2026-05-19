@@ -440,6 +440,7 @@ const RequisitionListPage = () => {
               stats={statistics}
               isApprovedOnly={false}
               onProjectClick={(projectCode) => handleFilterChange('project', projectCode)}
+              onStatusClick={(statusCode) => handleFilterChange('status', statusCode)}
             />
 
             <Alert variant="primary" className="mb-3">
