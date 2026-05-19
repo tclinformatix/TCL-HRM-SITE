@@ -29,7 +29,10 @@ const LeftSideBarToggle = () => {
       if (isFirstRender.current) {
         isFirstRender.current = false;
       } else if (size === 'hidden') {
-        toggleBackdrop();
+        const htmlTag = document.getElementsByTagName('html')[0];
+        if (htmlTag && htmlTag.classList.contains('sidebar-enable')) {
+          toggleBackdrop();
+        }
       }
       prevPathname.current = pathname;
     }
