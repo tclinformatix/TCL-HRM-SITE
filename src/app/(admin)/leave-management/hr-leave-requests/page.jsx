@@ -16,6 +16,7 @@ import { secureTokenManager } from '@/utils/secureTokenManager';
 import FileUploadComponent from '@/components/FileUploadComponent';
 import PaginationBar from '@/components/PaginationBar';
 import TableView from '@/components/TableView';
+import HrLeaveRequestsFilters from './components/HrLeaveRequestsFilters';
 
 const HRLeaveRequestsPage = () => {
     const searchParams = useSearchParams();
@@ -76,13 +77,12 @@ const HRLeaveRequestsPage = () => {
 
     // Filter States
     const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '');
-    const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || 'Pending');
+    const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || '');
     const [selectedEmployee, setSelectedEmployee] = useState(() => searchParams.get('employee_id') || '');
     const [selectedLeaveType, setSelectedLeaveType] = useState(() => searchParams.get('leave_type') || '');
     const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
+    const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
     const [selectedLocation, setSelectedLocation] = useState(() => searchParams.get('location') || ''); // ADD THIS LINE
-    const [employeeSearchTerm, setEmployeeSearchTerm] = useState(''); // ADD THIS LINE
-    const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false); // ADD THIS LINE
     const [dateRange, setDateRange] = useState(() => ({
         start: searchParams.get('start_date') || '',
         end: searchParams.get('end_date') || ''
@@ -162,20 +162,6 @@ const HRLeaveRequestsPage = () => {
         const year = date.getFullYear();
         return `${day}/${month}/${year}`;
     };
-
-    const employeeDropdownRef = useRef(null);
-
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (employeeDropdownRef.current && !employeeDropdownRef.current.contains(event.target)) {
-                setShowEmployeeDropdown(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
 
     // Confirmation Modal Handlers
     const handleConfirmAction = (action, request) => {
@@ -827,7 +813,7 @@ const HRLeaveRequestsPage = () => {
             setTableLoading(true); // Show table loading state
             const params = new URLSearchParams();
 
-            params.append('status', selectedStatus);
+            if (selectedStatus) params.append('status', selectedStatus);
             params.append('page', String(currentPage));
             params.append('page_size', String(pageSize));
 
@@ -1518,6 +1504,23 @@ const HRLeaveRequestsPage = () => {
     }, [formData.employee, fetchEarnedLeaveEligibility]);
 
 
+    // Debounce searchInput and update searchTerm
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setSearchTerm(searchInput);
+        }, 500); // 500ms debounce
+        return () => clearTimeout(timer);
+    }, [searchInput]);
+
+    // Sync searchInput state with URL parameter changes (e.g. browser navigation)
+    useEffect(() => {
+        const urlSearch = searchParams.get('search') || '';
+        if (urlSearch !== searchInput) {
+            setSearchInput(urlSearch);
+            setSearchTerm(urlSearch);
+        }
+    }, [searchParams]);
+
     // Load requests when filters change
     useEffect(() => {
         if (!selectedCompany || !uiPermissions.canView) {
@@ -1780,282 +1783,79 @@ const HRLeaveRequestsPage = () => {
                 {/* Main Content */}
                 <Row>
                     <Col xl={12}>
-                        <Card>
-                            <CardHeader className="border-bottom">
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <CardTitle as={'h4'} className="mb-0">
-                                        Leave Requests Management
-                                    </CardTitle>
-                                    <div className="d-flex gap-2">
-                                        {selectedCompany && (
-                                            <Button
-                                                variant="outline-primary"
-                                                onClick={handleShowBulkDownloadModal}
-                                                disabled={downloadingBulkPDF}
-                                                className="d-flex align-items-center"
-                                            >
-                                                {downloadingBulkPDF ? (
-                                                    <>
-                                                        <Spinner animation="border" size="sm" className="me-2" />
-                                                        Downloading...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <IconifyIcon icon="solar:download-minimalistic-bold" className="me-2" />
-                                                        Bulk Download
-                                                    </>
-                                                )}
-                                            </Button>
+                        <HrLeaveRequestsFilters
+                            selectedCompany={selectedCompany}
+                            onCompanyChange={(val) => { setSelectedCompany(val); setCurrentPage(1); }}
+                            selectedLocation={selectedLocation}
+                            onLocationChange={(val) => { setSelectedLocation(val); setCurrentPage(1); }}
+                            selectedStatus={selectedStatus}
+                            onStatusChange={(val) => { setSelectedStatus(val); setCurrentPage(1); }}
+                            selectedLeaveType={selectedLeaveType}
+                            onLeaveTypeChange={(val) => { setSelectedLeaveType(val); setCurrentPage(1); }}
+                            selectedEmployee={selectedEmployee}
+                            onEmployeeChange={(val) => { setSelectedEmployee(val); setCurrentPage(1); }}
+                            startDate={dateRange.start}
+                            onStartDateChange={(val) => { setDateRange(prev => ({ ...prev, start: val })); setCurrentPage(1); }}
+                            endDate={dateRange.end}
+                            onEndDateChange={(val) => { setDateRange(prev => ({ ...prev, end: val })); setCurrentPage(1); }}
+                            onResetFilter={() => {
+                                setSelectedCompany(companies[0]?.id?.toString() || '');
+                                setSelectedLocation('');
+                                setSelectedStatus('');
+                                setSelectedLeaveType('');
+                                setSelectedEmployee('');
+                                setSearchTerm('');
+                                setSearchInput('');
+                                setDateRange({ start: '', end: '' });
+                                setCurrentPage(1);
+                            }}
+                            canResetFilter={Boolean(selectedLocation || selectedStatus || selectedLeaveType || selectedEmployee || searchInput || dateRange.start || dateRange.end)}
+                            canCreate={uiPermissions.canCreate}
+                            onCreateRequest={() => handleShowModal('create')}
+                            downloadingBulkPDF={downloadingBulkPDF}
+                            onBulkDownload={handleShowBulkDownloadModal}
+                        />
+
+                        <Card className="mt-3 border-0 shadow-sm">
+                            <CardHeader className="py-2 border-bottom bg-light bg-opacity-50">
+                                <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                                    <small className="text-muted">
+                                        {selectedCompany && !tableLoading && (
+                                            <>
+                                                Page <span className="fw-semibold text-dark">{currentPage}</span> of{' '}
+                                                <span className="fw-semibold text-dark">{totalPages}</span> —{' '}
+                                                <span className="fw-semibold text-dark">{totalCount}</span> total record{totalCount !== 1 ? 's' : ''}
+                                            </>
                                         )}
-                                        {uiPermissions.canCreate && (
-                                            <Button
-                                                variant="primary"
-                                                onClick={() => handleShowModal('create')}
-                                                disabled={submitting}
-                                            >
-                                                <IconifyIcon icon="solar:plus-broken" className="me-1" />
-                                                Create Request
-                                            </Button>
+                                    </small>
+
+                                    <div className="d-flex align-items-center gap-3">
+                                        {selectedCompany && (
+                                            <div style={{ width: 320 }}>
+                                                <InputGroup size="sm" className="shadow-sm">
+                                                    <InputGroup.Text className="bg-light border-end-0">
+                                                        <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        className="border-start-0 bg-light"
+                                                        type="text"
+                                                        placeholder="Search by name, ID..."
+                                                        value={searchInput}
+                                                        onChange={(e) => { setSearchInput(e.target.value); }}
+                                                        autoComplete="off"
+                                                    />
+                                                    {searchInput && (
+                                                        <Button variant="outline-secondary" className="border-start-0 bg-light" onClick={() => { setSearchInput(''); setSearchTerm(''); setCurrentPage(1); }}>
+                                                            <IconifyIcon icon="solar:close-circle-broken" />
+                                                        </Button>
+                                                    )}
+                                                </InputGroup>
+                                            </div>
                                         )}
                                     </div>
                                 </div>
-
-                                {/* Filters */}
-                                <Row className="g-3">
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Company</Form.Label>
-                                            <Form.Select
-                                                value={selectedCompany}
-                                                onChange={(e) => setSelectedCompany(e.target.value)}
-                                            >
-                                                <option value="">Select Company</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Location</Form.Label>
-                                            <Form.Select
-                                                value={selectedLocation}
-                                                onChange={(e) => setSelectedLocation(e.target.value)}
-                                                disabled={!selectedCompany}
-                                            >
-                                                <option value="">All Locations</option>
-                                                {uniqueLocations.map(location => (
-                                                    <option key={location} value={location}>
-                                                        {location}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={1}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Status</Form.Label>
-                                            <Form.Select
-                                                value={selectedStatus}
-                                                onChange={(e) => setSelectedStatus(e.target.value)}
-                                            >
-                                                {statusOptions.map(option => (
-                                                    <option key={option.value} value={option.value}>
-                                                        {option.label}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Leave Type</Form.Label>
-                                            <Form.Select
-                                                value={selectedLeaveType}
-                                                onChange={(e) => setSelectedLeaveType(e.target.value)}
-                                                disabled={!selectedCompany}
-                                            >
-                                                <option value="">All Leave Types</option>
-                                                {[...new Set(leaveRequests.map(req => req.leave_type))].map(type => (
-                                                    <option key={type} value={type}>
-                                                        {type}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-
-                                    {/* Searchable Employee Filter */}
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Employee</Form.Label>
-                                            <div style={{ position: 'relative' }} ref={employeeDropdownRef}>
-                                                <div
-                                                    className={`form-control d-flex align-items-center justify-content-between ${!selectedCompany ? 'bg-light' : ''}`}
-                                                    style={{ cursor: selectedCompany ? 'pointer' : 'not-allowed' }}
-                                                    onClick={() => selectedCompany && setShowEmployeeDropdown(!showEmployeeDropdown)}
-                                                >
-                                                    <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
-                                                        {selectedEmployee
-                                                            ? (() => {
-                                                                const emp = employees.find(e => e.employee_id === selectedEmployee);
-                                                                return emp ? `${emp.employee_full_name} (${emp.employee_id})` : 'All Employees';
-                                                            })()
-                                                            : 'All Employees'
-                                                        }
-                                                    </span>
-                                                    <IconifyIcon icon={showEmployeeDropdown ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
-                                                </div>
-
-                                                {showEmployeeDropdown && selectedCompany && (
-                                                    <div
-                                                        className="dropdown-menu show w-100 shadow-lg"
-                                                        style={{
-                                                            position: 'absolute',
-                                                            top: '100%',
-                                                            left: 0,
-                                                            right: 0,
-                                                            zIndex: 1050,
-                                                            maxHeight: '300px',
-                                                            overflow: 'auto'
-                                                        }}
-                                                    >
-                                                        <div className="p-2 sticky-top bg-white" style={{ top: 0, zIndex: 1 }}>
-                                                            <input
-                                                                type="text"
-                                                                className="form-control form-control-sm"
-                                                                placeholder="Search by name or ID..."
-                                                                value={employeeSearchTerm}
-                                                                onChange={(e) => setEmployeeSearchTerm(e.target.value)}
-                                                                onClick={(e) => e.stopPropagation()}
-                                                                autoFocus
-                                                            />
-                                                        </div>
-
-                                                        <button
-                                                            type="button"
-                                                            className="dropdown-item fw-semibold text-primary"
-                                                            onClick={() => {
-                                                                setSelectedEmployee('');
-                                                                setEmployeeSearchTerm('');
-                                                                setShowEmployeeDropdown(false);
-                                                            }}
-                                                        >
-                                                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
-                                                            All Employees
-                                                        </button>
-
-                                                        <div className="dropdown-divider my-0"></div>
-
-                                                        {(() => {
-                                                            const filteredEmps = employees
-                                                                .filter(emp =>
-                                                                    emp.employee_company.toString() === selectedCompany.toString() &&
-                                                                    (employeeSearchTerm.trim() === '' ||
-                                                                        emp.employee_full_name.toLowerCase().includes(employeeSearchTerm.toLowerCase()) ||
-                                                                        emp.employee_id.toLowerCase().includes(employeeSearchTerm.toLowerCase()))
-                                                                );
-
-                                                            if (filteredEmps.length === 0) {
-                                                                return (
-                                                                    <div className="dropdown-item-text text-muted text-center py-3">
-                                                                        <IconifyIcon icon="solar:user-broken" className="fs-24 mb-2" />
-                                                                        <div>No employees found</div>
-                                                                    </div>
-                                                                );
-                                                            }
-
-                                                            return filteredEmps.map(emp => (
-                                                                <button
-                                                                    key={emp.employee_id}
-                                                                    type="button"
-                                                                    className="dropdown-item d-flex align-items-center"
-                                                                    onClick={() => {
-                                                                        setSelectedEmployee(emp.employee_id);
-                                                                        setEmployeeSearchTerm('');
-                                                                        setShowEmployeeDropdown(false);
-                                                                    }}
-                                                                >
-                                                                    <div className="me-2">
-                                                                        <div className="avatar-xs bg-light rounded-circle d-flex align-items-center justify-content-center">
-                                                                            <IconifyIcon icon="solar:user-broken" className="text-muted fs-12" />
-                                                                        </div>
-                                                                    </div>
-                                                                    <div className="flex-grow-1">
-                                                                        <div className="fw-medium">
-                                                                            {emp.employee_full_name}
-                                                                        </div>
-                                                                        <small className="text-muted">ID: {emp.employee_id}</small>
-                                                                    </div>
-                                                                </button>
-                                                            ));
-                                                        })()}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </Form.Group>
-                                    </Col>
-
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Search</Form.Label>
-                                            <InputGroup>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                                />
-                                            </InputGroup>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Row className="g-3 mt-2">
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Start Date</Form.Label>
-                                            <Form.Control
-                                                type="date"
-                                                value={dateRange.start}
-                                                onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label className="small">End Date</Form.Label>
-                                            <Form.Control
-                                                type="date"
-                                                value={dateRange.end}
-                                                min={dateRange.start}
-                                                onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
-                                                disabled={!dateRange.start}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
                             </CardHeader>
-                        </Card>
-
-                        <Card className="mt-3">
                             <CardBody className="p-0">
-                                {selectedCompany && (
-                                    <div className="px-3 py-2 border-bottom bg-white d-flex align-items-center justify-content-between">
-                                        <small className="text-muted">
-                                            Page <span className="fw-semibold text-dark">{currentPage}</span> of{' '}
-                                            <span className="fw-semibold text-dark">{totalPages}</span> —{' '}
-                                            <span className="fw-semibold text-dark">{totalCount}</span> total record{totalCount !== 1 ? 's' : ''}
-                                        </small>
-                                    </div>
-                                )}
-
                                 <TableView
                                     data={filteredRequests}
                                     columns={columns}
