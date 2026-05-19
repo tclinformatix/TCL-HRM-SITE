@@ -3,8 +3,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
-    Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Form,
-    Alert, Badge, Table, Spinner, Modal
+    Button, Card, CardBody, CardHeader, Col, Row, Form,
+    Alert, Badge, Table, Spinner
 } from 'react-bootstrap';
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -258,7 +258,7 @@ const HRLeaveRequestDetailsPage = () => {
             const fullData = await hrLeaveRequestsApi.getDetail(pk);
             setRecord(fullData);
 
-            // Derive company ID of employee
+            // Derive company ID of employee if employees lists are already loaded
             const employeeObj = employees.find(emp => emp.employee_id === fullData.employee);
             const companyId = employeeObj ? employeeObj.employee_company : '';
 
@@ -300,11 +300,26 @@ const HRLeaveRequestDetailsPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, fetchUtils]);
 
+    // Fetch details immediately on pk availability
     useEffect(() => {
-        if (pk && employees.length > 0) {
+        if (pk) {
             fetchDetail();
         }
-    }, [pk, employees, fetchDetail]);
+    }, [pk, fetchDetail]);
+
+    // Reactive resolver for companyId when employees array loads
+    useEffect(() => {
+        if (record && employees.length > 0 && !formData.company) {
+            const employeeObj = employees.find(emp => emp.employee_id === record.employee);
+            if (employeeObj) {
+                setFormData(prev => ({
+                    ...prev,
+                    company: employeeObj.employee_company
+                }));
+                fetchCompanyHolidays(employeeObj.employee_company);
+            }
+        }
+    }, [record, employees, formData.company, fetchCompanyHolidays]);
 
     // Validate on input changes
     useEffect(() => {
