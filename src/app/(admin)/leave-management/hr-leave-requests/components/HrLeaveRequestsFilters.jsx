@@ -131,7 +131,7 @@ const HrLeaveRequestsFilters = ({
   }, [statusOptions])
 
   const leaveTypeOptions = useMemo(() => {
-    return leaveTypes.map((t) => ({ id: t.leave_type, leave_type: t.leave_type }))
+    return leaveTypes.map((t) => ({ id: t.id, leave_type: t.leave_type }))
   }, [leaveTypes])
 
   const employeeOptions = useMemo(() => {
