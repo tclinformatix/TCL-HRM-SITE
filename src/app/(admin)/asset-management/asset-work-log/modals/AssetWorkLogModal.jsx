@@ -61,6 +61,39 @@ const toAlertErrorMessage = (value) => {
   return String(value)
 }
 
+const formatTimeToHMS = (timeStr) => {
+  if (!timeStr) return ''
+  if (timeStr.length === 5) return `${timeStr}:00`
+  return timeStr
+}
+
+const calculateLiveRunHours = (startTime, endTime) => {
+  if (!startTime || !endTime) return null
+  try {
+    const [startH, startM, startS = 0] = startTime.split(':').map(Number)
+    const [endH, endM, endS = 0] = endTime.split(':').map(Number)
+    
+    let startMin = startH * 60 + startM + startS / 60
+    let endMin = endH * 60 + endM + endS / 60
+    
+    if (endMin <= startMin) {
+      // Treat as next day (add 24 hours)
+      endMin += 24 * 60
+    }
+    
+    const diffMinutes = endMin - startMin
+    const totalSeconds = Math.round(diffMinutes * 60)
+    const hours = Math.floor(totalSeconds / 3600)
+    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const seconds = totalSeconds % 60
+    
+    const pad = (num) => String(num).padStart(2, '0')
+    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+  } catch (e) {
+    return null
+  }
+}
+
 const AssetWorkLogModal = ({
   show,
   company = '',
@@ -148,6 +181,28 @@ const AssetWorkLogModal = ({
     return code || name || `Asset ID: ${log.asset}`
   }, [log, assetOptions])
 
+  const liveRunHours = useMemo(() => {
+    return calculateLiveRunHours(formData.start_time, formData.end_time)
+  }, [formData.start_time, formData.end_time])
+
+  const meterWarning = useMemo(() => {
+    if (formData.start_meter !== '' && formData.end_meter !== '') {
+      const startNum = Number(formData.start_meter)
+      const endNum = Number(formData.end_meter)
+      if (!isNaN(startNum) && !isNaN(endNum) && endNum < startNum) {
+        return 'Warning: End Meter is less than Start Meter.'
+      }
+    }
+    return null
+  }, [formData.start_meter, formData.end_meter])
+
+  const isSubmitDisabled = useMemo(() => {
+    if (submitting) return true
+    if (!isEdit && !formData.asset) return true
+    if (!formData.asset_meter_reading || !formData.asset_fuel_reading || !formData.work_date) return true
+    return false
+  }, [formData.asset, formData.asset_meter_reading, formData.asset_fuel_reading, formData.work_date, submitting, isEdit])
+
   const handleChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
   }
@@ -212,11 +267,6 @@ const AssetWorkLogModal = ({
       return
     }
 
-    if (endNum < startNum) {
-      setClientValidationError('End Meter cannot be less than Start Meter.')
-      return
-    }
-
     if (!formData.work_description.trim()) {
       setClientValidationError('Work Description is required.')
       return
@@ -226,8 +276,8 @@ const AssetWorkLogModal = ({
       asset_meter_reading: Number(formData.asset_meter_reading),
       asset_fuel_reading: Number(formData.asset_fuel_reading),
       work_date: formData.work_date,
-      start_time: formData.start_time,
-      end_time: formData.end_time,
+      start_time: formatTimeToHMS(formData.start_time),
+      end_time: formatTimeToHMS(formData.end_time),
       start_meter: startNum,
       end_meter: endNum,
       project: formData.project ? String(formData.project) : null,
@@ -436,6 +486,20 @@ const AssetWorkLogModal = ({
               </Form.Group>
             </Col>
 
+            {liveRunHours !== null && (
+              <Col md={12} className="mt-1">
+                <div className="alert alert-info py-1 px-2 mb-0 d-flex align-items-center justify-content-between rounded-1 fs-12">
+                  <span className="d-flex align-items-center gap-1 text-info fw-semibold">
+                    <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
+                    Preview Run Hours (Computed)
+                  </span>
+                  <span className="font-monospace fw-bold text-info fs-13">
+                    {liveRunHours}
+                  </span>
+                </div>
+              </Col>
+            )}
+
             {/* Start Meter */}
             <Col md={6}>
               <Form.Group>
@@ -469,6 +533,15 @@ const AssetWorkLogModal = ({
                 />
               </Form.Group>
             </Col>
+
+            {meterWarning && (
+              <Col md={12} className="mt-1">
+                <div className="alert alert-warning py-1 px-2 mb-0 d-flex align-items-center gap-1 rounded-1 fs-12 text-warning fw-semibold">
+                  <IconifyIcon icon="solar:danger-triangle-broken" className="fs-14" />
+                  {meterWarning}
+                </div>
+              </Col>
+            )}
 
             {/* Project Selection */}
             <Col md={4}>
@@ -543,7 +616,7 @@ const AssetWorkLogModal = ({
           <Button variant="secondary" onClick={onHide} disabled={submitting}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
+          <Button variant="primary" type="submit" disabled={isSubmitDisabled}>
             {submitting ? (
               <>
                 <Spinner animation="border" size="sm" className="me-1" />
