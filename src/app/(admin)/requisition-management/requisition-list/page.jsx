@@ -441,6 +441,7 @@ const RequisitionListPage = () => {
               isApprovedOnly={false}
               onProjectClick={(projectCode) => handleFilterChange('project', projectCode)}
               onStatusClick={(statusCode) => handleFilterChange('status', statusCode)}
+              onPriorityClick={(priorityCode) => handleFilterChange('priority', priorityCode)}
             />
 
             <Alert variant="primary" className="mb-3">

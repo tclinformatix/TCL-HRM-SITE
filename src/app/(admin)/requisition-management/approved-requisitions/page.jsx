@@ -394,6 +394,7 @@ const ApprovedRequisitionsPage = () => {
               stats={statistics}
               isApprovedOnly={true}
               onProjectClick={(projectCode) => handleFilterChange('project', projectCode)}
+              onPriorityClick={(priorityCode) => handleFilterChange('priority', priorityCode)}
             />
 
             {/* ── Table Section ────────────────────────────────── */}

@@ -11,7 +11,7 @@ import { formatAmount } from '@/utils/numberFormatter'
  * A premium dashboard statistics component for Approved Requisitions.
  * Displays KPI cards, priority distributions, and project allocations.
  */
-const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClick, onStatusClick }) => {
+const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClick, onStatusClick, onPriorityClick }) => {
   const [isOpen, setIsOpen] = useState(true)
   const [animate, setAnimate] = useState(false)
 
@@ -449,7 +449,19 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
                       }
 
                       return (
-                        <div key={key} className="priority-item hover-translate-x transition-all">
+                        <div
+                          key={key}
+                          className="priority-item hover-translate-x transition-all"
+                          onClick={() => onPriorityClick?.(key)}
+                          style={{ cursor: onPriorityClick ? 'pointer' : 'default' }}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              onPriorityClick?.(key)
+                            }
+                          }}
+                        >
                           <div className="d-flex justify-content-between align-items-center mb-1">
                             <span className="d-flex align-items-center gap-2">
                               <Badge bg={colorName} className="px-2 py-1 text-uppercase fw-semibold" style={{ minWidth: '65px' }}>
@@ -544,6 +556,12 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
           cursor: pointer;
         }
         .status-item:hover .text-dark {
+          color: #3b82f6 !important;
+        }
+        .priority-item {
+          cursor: pointer;
+        }
+        .priority-item:hover .text-dark {
           color: #3b82f6 !important;
         }
         .hover-translate-x:hover {
