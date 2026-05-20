@@ -1,3 +1,4 @@
+import { truncateText } from '@/utils/text'
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
@@ -37,7 +38,7 @@ export const useAssetWorkLogTableConfig = ({
           const assetObj = assetMap.get(value)
           return (
             <span
-              className="entity-name-link fw-semibold cursor-pointer text-primary"
+              className="entity-name-link fw-semibold cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation()
                 router.push(`/asset-management/asset-work-log/${record.id}?company=${company}`)
@@ -78,17 +79,17 @@ export const useAssetWorkLogTableConfig = ({
       {
         key: 'project_name',
         label: 'Project',
-        render: (value) => value || '—',
+        render: (value) => truncateText(value || '—', 10),
       },
       {
         key: 'operator_name',
         label: 'Operator',
-        render: (value) => value || '—',
+        render: (value) => truncateText(value || '—', 10),
       },
       {
         key: 'cost_center_name',
         label: 'Cost Center',
-        render: (value) => value || '—',
+        render: (value) => truncateText(value || '—', 15),
       },
     ],
     [assetMap, router, company],

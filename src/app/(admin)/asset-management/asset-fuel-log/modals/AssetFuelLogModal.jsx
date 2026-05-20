@@ -238,6 +238,7 @@ const AssetFuelLogModal = ({
                 </Form.Label>
                 <Form.Control
                   type="date"
+                  max={new Date().toISOString().split('T')[0]}
                   value={formData.fuel_date}
                   onChange={(e) => handleChange('fuel_date', e.target.value)}
                   required

@@ -10,7 +10,7 @@ const EMPTY_FORM = {
   name: '',
   interval_days: '',
   interval_hours: '',
-  last_service_date: '',
+  last_service_date: new Date().toISOString().split('T')[0],
   last_service_hour_meter: '',
   active: true,
 }
@@ -112,9 +112,7 @@ const AssetMaintenancePlanModal = ({
       const today = new Date()
       selectedDate.setHours(0, 0, 0, 0)
       today.setHours(0, 0, 0, 0)
-      if (selectedDate > today) {
-        return 'Service date in future.'
-      }
+
     } catch {}
     return ''
   }, [formData.last_service_date])
@@ -305,8 +303,9 @@ const AssetMaintenancePlanModal = ({
                 <Form.Label>Last Service Date</Form.Label>
                 <Form.Control
                   type="date"
+                  max={new Date().toISOString().split('T')[0]}
                   value={formData.last_service_date}
-                  onChange={(e) => handleChange('last_service_date', e.target.value)}
+                  disabled={true}
                 />
                 {serviceDateWarning && (
                   <div className="text-warning fs-12 mt-1 fw-medium d-flex align-items-center">

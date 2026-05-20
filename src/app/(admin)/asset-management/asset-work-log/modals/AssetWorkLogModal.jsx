@@ -447,6 +447,7 @@ const AssetWorkLogModal = ({
                 </Form.Label>
                 <Form.Control
                   type="date"
+                  max={new Date().toISOString().split('T')[0]}
                   value={formData.work_date}
                   onChange={(e) => handleChange('work_date', e.target.value)}
                   required

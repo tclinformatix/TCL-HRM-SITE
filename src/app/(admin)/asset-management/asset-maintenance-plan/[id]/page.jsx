@@ -78,9 +78,7 @@ const AssetMaintenancePlanDetailsPage = () => {
       const today = new Date()
       selectedDate.setHours(0, 0, 0, 0)
       today.setHours(0, 0, 0, 0)
-      if (selectedDate > today) {
-        return 'Service date in future.'
-      }
+
     } catch {}
     return ''
   }, [formData.last_service_date])
@@ -97,7 +95,7 @@ const AssetMaintenancePlanDetailsPage = () => {
         name: details?.name || '',
         interval_days: details?.interval_days !== null && details?.interval_days !== undefined ? String(details.interval_days) : '',
         interval_hours: details?.interval_hours !== null && details?.interval_hours !== undefined ? String(details.interval_hours) : '',
-        last_service_date: details?.last_service_date || '',
+        last_service_date: details?.last_service_date || new Date().toISOString().split('T')[0],
         last_service_hour_meter: details?.last_service_hour_meter !== null && details?.last_service_hour_meter !== undefined ? String(details.last_service_hour_meter) : '',
         active: details?.active ?? true,
       })
@@ -127,7 +125,7 @@ const AssetMaintenancePlanDetailsPage = () => {
         name: plan.name || '',
         interval_days: plan.interval_days !== null && plan.interval_days !== undefined ? String(plan.interval_days) : '',
         interval_hours: plan.interval_hours !== null && plan.interval_hours !== undefined ? String(plan.interval_hours) : '',
-        last_service_date: plan.last_service_date || '',
+        last_service_date: plan.last_service_date || new Date().toISOString().split('T')[0],
         last_service_hour_meter: plan.last_service_hour_meter !== null && plan.last_service_hour_meter !== undefined ? String(plan.last_service_hour_meter) : '',
         active: plan.active ?? true,
       })
@@ -142,7 +140,7 @@ const AssetMaintenancePlanDetailsPage = () => {
         name: plan.name || '',
         interval_days: plan.interval_days !== null && plan.interval_days !== undefined ? String(plan.interval_days) : '',
         interval_hours: plan.interval_hours !== null && plan.interval_hours !== undefined ? String(plan.interval_hours) : '',
-        last_service_date: plan.last_service_date || '',
+        last_service_date: plan.last_service_date || new Date().toISOString().split('T')[0],
         last_service_hour_meter: plan.last_service_hour_meter !== null && plan.last_service_hour_meter !== undefined ? String(plan.last_service_hour_meter) : '',
         active: plan.active ?? true,
       })
@@ -425,9 +423,8 @@ const AssetMaintenancePlanDetailsPage = () => {
                         <Form.Label>Last Service Date</Form.Label>
                         <Form.Control
                           type="date"
-                          value={formData.last_service_date}
-                          onChange={(e) => handleChange('last_service_date', e.target.value)}
-                          disabled={updating}
+                          disabled={true}
+                          value={formData.last_service_date || new Date().toISOString().split('T')[0]}
                         />
                         {serviceDateWarning && (
                           <div className="text-warning fs-12 mt-1 fw-medium d-flex align-items-center">
