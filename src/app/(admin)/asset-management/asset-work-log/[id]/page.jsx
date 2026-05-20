@@ -361,7 +361,7 @@ const AssetWorkLogDetailsPage = () => {
                   </Button>
                 )}
 
-                {can.delete && !editMode && log?.can_delete === true && (
+                {can.delete && !editMode && (
                   <Button variant="danger" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleDeleteClick}>
                     <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
                     Delete

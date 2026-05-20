@@ -111,7 +111,7 @@ export const useAssetWorkLogTableConfig = ({
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
-        visible: (log) => can.delete && log?.can_delete === true,
+        visible: (log) => can.delete,
         onClick: (log) => {
           setSelectedLog(log)
           setDeleteError('')
