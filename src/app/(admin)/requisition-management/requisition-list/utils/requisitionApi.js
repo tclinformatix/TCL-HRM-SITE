@@ -139,7 +139,7 @@ export const requisitionApi = {
     getHistory: async (id = null) => {
         const url = id
             ? `${API_BASE_URL}/api/requisition-management/requisitions/${id}/get-history/`
-            : `${API_BASE_URL}/api/requisition-management/requisitions/get-history/`;
+            : `${API_BASE_URL}/api/requisition-management/requisitions/get-model-history/`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
