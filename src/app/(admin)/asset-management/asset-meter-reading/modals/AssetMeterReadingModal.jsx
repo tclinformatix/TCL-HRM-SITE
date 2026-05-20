@@ -56,6 +56,7 @@ const AssetMeterReadingModal = ({
   assetOptions = [],
   meterTypeOptions = [],
   reading = null, // if passed, we are editing
+  defaultAssetId = '',
   onHide,
   onSave,
   submitting,
@@ -76,10 +77,13 @@ const AssetMeterReadingModal = ({
         source_note: reading.source_note || '',
       })
     } else {
-      setFormData(EMPTY_FORM)
+      setFormData({
+        ...EMPTY_FORM,
+        asset: defaultAssetId ? String(defaultAssetId) : '',
+      })
     }
     setClientValidationError('')
-  }, [show, reading])
+  }, [show, reading, defaultAssetId])
 
   const modalErrorMessage = useMemo(() => toAlertErrorMessage(error), [error])
 
@@ -176,6 +180,7 @@ const AssetMeterReadingModal = ({
                   onChange={(e) => handleChange('asset', e.target.value)}
                   placeholder="Select asset..."
                   showIcon={false}
+                  disabled={Boolean(defaultAssetId)}
                 />
               )}
             </Col>

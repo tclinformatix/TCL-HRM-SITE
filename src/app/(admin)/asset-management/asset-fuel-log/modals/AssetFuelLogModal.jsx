@@ -62,6 +62,7 @@ const AssetFuelLogModal = ({
   fuelUnitOptions = [],
   supplierOptions = [],
   log = null, // if passed, we are editing
+  defaultAssetId = '',
   onHide,
   onSave,
   submitting,
@@ -87,10 +88,13 @@ const AssetFuelLogModal = ({
         notes: log.notes || '',
       })
     } else {
-      setFormData(EMPTY_FORM)
+      setFormData({
+        ...EMPTY_FORM,
+        asset: defaultAssetId ? String(defaultAssetId) : '',
+      })
     }
     setClientValidationError('')
-  }, [show, log])
+  }, [show, log, defaultAssetId])
 
   const modalErrorMessage = useMemo(() => toAlertErrorMessage(error), [error])
 
@@ -221,6 +225,7 @@ const AssetFuelLogModal = ({
                   onChange={(e) => handleChange('asset', e.target.value)}
                   placeholder="Select asset..."
                   showIcon={false}
+                  disabled={Boolean(defaultAssetId)}
                 />
               )}
             </Col>

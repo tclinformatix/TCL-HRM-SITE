@@ -431,6 +431,7 @@ const AssetFuelLogPage = () => {
           fuelUnitOptions={fuelUnitDropdownOptions}
           supplierOptions={supplierDropdownOptions}
           log={null}
+          defaultAssetId={assetId}
           onHide={() => {
             setShowCreateModal(false)
             setModalError('')
