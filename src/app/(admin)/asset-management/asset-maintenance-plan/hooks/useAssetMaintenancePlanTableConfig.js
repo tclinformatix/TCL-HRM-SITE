@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { truncateText } from '@/utils/text'
 
 export const useAssetMaintenancePlanTableConfig = ({
   can,
@@ -51,7 +52,7 @@ export const useAssetMaintenancePlanTableConfig = ({
       {
         key: 'name',
         label: 'Plan Name',
-        render: (value) => value || '—',
+        render: (value) => truncateText(value, 30),
       },
       {
         key: 'interval_days',

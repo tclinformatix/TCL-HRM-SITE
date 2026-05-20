@@ -70,6 +70,21 @@ const AssetMaintenancePlanDetailsPage = () => {
   const [deleteError, setDeleteError] = useTimedState('')
   const [deleting, setDeleting] = useState(false)
 
+  // 6. Live Service Date Warning calculation
+  const serviceDateWarning = useMemo(() => {
+    if (!formData.last_service_date) return ''
+    try {
+      const selectedDate = new Date(formData.last_service_date)
+      const today = new Date()
+      selectedDate.setHours(0, 0, 0, 0)
+      today.setHours(0, 0, 0, 0)
+      if (selectedDate > today) {
+        return 'Service date in future.'
+      }
+    } catch {}
+    return ''
+  }, [formData.last_service_date])
+
   const loadData = useCallback(async () => {
     if (!planId) return
 
@@ -143,24 +158,64 @@ const AssetMaintenancePlanDetailsPage = () => {
 
     setValidationError('')
 
-    if (!formData.name.trim()) {
-      setValidationError('Plan name is required.')
+    // 4. Name: Non-empty, max 150 chars
+    if (!formData.name.trim() || formData.name.trim().length > 150) {
+      setValidationError('Plan name is required and must be ≤ 150 characters.')
       return
     }
 
-    if (!formData.interval_days && !formData.interval_hours) {
-      setValidationError('At least one of Interval Days or Interval Hours must be specified.')
+    // 1. Interval XOR: Either interval_days OR interval_hours, not both, not neither
+    const hasDays = formData.interval_days !== '' && formData.interval_days !== null && formData.interval_days !== undefined
+    const hasHours = formData.interval_hours !== '' && formData.interval_hours !== null && formData.interval_hours !== undefined
+    if ((hasDays && hasHours) || (!hasDays && !hasHours)) {
+      setValidationError('Provide either interval days or interval hours, but not both.')
       return
+    }
+
+    // 2. interval_days: Positive integer > 0 (if provided)
+    if (hasDays) {
+      const daysVal = Number(formData.interval_days)
+      if (isNaN(daysVal) || daysVal <= 0 || !Number.isInteger(daysVal)) {
+        setValidationError('Must be greater than 0.')
+        return
+      }
+    }
+
+    // 3. interval_hours: Decimal > 0 (if provided)
+    if (hasHours) {
+      const hoursVal = Number(formData.interval_hours)
+      if (isNaN(hoursVal) || hoursVal <= 0) {
+        setValidationError('Must be greater than 0.')
+        return
+      }
+    }
+
+    // 6. last_service_date validation
+    if (formData.last_service_date) {
+      const selectedDate = new Date(formData.last_service_date)
+      if (isNaN(selectedDate.getTime())) {
+        setValidationError('Invalid date format.')
+        return
+      }
+    }
+
+    // 7. last_service_hour_meter: Valid decimal >= 0 (if provided)
+    if (formData.last_service_hour_meter !== '' && formData.last_service_hour_meter !== null && formData.last_service_hour_meter !== undefined) {
+      const meterVal = Number(formData.last_service_hour_meter)
+      if (isNaN(meterVal) || meterVal < 0) {
+        setValidationError('Must be a valid number ≥ 0.')
+        return
+      }
     }
 
     setUpdating(true)
     try {
       const payload = {
         name: formData.name.trim(),
-        interval_days: formData.interval_days ? parseInt(formData.interval_days, 10) : null,
-        interval_hours: formData.interval_hours ? parseInt(formData.interval_hours, 10) : null,
+        interval_days: hasDays ? parseInt(formData.interval_days, 10) : null,
+        interval_hours: hasHours ? parseFloat(formData.interval_hours) : null,
         last_service_date: formData.last_service_date || null,
-        last_service_hour_meter: formData.last_service_hour_meter ? parseFloat(formData.last_service_hour_meter) : null,
+        last_service_hour_meter: formData.last_service_hour_meter !== '' ? parseFloat(formData.last_service_hour_meter) : null,
         active: Boolean(formData.active),
       }
 
@@ -346,7 +401,7 @@ const AssetMaintenancePlanDetailsPage = () => {
                           value={formData.interval_days}
                           onChange={(e) => handleChange('interval_days', e.target.value)}
                           placeholder="e.g. 30"
-                          disabled={updating}
+                          disabled={updating || (formData.interval_hours !== '' && formData.interval_hours !== null && formData.interval_hours !== undefined)}
                         />
                       </Form.Group>
                     </Col>
@@ -356,11 +411,11 @@ const AssetMaintenancePlanDetailsPage = () => {
                         <Form.Label>Interval (Hours)</Form.Label>
                         <Form.Control
                           type="number"
-                          step="1"
+                          step="0.01"
                           value={formData.interval_hours}
                           onChange={(e) => handleChange('interval_hours', e.target.value)}
-                          placeholder="e.g. 250"
-                          disabled={updating}
+                          placeholder="e.g. 250.00"
+                          disabled={updating || (formData.interval_days !== '' && formData.interval_days !== null && formData.interval_days !== undefined)}
                         />
                       </Form.Group>
                     </Col>
@@ -374,6 +429,12 @@ const AssetMaintenancePlanDetailsPage = () => {
                           onChange={(e) => handleChange('last_service_date', e.target.value)}
                           disabled={updating}
                         />
+                        {serviceDateWarning && (
+                          <div className="text-warning fs-12 mt-1 fw-medium d-flex align-items-center">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                            {serviceDateWarning}
+                          </div>
+                        )}
                       </Form.Group>
                     </Col>
 
