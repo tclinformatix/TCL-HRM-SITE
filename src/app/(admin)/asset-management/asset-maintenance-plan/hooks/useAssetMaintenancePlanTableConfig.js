@@ -39,7 +39,7 @@ export const useAssetMaintenancePlanTableConfig = ({
           const assetObj = assetMap.get(value)
           return (
             <span
-              className="entity-name-link fw-semibold cursor-pointer text-primary"
+              className="entity-name-link fw-semibold cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation()
                 router.push(`/asset-management/asset-maintenance-plan/${record.id}?company=${company}`)
