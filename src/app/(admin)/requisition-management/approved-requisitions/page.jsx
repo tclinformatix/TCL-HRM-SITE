@@ -82,6 +82,7 @@ const ApprovedRequisitionsPage = () => {
   }, [requisitions])
 
   const [projectOptions, setProjectOptions] = useState([])
+  const [priorityOptions, setPriorityOptions] = useState([])
 
 
   const companyName = useMemo(() => {
@@ -188,6 +189,9 @@ const ApprovedRequisitionsPage = () => {
         
         const companyList = utilsData.companies || []
         setCompanies(companyList)
+
+        const priorityOpts = Object.entries(utilsData.requisition_priority || {}).map(([value, label]) => ({ value, label }))
+        setPriorityOptions(priorityOpts)
 
         let targetCompanyId = searchParams.get('company') || searchParams.get('company_id')
         if (companyList.length > 0) {
@@ -387,6 +391,7 @@ const ApprovedRequisitionsPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               projectOptions={projectOptions}
+              priorityOptions={priorityOptions}
             />
 
             {/* ── Statistics Summary ──────────────────────────── */}

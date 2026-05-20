@@ -52,7 +52,7 @@ const ApprovedRequisitionFilters = ({
       <CardBody className="py-2">
         <Row className="align-items-end g-2">
           {/* Company */}
-          <Col xs={12} sm={6} md={3} lg={3}>
+          <Col xs={12} sm={6} md={4} lg={2}>
             <UniversalSearchableDropdown
               className="w-100"
               options={companyOptions}
@@ -66,7 +66,7 @@ const ApprovedRequisitionFilters = ({
           </Col>
 
           {/* Project */}
-          <Col xs={12} sm={6} md={3} lg={3}>
+          <Col xs={12} sm={6} md={4} lg={2}>
             <UniversalSearchableDropdown
               className="w-100"
               options={projectOptions}
@@ -80,8 +80,22 @@ const ApprovedRequisitionFilters = ({
             />
           </Col>
 
+          {/* Priority */}
+          <Col xs={12} sm={6} md={4} lg={2}>
+            <UniversalSearchableDropdown
+              className="w-100"
+              options={priorityOptions}
+              value={filters.priority || ''}
+              label="Priority"
+              onChange={(e) => onFilterChange('priority', e.target.value)}
+              placeholder="All priorities"
+              showIcon={false}
+              compact={true}
+            />
+          </Col>
+
           {/* Approval Date From */}
-          <Col xs={12} sm={6} md={3} lg={3}>
+          <Col xs={12} sm={6} md={6} lg={3}>
             <Form.Group>
               <Form.Label className="mb-1 small text-muted fw-medium">Approval Date From</Form.Label>
               <Form.Control
@@ -97,7 +111,7 @@ const ApprovedRequisitionFilters = ({
           </Col>
 
           {/* Approval Date To */}
-          <Col xs={12} sm={6} md={3} lg={3}>
+          <Col xs={12} sm={6} md={6} lg={3}>
             <Form.Group>
               <Form.Label className="mb-1 small text-muted fw-medium">Approval Date To</Form.Label>
               <Form.Control
