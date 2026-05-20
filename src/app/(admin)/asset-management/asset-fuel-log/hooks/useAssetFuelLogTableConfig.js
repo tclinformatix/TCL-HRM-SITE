@@ -44,7 +44,7 @@ export const useAssetFuelLogTableConfig = ({
                 e.stopPropagation()
                 router.push(`/asset-management/asset-fuel-log/${record.id}?company=${company}`)
               }}>
-              {assetObj?.name || '—'}
+              {record.asset_name || '—'}
             </span>
           )
         },

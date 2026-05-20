@@ -34,11 +34,10 @@ export const useAssetMeterReadingTableConfig = ({
       {
         key: 'asset',
         label: 'Asset Name',
-        render: (value) => {
-          const assetObj = assetMap.get(value)
+        render: (value, record) => {
           return (
             <span className="entity-name-link fw-semibold cursor-pointer">
-              {assetObj?.name || '—'}
+              {record.asset_name || '—'}
             </span>
           )
         },

@@ -43,11 +43,11 @@ export const useAssetWorkLogTableConfig = ({
                 e.stopPropagation()
                 router.push(`/asset-management/asset-work-log/${record.id}?company=${company}`)
               }}>
-              {assetObj?.name || '—'}
+              {record.asset_name || '—'}
             </span>
           )
         },
-      },
+      },  
       {
         key: 'work_date',
         label: 'Work Date',

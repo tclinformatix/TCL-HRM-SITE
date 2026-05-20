@@ -44,7 +44,7 @@ export const useAssetMaintenancePlanTableConfig = ({
                 e.stopPropagation()
                 router.push(`/asset-management/asset-maintenance-plan/${record.id}?company=${company}`)
               }}>
-              {assetObj?.name || '—'}
+              {record.asset_name || '—'}
             </span>
           )
         },
