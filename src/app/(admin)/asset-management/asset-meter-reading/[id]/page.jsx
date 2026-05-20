@@ -296,7 +296,7 @@ const AssetMeterReadingDetailsPage = () => {
                 {!editMode && can.auditView && (
                   <Button variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
                     <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    View History
+                    History
                   </Button>
                 )}
               </div>

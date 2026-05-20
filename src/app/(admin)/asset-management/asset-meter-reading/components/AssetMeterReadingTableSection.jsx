@@ -44,7 +44,7 @@ const AssetMeterReadingTableSection = ({
               </InputGroup.Text>
               <Form.Control
                 className="border-start-0 bg-light"
-                placeholder="Asset code..."
+                placeholder="Asset name, asset code..."
                 value={searchText}
                 onChange={(e) => onSearchChange(e.target.value)}
                 disabled={!company}
