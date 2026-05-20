@@ -75,12 +75,7 @@ export const useAssetMeterReadingTableConfig = ({
             </div>
           )
         },
-      },
-      {
-        key: 'source_note',
-        label: 'Source Note',
-        render: (value) => <span className="text-muted text-wrap">{truncateText(value || '—', 50)}</span>,
-      },
+      }
     ],
     [assetMap],
   )
