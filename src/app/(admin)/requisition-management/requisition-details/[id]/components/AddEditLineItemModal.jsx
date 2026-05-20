@@ -75,8 +75,8 @@ const AddEditLineItemModal = ({
       setForm({
         requisition_item_type: lineItem.requisition_item_type ?? 'RAW_MATERIAL',
         project_work: lineItem.project_work ?? '',
-        boq_header: '',
-        boq_line_item: '',
+        boq_header: lineItem.boq_header_id ?? (typeof lineItem.boq_header === 'object' ? lineItem.boq_header?.id : lineItem.boq_header) ?? '',
+        boq_line_item: lineItem.boq_header_line_item_id ?? (typeof lineItem.boq_line_item === 'object' ? lineItem.boq_line_item?.id : lineItem.boq_line_item) ?? '',
         requisition_quantity: lineItem.requisition_quantity ?? '',
         unit_price: lineItem.unit_price ?? '0',
         requisition_remarks: lineItem.requisition_remarks ?? '',
@@ -150,6 +150,16 @@ const AddEditLineItemModal = ({
     return () => { cancelled = true }
   }, [form.boq_line_item, form.requisition_item_type]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Auto-resolve selectedBudgetItem from budgetItems if requisitionItem matches
+  useEffect(() => {
+    if (requisitionItem && budgetItems.length > 0) {
+      const item = budgetItems.find((i) => i.id === requisitionItem)
+      if (item) {
+        setSelectedBudgetItem(item)
+      }
+    }
+  }, [requisitionItem, budgetItems])
+
   // ── Cascade onChange handlers ──────────────────────────────────────────
   const handleTypeChange = (val) => {
     set('requisition_item_type', val)
@@ -200,6 +210,44 @@ const AddEditLineItemModal = ({
   }, [form.requisition_quantity, form.unit_price])
 
   const budgetStats = selectedBudgetItem?.budget_stats ?? null
+
+  const budgetQty = useMemo(() => {
+    if (selectedBudgetItem) {
+      return budgetStats?.budget_quantity ?? null
+    }
+    if (isEdit && lineItem) {
+      return lineItem.boq_planned_quantity ?? null
+    }
+    return null
+  }, [selectedBudgetItem, budgetStats, isEdit, lineItem])
+
+  const committedQty = useMemo(() => {
+    if (selectedBudgetItem) {
+      return budgetStats?.total_committed_quantity ?? null
+    }
+    if (isEdit && lineItem) {
+      return lineItem.total_committed_quantity_on_requisition_date ?? null
+    }
+    return null
+  }, [selectedBudgetItem, budgetStats, isEdit, lineItem])
+
+  const remainingQty = useMemo(() => {
+    if (selectedBudgetItem) {
+      return budgetStats?.remaining_quantity_on_budget ?? null
+    }
+    if (isEdit && lineItem) {
+      return lineItem.remaining_quantity_on_requisition_date ?? null
+    }
+    return null
+  }, [selectedBudgetItem, budgetStats, isEdit, lineItem])
+
+  const isQtyExceedsBudget = useMemo(() => {
+    if (budgetQty === null || budgetQty === undefined || budgetQty === '') return false
+    const limit = parseFloat(budgetQty)
+    const current = parseFloat(form.requisition_quantity)
+    if (isNaN(limit) || isNaN(current)) return false
+    return current > limit
+  }, [budgetQty, form.requisition_quantity])
 
   const resolvedItemTypes = itemTypes.length > 0 ? itemTypes : FALLBACK_ITEM_TYPES
 
@@ -256,9 +304,11 @@ const AddEditLineItemModal = ({
   const isLoading = loadingBase || loadingBoqH || loadingBoqLI || loadingBudget
   const canSubmitForm =
     !submitting &&
+    (isEdit ? (!form.boq_header || (!!form.boq_header && !!form.boq_line_item)) : (!!form.boq_header && !!form.boq_line_item)) &&
     !!requisitionItem &&
     !!form.requisition_quantity &&
     !!unit &&
+    !isQtyExceedsBudget &&
     (isEdit ? !loadingBase : !isLoading)
 
   // ── Render ─────────────────────────────────────────────────────────────
@@ -316,7 +366,9 @@ const AddEditLineItemModal = ({
             {/* ── BOQ Header ────────────────────────────────────────────── */}
             <div className="col-md-6">
               <Form.Group>
-                <Form.Label className="fw-medium small">BOQ Header</Form.Label>
+                <Form.Label className="fw-medium small">
+                  BOQ Header <span className="text-danger">*</span>
+                </Form.Label>
                 <UniversalSearchableDropdown
                   options={boqHeaderOptions}
                   value={form.boq_header}
@@ -326,6 +378,7 @@ const AddEditLineItemModal = ({
                   placeholder={loadingBoqH ? 'Loading…' : 'Select BOQ header…'}
                   disabled={!form.project_work || loadingBoqH}
                   showIcon={false}
+                  required={!isEdit}
                 />
               </Form.Group>
             </div>
@@ -333,7 +386,9 @@ const AddEditLineItemModal = ({
             {/* ── BOQ Item ──────────────────────────────────────────────── */}
             <div className="col-md-6">
               <Form.Group>
-                <Form.Label className="fw-medium small">BOQ Item</Form.Label>
+                <Form.Label className="fw-medium small">
+                  BOQ Item <span className="text-danger">*</span>
+                </Form.Label>
                 <UniversalSearchableDropdown
                   options={boqLineItemOptions}
                   value={form.boq_line_item}
@@ -343,6 +398,7 @@ const AddEditLineItemModal = ({
                   placeholder={loadingBoqLI ? 'Loading…' : 'Select BOQ item…'}
                   disabled={!form.boq_header || loadingBoqLI}
                   showIcon={false}
+                  required={!isEdit}
                 />
               </Form.Group>
             </div>
@@ -408,7 +464,7 @@ const AddEditLineItemModal = ({
                 <Form.Control
                   type="text"
                   readOnly
-                  value={budgetStats?.budget_quantity ?? '—'}
+                  value={budgetQty ?? '—'}
                   className="bg-light"
                 />
               </Form.Group>
@@ -419,7 +475,7 @@ const AddEditLineItemModal = ({
                 <Form.Control
                   type="text"
                   readOnly
-                  value={budgetStats?.total_committed_quantity ?? '—'}
+                  value={committedQty ?? '—'}
                   className="bg-light"
                 />
               </Form.Group>
@@ -430,7 +486,7 @@ const AddEditLineItemModal = ({
                 <Form.Control
                   type="text"
                   readOnly
-                  value={budgetStats?.remaining_quantity_on_budget ?? '—'}
+                  value={remainingQty ?? '—'}
                   className="bg-light"
                 />
               </Form.Group>
@@ -450,7 +506,11 @@ const AddEditLineItemModal = ({
                   onChange={(e) => set('requisition_quantity', e.target.value)}
                   required
                   placeholder="0.00"
+                  isInvalid={isQtyExceedsBudget}
                 />
+                <Form.Control.Feedback type="invalid">
+                  Requisition quantity cannot exceed the budget quantity ({budgetQty ?? '—'}).
+                </Form.Control.Feedback>
               </Form.Group>
             </div>
 
