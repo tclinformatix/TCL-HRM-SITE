@@ -213,6 +213,7 @@ const AssetMeterReadingDetailsPage = () => {
   const identityRows = useMemo(
     () => [
       ['Asset Code', reading?.asset_code, 'code'],
+      ['Asset Name', reading?.asset_name],
     ],
     [reading],
   )
@@ -249,7 +250,9 @@ const AssetMeterReadingDetailsPage = () => {
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
                 </Button>
-                <h5 className="mb-0">{reading?.asset_code || 'Meter Reading'}</h5>
+                <h5 className="mb-0">
+                  {reading?.asset_name ? `${reading.asset_name} (${reading.asset_code})` : (reading?.asset_code || 'Meter Reading')}
+                </h5>
               </div>
 
               <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
@@ -325,6 +328,13 @@ const AssetMeterReadingDetailsPage = () => {
                       <Form.Group>
                         <Form.Label>Asset Code</Form.Label>
                         <Form.Control value={toText(reading?.asset_code)} disabled />
+                      </Form.Group>
+                    </Col>
+
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label>Asset Name</Form.Label>
+                        <Form.Control value={toText(reading?.asset_name)} disabled />
                       </Form.Group>
                     </Col>
 

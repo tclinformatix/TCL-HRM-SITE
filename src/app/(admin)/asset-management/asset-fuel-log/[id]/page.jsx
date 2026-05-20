@@ -272,6 +272,7 @@ const AssetFuelLogDetailsPage = () => {
   const identityRows = useMemo(
     () => [
       ['Asset Code', log?.asset_code, 'code'],
+      ['Asset Name', log?.asset_name],
       ['Slip No', log?.slip_no],
       ['Fuel Date', log?.fuel_date, 'date'],
     ],
@@ -313,7 +314,9 @@ const AssetFuelLogDetailsPage = () => {
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
                 </Button>
-                <h5 className="mb-0">{log?.asset_code || 'Fuel Log'}</h5>
+                <h5 className="mb-0">
+                  {log?.asset_name ? `${log.asset_name} (${log.asset_code})` : (log?.asset_code || 'Fuel Log')}
+                </h5>
               </div>
 
               <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
@@ -389,6 +392,13 @@ const AssetFuelLogDetailsPage = () => {
                       <Form.Group>
                         <Form.Label>Asset Code</Form.Label>
                         <Form.Control value={toText(log?.asset_code)} disabled />
+                      </Form.Group>
+                    </Col>
+
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label>Asset Name</Form.Label>
+                        <Form.Control value={toText(log?.asset_name)} disabled />
                       </Form.Group>
                     </Col>
 

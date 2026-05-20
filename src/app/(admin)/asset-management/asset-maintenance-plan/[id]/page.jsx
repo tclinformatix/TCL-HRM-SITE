@@ -255,6 +255,7 @@ const AssetMaintenancePlanDetailsPage = () => {
   const identityRows = useMemo(
     () => [
       ['Asset Code', plan?.asset_code, 'code'],
+      ['Asset Name', plan?.asset_name],
       ['Plan Name', plan?.name],
       ['Status', plan?.active, 'active_badge'],
     ],
@@ -295,7 +296,9 @@ const AssetMaintenancePlanDetailsPage = () => {
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
                 </Button>
-                <h5 className="mb-0">{plan?.name || 'Maintenance Plan'}</h5>
+                <h5 className="mb-0">
+                  {plan?.asset_name ? `${plan.name} — ${plan.asset_name} (${plan.asset_code})` : (plan?.name || 'Maintenance Plan')}
+                </h5>
               </div>
 
               <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
@@ -367,10 +370,17 @@ const AssetMaintenancePlanDetailsPage = () => {
                   )}
 
                   <Row className="g-3">
-                    <Col md={12}>
+                    <Col md={6}>
                       <Form.Group>
                         <Form.Label>Asset Code</Form.Label>
                         <Form.Control value={toText(plan?.asset_code)} disabled />
+                      </Form.Group>
+                    </Col>
+
+                    <Col md={6}>
+                      <Form.Group>
+                        <Form.Label>Asset Name</Form.Label>
+                        <Form.Control value={toText(plan?.asset_name)} disabled />
                       </Form.Group>
                     </Col>
 
