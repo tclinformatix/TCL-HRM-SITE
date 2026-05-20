@@ -93,7 +93,7 @@ const AssetMaintenancePlanFilters = ({
 
             {canAuditViewModel && (
               <Button variant="secondary" size="sm" className="text-nowrap" onClick={onOpenHistory}>
-                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> Model History
+                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
               </Button>
             )}
           </Col>

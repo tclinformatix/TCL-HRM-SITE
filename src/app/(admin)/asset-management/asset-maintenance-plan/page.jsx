@@ -10,6 +10,7 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
@@ -427,21 +428,24 @@ const AssetMaintenancePlanPage = () => {
           error={deleteError}
         />
 
-        {/* Audit Trail Modals */}
+        {/* Single Record Audit History Modal */}
         {selectedPlan && (
           <RecordHistoryModal
             show={recordHistory.open}
-            onHide={recordHistory.hide}
-            title={`Audit History - ${selectedPlan.name}`}
-            fetchHistory={() => assetMaintenancePlanApi.getHistory(selectedPlan.id)}
+            onHide={() => {
+              recordHistory.hide()
+              setSelectedPlan(null)
+            }}
+            modelName="Asset Maintenance Plan"
+            fetchData={() => assetMaintenancePlanApi.getHistory(selectedPlan.id)}
           />
         )}
 
-        <RecordHistoryModal
+        {/* Global/Model Audit History Modal */}
+        <HistoryViewModal
           show={historyModal.open}
+          fetchData={assetMaintenancePlanApi.getHistory}
           onHide={historyModal.hide}
-          title="Audit History - Asset Maintenance Plan Model"
-          fetchHistory={() => assetMaintenancePlanApi.getHistory()}
         />
       </>
     </PageAccessGuard>
