@@ -42,10 +42,7 @@ const ApprovedRequisitionsPage = () => {
   const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
 
   // ── Permissions ───────────────────────────────────────────────────────────
-  const {
-    loading: permissionsLoading,
-    hasPermission,
-  } = usePagePermissions('approved-requisitions', ['view', 'audit-view', 'audit-view-model'])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('approved-requisitions', ['view', 'audit-view', 'audit-view-model'])
 
   const can = useMemo(
     () => ({
@@ -84,7 +81,6 @@ const ApprovedRequisitionsPage = () => {
   const [projectOptions, setProjectOptions] = useState([])
   const [priorityOptions, setPriorityOptions] = useState([])
 
-
   const companyName = useMemo(() => {
     return companies.find((c) => String(c.id) === String(company))?.company_name || ''
   }, [companies, company])
@@ -98,7 +94,7 @@ const ApprovedRequisitionsPage = () => {
         projects.map((p) => ({
           value: p.project_code,
           label: p.project_name || p.project_code,
-        }))
+        })),
       )
     } catch {
       // silent
@@ -128,9 +124,7 @@ const ApprovedRequisitionsPage = () => {
 
   // ── Tab Title ─────────────────────────────────────────────────────────────
   useEffect(() => {
-    document.title = companyName
-      ? `Approved Requisitions - ${companyName} - NEXORA`
-      : 'Approved Requisitions - NEXORA'
+    document.title = companyName ? `Approved Requisitions - ${companyName} - NEXORA` : 'Approved Requisitions - NEXORA'
     return () => {
       document.title = 'NEXORA'
     }
@@ -144,6 +138,7 @@ const ApprovedRequisitionsPage = () => {
       company: searchParams.get('company') || '',
       project: searchParams.get('project') || '',
       priority: searchParams.get('priority') || '',
+      raised_for_po: searchParams.get('raised_for_po') || '',
     }),
     [searchParams],
   )
@@ -186,7 +181,7 @@ const ApprovedRequisitionsPage = () => {
       try {
         const utilsData = await approvedRequisitionApi.getManagementUtils()
         setManagementUtils(utilsData)
-        
+
         const companyList = utilsData.companies || []
         setCompanies(companyList)
 
@@ -211,6 +206,7 @@ const ApprovedRequisitionsPage = () => {
           company: targetCompanyId || undefined,
           project: searchParams.get('project') || undefined,
           priority: searchParams.get('priority') || undefined,
+          raised_for_po: searchParams.get('raised_for_po') || undefined,
         }
 
         // Sync URL parameters
@@ -284,7 +280,7 @@ const ApprovedRequisitionsPage = () => {
       setPagination(EMPTY_PAGINATION)
       setSearchText('')
       activeBackendSearch.current = ''
-      
+
       const newFilters = {
         company: id,
         approval_date_from: '',
@@ -292,7 +288,7 @@ const ApprovedRequisitionsPage = () => {
         project: '',
         priority: '',
       }
-      
+
       await loadFilterOptions(id)
       fetchApprovedRequisitions(1, pageSizeRef.current, '', newFilters)
       patchUrl({ company: id, page: '1' }, ['approval_date_from', 'approval_date_to', 'project', 'priority', 'search'])
@@ -304,7 +300,7 @@ const ApprovedRequisitionsPage = () => {
     (key, value) => {
       if (key === 'approval_date_from' || key === 'approval_date_to') {
         const now = new Date()
-        
+
         // 1. Can't be in the future
         if (value) {
           const selectedDate = new Date(value.replace(' ', 'T'))
@@ -351,6 +347,7 @@ const ApprovedRequisitionsPage = () => {
       company,
       project: '',
       priority: '',
+      raised_for_po: '',
     }
     fetchApprovedRequisitions(1, pageSizeRef.current, '', defaultFilters)
   }, [fetchApprovedRequisitions, company])
@@ -417,21 +414,13 @@ const ApprovedRequisitionsPage = () => {
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(page) => fetchApprovedRequisitions(page, pageSizeRef.current, activeBackendSearch.current, urlFilters)}
               onRowClick={(row) => router.push(`/requisition-management/requisition-details/${row.id}?from=approved`)}
-              emptyText={
-                searchText
-                  ? `No approved requisitions match "${searchText}".`
-                  : 'No approved requisitions found for the selected filters.'
-              }
+              emptyText={searchText ? `No approved requisitions match "${searchText}".` : 'No approved requisitions found for the selected filters.'}
             />
           </Col>
         </Row>
 
         {/* ── Modals ──────────────────────────────────────────── */}
-        <HistoryViewModal
-          show={historyModal.open}
-          fetchData={approvedRequisitionApi.getHistory}
-          onHide={historyModal.hide}
-        />
+        <HistoryViewModal show={historyModal.open} fetchData={approvedRequisitionApi.getHistory} onHide={historyModal.hide} />
 
         <RecordHistoryModal
           show={recordHistory.open}

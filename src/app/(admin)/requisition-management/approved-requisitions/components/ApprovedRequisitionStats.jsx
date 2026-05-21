@@ -12,7 +12,7 @@ import PriorityDistributionCard from '@/app/(admin)/requisition-management/compo
 
 /**
  * ApprovedRequisitionStats
- * 
+ *
  * Requisition Statistics Dashboard Component.
  * Integrates premium, interactive statistics cards in a high-density,
  * completely responsive visual dashboard.
@@ -57,14 +57,14 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
     status_breakdown = {},
     priority_breakdown = {},
     po_stats = {},
-    overdue_stats = {}
+    overdue_stats = {},
   } = stats
 
   // Backward compatibility check for overdue count format
   const resolvedOverdueStats = {
     count: overdue_stats?.count ?? stats.overdue_count ?? 0,
     total_amount: overdue_stats?.total_amount ?? 0,
-    project_breakdown: overdue_stats?.project_breakdown ?? []
+    project_breakdown: overdue_stats?.project_breakdown ?? [],
   }
 
   return (
@@ -79,12 +79,8 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
           variant="link"
           className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
           onClick={handleToggle}
-          aria-expanded={isOpen}
-        >
-          <IconifyIcon
-            icon={isOpen ? 'solar:eye-closed-broken' : 'solar:eye-broken'}
-            className="fs-16"
-          />
+          aria-expanded={isOpen}>
+          <IconifyIcon icon={isOpen ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
           {isOpen ? 'Hide Analytics' : 'Show Analytics'}
         </Button>
       </div>
@@ -119,21 +115,16 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
               </Col>
             )}
 
-            {/* Card 3: PO Fulfillment & PO Breakdown */}
-            <Col xs={12} md={6} lg={4} xl>
-              <POFulfillmentCard
-                poStats={po_stats}
-                animate={animate}
-              />
-            </Col>
+            {/* Card 3: PO Fulfillment & PO Breakdown (only for approved view) */}
+            {isApprovedOnly && (
+              <Col xs={12} md={6} lg={4} xl>
+                <POFulfillmentCard poStats={po_stats} animate={animate} />
+              </Col>
+            )}
 
             {/* Card 4: Overdue Deliveries & Project Overdue Breakdown */}
             <Col xs={12} md={6} lg={4} xl>
-              <OverdueDeliveriesCard
-                overdueStats={resolvedOverdueStats}
-                animate={animate}
-                onProjectClick={onProjectClick}
-              />
+              <OverdueDeliveriesCard overdueStats={resolvedOverdueStats} animate={animate} onProjectClick={onProjectClick} />
             </Col>
 
             {/* Card 5: Priority Scale Distribution */}
@@ -158,7 +149,10 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
 
         /* Unified Stat Cards */
         .unified-stat-card {
-          transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+          transition:
+            transform 0.25s ease,
+            box-shadow 0.25s ease,
+            border-color 0.25s ease;
           border-radius: 12px;
           min-height: 380px;
           height: 380px;
@@ -168,7 +162,7 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
           transform: translateY(-4px);
           box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important;
         }
-        
+
         .border-primary-subtle {
           border-left: 4px solid var(--bs-primary) !important;
         }
