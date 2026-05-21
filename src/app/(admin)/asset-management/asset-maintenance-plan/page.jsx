@@ -97,50 +97,44 @@ const AssetMaintenancePlanPage = () => {
   }, [companyName])
 
   // Fetch plans
-  const fetchPlans = useCallback(
-    async (companyId, page, size, filters = {}) => {
-      if (!companyId) return
-      setTableLoading(true)
-      try {
-        const data = await assetMaintenancePlanApi.get(companyId, size, page, filters)
-        setPlans(data.results || [])
-        setPagination({
-          currentPage: data.current_page ?? 1,
-          totalPage: data.total_pages ?? 1,
-          previousPage: data.previous,
-          nextPage: data.next,
-          totalRecords: data.count ?? 0,
-        })
-      } catch (err) {
-        showToast(err.message || 'Failed to fetch maintenance plans.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    [],
-  )
+  const fetchPlans = useCallback(async (companyId, page, size, filters = {}) => {
+    if (!companyId) return
+    setTableLoading(true)
+    try {
+      const data = await assetMaintenancePlanApi.get(companyId, size, page, filters)
+      setPlans(data.results || [])
+      setPagination({
+        currentPage: data.current_page ?? 1,
+        totalPage: data.total_pages ?? 1,
+        previousPage: data.previous,
+        nextPage: data.next,
+        totalRecords: data.count ?? 0,
+      })
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch maintenance plans.', 'danger')
+    } finally {
+      setTableLoading(false)
+    }
+  }, [])
 
   // Fetch utils for dropdowns (assets, status)
-  const loadOptions = useCallback(
-    async (companyId) => {
-      if (!companyId) {
-        setAssets([])
-        setStatusOptionsMap({})
-        return
-      }
+  const loadOptions = useCallback(async (companyId) => {
+    if (!companyId) {
+      setAssets([])
+      setStatusOptionsMap({})
+      return
+    }
 
-      try {
-        const utils = await assetMaintenancePlanApi.getUtils(companyId)
-        setAssets(Array.isArray(utils?.assets) ? utils.assets : [])
-        setStatusOptionsMap(utils?.asset_maintainance_plan_status || {})
-      } catch (err) {
-        setAssets([])
-        setStatusOptionsMap({})
-        showToast(err.message || 'Failed to load options.', 'danger')
-      }
-    },
-    [],
-  )
+    try {
+      const utils = await assetMaintenancePlanApi.getUtils(companyId)
+      setAssets(Array.isArray(utils?.assets) ? utils.assets : [])
+      setStatusOptionsMap(utils?.asset_maintainance_plan_status || {})
+    } catch (err) {
+      setAssets([])
+      setStatusOptionsMap({})
+      showToast(err.message || 'Failed to load options.', 'danger')
+    }
+  }, [])
 
   // Initialize companies and default selection
   useEffect(() => {
@@ -151,7 +145,7 @@ const AssetMaintenancePlanPage = () => {
         setCompanies(companyList)
 
         if (companyList.length > 0) {
-          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
+          const urlCompanyId = searchParams.get('company')
           let targetCompanyId = urlCompanyId
 
           if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
@@ -200,14 +194,12 @@ const AssetMaintenancePlanPage = () => {
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
   const assetFilterOptions = useMemo(
-    () => assets.map((item) => ({ value: String(item.id), label: `${item.name} (${item.asset_code})`, name: item.name, asset_code: item.asset_code })),
+    () =>
+      assets.map((item) => ({ value: String(item.id), label: `${item.name} (${item.asset_code})`, name: item.name, asset_code: item.asset_code })),
     [assets],
   )
 
-  const statusDropdownOptions = useMemo(
-    () => Object.entries(statusOptionsMap || {}).map(([value, label]) => ({ value, label })),
-    [statusOptionsMap],
-  )
+  const statusDropdownOptions = useMemo(() => Object.entries(statusOptionsMap || {}).map(([value, label]) => ({ value, label })), [statusOptionsMap])
 
   const handleResetFilter = useCallback(() => {
     setSearchText('')
@@ -333,7 +325,13 @@ const AssetMaintenancePlanPage = () => {
   }, [plans, pagination])
 
   if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Asset Management" title="Asset Maintenance Plans" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    return (
+      <LoadingComponent
+        subName="Asset Management"
+        title="Asset Maintenance Plans"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      />
+    )
   }
 
   return (
@@ -367,12 +365,7 @@ const AssetMaintenancePlanPage = () => {
             />
 
             {company && (
-              <AssetMaintenancePlanStats
-                totalPlans={stats.total}
-                activePlans={stats.active}
-                inactivePlans={stats.inactive}
-                loading={tableLoading}
-              />
+              <AssetMaintenancePlanStats totalPlans={stats.total} activePlans={stats.active} inactivePlans={stats.inactive} loading={tableLoading} />
             )}
 
             <AssetMaintenancePlanTableSection
@@ -442,11 +435,7 @@ const AssetMaintenancePlanPage = () => {
         )}
 
         {/* Global/Model Audit History Modal */}
-        <HistoryViewModal
-          show={historyModal.open}
-          fetchData={assetMaintenancePlanApi.getHistory}
-          onHide={historyModal.hide}
-        />
+        <HistoryViewModal show={historyModal.open} fetchData={assetMaintenancePlanApi.getHistory} onHide={historyModal.hide} />
       </>
     </PageAccessGuard>
   )
