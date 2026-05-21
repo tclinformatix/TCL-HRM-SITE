@@ -94,6 +94,24 @@ const ApprovedRequisitionFilters = ({
             />
           </Col>
 
+          {/* PO Raised Filter */}
+          <Col xs={12} sm={6} md={4} lg={2}>
+            <UniversalSearchableDropdown
+              className="w-100"
+              options={[
+                { value: '', label: 'All PO' },
+                { value: 'true', label: 'PO Raised' },
+                { value: 'false', label: 'Pending PO' },
+              ]}
+              value={filters.raised_for_po || ''}
+              label="PO Status"
+              onChange={(e) => onFilterChange('raised_for_po', e.target.value)}
+              placeholder="All PO"
+              showIcon={false}
+              compact={true}
+            />
+          </Col>
+
           {/* Approval Date From */}
           <Col xs={12} sm={6} md={6} lg={3}>
             <Form.Group>
@@ -136,18 +154,11 @@ const ApprovedRequisitionFilters = ({
               size="sm"
               onClick={onClearFilters}
               style={{ height: 38 }}
-              className="d-inline-flex align-items-center"
-            >
+              className="d-inline-flex align-items-center">
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>
             {canAuditViewModel && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={onOpenHistory}
-                style={{ height: 38 }}
-                className="d-inline-flex align-items-center"
-              >
+              <Button variant="secondary" size="sm" onClick={onOpenHistory} style={{ height: 38 }} className="d-inline-flex align-items-center">
                 <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
               </Button>
             )}

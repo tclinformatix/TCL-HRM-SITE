@@ -23,9 +23,6 @@ const RequisitionTableSection = ({
   onPageChange,
   onRowClick,
   emptyAction,
-  canCreate = false,
-  onCreateRequisition,
-  createLabel = 'Create Requisition',
   searchPlaceholder = 'Search requisition no, description…',
   emptyText,
 }) => {
@@ -62,13 +59,6 @@ const RequisitionTableSection = ({
               </Button>
             )}
           </InputGroup>
-
-          {canCreate && (
-            <Button variant="primary" size="sm" onClick={onCreateRequisition} style={{ whiteSpace: 'nowrap' }}>
-              <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-              {createLabel}
-            </Button>
-          )}
         </div>
       </div>
 

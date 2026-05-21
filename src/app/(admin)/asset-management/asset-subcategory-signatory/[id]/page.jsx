@@ -137,7 +137,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     if (!recordId) return
 
     setPageLoading(true)
-    setError('')
     try {
       const data = await assetSubCategorySignatoryApi.getDetail(recordId)
       setDetail(data)
@@ -262,7 +261,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     } finally {
       setSavingEdit(false)
     }
-  }, [buildEditForm, detail, editForm, loadDetail, recordId, showAlert])
+  }, [buildEditForm, detail, editForm, loadDetail, recordId])
 
   const handleBack = useCallback(() => {
     const query = searchParams.toString()
