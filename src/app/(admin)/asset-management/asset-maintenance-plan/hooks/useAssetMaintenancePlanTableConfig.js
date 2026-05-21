@@ -11,7 +11,6 @@ export const useAssetMaintenancePlanTableConfig = ({
   setShowDeleteModal,
   setSelectedPlan,
   recordHistory,
-  onEdit,
 }) => {
   const assetMap = useMemo(() => {
     const map = new Map()
@@ -24,35 +23,30 @@ export const useAssetMaintenancePlanTableConfig = ({
   const columns = useMemo(
     () => [
       {
-        key: 'asset_code',
-        label: 'Asset Code',
-        render: (value) => (
-          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-            {value ?? '—'}
-          </Badge>
-        ),
-      },
-      {
         key: 'asset',
-        label: 'Asset Name',
+        label: 'Asset Details',
         render: (value, record) => {
-          const assetObj = assetMap.get(value)
           return (
-            <span
-              className="entity-name-link fw-semibold cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation()
-                router.push(`/asset-management/asset-maintenance-plan/${record.id}?company=${company}`)
-              }}>
-              {record.asset_name || '—'}
-            </span>
+            <div className="d-flex flex-column gap-1">
+              <span
+                className="entity-name-link fw-semibold cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  router.push(`/asset-management/asset-maintenance-plan/${record.id}?company=${company}`)
+                }}>
+                {record.asset_name || '—'}
+              </span>
+              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace align-self-start">
+                {record.asset_code ?? '—'}
+              </Badge>
+            </div>
           )
         },
       },
       {
         key: 'name',
         label: 'Plan Name',
-        render: (value) => truncateText(value, 30),
+        render: (value) => truncateText(value, 15),
       },
       {
         key: 'interval_days',
@@ -71,6 +65,23 @@ export const useAssetMaintenancePlanTableConfig = ({
           if (!value) return '—'
           const date = new Date(value)
           return date.toLocaleDateString('en-GB')
+        },
+      },
+      {
+        key: 'last_service_date',
+        label: 'Last Service Date',
+        render: (value) => {
+          if (!value) return '—'
+          const date = new Date(value)
+          return date.toLocaleDateString('en-GB')
+        },
+      },
+      {
+        key: 'last_service_hour_meter',
+        label: 'Last Service Hour Meter',
+        render: (value) => {
+          if (!value) return '—'
+          return `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)} hrs`
         },
       },
       {

@@ -24,28 +24,24 @@ export const useAssetFuelLogTableConfig = ({
   const columns = useMemo(
     () => [
       {
-        key: 'asset_code',
-        label: 'Asset Code',
-        render: (value) => (
-          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-            {value ?? '—'}
-          </Badge>
-        ),
-      },
-      {
         key: 'asset',
-        label: 'Asset Name',
+        label: 'Asset Details',
         render: (value, record) => {
           const assetObj = assetMap.get(value)
           return (
-            <span
-              className="entity-name-link fw-semibold cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation()
-                router.push(`/asset-management/asset-fuel-log/${record.id}?company=${company}`)
-              }}>
-              {record.asset_name || '—'}
-            </span>
+            <div className="d-flex flex-column gap-1">
+              <span
+                className="entity-name-link fw-semibold cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  router.push(`/asset-management/asset-fuel-log/${record.id}?company=${company}`)
+                }}>
+                {record.asset_name || '—'}
+              </span>
+              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace align-self-start">
+                {record.asset_code ?? '—'}
+              </Badge>
+            </div>
           )
         },
       },
@@ -63,10 +59,13 @@ export const useAssetFuelLogTableConfig = ({
         label: 'Fuel Type',
         render: (value) => {
           if (!value) return '—'
-          return fuelTypes[value] || String(value)
-            .replace(/_/g, ' ')
-            .toLowerCase()
-            .replace(/\b\w/g, (char) => char.toUpperCase())
+          return (
+            fuelTypes[value] ||
+            String(value)
+              .replace(/_/g, ' ')
+              .toLowerCase()
+              .replace(/\b\w/g, (char) => char.toUpperCase())
+          )
         },
       },
       {
