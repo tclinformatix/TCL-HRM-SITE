@@ -29,6 +29,10 @@ import { useAssetMeterReadingTableConfig } from '@/app/(admin)/asset-management/
 import AssetMeterReadingTableSection from '@/app/(admin)/asset-management/asset-meter-reading/components/AssetMeterReadingTableSection'
 import { useAssetFuelLogTableConfig } from '@/app/(admin)/asset-management/asset-fuel-log/hooks/useAssetFuelLogTableConfig'
 import AssetFuelLogTableSection from '@/app/(admin)/asset-management/asset-fuel-log/components/AssetFuelLogTableSection'
+import { assetMaintenancePlanApi } from '@/app/(admin)/asset-management/asset-maintenance-plan/utils/assetMaintenancePlanApi'
+import { useAssetMaintenancePlanTableConfig } from '@/app/(admin)/asset-management/asset-maintenance-plan/hooks/useAssetMaintenancePlanTableConfig'
+import AssetMaintenancePlanTableSection from '@/app/(admin)/asset-management/asset-maintenance-plan/components/AssetMaintenancePlanTableSection'
+import AssetMaintenancePlanModal from '@/app/(admin)/asset-management/asset-maintenance-plan/modals/AssetMaintenancePlanModal'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -906,6 +910,174 @@ const AssetDetailsPage = () => {
     })
   }, [rawFuelActions, handleFuelHistoryAction])
 
+  // Maintenance Plan Permissions check
+  const { loading: maintPermissionsLoading, hasPermission: hasMaintPermission } = usePagePermissions('asset-maintenance-plan', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+  ])
+
+  const maintCan = useMemo(
+    () => ({
+      view: hasMaintPermission('view'),
+      create: hasMaintPermission('create'),
+      update: hasMaintPermission('update'),
+      delete: hasMaintPermission('delete'),
+      auditView: hasMaintPermission('audit-view'),
+    }),
+    [hasMaintPermission],
+  )
+
+  // Maintenance Plan States
+  const [maintenancePlans, setMaintenancePlans] = useState([])
+  const [maintenancePlansLoading, setMaintenancePlansLoading] = useState(false)
+  const [maintenancePlansPagination, setMaintenancePlansPagination] = useState({ count: 0, total_pages: 1, current_page: 1, page_size: 10, next: null, previous: null })
+  const [maintenancePlansPage, setMaintenancePlansPage] = useState(1)
+  const [maintenancePlansPageSize, setMaintenancePlansPageSize] = useState(10)
+  const [maintenancePlansSearch, setMaintenancePlansSearch] = useState('')
+
+  const [showMaintCreateModal, setShowMaintCreateModal] = useState(false)
+  const [selectedMaintPlan, setSelectedMaintPlan] = useState(null)
+  const [maintSubmitting, setMaintSubmitting] = useState(false)
+  const [maintModalError, setMaintModalError] = useTimedState('')
+
+  const [showMaintDeleteModal, setShowMaintDeleteModal] = useState(false)
+  const [maintDeleteError, setMaintDeleteError] = useTimedState('')
+  const [maintDeleting, setMaintDeleting] = useState(false)
+
+  const maintRecordHistory = useModal()
+
+  // Format asset options for maintenance plan modal
+  const maintAssetOptions = useMemo(
+    () => (asset ? [{ value: String(asset.id), label: `${asset.name} (${asset.asset_code})` }] : []),
+    [asset],
+  )
+
+  const fetchMaintenancePlans = useCallback(
+    async (companyId, pageNum, size, search = '') => {
+      if (!assetId || !asset) return
+
+      setMaintenancePlansLoading(true)
+      try {
+        const filters = { asset_id: assetId }
+        if (search) filters.search = search
+        const data = await assetMaintenancePlanApi.get(companyId, size, pageNum, filters)
+        setMaintenancePlans(data?.results || [])
+        setMaintenancePlansPagination({
+          count: data?.count || 0,
+          total_pages: data?.total_pages || 1,
+          current_page: data?.current_page || 1,
+          page_size: data?.page_size || 10,
+          next: data?.next,
+          previous: data?.previous,
+        })
+      } catch (err) {
+        console.error('Failed to load maintenance plans:', err)
+      } finally {
+        setMaintenancePlansLoading(false)
+      }
+    },
+    [assetId, asset],
+  )
+
+  // Fetch maintenance plans on change/search
+  useEffect(() => {
+    if (!asset) return
+    const companyId = asset.company
+    if (!companyId) return
+
+    const delayDebounce = setTimeout(() => {
+      fetchMaintenancePlans(companyId, maintenancePlansPage, maintenancePlansPageSize, maintenancePlansSearch)
+    }, 300)
+
+    return () => clearTimeout(delayDebounce)
+  }, [asset, maintenancePlansPage, maintenancePlansPageSize, maintenancePlansSearch, fetchMaintenancePlans])
+
+  const handleOpenMaintCreateModal = () => {
+    setMaintModalError('')
+    setSelectedMaintPlan(null)
+    setShowMaintCreateModal(true)
+  }
+
+  const handleMaintSave = useCallback(
+    async (payload) => {
+      setMaintSubmitting(true)
+      setMaintModalError('')
+      try {
+        if (selectedMaintPlan) {
+          await assetMaintenancePlanApi.update(selectedMaintPlan.id, payload)
+          showToast('Maintenance plan updated successfully.', 'success')
+        } else {
+          await assetMaintenancePlanApi.create(payload)
+          showToast('Maintenance plan created successfully.', 'success')
+        }
+        setShowMaintCreateModal(false)
+        setSelectedMaintPlan(null)
+        if (asset) {
+          await fetchMaintenancePlans(asset.company, maintenancePlansPage, maintenancePlansPageSize, maintenancePlansSearch)
+        }
+      } catch (err) {
+        setMaintModalError(err.message || 'Failed to save maintenance plan.')
+      } finally {
+        setMaintSubmitting(false)
+      }
+    },
+    [selectedMaintPlan, asset, maintenancePlansPage, maintenancePlansPageSize, maintenancePlansSearch, fetchMaintenancePlans],
+  )
+
+  const handleMaintDeleteConfirm = useCallback(async () => {
+    if (!selectedMaintPlan || !asset) return
+
+    setMaintDeleting(true)
+    setMaintDeleteError('')
+    try {
+      await assetMaintenancePlanApi.delete(selectedMaintPlan.id)
+      setShowMaintDeleteModal(false)
+      setSelectedMaintPlan(null)
+      showToast('Maintenance plan deleted successfully.', 'success')
+      await fetchMaintenancePlans(asset.company, maintenancePlansPage, maintenancePlansPageSize, maintenancePlansSearch)
+    } catch (err) {
+      setMaintDeleteError(err.message || 'Failed to delete maintenance plan.')
+    } finally {
+      setMaintDeleting(false)
+    }
+  }, [selectedMaintPlan, asset, maintenancePlansPage, maintenancePlansPageSize, maintenancePlansSearch, fetchMaintenancePlans])
+
+  const { columns: maintColumns, actions: rawMaintActions } = useAssetMaintenancePlanTableConfig({
+    can: maintCan,
+    assets: asset ? [asset] : [],
+    router,
+    company: asset?.company || '',
+    setDeleteError: setMaintDeleteError,
+    setShowDeleteModal: setShowMaintDeleteModal,
+    setSelectedPlan: setSelectedMaintPlan,
+    recordHistory: {
+      show: () => maintRecordHistory.show(),
+    },
+  })
+
+  const handleMaintHistoryAction = useCallback(
+    (plan) => {
+      setSelectedMaintPlan(plan)
+      maintRecordHistory.show()
+    },
+    [maintRecordHistory],
+  )
+
+  const maintCustomActions = useMemo(() => {
+    return rawMaintActions.map((act) => {
+      if (act.key === 'history') {
+        return {
+          ...act,
+          onClick: handleMaintHistoryAction,
+        }
+      }
+      return act
+    })
+  }, [rawMaintActions, handleMaintHistoryAction])
+
   const loadAsset = useCallback(async () => {
     if (!assetId) return
 
@@ -1776,6 +1948,59 @@ const AssetDetailsPage = () => {
           </Row>
         )}
 
+        {asset && (
+          <Row className="mt-3">
+            <Col xl={12}>
+              <Card>
+                <CardHeader className="py-2 d-flex align-items-center justify-content-between">
+                  <h6 className="mb-0">Maintenance Plans</h6>
+                  {maintCan.create && (
+                    <Button variant="primary" size="sm" onClick={handleOpenMaintCreateModal}>
+                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      Create Plan
+                    </Button>
+                  )}
+                </CardHeader>
+                <CardBody className="p-0">
+                  <AssetMaintenancePlanTableSection
+                    data={maintenancePlans}
+                    columns={maintColumns}
+                    actions={maintCustomActions}
+                    pagination={{
+                      currentPage: maintenancePlansPagination.current_page,
+                      totalPage: maintenancePlansPagination.total_pages,
+                      totalRecords: maintenancePlansPagination.count,
+                    }}
+                    tableLoading={maintenancePlansLoading}
+                    searchText={maintenancePlansSearch}
+                    onSearchChange={setMaintenancePlansSearch}
+                    onClearSearch={() => setMaintenancePlansSearch('')}
+                    pageSize={maintenancePlansPageSize}
+                    onPageSizeChange={(size) => {
+                      setMaintenancePlansPageSize(size)
+                      setMaintenancePlansPage(1)
+                    }}
+                    onPageChange={(page) => setMaintenancePlansPage(page)}
+                    company={asset.company}
+                    onRowClick={(row) => router.push(`/asset-management/asset-maintenance-plan/${row.id}?company=${asset.company}`)}
+                    rowClassName={() => 'entity-list-row cursor-pointer'}
+                    emptyAction={
+                      maintCan.create
+                        ? {
+                            label: 'Create Plan',
+                            icon: 'solar:add-circle-broken',
+                            variant: 'primary',
+                            onClick: handleOpenMaintCreateModal,
+                          }
+                        : null
+                    }
+                  />
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
+        )}
+
         <RecordHistoryModal show={recordHistory.open} fetchData={() => assetApi.getHistory(assetId)} onHide={recordHistory.hide} modelName="Asset" />
 
         <Modal show={custodianHistoryModal.open} onHide={custodianHistoryModal.hide} size="lg" centered>
@@ -2083,6 +2308,53 @@ const AssetDetailsPage = () => {
               setSelectedFuelLog(null)
             }}
             modelName="Asset Fuel Log"
+          />
+        )}
+
+        {/* Maintenance Plan Creation/Edit Modal */}
+        {asset && (
+          <AssetMaintenancePlanModal
+            show={showMaintCreateModal}
+            assetOptions={maintAssetOptions}
+            log={selectedMaintPlan}
+            defaultAssetId={String(asset.id)}
+            onHide={() => {
+              setShowMaintCreateModal(false)
+              setMaintModalError('')
+              setSelectedMaintPlan(null)
+            }}
+            onSave={handleMaintSave}
+            submitting={maintSubmitting}
+            error={maintModalError}
+          />
+        )}
+
+        {/* Delete Maintenance Plan Confirmation Modal */}
+        <DeleteConfirmModal
+          show={showMaintDeleteModal}
+          onHide={() => {
+            setShowMaintDeleteModal(false)
+            setSelectedMaintPlan(null)
+            setMaintDeleteError('')
+          }}
+          onConfirm={handleMaintDeleteConfirm}
+          title="Delete Maintenance Plan"
+          message="Are you sure you want to delete this maintenance plan?"
+          itemName={selectedMaintPlan?.name || ''}
+          submitting={maintDeleting}
+          error={maintDeleteError}
+        />
+
+        {/* Single Maintenance Plan Audit History Modal */}
+        {selectedMaintPlan && (
+          <RecordHistoryModal
+            show={maintRecordHistory.open}
+            fetchData={() => assetMaintenancePlanApi.getHistory(selectedMaintPlan.id)}
+            onHide={() => {
+              maintRecordHistory.hide()
+              setSelectedMaintPlan(null)
+            }}
+            modelName="Asset Maintenance Plan"
           />
         )}
 
