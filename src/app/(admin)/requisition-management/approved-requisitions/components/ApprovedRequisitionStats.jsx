@@ -21,14 +21,6 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
   const [isOpen, setIsOpen] = useState(false)
   const [animate, setAnimate] = useState(false)
 
-  // Load user collapse preference from localStorage
-  useEffect(() => {
-    const saved = localStorage.getItem('nexora_approved_requisitions_stats_open')
-    if (saved !== null) {
-      setIsOpen(saved === 'true')
-    }
-  }, [])
-
   // Trigger progress bar mounting animation
   useEffect(() => {
     if (isOpen && stats) {
@@ -45,7 +37,6 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
   const handleToggle = () => {
     const nextState = !isOpen
     setIsOpen(nextState)
-    localStorage.setItem('nexora_approved_requisitions_stats_open', String(nextState))
   }
 
   if (!stats) return null
@@ -122,7 +113,7 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
             {/* Card 3: PO Fulfillment & PO Breakdown (only for approved view) */}
             {isApprovedOnly && (
               <Col xs={12} md={6} lg={4} xl>
-              <POFulfillmentCard poStats={po_stats} animate={animate} onRaisedForPOClick={onRaisedForPOClick} />
+                <POFulfillmentCard poStats={po_stats} animate={animate} onRaisedForPOClick={onRaisedForPOClick} />
               </Col>
             )}
 
