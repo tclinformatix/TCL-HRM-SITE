@@ -39,7 +39,7 @@ const OverdueDeliveriesCard = ({ overdueStats = {}, animate = false, onProjectCl
             return (
               <div
                 key={proj.project_code}
-                className="breakdown-item hover-translate-x transition-all"
+                className="breakdown-item"
                 onClick={() => onProjectClick?.(proj.project_code)}
                 style={{ cursor: onProjectClick ? 'pointer' : 'default' }}
                 role="button"
@@ -50,7 +50,7 @@ const OverdueDeliveriesCard = ({ overdueStats = {}, animate = false, onProjectCl
                   }
                 }}
               >
-                <div className="d-flex justify-content-between align-items-start mb-1">
+                <div className="d-flex justify-content-between align-items-start mb-1 breakdown-item-header">
                   {/* Left Side: project title, flex-grow, min-w-0 */}
                   <div className="text-truncate flex-grow-1 min-w-0 me-2">
                     <span className="fw-semibold text-dark d-block text-truncate fs-12 item-name">

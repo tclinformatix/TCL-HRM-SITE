@@ -17,8 +17,8 @@ import PriorityDistributionCard from '@/app/(admin)/requisition-management/compo
  * Integrates premium, interactive statistics cards in a high-density,
  * completely responsive visual dashboard.
  */
-const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClick, onStatusClick, onPriorityClick }) => {
-  const [isOpen, setIsOpen] = useState(true)
+const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClick, onStatusClick, onPriorityClick, onRaisedForPOClick }) => {
+  const [isOpen, setIsOpen] = useState(false)
   const [animate, setAnimate] = useState(false)
 
   // Load user collapse preference from localStorage
@@ -71,10 +71,14 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
     <div className="mb-4">
       {/* ── Header Toggle ───────────────────────────────────────────────── */}
       <div className="d-flex justify-content-between align-items-center mb-2">
-        <h5 className="mb-0 fs-16 fw-semibold text-dark d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
-          Requisition Analytics Summary
-        </h5>
+        {isOpen ? (
+          <h5 className="mb-0 fs-16 fw-semibold text-dark d-flex align-items-center gap-2">
+            <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
+            Requisition Analytics Summary
+          </h5>
+        ) : (
+          <span />
+        )}
         <Button
           variant="link"
           className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
@@ -118,7 +122,7 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
             {/* Card 3: PO Fulfillment & PO Breakdown (only for approved view) */}
             {isApprovedOnly && (
               <Col xs={12} md={6} lg={4} xl>
-                <POFulfillmentCard poStats={po_stats} animate={animate} />
+              <POFulfillmentCard poStats={po_stats} animate={animate} onRaisedForPOClick={onRaisedForPOClick} />
               </Col>
             )}
 
@@ -216,6 +220,7 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
         .breakdown-scroll-container {
           max-height: 200px;
           overflow-y: auto;
+          overflow-x: hidden;
           padding-right: 2px;
         }
 
@@ -223,12 +228,14 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
         .breakdown-item {
           padding: 6px 0;
           border-bottom: 1px solid rgba(241, 245, 249, 0.8);
-          transition: all 0.2s ease-in-out;
         }
         .breakdown-item:last-child {
           border-bottom: none;
         }
-        .breakdown-item:hover {
+        .breakdown-item-header {
+          transition: transform 0.2s ease-in-out;
+        }
+        .breakdown-item:hover .breakdown-item-header {
           transform: translateX(4px);
         }
         .breakdown-item:hover .item-name {

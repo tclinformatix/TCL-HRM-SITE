@@ -433,6 +433,8 @@ const RequisitionListPage = () => {
               onCompanyChange={handleCompanyChange}
               statusOptions={statusFilterOptions}
               priorityOptions={priorityFilterOptions}
+              canCreate={uiPermissions.canCreate}
+              onCreateRequisition={createModal.show}
             />
 
             {/* ── Requisition Analytics Summary ─────────────────── */}
@@ -467,8 +469,6 @@ const RequisitionListPage = () => {
               onPageSizeChange={handlePageSizeChange}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={handleRowClick}
-              canCreate={uiPermissions.canCreate}
-              onCreateRequisition={createModal.show}
               emptyAction={
                 uiPermissions.canCreate
                   ? {

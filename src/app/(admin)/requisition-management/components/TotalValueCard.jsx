@@ -34,7 +34,7 @@ const TotalValueCard = ({
       sectionBadgeBg="success"
     >
       {Object.entries(statusBreakdown).length > 0 ? (
-        <div className="d-flex flex-column gap-2 pe-1">
+        <div className="d-flex flex-column gap-3 pe-1">
           {Object.entries(statusBreakdown).map(([key, item]) => {
             const sCount = item.count || 0
             const sAmount = parseFloat(item.total_amount || 0)
@@ -50,7 +50,7 @@ const TotalValueCard = ({
             return (
               <div
                 key={key}
-                className="breakdown-item hover-translate-x transition-all"
+                className="breakdown-item"
                 onClick={() => onStatusClick?.(key)}
                 style={{ cursor: onStatusClick ? 'pointer' : 'default' }}
                 role="button"
@@ -61,14 +61,14 @@ const TotalValueCard = ({
                   }
                 }}
               >
-                <div className="d-flex justify-content-between align-items-start mb-1">
+                <div className="d-flex justify-content-between align-items-start mb-1 breakdown-item-header">
                   {/* Left Side: Status Badge, flex-grow, min-w-0 */}
                   <div className="text-truncate flex-grow-1 min-w-0 me-2">
-                    <span className="d-flex align-items-center gap-1.5 min-w-0">
+                    <span className="d-flex align-items-center gap-2 min-w-0">
                       <Badge bg={badgeBg} className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '55px', fontSize: '9px' }}>
                         {item.label || key}
                       </Badge>
-                      <span className="text-muted fs-10 flex-shrink-0">({sCount})</span>
+                      <span className="text-muted fs-10 flex-shrink-0 ms-1">({sCount})</span>
                     </span>
                   </div>
                   {/* Right Side: Currency, no wrap, no shrink */}

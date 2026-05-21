@@ -9,7 +9,7 @@ import AnalyticsCard from '@/components/AnalyticsCard'
  * 
  * Requisition Purchase Order fulfillment rate stats card. Inherits core styling from global AnalyticsCard.
  */
-const POFulfillmentCard = ({ poStats = {}, animate = false }) => {
+const POFulfillmentCard = ({ poStats = {}, animate = false, onRaisedForPOClick }) => {
   const formatVal = (val) => `৳${formatAmount(val || 0)}`
 
   const raisedCount = poStats?.raised_for_po?.count || 0
@@ -32,17 +32,24 @@ const POFulfillmentCard = ({ poStats = {}, animate = false }) => {
       sectionBadgeText={`${formatVal(raisedAmount)} Total`}
       sectionBadgeBg="purple"
     >
-      <div className="breakdown-scroll-container scrollbar-slim flex-grow-1 d-flex flex-column gap-3 justify-content-center">
+      <div className="d-flex flex-column gap-3 justify-content-center h-100">
         {/* PO Raised */}
-        <div className="breakdown-item border-0 p-0">
-          <div className="d-flex justify-content-between align-items-start mb-1">
+        <div
+          className="breakdown-item border-0 p-0"
+          onClick={() => onRaisedForPOClick?.('true')}
+          role={onRaisedForPOClick ? 'button' : undefined}
+          tabIndex={onRaisedForPOClick ? 0 : undefined}
+          style={{ cursor: onRaisedForPOClick ? 'pointer' : 'default' }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onRaisedForPOClick?.('true') }}
+        >
+          <div className="d-flex justify-content-between align-items-start mb-1 breakdown-item-header">
             {/* Left Side: status, flex-grow, min-w-0 */}
             <div className="text-truncate flex-grow-1 min-w-0 me-2">
-              <span className="d-flex align-items-center gap-1.5 min-w-0">
+              <span className="d-flex align-items-center gap-2 min-w-0">
                 <Badge bg="success" className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '70px', fontSize: '9px' }}>
                   PO Raised
                 </Badge>
-                <span className="text-muted fs-10 flex-shrink-0">({raisedCount} reqs)</span>
+                <span className="text-muted fs-10 flex-shrink-0 ms-1">({raisedCount} reqs)</span>
               </span>
             </div>
             {/* Right Side: Currency, no wrap, no shrink */}
@@ -68,15 +75,22 @@ const POFulfillmentCard = ({ poStats = {}, animate = false }) => {
         </div>
 
         {/* Pending PO */}
-        <div className="breakdown-item border-0 p-0">
-          <div className="d-flex justify-content-between align-items-start mb-1">
+        <div
+          className="breakdown-item border-0 p-0"
+          onClick={() => onRaisedForPOClick?.('false')}
+          role={onRaisedForPOClick ? 'button' : undefined}
+          tabIndex={onRaisedForPOClick ? 0 : undefined}
+          style={{ cursor: onRaisedForPOClick ? 'pointer' : 'default' }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onRaisedForPOClick?.('false') }}
+        >
+          <div className="d-flex justify-content-between align-items-start mb-1 breakdown-item-header">
             {/* Left Side: status, flex-grow, min-w-0 */}
             <div className="text-truncate flex-grow-1 min-w-0 me-2">
-              <span className="d-flex align-items-center gap-1.5 min-w-0">
+              <span className="d-flex align-items-center gap-2 min-w-0">
                 <Badge bg="warning" className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '70px', fontSize: '9px' }}>
                   Pending PO
                 </Badge>
-                <span className="text-muted fs-10 flex-shrink-0">({notRaisedCount} reqs)</span>
+                <span className="text-muted fs-10 flex-shrink-0 ms-1">({notRaisedCount} reqs)</span>
               </span>
             </div>
             {/* Right Side: Currency, no wrap, no shrink */}
