@@ -52,7 +52,7 @@ const AssetMaintenancePlanDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
   const [updating, setUpdating] = useState(false)
-  const [error, setError] = useTimedState('')
+  const [, setError] = useTimedState('')
 
   // Form State
   const [formData, setFormData] = useState({
@@ -277,6 +277,7 @@ const AssetMaintenancePlanDetailsPage = () => {
       ],
       ['Next Due Date', plan?.next_due_date, 'date'],
       ['Next Due Hours', plan?.next_due_hours !== null && plan?.next_due_hours !== undefined ? `${Number(plan.next_due_hours).toFixed(3)} hrs` : '—'],
+      ['Status', plan?.status],
     ],
     [plan],
   )
