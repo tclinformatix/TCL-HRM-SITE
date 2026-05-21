@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Col, Row } from 'react-bootstrap'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Col, Row } from 'react-bootstrap'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import useOpt from '@/hooks/useOpt'
@@ -26,7 +26,6 @@ import AssetMeterReadingModal from './modals/AssetMeterReadingModal'
 
 const AssetMeterReadingPage = () => {
   const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
@@ -68,22 +67,22 @@ const AssetMeterReadingPage = () => {
   const [company, setCompany] = useState('')
   const [assets, setAssets] = useState([])
   const [meterTypeOptionsMap, setMeterTypeOptionsMap] = useState({})
-  
+
   const [readings, setReadings] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
   const [initLoading, setInitLoading] = useState(true)
 
   const [searchText, setSearchText] = useState(searchTextFromUrl)
-  
+
   // Create / Update Modals
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
   const [selectedReading, setSelectedReading] = useState(null)
-  
+
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useTimedState('')
-  
+
   // Delete Modal
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleteError, setDeleteError] = useTimedState('')
@@ -99,50 +98,44 @@ const AssetMeterReadingPage = () => {
   }, [companyName])
 
   // Fetch readings list
-  const fetchReadings = useCallback(
-    async (companyId, page, size, filters = {}) => {
-      if (!companyId) return
-      setTableLoading(true)
-      try {
-        const data = await assetMeterReadingApi.get(companyId, size, page, filters)
-        setReadings(data.results || [])
-        setPagination({
-          currentPage: data.current_page ?? 1,
-          totalPage: data.total_pages ?? 1,
-          previousPage: data.previous,
-          nextPage: data.next,
-          totalRecords: data.count ?? 0,
-        })
-      } catch (err) {
-        showToast(err.message || 'Failed to fetch meter readings.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    [],
-  )
+  const fetchReadings = useCallback(async (companyId, page, size, filters = {}) => {
+    if (!companyId) return
+    setTableLoading(true)
+    try {
+      const data = await assetMeterReadingApi.get(companyId, size, page, filters)
+      setReadings(data.results || [])
+      setPagination({
+        currentPage: data.current_page ?? 1,
+        totalPage: data.total_pages ?? 1,
+        previousPage: data.previous,
+        nextPage: data.next,
+        totalRecords: data.count ?? 0,
+      })
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch meter readings.', 'danger')
+    } finally {
+      setTableLoading(false)
+    }
+  }, [])
 
   // Fetch utils for dropdowns (assets, meter types)
-  const loadOptions = useCallback(
-    async (companyId) => {
-      if (!companyId) {
-        setAssets([])
-        setMeterTypeOptionsMap({})
-        return
-      }
+  const loadOptions = useCallback(async (companyId) => {
+    if (!companyId) {
+      setAssets([])
+      setMeterTypeOptionsMap({})
+      return
+    }
 
-      try {
-        const utils = await assetMeterReadingApi.getUtils(companyId)
-        setAssets(Array.isArray(utils?.assets) ? utils.assets : [])
-        setMeterTypeOptionsMap(utils?.meter_type || {})
-      } catch (err) {
-        setAssets([])
-        setMeterTypeOptionsMap({})
-        showToast(err.message || 'Failed to load asset options.', 'danger')
-      }
-    },
-    [],
-  )
+    try {
+      const utils = await assetMeterReadingApi.getUtils(companyId)
+      setAssets(Array.isArray(utils?.assets) ? utils.assets : [])
+      setMeterTypeOptionsMap(utils?.meter_type || {})
+    } catch (err) {
+      setAssets([])
+      setMeterTypeOptionsMap({})
+      showToast(err.message || 'Failed to load asset options.', 'danger')
+    }
+  }, [])
 
   // Initialize companies and default selection
   useEffect(() => {
@@ -155,7 +148,7 @@ const AssetMeterReadingPage = () => {
         if (companyList.length > 0) {
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           let targetCompanyId = urlCompanyId
-          
+
           if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
             targetCompanyId = companyList[0].id.toString()
           }
@@ -202,15 +195,9 @@ const AssetMeterReadingPage = () => {
   // Dropdown formatted options
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
-  const assetFilterOptions = useMemo(
-    () => assets.map((item) => ({ value: String(item.id), label: `${item.name} (${item.asset_code})` })),
-    [assets],
-  )
+  const assetFilterOptions = useOpt(assets, 'id', (item) => `${item.name} (${item.asset_code})`)
 
-  const meterTypeDropdownOptions = useMemo(
-    () => Object.entries(meterTypeOptionsMap || {}).map(([value, label]) => ({ value, label })),
-    [meterTypeOptionsMap],
-  )
+  const meterTypeDropdownOptions = useOpt(meterTypeOptionsMap)
 
   const handleResetFilter = useCallback(() => {
     setSearchText('')
@@ -256,20 +243,6 @@ const AssetMeterReadingPage = () => {
     },
     [patchUrl],
   )
-
-  // Handle Edit Action (loads details from API, then opens modal)
-  const handleEditClick = useCallback(async (reading) => {
-    setTableLoading(true)
-    try {
-      const details = await assetMeterReadingApi.getById(reading.id)
-      setSelectedReading(details)
-      setShowEditModal(true)
-    } catch (err) {
-      showToast(err.message || 'Failed to fetch meter reading details.', 'danger')
-    } finally {
-      setTableLoading(false)
-    }
-  }, [])
 
   // Handle Save (Create / Update)
   const handleSave = useCallback(
@@ -355,7 +328,13 @@ const AssetMeterReadingPage = () => {
   }, [actions, handleHistoryAction])
 
   if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Asset Management" title="Asset Meter Readings" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    return (
+      <LoadingComponent
+        subName="Asset Management"
+        title="Asset Meter Readings"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      />
+    )
   }
 
   return (

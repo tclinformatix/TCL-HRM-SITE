@@ -90,10 +90,7 @@ const AssetMeterReadingModal = ({
   const assetDisplayLabel = useMemo(() => {
     if (!reading) return ''
     const assetObj = assetOptions.find((item) => String(item.value) === String(reading.asset))
-    const code = reading.asset_code || assetObj?.asset_code || ''
-    const name = assetObj?.name || ''
-    if (code && name) return `${name} (${code})`
-    return code || name || `Asset ID: ${reading.asset}`
+    return assetObj?.label || reading.asset_code || `Asset ID: ${reading.asset}`
   }, [reading, assetOptions])
 
   const handleChange = (key, value) => {
