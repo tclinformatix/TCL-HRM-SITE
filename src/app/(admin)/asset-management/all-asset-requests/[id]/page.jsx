@@ -180,7 +180,7 @@ const AllAssetRequestDetailsPage = () => {
               </div>
 
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {canAssign && (
+                {canAssign && request?.status === 'APPROVED' && (
                   <Button variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={assignModal.show}>
                     <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
                     Assign Asset
