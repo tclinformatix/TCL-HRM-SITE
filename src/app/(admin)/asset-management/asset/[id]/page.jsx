@@ -16,6 +16,20 @@ import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useTimedState from '@/hooks/useTimedState'
 
+import { assetWorkLogApi } from '@/app/(admin)/asset-management/asset-work-log/utils/assetWorkLogApi'
+import { useAssetWorkLogTableConfig } from '@/app/(admin)/asset-management/asset-work-log/hooks/useAssetWorkLogTableConfig'
+import AssetWorkLogTableSection from '@/app/(admin)/asset-management/asset-work-log/components/AssetWorkLogTableSection'
+import AssetWorkLogModal from '@/app/(admin)/asset-management/asset-work-log/modals/AssetWorkLogModal'
+import AssetMeterReadingModal from '@/app/(admin)/asset-management/asset-meter-reading/modals/AssetMeterReadingModal'
+import AssetFuelLogModal from '@/app/(admin)/asset-management/asset-fuel-log/modals/AssetFuelLogModal'
+import { assetMeterReadingApi } from '@/app/(admin)/asset-management/asset-meter-reading/utils/assetMeterReadingApi'
+import { assetFuelLogApi } from '@/app/(admin)/asset-management/asset-fuel-log/utils/assetFuelLogApi'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import { useAssetMeterReadingTableConfig } from '@/app/(admin)/asset-management/asset-meter-reading/hooks/useAssetMeterReadingTableConfig'
+import AssetMeterReadingTableSection from '@/app/(admin)/asset-management/asset-meter-reading/components/AssetMeterReadingTableSection'
+import { useAssetFuelLogTableConfig } from '@/app/(admin)/asset-management/asset-fuel-log/hooks/useAssetFuelLogTableConfig'
+import AssetFuelLogTableSection from '@/app/(admin)/asset-management/asset-fuel-log/components/AssetFuelLogTableSection'
+
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
   return String(value)
@@ -197,6 +211,22 @@ const toUpdateForm = (details) => ({
   insured_value: details?.insured_value || '',
 })
 
+const EMPTY_WORK_LOG_FORM = {
+  asset: '',
+  asset_meter_reading: '',
+  asset_fuel_reading: '',
+  work_date: '',
+  start_time: '',
+  end_time: '',
+  start_meter: '',
+  end_meter: '',
+  project: '',
+  cost_center: '',
+  operator: '',
+  work_description: '',
+  remarks: '',
+}
+
 const AssetDetailsPage = () => {
   const params = useParams()
   const router = useRouter()
@@ -241,6 +271,640 @@ const AssetDetailsPage = () => {
   const [updateForm, setUpdateForm] = useState({})
   const [updatingAsset, setUpdatingAsset] = useState(false)
   const [error, setError] = useTimedState('')
+
+  // Work Log Permissions check
+  const { loading: workLogPermissionsLoading, hasPermission: hasWorkLogPermission } = usePagePermissions('asset-work-log', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+  ])
+
+  const workLogCan = useMemo(
+    () => ({
+      view: hasWorkLogPermission('view'),
+      create: hasWorkLogPermission('create'),
+      update: hasWorkLogPermission('update'),
+      delete: hasWorkLogPermission('delete'),
+      auditView: hasWorkLogPermission('audit-view'),
+    }),
+    [hasWorkLogPermission],
+  )
+
+  const workLogRecordHistory = useModal()
+
+  // Work Log States
+  const [workLogs, setWorkLogs] = useState([])
+  const [workLogsLoading, setWorkLogsLoading] = useState(false)
+  const [workLogsPagination, setWorkLogsPagination] = useState({ count: 0, total_pages: 1, current_page: 1, page_size: 10, next: null, previous: null })
+  const [workLogsPage, setWorkLogsPage] = useState(1)
+  const [workLogsPageSize, setWorkLogsPageSize] = useState(10)
+  const [workLogsSearch, setWorkLogsSearch] = useState('')
+
+  const [showWorkLogCreateModal, setShowWorkLogCreateModal] = useState(false)
+  const [workLogFormData, setWorkLogFormData] = useState(EMPTY_WORK_LOG_FORM)
+  const [selectedWorkLog, setSelectedWorkLog] = useState(null)
+  const [workLogSubmitting, setWorkLogSubmitting] = useState(false)
+  const [workLogModalError, setWorkLogModalError] = useTimedState('')
+
+  const [showWorkLogDeleteModal, setShowWorkLogDeleteModal] = useState(false)
+  const [workLogDeleteError, setWorkLogDeleteError] = useTimedState('')
+  const [workLogDeleting, setWorkLogDeleting] = useState(false)
+
+  // Dropdown options lists loaded from work log utils
+  const [workLogAssets, setWorkLogAssets] = useState([])
+  const [workLogProjects, setWorkLogProjects] = useState([])
+  const [workLogCostCenters, setWorkLogCostCenters] = useState([])
+  const [workLogOperators, setWorkLogOperators] = useState([])
+
+  // Inline Nested Creation Modals Control
+  const [showNestedMeterModal, setShowNestedMeterModal] = useState(false)
+  const [showNestedFuelModal, setShowNestedFuelModal] = useState(false)
+  const [nestedAssetId, setNestedAssetId] = useState('')
+  const [nestedMeterUtils, setNestedMeterUtils] = useState(null)
+  const [nestedFuelUtils, setNestedFuelUtils] = useState(null)
+  const [refreshOptionsTrigger, setRefreshOptionsTrigger] = useState(0)
+
+  // Format dropdown options
+  const workLogAssetOptions = useMemo(
+    () => workLogAssets.map((item) => ({ value: String(item.id), label: `${item.name} (${item.asset_code})` })),
+    [workLogAssets],
+  )
+
+  const workLogProjectOptions = useMemo(
+    () => workLogProjects.map((item) => ({ value: String(item.project_code), label: item.project_name })),
+    [workLogProjects],
+  )
+
+  const workLogCostCenterOptions = useMemo(
+    () => workLogCostCenters.map((item) => ({ value: String(item.id), label: item.cost_center_name })),
+    [workLogCostCenters],
+  )
+
+  const workLogOperatorOptions = useMemo(
+    () => workLogOperators.map((item) => ({ value: String(item.id), label: item.operator_name || `Operator ID: ${item.id}` })),
+    [workLogOperators],
+  )
+
+  // Options loader
+  const loadWorkLogOptions = useCallback(async (companyId) => {
+    if (!companyId) return
+    try {
+      const utils = await assetWorkLogApi.getUtils(companyId)
+      setWorkLogAssets(Array.isArray(utils?.assets) ? utils.assets : [])
+      setWorkLogProjects(Array.isArray(utils?.projects) ? utils.projects : [])
+      setWorkLogCostCenters(Array.isArray(utils?.cost_centers) ? utils.cost_centers : [])
+      setWorkLogOperators(Array.isArray(utils?.operators) ? utils.operators : [])
+    } catch (err) {
+      console.error('Failed to load work log options:', err)
+    }
+  }, [])
+
+  // Fetch logic for work logs
+  const fetchWorkLogs = useCallback(
+    async (companyId, pageNum, size, search = '') => {
+      if (!assetId || !asset || !asset.requires_work_log) return
+
+      setWorkLogsLoading(true)
+      try {
+        const filters = { asset_id: assetId }
+        if (search) filters.search = search
+        const data = await assetWorkLogApi.get(companyId, size, pageNum, filters)
+        setWorkLogs(data?.results || [])
+        setWorkLogsPagination({
+          count: data?.count || 0,
+          total_pages: data?.total_pages || 1,
+          current_page: data?.current_page || 1,
+          page_size: data?.page_size || 10,
+          next: data?.next,
+          previous: data?.previous,
+        })
+      } catch (err) {
+        console.error('Failed to load work logs:', err)
+      } finally {
+        setWorkLogsLoading(false)
+      }
+    },
+    [assetId, asset],
+  )
+
+  // Load and debounce work logs
+  useEffect(() => {
+    if (!asset || !asset.requires_work_log) return
+    const companyId = asset.company
+    if (!companyId) return
+
+    const delayDebounce = setTimeout(() => {
+      fetchWorkLogs(companyId, workLogsPage, workLogsPageSize, workLogsSearch)
+    }, 300)
+
+    return () => clearTimeout(delayDebounce)
+  }, [asset, workLogsPage, workLogsPageSize, workLogsSearch, fetchWorkLogs])
+
+  // Load work log options when company is loaded
+  useEffect(() => {
+    if (asset?.company && asset?.requires_work_log) {
+      loadWorkLogOptions(asset.company)
+    }
+  }, [asset?.company, asset?.requires_work_log, loadWorkLogOptions])
+
+  // Modal actions
+  const handleOpenCreateModal = () => {
+    if (!asset) return
+    setWorkLogFormData({
+      ...EMPTY_WORK_LOG_FORM,
+      asset: String(assetId),
+    })
+    setWorkLogModalError('')
+    setShowWorkLogCreateModal(true)
+  }
+
+  const handleWorkLogSave = useCallback(
+    async (payload) => {
+      setWorkLogSubmitting(true)
+      setWorkLogModalError('')
+      try {
+        await assetWorkLogApi.create(payload)
+        showToast('Work log created successfully.', 'success')
+        setShowWorkLogCreateModal(false)
+        if (asset) {
+          await fetchWorkLogs(asset.company, workLogsPage, workLogsPageSize, workLogsSearch)
+        }
+      } catch (err) {
+        setWorkLogModalError(err.message || 'Failed to save work log.')
+      } finally {
+        setWorkLogSubmitting(false)
+      }
+    },
+    [asset, workLogsPage, workLogsPageSize, workLogsSearch, fetchWorkLogs],
+  )
+
+  const handleWorkLogDeleteConfirm = useCallback(async () => {
+    if (!selectedWorkLog || !asset) return
+
+    setWorkLogDeleting(true)
+    setWorkLogDeleteError('')
+    try {
+      await assetWorkLogApi.delete(selectedWorkLog.id)
+      setShowWorkLogDeleteModal(false)
+      setSelectedWorkLog(null)
+      showToast('Work log deleted successfully.', 'success')
+      await fetchWorkLogs(asset.company, workLogsPage, workLogsPageSize, workLogsSearch)
+    } catch (err) {
+      setWorkLogDeleteError(err.message || 'Failed to delete work log.')
+    } finally {
+      setWorkLogDeleting(false)
+    }
+  }, [selectedWorkLog, asset, workLogsPage, workLogsPageSize, workLogsSearch, fetchWorkLogs])
+
+  const handleTriggerNestedMeter = async (selectedAssetVal) => {
+    setNestedAssetId(selectedAssetVal)
+    if (!asset) return
+    try {
+      const utils = await assetMeterReadingApi.getUtils(asset.company)
+      setNestedMeterUtils(utils)
+      setShowWorkLogCreateModal(false)
+      setShowNestedMeterModal(true)
+    } catch (err) {
+      showToast('Failed to load meter options.', 'danger')
+    }
+  }
+
+  const handleTriggerNestedFuel = async (selectedAssetVal) => {
+    setNestedAssetId(selectedAssetVal)
+    if (!asset) return
+    try {
+      const utils = await assetFuelLogApi.getUtils(asset.company)
+      setNestedFuelUtils(utils)
+      setShowWorkLogCreateModal(false)
+      setShowNestedFuelModal(true)
+    } catch (err) {
+      showToast('Failed to load fuel options.', 'danger')
+    }
+  }
+
+  const handleNestedMeterSave = async (payload) => {
+    setWorkLogSubmitting(true)
+    try {
+      await assetMeterReadingApi.create(payload)
+      showToast('Meter reading created successfully!', 'success')
+      setShowNestedMeterModal(false)
+      setRefreshOptionsTrigger((p) => p + 1)
+      setShowWorkLogCreateModal(true)
+    } catch (err) {
+      showToast(err.message || 'Failed to create meter reading.', 'danger')
+    } finally {
+      setWorkLogSubmitting(false)
+    }
+  }
+
+  const handleNestedFuelSave = async (payload) => {
+    setWorkLogSubmitting(true)
+    try {
+      await assetFuelLogApi.create(payload)
+      showToast('Fuel log created successfully!', 'success')
+      setShowNestedFuelModal(false)
+      setRefreshOptionsTrigger((p) => p + 1)
+      setShowWorkLogCreateModal(true)
+    } catch (err) {
+      showToast(err.message || 'Failed to create fuel log.', 'danger')
+    } finally {
+      setWorkLogSubmitting(false)
+    }
+  }
+
+  const { columns: workLogColumns, actions: rawWorkLogActions } = useAssetWorkLogTableConfig({
+    can: workLogCan,
+    assets: asset ? [asset] : [],
+    router,
+    company: asset?.company || '',
+    setDeleteError: setWorkLogDeleteError,
+    setShowDeleteModal: setShowWorkLogDeleteModal,
+    setSelectedLog: setSelectedWorkLog,
+    recordHistory: {
+      show: () => workLogRecordHistory.show(),
+    },
+  })
+
+  const handleWorkLogHistoryAction = useCallback(
+    (log) => {
+      setSelectedWorkLog(log)
+      workLogRecordHistory.show()
+    },
+    [workLogRecordHistory],
+  )
+
+  const workLogCustomActions = useMemo(() => {
+    return rawWorkLogActions.map((act) => {
+      if (act.key === 'history') {
+        return {
+          ...act,
+          onClick: handleWorkLogHistoryAction,
+        }
+      }
+      return act
+    })
+  }, [rawWorkLogActions, handleWorkLogHistoryAction])
+
+  // Meter Readings Permissions check
+  const { loading: meterPermissionsLoading, hasPermission: hasMeterPermission } = usePagePermissions('asset-meter-reading', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+  ])
+
+  const meterCan = useMemo(
+    () => ({
+      view: hasMeterPermission('view'),
+      create: hasMeterPermission('create'),
+      update: hasMeterPermission('update'),
+      delete: hasMeterPermission('delete'),
+      auditView: hasMeterPermission('audit-view'),
+    }),
+    [hasMeterPermission],
+  )
+
+  // Meter Readings States
+  const [meterReadings, setMeterReadings] = useState([])
+  const [meterReadingsLoading, setMeterReadingsLoading] = useState(false)
+  const [meterReadingsPagination, setMeterReadingsPagination] = useState({ count: 0, total_pages: 1, current_page: 1, page_size: 10, next: null, previous: null })
+  const [meterReadingsPage, setMeterReadingsPage] = useState(1)
+  const [meterReadingsPageSize, setMeterReadingsPageSize] = useState(10)
+  const [meterReadingsSearch, setMeterReadingsSearch] = useState('')
+
+  const [showMeterCreateModal, setShowMeterCreateModal] = useState(false)
+  const [selectedMeterReading, setSelectedMeterReading] = useState(null)
+  const [meterSubmitting, setMeterSubmitting] = useState(false)
+  const [meterModalError, setMeterModalError] = useTimedState('')
+
+  const [showMeterDeleteModal, setShowMeterDeleteModal] = useState(false)
+  const [meterDeleteError, setMeterDeleteError] = useTimedState('')
+  const [meterDeleting, setMeterDeleting] = useState(false)
+
+  const [meterUtils, setMeterUtils] = useState(null)
+  const meterRecordHistory = useModal()
+
+  // Format dropdown options for standalone Meter Creation
+  const meterAssetOptions = useMemo(
+    () => (asset ? [{ value: String(asset.id), label: `${asset.name} (${asset.asset_code})` }] : []),
+    [asset],
+  )
+
+  const loadMeterOptions = useCallback(async (companyId) => {
+    if (!companyId) return
+    try {
+      const utils = await assetMeterReadingApi.getUtils(companyId)
+      setMeterUtils(utils)
+    } catch (err) {
+      console.error('Failed to load meter options:', err)
+    }
+  }, [])
+
+  const fetchMeterReadings = useCallback(
+    async (companyId, pageNum, size, search = '') => {
+      if (!assetId || !asset || !asset.requires_meter_log) return
+
+      setMeterReadingsLoading(true)
+      try {
+        const filters = { asset_id: assetId }
+        if (search) filters.search = search
+        const data = await assetMeterReadingApi.get(companyId, size, pageNum, filters)
+        setMeterReadings(data?.results || [])
+        setMeterReadingsPagination({
+          count: data?.count || 0,
+          total_pages: data?.total_pages || 1,
+          current_page: data?.current_page || 1,
+          page_size: data?.page_size || 10,
+          next: data?.next,
+          previous: data?.previous,
+        })
+      } catch (err) {
+        console.error('Failed to load meter readings:', err)
+      } finally {
+        setMeterReadingsLoading(false)
+      }
+    },
+    [assetId, asset],
+  )
+
+  // Fetch meter readings on change/search
+  useEffect(() => {
+    if (!asset || !asset.requires_meter_log) return
+    const companyId = asset.company
+    if (!companyId) return
+
+    const delayDebounce = setTimeout(() => {
+      fetchMeterReadings(companyId, meterReadingsPage, meterReadingsPageSize, meterReadingsSearch)
+    }, 300)
+
+    return () => clearTimeout(delayDebounce)
+  }, [asset, meterReadingsPage, meterReadingsPageSize, meterReadingsSearch, fetchMeterReadings])
+
+  // Load options when company is loaded
+  useEffect(() => {
+    if (asset?.company && asset?.requires_meter_log) {
+      loadMeterOptions(asset.company)
+    }
+  }, [asset?.company, asset?.requires_meter_log, loadMeterOptions])
+
+  const handleOpenMeterCreateModal = () => {
+    setMeterModalError('')
+    setShowMeterCreateModal(true)
+  }
+
+  const handleMeterSave = useCallback(
+    async (payload) => {
+      setMeterSubmitting(true)
+      setMeterModalError('')
+      try {
+        await assetMeterReadingApi.create(payload)
+        showToast('Meter reading created successfully.', 'success')
+        setShowMeterCreateModal(false)
+        if (asset) {
+          await fetchMeterReadings(asset.company, meterReadingsPage, meterReadingsPageSize, meterReadingsSearch)
+        }
+      } catch (err) {
+        setMeterModalError(err.message || 'Failed to save meter reading.')
+      } finally {
+        setMeterSubmitting(false)
+      }
+    },
+    [asset, meterReadingsPage, meterReadingsPageSize, meterReadingsSearch, fetchMeterReadings],
+  )
+
+  const handleMeterDeleteConfirm = useCallback(async () => {
+    if (!selectedMeterReading || !asset) return
+
+    setMeterDeleting(true)
+    setMeterDeleteError('')
+    try {
+      await assetMeterReadingApi.delete(selectedMeterReading.id)
+      setShowMeterDeleteModal(false)
+      setSelectedMeterReading(null)
+      showToast('Meter reading deleted successfully.', 'success')
+      await fetchMeterReadings(asset.company, meterReadingsPage, meterReadingsPageSize, meterReadingsSearch)
+    } catch (err) {
+      setMeterDeleteError(err.message || 'Failed to delete meter reading.')
+    } finally {
+      setMeterDeleting(false)
+    }
+  }, [selectedMeterReading, asset, meterReadingsPage, meterReadingsPageSize, meterReadingsSearch, fetchMeterReadings])
+
+  const { columns: meterColumns, actions: rawMeterActions } = useAssetMeterReadingTableConfig({
+    can: meterCan,
+    assets: asset ? [asset] : [],
+    router,
+    company: asset?.company || '',
+    setDeleteError: setMeterDeleteError,
+    setShowDeleteModal: setShowMeterDeleteModal,
+    setSelectedReading: setSelectedMeterReading,
+    recordHistory: {
+      show: () => meterRecordHistory.show(),
+    },
+  })
+
+  const handleMeterHistoryAction = useCallback(
+    (reading) => {
+      setSelectedMeterReading(reading)
+      meterRecordHistory.show()
+    },
+    [meterRecordHistory],
+  )
+
+  const meterCustomActions = useMemo(() => {
+    return rawMeterActions.map((act) => {
+      if (act.key === 'history') {
+        return {
+          ...act,
+          onClick: handleMeterHistoryAction,
+        }
+      }
+      return act
+    })
+  }, [rawMeterActions, handleMeterHistoryAction])
+
+  // Fuel Logs Permissions check
+  const { loading: fuelPermissionsLoading, hasPermission: hasFuelPermission } = usePagePermissions('asset-fuel-log', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+  ])
+
+  const fuelCan = useMemo(
+    () => ({
+      view: hasFuelPermission('view'),
+      create: hasFuelPermission('create'),
+      update: hasFuelPermission('update'),
+      delete: hasFuelPermission('delete'),
+      auditView: hasFuelPermission('audit-view'),
+    }),
+    [hasFuelPermission],
+  )
+
+  // Fuel Logs States
+  const [fuelLogs, setFuelLogs] = useState([])
+  const [fuelLogsLoading, setFuelLogsLoading] = useState(false)
+  const [fuelLogsPagination, setFuelLogsPagination] = useState({ count: 0, total_pages: 1, current_page: 1, page_size: 10, next: null, previous: null })
+  const [fuelLogsPage, setFuelLogsPage] = useState(1)
+  const [fuelLogsPageSize, setFuelLogsPageSize] = useState(10)
+  const [fuelLogsSearch, setFuelLogsSearch] = useState('')
+
+  const [showFuelCreateModal, setShowFuelCreateModal] = useState(false)
+  const [selectedFuelLog, setSelectedFuelLog] = useState(null)
+  const [fuelSubmitting, setFuelSubmitting] = useState(false)
+  const [fuelModalError, setFuelModalError] = useTimedState('')
+
+  const [showFuelDeleteModal, setShowFuelDeleteModal] = useState(false)
+  const [fuelDeleteError, setFuelDeleteError] = useTimedState('')
+  const [fuelDeleting, setFuelDeleting] = useState(false)
+
+  const [fuelUtils, setFuelUtils] = useState(null)
+  const fuelRecordHistory = useModal()
+
+  // Format dropdown options for standalone Fuel Creation
+  const fuelAssetOptions = useMemo(
+    () => (asset ? [{ value: String(asset.id), label: `${asset.name} (${asset.asset_code})` }] : []),
+    [asset],
+  )
+
+  const loadFuelOptions = useCallback(async (companyId) => {
+    if (!companyId) return
+    try {
+      const utils = await assetFuelLogApi.getUtils(companyId)
+      setFuelUtils(utils)
+    } catch (err) {
+      console.error('Failed to load fuel options:', err)
+    }
+  }, [])
+
+  const fetchFuelLogs = useCallback(
+    async (companyId, pageNum, size, search = '') => {
+      if (!assetId || !asset || !asset.requires_fuel_log) return
+
+      setFuelLogsLoading(true)
+      try {
+        const filters = { asset_id: assetId }
+        if (search) filters.search = search
+        const data = await assetFuelLogApi.get(companyId, size, pageNum, filters)
+        setFuelLogs(data?.results || [])
+        setFuelLogsPagination({
+          count: data?.count || 0,
+          total_pages: data?.total_pages || 1,
+          current_page: data?.current_page || 1,
+          page_size: data?.page_size || 10,
+          next: data?.next,
+          previous: data?.previous,
+        })
+      } catch (err) {
+        console.error('Failed to load fuel logs:', err)
+      } finally {
+        setFuelLogsLoading(false)
+      }
+    },
+    [assetId, asset],
+  )
+
+  // Fetch fuel logs on change/search
+  useEffect(() => {
+    if (!asset || !asset.requires_fuel_log) return
+    const companyId = asset.company
+    if (!companyId) return
+
+    const delayDebounce = setTimeout(() => {
+      fetchFuelLogs(companyId, fuelLogsPage, fuelLogsPageSize, fuelLogsSearch)
+    }, 300)
+
+    return () => clearTimeout(delayDebounce)
+  }, [asset, fuelLogsPage, fuelLogsPageSize, fuelLogsSearch, fetchFuelLogs])
+
+  // Load options when company is loaded
+  useEffect(() => {
+    if (asset?.company && asset?.requires_fuel_log) {
+      loadFuelOptions(asset.company)
+    }
+  }, [asset?.company, asset?.requires_fuel_log, loadFuelOptions])
+
+  const handleOpenFuelCreateModal = () => {
+    setFuelModalError('')
+    setShowFuelCreateModal(true)
+  }
+
+  const handleFuelSave = useCallback(
+    async (payload) => {
+      setFuelSubmitting(true)
+      setFuelModalError('')
+      try {
+        await assetFuelLogApi.create(payload)
+        showToast('Fuel log created successfully.', 'success')
+        setShowFuelCreateModal(false)
+        if (asset) {
+          await fetchFuelLogs(asset.company, fuelLogsPage, fuelLogsPageSize, fuelLogsSearch)
+        }
+      } catch (err) {
+        setFuelModalError(err.message || 'Failed to save fuel log.')
+      } finally {
+        setFuelSubmitting(false)
+      }
+    },
+    [asset, fuelLogsPage, fuelLogsPageSize, fuelLogsSearch, fetchFuelLogs],
+  )
+
+  const handleFuelDeleteConfirm = useCallback(async () => {
+    if (!selectedFuelLog || !asset) return
+
+    setFuelDeleting(true)
+    setFuelDeleteError('')
+    try {
+      await assetFuelLogApi.delete(selectedFuelLog.id)
+      setShowFuelDeleteModal(false)
+      setSelectedFuelLog(null)
+      showToast('Fuel log deleted successfully.', 'success')
+      await fetchFuelLogs(asset.company, fuelLogsPage, fuelLogsPageSize, fuelLogsSearch)
+    } catch (err) {
+      setFuelDeleteError(err.message || 'Failed to delete fuel log.')
+    } finally {
+      setFuelDeleting(false)
+    }
+  }, [selectedFuelLog, asset, fuelLogsPage, fuelLogsPageSize, fuelLogsSearch, fetchFuelLogs])
+
+  const { columns: fuelColumns, actions: rawFuelActions } = useAssetFuelLogTableConfig({
+    can: fuelCan,
+    assets: asset ? [asset] : [],
+    fuelTypes: fuelUtils?.fuel_type || {},
+    router,
+    company: asset?.company || '',
+    setDeleteError: setFuelDeleteError,
+    setShowDeleteModal: setShowFuelDeleteModal,
+    setSelectedLog: setSelectedFuelLog,
+    recordHistory: {
+      show: () => fuelRecordHistory.show(),
+    },
+  })
+
+  const handleFuelHistoryAction = useCallback(
+    (log) => {
+      setSelectedFuelLog(log)
+      fuelRecordHistory.show()
+    },
+    [fuelRecordHistory],
+  )
+
+  const fuelCustomActions = useMemo(() => {
+    return rawFuelActions.map((act) => {
+      if (act.key === 'history') {
+        return {
+          ...act,
+          onClick: handleFuelHistoryAction,
+        }
+      }
+      return act
+    })
+  }, [rawFuelActions, handleFuelHistoryAction])
 
   const loadAsset = useCallback(async () => {
     if (!assetId) return
@@ -619,9 +1283,17 @@ const AssetDetailsPage = () => {
     }
   }, [assetId, asset, editableFields, fieldRequirements, updateForm])
 
-  if (permissionsLoading || pageLoading) {
+  if (permissionsLoading || pageLoading || workLogPermissionsLoading || meterPermissionsLoading || fuelPermissionsLoading) {
     return (
-      <LoadingComponent subName="Asset Management" title="Asset Details" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+      <LoadingComponent
+        subName="Asset Management"
+        title="Asset Details"
+        message={
+          permissionsLoading || workLogPermissionsLoading || meterPermissionsLoading || fuelPermissionsLoading
+            ? 'Checking Permissions...'
+            : 'Loading...'
+        }
+      />
     )
   }
 
@@ -957,6 +1629,152 @@ const AssetDetailsPage = () => {
           </Row>
         )}
 
+        {asset?.requires_work_log && (
+          <Row className="mt-3">
+            <Col xl={12}>
+              <Card>
+                <CardHeader className="py-2 d-flex align-items-center justify-content-between">
+                  <h6 className="mb-0">Asset Work Logs</h6>
+                  {workLogCan.create && (
+                    <Button variant="primary" size="sm" onClick={handleOpenCreateModal}>
+                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      Create Work Log
+                    </Button>
+                  )}
+                </CardHeader>
+                <CardBody className="p-0">
+                  <AssetWorkLogTableSection
+                    data={workLogs}
+                    columns={workLogColumns}
+                    actions={workLogCustomActions}
+                    pagination={workLogsPagination}
+                    tableLoading={workLogsLoading}
+                    searchText={workLogsSearch}
+                    onSearchChange={setWorkLogsSearch}
+                    onClearSearch={() => setWorkLogsSearch('')}
+                    pageSize={workLogsPageSize}
+                    onPageSizeChange={(size) => {
+                      setWorkLogsPageSize(size)
+                      setWorkLogsPage(1)
+                    }}
+                    onPageChange={(page) => setWorkLogsPage(page)}
+                    company={asset.company}
+                    onRowClick={(row) => router.push(`/asset-management/asset-work-log/${row.id}?company=${asset.company}`)}
+                    rowClassName={() => 'entity-list-row cursor-pointer'}
+                    emptyAction={
+                      workLogCan.create
+                        ? {
+                            label: 'Create Work Log',
+                            icon: 'solar:add-circle-broken',
+                            variant: 'primary',
+                            onClick: handleOpenCreateModal,
+                          }
+                        : null
+                    }
+                  />
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
+        )}
+
+        {asset?.requires_meter_log && (
+          <Row className="mt-3">
+            <Col xl={12}>
+              <Card>
+                <CardHeader className="py-2 d-flex align-items-center justify-content-between">
+                  <h6 className="mb-0">Meter Readings</h6>
+                  {meterCan.create && (
+                    <Button variant="primary" size="sm" onClick={handleOpenMeterCreateModal}>
+                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      Create Reading
+                    </Button>
+                  )}
+                </CardHeader>
+                <CardBody className="p-0">
+                  <AssetMeterReadingTableSection
+                    data={meterReadings}
+                    columns={meterColumns}
+                    actions={meterCustomActions}
+                    pagination={meterReadingsPagination}
+                    tableLoading={meterReadingsLoading}
+                    searchText={meterReadingsSearch}
+                    onSearchChange={setMeterReadingsSearch}
+                    onClearSearch={() => setMeterReadingsSearch('')}
+                    pageSize={meterReadingsPageSize}
+                    onPageSizeChange={(size) => {
+                      setMeterReadingsPageSize(size)
+                      setMeterReadingsPage(1)
+                    }}
+                    onPageChange={(page) => setMeterReadingsPage(page)}
+                    company={asset.company}
+                    onRowClick={(row) => router.push(`/asset-management/asset-meter-reading/${row.id}?company=${asset.company}`)}
+                    rowClassName={() => 'entity-list-row cursor-pointer'}
+                    emptyAction={
+                      meterCan.create
+                        ? {
+                            label: 'Create Reading',
+                            icon: 'solar:add-circle-broken',
+                            variant: 'primary',
+                            onClick: handleOpenMeterCreateModal,
+                          }
+                        : null
+                    }
+                  />
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
+        )}
+
+        {asset?.requires_fuel_log && (
+          <Row className="mt-3">
+            <Col xl={12}>
+              <Card>
+                <CardHeader className="py-2 d-flex align-items-center justify-content-between">
+                  <h6 className="mb-0">Fuel Logs</h6>
+                  {fuelCan.create && (
+                    <Button variant="primary" size="sm" onClick={handleOpenFuelCreateModal}>
+                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      Create Fuel Log
+                    </Button>
+                  )}
+                </CardHeader>
+                <CardBody className="p-0">
+                  <AssetFuelLogTableSection
+                    data={fuelLogs}
+                    columns={fuelColumns}
+                    actions={fuelCustomActions}
+                    pagination={fuelLogsPagination}
+                    tableLoading={fuelLogsLoading}
+                    searchText={fuelLogsSearch}
+                    onSearchChange={setFuelLogsSearch}
+                    onClearSearch={() => setFuelLogsSearch('')}
+                    pageSize={fuelLogsPageSize}
+                    onPageSizeChange={(size) => {
+                      setFuelLogsPageSize(size)
+                      setFuelLogsPage(1)
+                    }}
+                    onPageChange={(page) => setFuelLogsPage(page)}
+                    company={asset.company}
+                    onRowClick={(row) => router.push(`/asset-management/asset-fuel-log/${row.id}?company=${asset.company}`)}
+                    rowClassName={() => 'entity-list-row cursor-pointer'}
+                    emptyAction={
+                      fuelCan.create
+                        ? {
+                            label: 'Create Fuel Log',
+                            icon: 'solar:add-circle-broken',
+                            variant: 'primary',
+                            onClick: handleOpenFuelCreateModal,
+                          }
+                        : null
+                    }
+                  />
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
+        )}
 
         <RecordHistoryModal show={recordHistory.open} fetchData={() => assetApi.getHistory(assetId)} onHide={recordHistory.hide} modelName="Asset" />
 
@@ -1077,6 +1895,196 @@ const AssetDetailsPage = () => {
             </Table>
           </Modal.Body>
         </Modal>
+
+        {/* Create Work Log Modal */}
+        {asset && (
+          <AssetWorkLogModal
+            show={showWorkLogCreateModal}
+            company={asset.company}
+            assetOptions={workLogAssetOptions}
+            projectOptions={workLogProjectOptions}
+            costCenterOptions={workLogCostCenterOptions}
+            operatorOptions={workLogOperatorOptions}
+            log={null}
+            formData={workLogFormData}
+            setFormData={setWorkLogFormData}
+            onHide={() => {
+              setShowWorkLogCreateModal(false)
+              setWorkLogModalError('')
+            }}
+            onSave={handleWorkLogSave}
+            submitting={workLogSubmitting}
+            error={workLogModalError}
+            onTriggerCreateMeterReading={handleTriggerNestedMeter}
+            onTriggerCreateFuelLog={handleTriggerNestedFuel}
+            refreshTrigger={refreshOptionsTrigger}
+          />
+        )}
+
+        {/* Nested Reading Creation Modal */}
+        {asset && (
+          <AssetMeterReadingModal
+            show={showNestedMeterModal}
+            companyName={asset.company_name}
+            assetOptions={workLogAssetOptions}
+            meterTypeOptions={nestedMeterUtils?.meter_type ? Object.entries(nestedMeterUtils.meter_type).map(([value, label]) => ({ value, label })) : []}
+            reading={null}
+            defaultAssetId={nestedAssetId}
+            onHide={() => {
+              setShowNestedMeterModal(false)
+              setShowWorkLogCreateModal(true)
+            }}
+            onSave={handleNestedMeterSave}
+            submitting={workLogSubmitting}
+            error={null}
+          />
+        )}
+
+        {/* Nested Fuel Creation Modal */}
+        {asset && (
+          <AssetFuelLogModal
+            show={showNestedFuelModal}
+            assetOptions={workLogAssetOptions}
+            fuelTypeOptions={nestedFuelUtils?.fuel_type ? Object.entries(nestedFuelUtils.fuel_type).map(([value, label]) => ({ value, label })) : []}
+            fuelUnitOptions={nestedFuelUtils?.fuel_unit ? Object.entries(nestedFuelUtils.fuel_unit).map(([value, label]) => ({ value, label })) : []}
+            supplierOptions={nestedFuelUtils?.suppliers ? nestedFuelUtils.suppliers.map((item) => ({ value: String(item.id), label: item.supplier_name })) : []}
+            log={null}
+            defaultAssetId={nestedAssetId}
+            onHide={() => {
+              setShowNestedFuelModal(false)
+              setShowWorkLogCreateModal(true)
+            }}
+            onSave={handleNestedFuelSave}
+            submitting={workLogSubmitting}
+            error={null}
+          />
+        )}
+
+        {/* Delete Confirmation Modal */}
+        <DeleteConfirmModal
+          show={showWorkLogDeleteModal}
+          onHide={() => {
+            setShowWorkLogDeleteModal(false)
+            setSelectedWorkLog(null)
+            setWorkLogDeleteError('')
+          }}
+          onConfirm={handleWorkLogDeleteConfirm}
+          title="Delete Work Log"
+          message="Are you sure you want to delete this asset work log entry?"
+          itemName={selectedWorkLog ? `Work log for ${selectedWorkLog.asset_code} on ${selectedWorkLog.work_date}` : ''}
+          submitting={workLogDeleting}
+          error={workLogDeleteError}
+        />
+
+        {/* Single Record Audit History Modal */}
+        {selectedWorkLog && (
+          <RecordHistoryModal
+            show={workLogRecordHistory.open}
+            fetchData={() => assetWorkLogApi.getHistory(selectedWorkLog.id)}
+            onHide={() => {
+              workLogRecordHistory.hide()
+              setSelectedWorkLog(null)
+            }}
+            modelName="Asset Work Log"
+          />
+        )}
+
+        {/* Standalone Meter Reading Creation Modal */}
+        {asset && (
+          <AssetMeterReadingModal
+            show={showMeterCreateModal}
+            companyName={asset.company_name}
+            assetOptions={meterAssetOptions}
+            meterTypeOptions={meterUtils?.meter_type ? Object.entries(meterUtils.meter_type).map(([value, label]) => ({ value, label })) : []}
+            reading={null}
+            defaultAssetId={String(asset.id)}
+            onHide={() => {
+              setShowMeterCreateModal(false)
+              setMeterModalError('')
+            }}
+            onSave={handleMeterSave}
+            submitting={meterSubmitting}
+            error={meterModalError}
+          />
+        )}
+
+        {/* Delete Meter Reading Confirmation Modal */}
+        <DeleteConfirmModal
+          show={showMeterDeleteModal}
+          onHide={() => {
+            setShowMeterDeleteModal(false)
+            setSelectedMeterReading(null)
+            setMeterDeleteError('')
+          }}
+          onConfirm={handleMeterDeleteConfirm}
+          title="Delete Meter Reading"
+          message="Are you sure you want to delete this meter reading?"
+          itemName={selectedMeterReading ? `Reading of ${selectedMeterReading.reading} on ${selectedMeterReading.reading_date}` : ''}
+          submitting={meterDeleting}
+          error={meterDeleteError}
+        />
+
+        {/* Single Meter Reading Audit History Modal */}
+        {selectedMeterReading && (
+          <RecordHistoryModal
+            show={meterRecordHistory.open}
+            fetchData={() => assetMeterReadingApi.getHistory(selectedMeterReading.id)}
+            onHide={() => {
+              meterRecordHistory.hide()
+              setSelectedMeterReading(null)
+            }}
+            modelName="Asset Meter Reading"
+          />
+        )}
+
+        {/* Standalone Fuel Log Creation Modal */}
+        {asset && (
+          <AssetFuelLogModal
+            show={showFuelCreateModal}
+            assetOptions={fuelAssetOptions}
+            fuelTypeOptions={fuelUtils?.fuel_type ? Object.entries(fuelUtils.fuel_type).map(([value, label]) => ({ value, label })) : []}
+            fuelUnitOptions={fuelUtils?.fuel_unit ? Object.entries(fuelUtils.fuel_unit).map(([value, label]) => ({ value, label })) : []}
+            supplierOptions={fuelUtils?.suppliers ? fuelUtils.suppliers.map((item) => ({ value: String(item.id), label: item.supplier_name })) : []}
+            log={null}
+            defaultAssetId={String(asset.id)}
+            onHide={() => {
+              setShowFuelCreateModal(false)
+              setFuelModalError('')
+            }}
+            onSave={handleFuelSave}
+            submitting={fuelSubmitting}
+            error={fuelModalError}
+          />
+        )}
+
+        {/* Delete Fuel Log Confirmation Modal */}
+        <DeleteConfirmModal
+          show={showFuelDeleteModal}
+          onHide={() => {
+            setShowFuelDeleteModal(false)
+            setSelectedFuelLog(null)
+            setFuelDeleteError('')
+          }}
+          onConfirm={handleFuelDeleteConfirm}
+          title="Delete Fuel Log"
+          message="Are you sure you want to delete this fuel log entry?"
+          itemName={selectedFuelLog ? `Fuel log on ${selectedFuelLog.log_date} (${selectedFuelLog.quantity} ${selectedFuelLog.fuel_unit})` : ''}
+          submitting={fuelDeleting}
+          error={fuelDeleteError}
+        />
+
+        {/* Single Fuel Log Audit History Modal */}
+        {selectedFuelLog && (
+          <RecordHistoryModal
+            show={fuelRecordHistory.open}
+            fetchData={() => assetFuelLogApi.getHistory(selectedFuelLog.id)}
+            onHide={() => {
+              fuelRecordHistory.hide()
+              setSelectedFuelLog(null)
+            }}
+            modelName="Asset Fuel Log"
+          />
+        )}
 
         <style jsx global>{`
           .asset-details-actions {
