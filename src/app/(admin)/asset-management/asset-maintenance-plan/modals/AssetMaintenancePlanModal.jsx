@@ -10,7 +10,7 @@ const EMPTY_FORM = {
   name: '',
   interval_days: '',
   interval_hours: '',
-  last_service_date: new Date().toISOString().split('T')[0],
+  last_service_date: '',
   last_service_hour_meter: '',
   active: true,
 }
@@ -77,7 +77,8 @@ const AssetMaintenancePlanModal = ({
         interval_days: log.interval_days !== null && log.interval_days !== undefined ? String(log.interval_days) : '',
         interval_hours: log.interval_hours !== null && log.interval_hours !== undefined ? String(log.interval_hours) : '',
         last_service_date: log.last_service_date || '',
-        last_service_hour_meter: log.last_service_hour_meter !== null && log.last_service_hour_meter !== undefined ? String(log.last_service_hour_meter) : '',
+        last_service_hour_meter:
+          log.last_service_hour_meter !== null && log.last_service_hour_meter !== undefined ? String(log.last_service_hour_meter) : '',
         active: log.active ?? true,
       })
     } else {
@@ -112,7 +113,6 @@ const AssetMaintenancePlanModal = ({
       const today = new Date()
       selectedDate.setHours(0, 0, 0, 0)
       today.setHours(0, 0, 0, 0)
-
     } catch {}
     return ''
   }, [formData.last_service_date])
@@ -229,11 +229,7 @@ const AssetMaintenancePlanModal = ({
                 <Form.Group>
                   <Form.Label>Asset</Form.Label>
                   <Form.Control
-                    value={
-                      isEdit
-                        ? assetDisplayLabel
-                        : assetOptions.find((a) => String(a.value) === String(defaultAssetId))?.label || defaultAssetId
-                    }
+                    value={isEdit ? assetDisplayLabel : assetOptions.find((a) => String(a.value) === String(defaultAssetId))?.label || defaultAssetId}
                     disabled
                   />
                 </Form.Group>
@@ -301,12 +297,7 @@ const AssetMaintenancePlanModal = ({
             <Col md={6}>
               <Form.Group>
                 <Form.Label>Last Service Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  max={new Date().toISOString().split('T')[0]}
-                  value={formData.last_service_date}
-                  disabled={true}
-                />
+                <Form.Control type="date" value={formData.last_service_date} onChange={(e) => handleChange('last_service_date', e.target.value)} />
                 {serviceDateWarning && (
                   <div className="text-warning fs-12 mt-1 fw-medium d-flex align-items-center">
                     <IconifyIcon icon="solar:info-circle-broken" className="me-1" />

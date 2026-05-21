@@ -78,7 +78,6 @@ const AssetMaintenancePlanDetailsPage = () => {
       const today = new Date()
       selectedDate.setHours(0, 0, 0, 0)
       today.setHours(0, 0, 0, 0)
-
     } catch {}
     return ''
   }, [formData.last_service_date])
@@ -96,7 +95,8 @@ const AssetMaintenancePlanDetailsPage = () => {
         interval_days: details?.interval_days !== null && details?.interval_days !== undefined ? String(details.interval_days) : '',
         interval_hours: details?.interval_hours !== null && details?.interval_hours !== undefined ? String(details.interval_hours) : '',
         last_service_date: details?.last_service_date || new Date().toISOString().split('T')[0],
-        last_service_hour_meter: details?.last_service_hour_meter !== null && details?.last_service_hour_meter !== undefined ? String(details.last_service_hour_meter) : '',
+        last_service_hour_meter:
+          details?.last_service_hour_meter !== null && details?.last_service_hour_meter !== undefined ? String(details.last_service_hour_meter) : '',
         active: details?.active ?? true,
       })
     } catch (err) {
@@ -126,7 +126,8 @@ const AssetMaintenancePlanDetailsPage = () => {
         interval_days: plan.interval_days !== null && plan.interval_days !== undefined ? String(plan.interval_days) : '',
         interval_hours: plan.interval_hours !== null && plan.interval_hours !== undefined ? String(plan.interval_hours) : '',
         last_service_date: plan.last_service_date || new Date().toISOString().split('T')[0],
-        last_service_hour_meter: plan.last_service_hour_meter !== null && plan.last_service_hour_meter !== undefined ? String(plan.last_service_hour_meter) : '',
+        last_service_hour_meter:
+          plan.last_service_hour_meter !== null && plan.last_service_hour_meter !== undefined ? String(plan.last_service_hour_meter) : '',
         active: plan.active ?? true,
       })
     }
@@ -141,7 +142,8 @@ const AssetMaintenancePlanDetailsPage = () => {
         interval_days: plan.interval_days !== null && plan.interval_days !== undefined ? String(plan.interval_days) : '',
         interval_hours: plan.interval_hours !== null && plan.interval_hours !== undefined ? String(plan.interval_hours) : '',
         last_service_date: plan.last_service_date || new Date().toISOString().split('T')[0],
-        last_service_hour_meter: plan.last_service_hour_meter !== null && plan.last_service_hour_meter !== undefined ? String(plan.last_service_hour_meter) : '',
+        last_service_hour_meter:
+          plan.last_service_hour_meter !== null && plan.last_service_hour_meter !== undefined ? String(plan.last_service_hour_meter) : '',
         active: plan.active ?? true,
       })
     }
@@ -267,7 +269,12 @@ const AssetMaintenancePlanDetailsPage = () => {
       ['Interval (Days)', plan?.interval_days !== null && plan?.interval_days !== undefined ? `${plan.interval_days} days` : '—'],
       ['Interval (Hours)', plan?.interval_hours !== null && plan?.interval_hours !== undefined ? `${plan.interval_hours} hrs` : '—'],
       ['Last Service Date', plan?.last_service_date, 'date'],
-      ['Last Service Hour Meter', plan?.last_service_hour_meter !== null && plan?.last_service_hour_meter !== undefined ? `${Number(plan.last_service_hour_meter).toFixed(3)} hrs` : '—'],
+      [
+        'Last Service Hour Meter',
+        plan?.last_service_hour_meter !== null && plan?.last_service_hour_meter !== undefined
+          ? `${Number(plan.last_service_hour_meter).toFixed(3)} hrs`
+          : '—',
+      ],
       ['Next Due Date', plan?.next_due_date, 'date'],
       ['Next Due Hours', plan?.next_due_hours !== null && plan?.next_due_hours !== undefined ? `${Number(plan.next_due_hours).toFixed(3)} hrs` : '—'],
     ],
@@ -276,7 +283,11 @@ const AssetMaintenancePlanDetailsPage = () => {
 
   if (permissionsLoading || pageLoading) {
     return (
-      <LoadingComponent subName="Asset Management" title="Maintenance Plan Details" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+      <LoadingComponent
+        subName="Asset Management"
+        title="Maintenance Plan Details"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      />
     )
   }
 
@@ -297,7 +308,7 @@ const AssetMaintenancePlanDetailsPage = () => {
                   Back
                 </Button>
                 <h5 className="mb-0">
-                  {plan?.asset_name ? `${plan.name} — ${plan.asset_name} (${plan.asset_code})` : (plan?.name || 'Maintenance Plan')}
+                  {plan?.asset_name ? `${plan.name} — ${plan.asset_name} (${plan.asset_code})` : plan?.name || 'Maintenance Plan'}
                 </h5>
               </div>
 
@@ -343,7 +354,11 @@ const AssetMaintenancePlanDetailsPage = () => {
                 )}
 
                 {!editMode && can.auditView && (
-                  <Button variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="action-btn d-inline-flex align-items-center text-nowrap"
+                    onClick={recordHistory.show}>
                     <IconifyIcon icon="solar:history-broken" className="me-1" />
                     View History
                   </Button>
@@ -409,7 +424,9 @@ const AssetMaintenancePlanDetailsPage = () => {
                           value={formData.interval_days}
                           onChange={(e) => handleChange('interval_days', e.target.value)}
                           placeholder="e.g. 30"
-                          disabled={updating || (formData.interval_hours !== '' && formData.interval_hours !== null && formData.interval_hours !== undefined)}
+                          disabled={
+                            updating || (formData.interval_hours !== '' && formData.interval_hours !== null && formData.interval_hours !== undefined)
+                          }
                         />
                       </Form.Group>
                     </Col>
@@ -423,7 +440,9 @@ const AssetMaintenancePlanDetailsPage = () => {
                           value={formData.interval_hours}
                           onChange={(e) => handleChange('interval_hours', e.target.value)}
                           placeholder="e.g. 250.00"
-                          disabled={updating || (formData.interval_days !== '' && formData.interval_days !== null && formData.interval_days !== undefined)}
+                          disabled={
+                            updating || (formData.interval_days !== '' && formData.interval_days !== null && formData.interval_days !== undefined)
+                          }
                         />
                       </Form.Group>
                     </Col>
@@ -433,8 +452,8 @@ const AssetMaintenancePlanDetailsPage = () => {
                         <Form.Label>Last Service Date</Form.Label>
                         <Form.Control
                           type="date"
-                          disabled={true}
-                          value={formData.last_service_date || new Date().toISOString().split('T')[0]}
+                          value={formData.last_service_date}
+                          onChange={(e) => handleChange('last_service_date', e.target.value)}
                         />
                         {serviceDateWarning && (
                           <div className="text-warning fs-12 mt-1 fw-medium d-flex align-items-center">
@@ -523,13 +542,7 @@ const AssetMaintenancePlanDetailsPage = () => {
                       {detailRows.map(([label, value, type]) => (
                         <tr key={label}>
                           <th style={{ width: '38%' }}>{label}</th>
-                          <td>
-                            {type === 'date' ? (
-                              value ? new Date(value).toLocaleDateString('en-GB') : '—'
-                            ) : (
-                              toText(value)
-                            )}
-                          </td>
+                          <td>{type === 'date' ? (value ? new Date(value).toLocaleDateString('en-GB') : '—') : toText(value)}</td>
                         </tr>
                       ))}
                     </tbody>
