@@ -101,10 +101,7 @@ const AssetFuelLogModal = ({
   const assetDisplayLabel = useMemo(() => {
     if (!log) return ''
     const assetObj = assetOptions.find((item) => String(item.value) === String(log.asset))
-    const code = log.asset_code || assetObj?.asset_code || ''
-    const name = assetObj?.name || ''
-    if (code && name) return `${name} (${code})`
-    return code || name || `Asset ID: ${log.asset}`
+    return assetObj?.label
   }, [log, assetOptions])
 
   const handleChange = (key, value) => {

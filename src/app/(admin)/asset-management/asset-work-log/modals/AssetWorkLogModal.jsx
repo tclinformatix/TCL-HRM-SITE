@@ -72,21 +72,21 @@ const calculateLiveRunHours = (startTime, endTime) => {
   try {
     const [startH, startM, startS = 0] = startTime.split(':').map(Number)
     const [endH, endM, endS = 0] = endTime.split(':').map(Number)
-    
+
     let startMin = startH * 60 + startM + startS / 60
     let endMin = endH * 60 + endM + endS / 60
-    
+
     if (endMin <= startMin) {
       // Treat as next day (add 24 hours)
       endMin += 24 * 60
     }
-    
+
     const diffMinutes = endMin - startMin
     const totalSeconds = Math.round(diffMinutes * 60)
     const hours = Math.floor(totalSeconds / 3600)
     const minutes = Math.floor((totalSeconds % 3600) / 60)
     const seconds = totalSeconds % 60
-    
+
     const pad = (num) => String(num).padStart(2, '0')
     return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
   } catch (e) {
@@ -175,10 +175,7 @@ const AssetWorkLogModal = ({
   const assetDisplayLabel = useMemo(() => {
     if (!log) return ''
     const assetObj = assetOptions.find((item) => String(item.value) === String(log.asset))
-    const code = log.asset_code || assetObj?.asset_code || ''
-    const name = assetObj?.name || ''
-    if (code && name) return `${name} (${code})`
-    return code || name || `Asset ID: ${log.asset}`
+    return assetObj?.label
   }, [log, assetOptions])
 
   const liveRunHours = useMemo(() => {
@@ -351,8 +348,7 @@ const AssetWorkLogModal = ({
                     <Button
                       variant="link"
                       className="p-0 fs-12 text-primary text-decoration-none fw-semibold"
-                      onClick={() => onTriggerCreateMeterReading(selectedAsset)}
-                    >
+                      onClick={() => onTriggerCreateMeterReading(selectedAsset)}>
                       <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                       Add New
                     </Button>
@@ -363,21 +359,19 @@ const AssetWorkLogModal = ({
                     value={formData.asset_meter_reading}
                     onChange={(e) => handleChange('asset_meter_reading', e.target.value)}
                     required
-                    disabled={loadingOptions || !selectedAsset}
-                  >
+                    disabled={loadingOptions || !selectedAsset}>
                     <option value="">
                       {loadingOptions
                         ? 'Loading readings...'
                         : !selectedAsset
-                        ? 'Select asset first...'
-                        : meterReadings.length === 0
-                        ? 'No readings found. Create one!'
-                        : 'Select meter reading...'}
+                          ? 'Select asset first...'
+                          : meterReadings.length === 0
+                            ? 'No readings found. Create one!'
+                            : 'Select meter reading...'}
                     </option>
                     {meterReadings.map((item) => (
                       <option key={item.id} value={item.id}>
-                        {item.reading_value} ({item.meter_type}) -{' '}
-                        {new Date(item.reading_at || '').toLocaleDateString('en-GB')}
+                        {item.reading_value} ({item.meter_type}) - {new Date(item.reading_at || '').toLocaleDateString('en-GB')}
                       </option>
                     ))}
                   </Form.Select>
@@ -401,8 +395,7 @@ const AssetWorkLogModal = ({
                     <Button
                       variant="link"
                       className="p-0 fs-12 text-primary text-decoration-none fw-semibold"
-                      onClick={() => onTriggerCreateFuelLog(selectedAsset)}
-                    >
+                      onClick={() => onTriggerCreateFuelLog(selectedAsset)}>
                       <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                       Add New
                     </Button>
@@ -413,16 +406,15 @@ const AssetWorkLogModal = ({
                     value={formData.asset_fuel_reading}
                     onChange={(e) => handleChange('asset_fuel_reading', e.target.value)}
                     required
-                    disabled={loadingOptions || !selectedAsset}
-                  >
+                    disabled={loadingOptions || !selectedAsset}>
                     <option value="">
                       {loadingOptions
                         ? 'Loading logs...'
                         : !selectedAsset
-                        ? 'Select asset first...'
-                        : fuelReadings.length === 0
-                        ? 'No fuel logs found. Create one!'
-                        : 'Select fuel log...'}
+                          ? 'Select asset first...'
+                          : fuelReadings.length === 0
+                            ? 'No fuel logs found. Create one!'
+                            : 'Select fuel log...'}
                     </option>
                     {fuelReadings.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -477,13 +469,7 @@ const AssetWorkLogModal = ({
                 <Form.Label>
                   End Time <span className="text-danger">*</span>
                 </Form.Label>
-                <Form.Control
-                  type="time"
-                  step="1"
-                  value={formData.end_time}
-                  onChange={(e) => handleChange('end_time', e.target.value)}
-                  required
-                />
+                <Form.Control type="time" step="1" value={formData.end_time} onChange={(e) => handleChange('end_time', e.target.value)} required />
               </Form.Group>
             </Col>
 
@@ -494,9 +480,7 @@ const AssetWorkLogModal = ({
                     <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
                     Preview Run Hours (Computed)
                   </span>
-                  <span className="font-monospace fw-bold text-info fs-13">
-                    {liveRunHours}
-                  </span>
+                  <span className="font-monospace fw-bold text-info fs-13">{liveRunHours}</span>
                 </div>
               </Col>
             )}

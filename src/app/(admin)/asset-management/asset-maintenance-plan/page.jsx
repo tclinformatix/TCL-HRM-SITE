@@ -193,13 +193,9 @@ const AssetMaintenancePlanPage = () => {
   // Options formatting
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
-  const assetFilterOptions = useMemo(
-    () =>
-      assets.map((item) => ({ value: String(item.id), label: `${item.name} (${item.asset_code})`, name: item.name, asset_code: item.asset_code })),
-    [assets],
-  )
+  const assetFilterOptions = useOpt(assets, 'id', (item) => `${item.name} (${item.asset_code})`)
 
-  const statusDropdownOptions = useMemo(() => Object.entries(statusOptionsMap || {}).map(([value, label]) => ({ value, label })), [statusOptionsMap])
+  const statusDropdownOptions = useOpt(statusOptionsMap)
 
   const handleResetFilter = useCallback(() => {
     setSearchText('')

@@ -102,58 +102,52 @@ const AssetFuelLogPage = () => {
   }, [companyName])
 
   // Fetch fuel logs
-  const fetchLogs = useCallback(
-    async (companyId, page, size, filters = {}) => {
-      if (!companyId) return
-      setTableLoading(true)
-      try {
-        const data = await assetFuelLogApi.get(companyId, size, page, filters)
-        setLogs(data.results || [])
-        setGrandTotalCost(data.grand_total_cost || 0)
-        setFilteredTotalCost(data.filtered_total_cost || 0)
-        setPagination({
-          currentPage: data.current_page ?? 1,
-          totalPage: data.total_pages ?? 1,
-          previousPage: data.previous,
-          nextPage: data.next,
-          totalRecords: data.count ?? 0,
-        })
-      } catch (err) {
-        showToast(err.message || 'Failed to fetch fuel logs.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    [],
-  )
+  const fetchLogs = useCallback(async (companyId, page, size, filters = {}) => {
+    if (!companyId) return
+    setTableLoading(true)
+    try {
+      const data = await assetFuelLogApi.get(companyId, size, page, filters)
+      setLogs(data.results || [])
+      setGrandTotalCost(data.grand_total_cost || 0)
+      setFilteredTotalCost(data.filtered_total_cost || 0)
+      setPagination({
+        currentPage: data.current_page ?? 1,
+        totalPage: data.total_pages ?? 1,
+        previousPage: data.previous,
+        nextPage: data.next,
+        totalRecords: data.count ?? 0,
+      })
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch fuel logs.', 'danger')
+    } finally {
+      setTableLoading(false)
+    }
+  }, [])
 
   // Fetch utils for dropdowns (assets, fuel types, units, suppliers)
-  const loadOptions = useCallback(
-    async (companyId) => {
-      if (!companyId) {
-        setAssets([])
-        setFuelTypeOptionsMap({})
-        setFuelUnitOptionsMap({})
-        setSuppliers([])
-        return
-      }
+  const loadOptions = useCallback(async (companyId) => {
+    if (!companyId) {
+      setAssets([])
+      setFuelTypeOptionsMap({})
+      setFuelUnitOptionsMap({})
+      setSuppliers([])
+      return
+    }
 
-      try {
-        const utils = await assetFuelLogApi.getUtils(companyId)
-        setAssets(Array.isArray(utils?.assets) ? utils.assets : [])
-        setFuelTypeOptionsMap(utils?.fuel_type || {})
-        setFuelUnitOptionsMap(utils?.fuel_unit || {})
-        setSuppliers(Array.isArray(utils?.suppliers) ? utils.suppliers : [])
-      } catch (err) {
-        setAssets([])
-        setFuelTypeOptionsMap({})
-        setFuelUnitOptionsMap({})
-        setSuppliers([])
-        showToast(err.message || 'Failed to load asset options.', 'danger')
-      }
-    },
-    [],
-  )
+    try {
+      const utils = await assetFuelLogApi.getUtils(companyId)
+      setAssets(Array.isArray(utils?.assets) ? utils.assets : [])
+      setFuelTypeOptionsMap(utils?.fuel_type || {})
+      setFuelUnitOptionsMap(utils?.fuel_unit || {})
+      setSuppliers(Array.isArray(utils?.suppliers) ? utils.suppliers : [])
+    } catch (err) {
+      setAssets([])
+      setFuelTypeOptionsMap({})
+      setFuelUnitOptionsMap({})
+      setSuppliers([])
+      showToast(err.message || 'Failed to load asset options.', 'danger')
+    }
+  }, [])
 
   // Initialize companies and default selection
   useEffect(() => {
@@ -215,25 +209,13 @@ const AssetFuelLogPage = () => {
   // Options formatting
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
-  const assetFilterOptions = useMemo(
-    () => assets.map((item) => ({ value: String(item.id), label: `${item.name} (${item.asset_code})`, name: item.name, asset_code: item.asset_code })),
-    [assets],
-  )
+  const assetFilterOptions = useOpt(assets, 'id', (item) => `${item.name} (${item.asset_code})`)
 
-  const fuelTypeDropdownOptions = useMemo(
-    () => Object.entries(fuelTypeOptionsMap || {}).map(([value, label]) => ({ value, label })),
-    [fuelTypeOptionsMap],
-  )
+  const fuelTypeDropdownOptions = useOpt(fuelTypeOptionsMap)
 
-  const fuelUnitDropdownOptions = useMemo(
-    () => Object.entries(fuelUnitOptionsMap || {}).map(([value, label]) => ({ value, label })),
-    [fuelUnitOptionsMap],
-  )
+  const fuelUnitDropdownOptions = useOpt(fuelUnitOptionsMap)
 
-  const supplierDropdownOptions = useMemo(
-    () => suppliers.map((item) => ({ value: String(item.id), label: item.supplier_name })),
-    [suppliers],
-  )
+  const supplierDropdownOptions = useOpt(suppliers, 'id', 'supplier_name')
 
   const handleResetFilter = useCallback(() => {
     setSearchText('')
@@ -355,7 +337,9 @@ const AssetFuelLogPage = () => {
   }, [actions, handleHistoryAction])
 
   if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Asset Management" title="Asset Fuel Logs" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    return (
+      <LoadingComponent subName="Asset Management" title="Asset Fuel Logs" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    )
   }
 
   return (
@@ -386,13 +370,7 @@ const AssetFuelLogPage = () => {
               onOpenHistory={historyModal.show}
             />
 
-            {company && (
-              <AssetFuelLogStats
-                grandTotalCost={grandTotalCost}
-                filteredTotalCost={filteredTotalCost}
-                loading={tableLoading}
-              />
-            )}
+            {company && <AssetFuelLogStats grandTotalCost={grandTotalCost} filteredTotalCost={filteredTotalCost} loading={tableLoading} />}
 
             <AssetFuelLogTableSection
               data={logs}

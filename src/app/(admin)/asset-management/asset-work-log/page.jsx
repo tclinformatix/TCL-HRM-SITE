@@ -141,58 +141,52 @@ const AssetWorkLogPage = () => {
   }, [companyName])
 
   // Fetch work logs
-  const fetchLogs = useCallback(
-    async (companyId, page, size, filters = {}) => {
-      if (!companyId) return
-      setTableLoading(true)
-      try {
-        const data = await assetWorkLogApi.get(companyId, size, page, filters)
-        setLogs(data.results || [])
-        setGrandTotalHours(data.grand_total_run_hours || 0)
-        setFilteredTotalHours(data.filtered_total_run_hours || 0)
-        setPagination({
-          currentPage: data.current_page ?? 1,
-          totalPage: data.total_pages ?? 1,
-          previousPage: data.previous,
-          nextPage: data.next,
-          totalRecords: data.count ?? 0,
-        })
-      } catch (err) {
-        showToast(err.message || 'Failed to fetch work logs.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    [],
-  )
+  const fetchLogs = useCallback(async (companyId, page, size, filters = {}) => {
+    if (!companyId) return
+    setTableLoading(true)
+    try {
+      const data = await assetWorkLogApi.get(companyId, size, page, filters)
+      setLogs(data.results || [])
+      setGrandTotalHours(data.grand_total_run_hours || 0)
+      setFilteredTotalHours(data.filtered_total_run_hours || 0)
+      setPagination({
+        currentPage: data.current_page ?? 1,
+        totalPage: data.total_pages ?? 1,
+        previousPage: data.previous,
+        nextPage: data.next,
+        totalRecords: data.count ?? 0,
+      })
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch work logs.', 'danger')
+    } finally {
+      setTableLoading(false)
+    }
+  }, [])
 
   // Fetch dynamic utils lists
-  const loadOptions = useCallback(
-    async (companyId) => {
-      if (!companyId) {
-        setAssets([])
-        setProjects([])
-        setCostCenters([])
-        setOperators([])
-        return
-      }
+  const loadOptions = useCallback(async (companyId) => {
+    if (!companyId) {
+      setAssets([])
+      setProjects([])
+      setCostCenters([])
+      setOperators([])
+      return
+    }
 
-      try {
-        const utils = await assetWorkLogApi.getUtils(companyId)
-        setAssets(Array.isArray(utils?.assets) ? utils.assets : [])
-        setProjects(Array.isArray(utils?.projects) ? utils.projects : [])
-        setCostCenters(Array.isArray(utils?.cost_centers) ? utils.cost_centers : [])
-        setOperators(Array.isArray(utils?.operators) ? utils.operators : [])
-      } catch (err) {
-        setAssets([])
-        setProjects([])
-        setCostCenters([])
-        setOperators([])
-        showToast(err.message || 'Failed to load options.', 'danger')
-      }
-    },
-    [],
-  )
+    try {
+      const utils = await assetWorkLogApi.getUtils(companyId)
+      setAssets(Array.isArray(utils?.assets) ? utils.assets : [])
+      setProjects(Array.isArray(utils?.projects) ? utils.projects : [])
+      setCostCenters(Array.isArray(utils?.cost_centers) ? utils.cost_centers : [])
+      setOperators(Array.isArray(utils?.operators) ? utils.operators : [])
+    } catch (err) {
+      setAssets([])
+      setProjects([])
+      setCostCenters([])
+      setOperators([])
+      showToast(err.message || 'Failed to load options.', 'danger')
+    }
+  }, [])
 
   // Initialize companies lists
   useEffect(() => {
@@ -243,25 +237,13 @@ const AssetWorkLogPage = () => {
   // Formatted dropdown options
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
-  const assetFilterOptions = useMemo(
-    () => assets.map((item) => ({ value: String(item.id), label: `${item.name} (${item.asset_code})` })),
-    [assets],
-  )
+  const assetFilterOptions = useOpt(assets, 'id', (item) => `${item.name} (${item.asset_code})`)
 
-  const projectDropdownOptions = useMemo(
-    () => projects.map((item) => ({ value: String(item.project_code), label: item.project_name })),
-    [projects],
-  )
+  const projectDropdownOptions = useOpt(projects, 'project_code', 'project_name')
 
-  const costCenterDropdownOptions = useMemo(
-    () => costCenters.map((item) => ({ value: String(item.id), label: item.cost_center_name })),
-    [costCenters],
-  )
+  const costCenterDropdownOptions = useOpt(costCenters, 'id', 'cost_center_name')
 
-  const operatorDropdownOptions = useMemo(
-    () => operators.map((item) => ({ value: String(item.id), label: item.operator_name || `Operator ID: ${item.id}` })),
-    [operators],
-  )
+  const operatorDropdownOptions = useOpt(operators, 'id', (item) => item.operator_name || `Operator ID: ${item.id}`)
 
   const activeFilters = useMemo(() => {
     const filters = {}
@@ -448,7 +430,9 @@ const AssetWorkLogPage = () => {
   }, [actions, handleHistoryAction])
 
   if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Asset Management" title="Asset Work Logs" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    return (
+      <LoadingComponent subName="Asset Management" title="Asset Work Logs" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
+    )
   }
 
   return (
@@ -481,13 +465,7 @@ const AssetWorkLogPage = () => {
               onOpenHistory={historyModal.show}
             />
 
-            {company && (
-              <AssetWorkLogStats
-                grandTotalHours={grandTotalHours}
-                filteredTotalHours={filteredTotalHours}
-                loading={tableLoading}
-              />
-            )}
+            {company && <AssetWorkLogStats grandTotalHours={grandTotalHours} filteredTotalHours={filteredTotalHours} loading={tableLoading} />}
 
             <AssetWorkLogTableSection
               data={logs}
@@ -545,7 +523,12 @@ const AssetWorkLogPage = () => {
         <AssetMeterReadingModal
           show={showNestedMeterModal}
           companyName={companyName}
-          assetOptions={assets.map((item) => ({ value: String(item.id), label: `${item.name} (${item.asset_code})`, asset_code: item.asset_code, name: item.name }))}
+          assetOptions={assets.map((item) => ({
+            value: String(item.id),
+            label: `${item.name} (${item.asset_code})`,
+            asset_code: item.asset_code,
+            name: item.name,
+          }))}
           meterTypeOptions={Object.entries(nestedMeterUtils?.meter_type || {}).map(([value, label]) => ({ value, label }))}
           reading={null}
           defaultAssetId={nestedAssetId}
@@ -561,7 +544,12 @@ const AssetWorkLogPage = () => {
         {/* Nested Fuel Creation Modal */}
         <AssetFuelLogModal
           show={showNestedFuelModal}
-          assetOptions={assets.map((item) => ({ value: String(item.id), label: `${item.name} (${item.asset_code})`, asset_code: item.asset_code, name: item.name }))}
+          assetOptions={assets.map((item) => ({
+            value: String(item.id),
+            label: `${item.name} (${item.asset_code})`,
+            asset_code: item.asset_code,
+            name: item.name,
+          }))}
           fuelTypeOptions={Object.entries(nestedFuelUtils?.fuel_type || {}).map(([value, label]) => ({ value, label }))}
           fuelUnitOptions={Object.entries(nestedFuelUtils?.fuel_unit || {}).map(([value, label]) => ({ value, label }))}
           supplierOptions={(nestedFuelUtils?.suppliers || []).map((item) => ({ value: String(item.id), label: item.supplier_name }))}
