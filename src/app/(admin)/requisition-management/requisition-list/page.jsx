@@ -282,7 +282,7 @@ const RequisitionListPage = () => {
     } finally {
       setSubmitting(false)
     }
-  }, [selectedRecord, urlFilters, page, pageSize, searchParams, fetchRequisitions, showAlert, deleteModal])
+  }, [selectedRecord, urlFilters, page, pageSize, searchParams, fetchRequisitions, deleteModal])
 
   const handleSubmitConfirm = useCallback(async () => {
     if (!selectedRecord?.id) return
@@ -299,7 +299,7 @@ const RequisitionListPage = () => {
     } finally {
       setSubmitting(false)
     }
-  }, [selectedRecord, urlFilters, page, pageSize, searchParams, fetchRequisitions, showAlert, submitModal])
+  }, [selectedRecord, urlFilters, page, pageSize, searchParams, fetchRequisitions, submitModal])
 
   const handleSubmitClick = useCallback(
     (row) => {
