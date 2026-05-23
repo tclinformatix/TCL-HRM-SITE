@@ -27,16 +27,7 @@ const EMPTY_FORM = {
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
-const AddEditLineItemModal = ({
-  show,
-  onHide,
-  onSave,
-  mode = 'add',
-  lineItem = null,
-  requisition,
-  submitting,
-  error,
-}) => {
+const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = null, requisition, submitting, error }) => {
   const isEdit = mode === 'edit'
 
   // ── Core form state ────────────────────────────────────────────────────
@@ -76,7 +67,10 @@ const AddEditLineItemModal = ({
         requisition_item_type: lineItem.requisition_item_type ?? 'RAW_MATERIAL',
         project_work: lineItem.project_work ?? '',
         boq_header: lineItem.boq_header_id ?? (typeof lineItem.boq_header === 'object' ? lineItem.boq_header?.id : lineItem.boq_header) ?? '',
-        boq_line_item: lineItem.boq_header_line_item_id ?? (typeof lineItem.boq_line_item === 'object' ? lineItem.boq_line_item?.id : lineItem.boq_line_item) ?? '',
+        boq_line_item:
+          lineItem.boq_header_line_item_id ??
+          (typeof lineItem.boq_line_item === 'object' ? lineItem.boq_line_item?.id : lineItem.boq_line_item) ??
+          '',
         requisition_quantity: lineItem.requisition_quantity ?? '',
         unit_price: lineItem.unit_price ?? '0',
         requisition_remarks: lineItem.requisition_remarks ?? '',
@@ -92,21 +86,21 @@ const AddEditLineItemModal = ({
 
     let cancelled = false
     setLoadingBase(true)
-    Promise.all([
-      detailsApi.getItemTypes(),
-      detailsApi.getProjectWorks(requisition?.project_code),
-      detailsApi.getUoms(),
-    ])
+    Promise.all([detailsApi.getItemTypes(), detailsApi.getProjectWorks(requisition?.project_code), detailsApi.getUoms()])
       .then(([types, works, uomList]) => {
         if (cancelled) return
         setItemTypes(types)
         setProjectWorks(works)
         setUoms(uomList)
       })
-      .catch(() => { })
-      .finally(() => { if (!cancelled) setLoadingBase(false) })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingBase(false)
+      })
 
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [show]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Effects: only load data, never reset requisitionItem/unit ─────────
@@ -118,11 +112,18 @@ const AddEditLineItemModal = ({
     if (!form.project_work) return
     let cancelled = false
     setLoadingBoqH(true)
-    detailsApi.getBoqHeaders(form.project_work)
-      .then((data) => { if (!cancelled) setBoqHeaders(data) })
-      .catch(() => { })
-      .finally(() => { if (!cancelled) setLoadingBoqH(false) })
-    return () => { cancelled = true }
+    detailsApi
+      .getBoqHeaders(form.project_work)
+      .then((data) => {
+        if (!cancelled) setBoqHeaders(data)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingBoqH(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [form.project_work])
 
   useEffect(() => {
@@ -130,11 +131,18 @@ const AddEditLineItemModal = ({
     if (!form.boq_header) return
     let cancelled = false
     setLoadingBoqLI(true)
-    detailsApi.getBoqLineItems(form.boq_header)
-      .then((data) => { if (!cancelled) setBoqLineItems(data) })
-      .catch(() => { })
-      .finally(() => { if (!cancelled) setLoadingBoqLI(false) })
-    return () => { cancelled = true }
+    detailsApi
+      .getBoqLineItems(form.boq_header)
+      .then((data) => {
+        if (!cancelled) setBoqLineItems(data)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingBoqLI(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [form.boq_header])
 
   useEffect(() => {
@@ -144,10 +152,16 @@ const AddEditLineItemModal = ({
     setLoadingBudget(true)
     detailsApi
       .getItemsByType(form.requisition_item_type, requisition?.project_code, form.boq_line_item)
-      .then((data) => { if (!cancelled) setBudgetItems(data) })
-      .catch(() => { })
-      .finally(() => { if (!cancelled) setLoadingBudget(false) })
-    return () => { cancelled = true }
+      .then((data) => {
+        if (!cancelled) setBudgetItems(data)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingBudget(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [form.boq_line_item, form.requisition_item_type]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-resolve selectedBudgetItem from budgetItems if requisitionItem matches
@@ -252,39 +266,36 @@ const AddEditLineItemModal = ({
   const resolvedItemTypes = itemTypes.length > 0 ? itemTypes : FALLBACK_ITEM_TYPES
 
   // ── Processed dropdown options ─────────────────────────────────────────
-  const projectWorkOptions = useMemo(
-    () => projectWorks.map((pw) => ({ ...pw, display_label: pw.project_work_name })),
-    [projectWorks],
-  )
+  const projectWorkOptions = useMemo(() => projectWorks.map((pw) => ({ ...pw, display_label: pw.project_work_name })), [projectWorks])
 
   const boqHeaderOptions = useMemo(
-    () => boqHeaders.map((h) => ({
-      ...h,
-      display_label: `${h.title || h.code}${h.version ? ` (v${h.version})` : ''}`,
-    })),
+    () =>
+      boqHeaders.map((h) => ({
+        ...h,
+        display_label: `${h.title || h.code}${h.version ? ` (v${h.version})` : ''}`,
+      })),
     [boqHeaders],
   )
 
   const boqLineItemOptions = useMemo(
-    () => boqLineItems.map((li) => ({
-      ...li,
-      display_label: `${li.item_name !== null ? li.item_name : `Item`} (id: ${li.id})`,
-    })),
+    () =>
+      boqLineItems.map((li) => ({
+        ...li,
+        display_label: `${li.item_name !== null ? li.item_name : `Item`} (id: ${li.id})`,
+      })),
     [boqLineItems],
   )
 
   const budgetItemOptions = useMemo(
-    () => budgetItems.map((i) => ({
-      ...i,
-      display_label: `${i.name}${i.sku ? ` (${i.sku})` : ''}`,
-    })),
+    () =>
+      budgetItems.map((i) => ({
+        ...i,
+        display_label: `${i.name}${i.sku ? ` (${i.sku})` : ''}`,
+      })),
     [budgetItems],
   )
 
-  const uomOptions = useMemo(
-    () => uoms.map((u) => ({ ...u, display_label: `${u.name} (${u.symbol})` })),
-    [uoms],
-  )
+  const uomOptions = useMemo(() => uoms.map((u) => ({ ...u, display_label: `${u.name} (${u.symbol})` })), [uoms])
 
   // ── Submit ─────────────────────────────────────────────────────────────
   const handleSubmit = (e) => {
@@ -305,7 +316,7 @@ const AddEditLineItemModal = ({
   const isLoading = loadingBase || loadingBoqH || loadingBoqLI || loadingBudget
   const canSubmitForm =
     !submitting &&
-    (isEdit ? (!form.boq_header || (!!form.boq_header && !!form.boq_line_item)) : (!!form.boq_header && !!form.boq_line_item)) &&
+    (isEdit ? !form.boq_header || (!!form.boq_header && !!form.boq_line_item) : !!form.boq_header && !!form.boq_line_item) &&
     !!requisitionItem &&
     !!form.requisition_quantity &&
     !!unit &&
@@ -316,16 +327,16 @@ const AddEditLineItemModal = ({
   return (
     <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
       <Modal.Header closeButton>
-        <Modal.Title>
-          {isEdit
-            ? `Edit Line ${lineItem?.line_no ?? ''} — ${lineItem?.item_name ?? ''}`
-            : 'Add Line Item'}
-        </Modal.Title>
+        <Modal.Title>{isEdit ? `Edit Line ${lineItem?.line_no ?? ''} — ${lineItem?.item_name ?? ''}` : 'Add Line Item'}</Modal.Title>
       </Modal.Header>
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {error && <Alert variant="danger" className="py-2 mb-3">{error}</Alert>}
+          {error && (
+            <Alert variant="danger" className="py-2 mb-3">
+              {error}
+            </Alert>
+          )}
 
           <div className="row g-3">
             {/* ── Type ─────────────────────────────────────────────────── */}
@@ -334,15 +345,16 @@ const AddEditLineItemModal = ({
                 <Form.Label className="fw-medium small">
                   Type <span className="text-danger">*</span>
                 </Form.Label>
-                <Form.Select
-                  value={form.requisition_item_type}
-                  onChange={(e) => handleTypeChange(e.target.value)}
-                  disabled={loadingBase}>
-                  {loadingBase
-                    ? <option>Loading…</option>
-                    : resolvedItemTypes.map((t) => (
-                      <option key={t.value} value={t.value}>{t.label}</option>
-                    ))}
+                <Form.Select value={form.requisition_item_type} onChange={(e) => handleTypeChange(e.target.value)} disabled={loadingBase}>
+                  {loadingBase ? (
+                    <option>Loading…</option>
+                  ) : (
+                    resolvedItemTypes.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))
+                  )}
                 </Form.Select>
               </Form.Group>
             </div>
@@ -414,20 +426,12 @@ const AddEditLineItemModal = ({
                 {isEdit && !selectedBudgetItem && lineItem?.item_name && (
                   <div className="p-2 rounded border bg-light mb-2" style={{ fontSize: '0.82rem' }}>
                     <span className="text-muted d-block mb-1">
-                      <small
-                        style={{ fontSize: '0.68rem', textTransform: 'uppercase', fontWeight: 600 }}>
-                        Current Budget item
-                      </small>
-                      <small
-                        style={{ fontSize: '0.68rem', fontWeight: 600, marginLeft: 8 }}>
-                        [New BOQ item selection needed to update]
-                      </small>
+                      <small style={{ fontSize: '0.68rem', textTransform: 'uppercase', fontWeight: 600 }}>Current Budget item</small>
+                      <small style={{ fontSize: '0.68rem', fontWeight: 600, marginLeft: 8 }}>[New BOQ item selection needed to update]</small>
                     </span>
 
                     <span className="fw-medium">{lineItem.item_name}</span>
-                    {lineItem.item_sku && (
-                      <small className="text-muted ms-2">({lineItem.item_sku})</small>
-                    )}
+                    {lineItem.item_sku && <small className="text-muted ms-2">({lineItem.item_sku})</small>}
                     {(lineItem.item_category || lineItem.item_sub_category) && (
                       <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>
                         {lineItem.item_category}
@@ -450,9 +454,7 @@ const AddEditLineItemModal = ({
                   <Form.Text className="text-muted">
                     {selectedBudgetItem.category}
                     {selectedBudgetItem.sub_category ? ` › ${selectedBudgetItem.sub_category}` : ''}
-                    {selectedBudgetItem.base_uom
-                      ? ` · Base UOM: ${selectedBudgetItem.base_uom.name} (${selectedBudgetItem.base_uom.symbol})`
-                      : ''}
+                    {selectedBudgetItem.base_uom ? ` · Base UOM: ${selectedBudgetItem.base_uom.name} (${selectedBudgetItem.base_uom.symbol})` : ''}
                   </Form.Text>
                 )}
               </Form.Group>
@@ -462,34 +464,19 @@ const AddEditLineItemModal = ({
             <div className="col-md-12 col-lg-4">
               <Form.Group>
                 <Form.Label className="fw-medium small">Budget Quantity</Form.Label>
-                <Form.Control
-                  type="text"
-                  readOnly
-                  value={budgetQty ?? '—'}
-                  className="bg-light"
-                />
+                <Form.Control type="text" readOnly value={budgetQty ?? '—'} className="bg-light" />
               </Form.Group>
             </div>
             <div className="col-md-6 col-lg-4">
               <Form.Group>
                 <Form.Label className="fw-medium small">Total Committed Quantity</Form.Label>
-                <Form.Control
-                  type="text"
-                  readOnly
-                  value={committedQty ?? '—'}
-                  className="bg-light"
-                />
+                <Form.Control type="text" readOnly value={committedQty ?? '—'} className="bg-light" />
               </Form.Group>
             </div>
             <div className="col-md-6 col-lg-4">
               <Form.Group>
                 <Form.Label className="fw-medium small">Remaining Qty on Current Date</Form.Label>
-                <Form.Control
-                  type="text"
-                  readOnly
-                  value={remainingQty ?? '—'}
-                  className="bg-light"
-                />
+                <Form.Control type="text" readOnly value={remainingQty ?? '—'} className="bg-light" />
               </Form.Group>
             </div>
 

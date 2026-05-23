@@ -11,13 +11,13 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useModal } from '@/hooks/useModalView'
 import useTimedState from '@/hooks/useTimedState'
+import { usePagePermissions } from '@/hooks/usePermissions'
 
 import RequisitionInfoHeader from './components/RequisitionInfoHeader'
 import LineItemsSection from './components/LineItemsSection'
-import EditRequisitionModal from './components/EditRequisitionModal'
-import AddEditLineItemModal from './components/AddEditLineItemModal'
+import EditRequisitionModal from './modals/EditRequisitionModal'
+import AddEditLineItemModal from './modals/AddEditLineItemModal'
 import { detailsApi } from './utils/detailsApi'
-import { usePageSetup } from './utils/usePageSetup'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import ItemRequisitionHistoryModal from '@/components/ItemRequisitionHistoryModal'
 
@@ -28,7 +28,41 @@ const RequisitionDetailsPage = () => {
   const searchParams = useSearchParams()
   const from = searchParams.get('from')
 
-  const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup()
+  const {
+    loading: permissionsLoading,
+    hasPermission,
+    isSuperUser,
+  } = usePagePermissions('requisition', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'submit'])
+
+  const { loading: listPermLoading, hasPermission: hasListPermission } = usePagePermissions('requisition-list', ['view'])
+
+  const uiPermissions = useMemo(
+    () => ({
+      canView: hasPermission('view'),
+      canCreate: hasPermission('create'),
+      canUpdate: hasPermission('update'),
+      canDelete: hasPermission('delete'),
+      canAuditView: hasPermission('audit-view'),
+      canAuditViewModel: hasPermission('audit-view-model'),
+      canApprove: hasPermission('approve'),
+      canReject: hasPermission('reject'),
+      canSubmit: hasPermission('submit'),
+      canViewRequisitionList: hasListPermission('view'),
+      isSuperUser,
+    }),
+    [hasPermission, hasListPermission, isSuperUser],
+  )
+
+  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
+
+  const showAlert = useCallback((message, type = 'success') => {
+    if (type === 'danger') window.scrollTo({ top: 0, behavior: 'smooth' })
+    setAlert({ show: true, message, type })
+    const t = setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000)
+    return () => clearTimeout(t)
+  }, [])
+
+  const dismissAlert = useCallback(() => setAlert({ show: false, message: '', type: '' }), [])
 
   // ── Modals ─────────────────────────────────────────────────────────────
   const editReqModal = useModal()
@@ -213,7 +247,7 @@ const RequisitionDetailsPage = () => {
   }, [id, deleteReqModal, showAlert, router])
 
   // ── Loading gate ───────────────────────────────────────────────────────
-  if (permissionsLoading || loadingDetail) {
+  if (permissionsLoading || listPermLoading || loadingDetail) {
     return (
       <LoadingComponent
         subName="Requisition Management"
