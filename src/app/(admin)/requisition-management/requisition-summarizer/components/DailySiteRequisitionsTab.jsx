@@ -73,7 +73,8 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
         page_size: 1000,
       })
 
-      setGroupedProjects(data.results || [])
+      const listData = Array.isArray(data) ? data : (data.results || [])
+      setGroupedProjects(listData)
     } catch (err) {
       showAlert(err.message || 'Failed to fetch line items list', 'danger')
     } finally {

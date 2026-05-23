@@ -115,7 +115,8 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
         page_size: 1000,
       })
 
-      setHeaders(data.results || [])
+      const listData = Array.isArray(data) ? data : (data.results || [])
+      setHeaders(listData)
       setTotals({
         grand_total: data.grand_total_requisition_amount || 0,
         grand_paid: data.grand_already_paid_amount || 0,
