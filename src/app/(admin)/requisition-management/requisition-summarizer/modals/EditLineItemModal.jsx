@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { summarizerApi } from '../utils/summarizerApi'
 
 const EditLineItemModal = ({ show, onHide, onSave, lineItem, headerTypeChoices }) => {
@@ -53,6 +54,12 @@ const EditLineItemModal = ({ show, onHide, onSave, lineItem, headerTypeChoices }
     }
   }
 
+  // Format lookup items for UniversalSearchableDropdown
+  const headerTypeOptions = Object.entries(headerTypeChoices || {}).map(([key, label]) => ({
+    label,
+    value: key,
+  }))
+
   return (
     <Modal show={show} onHide={onHide} centered>
       <Modal.Header closeButton className="border-0 pb-0">
@@ -72,26 +79,19 @@ const EditLineItemModal = ({ show, onHide, onSave, lineItem, headerTypeChoices }
           )}
 
           <Row className="g-3">
-            {/* Header Type */}
+            {/* Searchable Header Type Select */}
             <Col md={12}>
-              <Form.Group controlId="editHeaderTypeSelect">
-                <Form.Label className="small fw-semibold text-muted">
-                  Header Type <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select
-                  required
-                  value={headerType}
-                  onChange={(e) => setHeaderType(e.target.value)}
-                  disabled={submitting}
-                >
-                  <option value="">Choose Header Type...</option>
-                  {Object.entries(headerTypeChoices || {}).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                options={headerTypeOptions}
+                value={headerType}
+                onChange={(e) => setHeaderType(e.target.value)}
+                disabled={submitting}
+                placeholder="Choose Header Type..."
+                label={<span className="small fw-semibold text-muted">Header Type <span className="text-danger">*</span></span>}
+                showIcon={false}
+                compact
+                required
+              />
             </Col>
 
             {/* Paid Amount */}

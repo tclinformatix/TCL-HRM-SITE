@@ -1,13 +1,16 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Card, Table, Form, Button, Row, Col, Spinner, Alert, OverlayTrigger, Tooltip, Badge } from 'react-bootstrap'
+import { Card, Button, Row, Col, Spinner, Badge, InputGroup, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import TableView from '@/components/TableView'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import CreateLineItemModal from '../modals/CreateLineItemModal'
 import EditLineItemModal from '../modals/EditLineItemModal'
 import { summarizerApi } from '../utils/summarizerApi'
+import { useDailySiteTableConfig } from '../hooks/useDailySiteTableConfig'
 
-const DailySiteRequisitionsTab = ({ companyId, date, search, permissions, showAlert }) => {
+const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) => {
   // Data list states
   const [groupedProjects, setGroupedProjects] = useState([])
   const [loading, setLoading] = useState(false)
@@ -19,31 +22,22 @@ const DailySiteRequisitionsTab = ({ companyId, date, search, permissions, showAl
   const [selectedProjectFilter, setSelectedProjectFilter] = useState('')
   const [selectedHeaderTypeFilter, setSelectedHeaderTypeFilter] = useState('')
 
-  // Pagination states
-  const [currentPage, setCurrentPage] = useState(1)
-  const [totalPages, setTotalPages] = useState(1)
-  const [totalCount, setTotalCount] = useState(0)
+  // Local search states
+  const [searchText, setSearchText] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
 
   // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
+  const [showModelHistoryModal, setShowModelHistoryModal] = useState(false)
 
   // Active items for action
   const [selectedLineItem, setSelectedLineItem] = useState(null)
   const [deletingItem, setDeletingItem] = useState(null)
   const [submittingDelete, setSubmittingDelete] = useState(false)
   const [deleteError, setDeleteError] = useState('')
-
-  // Format currency helper
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-BD', {
-      style: 'currency',
-      currency: 'BDT',
-      minimumFractionDigits: 2,
-    }).format(amount || 0)
-  }
 
   // Load lookup options for filters
   const loadFiltersData = useCallback(async () => {
@@ -57,6 +51,14 @@ const DailySiteRequisitionsTab = ({ companyId, date, search, permissions, showAl
     }
   }, [companyId])
 
+  // Debouncing search locally
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchText)
+    }, 450)
+    return () => clearTimeout(timer)
+  }, [searchText])
+
   // Load main grouped list data
   const loadLineItemsList = useCallback(async () => {
     if (!companyId) return
@@ -65,21 +67,19 @@ const DailySiteRequisitionsTab = ({ companyId, date, search, permissions, showAl
       const data = await summarizerApi.getLineItems({
         company_id: companyId,
         date: date,
-        search: search || undefined,
+        search: debouncedSearch || undefined,
         project_id: selectedProjectFilter || undefined,
         header_type: selectedHeaderTypeFilter || undefined,
-        page: currentPage,
+        page_size: 1000,
       })
 
       setGroupedProjects(data.results || [])
-      setTotalPages(data.total_pages || 1)
-      setTotalCount(data.count || 0)
     } catch (err) {
       showAlert(err.message || 'Failed to fetch line items list', 'danger')
     } finally {
       setLoading(false)
     }
-  }, [companyId, date, search, selectedProjectFilter, selectedHeaderTypeFilter, currentPage])
+  }, [companyId, date, debouncedSearch, selectedProjectFilter, selectedHeaderTypeFilter])
 
   useEffect(() => {
     loadFiltersData()
@@ -87,7 +87,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, search, permissions, showAl
 
   useEffect(() => {
     loadLineItemsList()
-  }, [companyId, date, search, selectedProjectFilter, selectedHeaderTypeFilter, currentPage])
+  }, [companyId, date, debouncedSearch, selectedProjectFilter, selectedHeaderTypeFilter])
 
   // Delete line item confirmed
   const handleDeleteConfirm = async () => {
@@ -136,81 +136,128 @@ const DailySiteRequisitionsTab = ({ companyId, date, search, permissions, showAl
     }
   }
 
+  // Fetch Table View configuration props
+  const { columns, actions } = useDailySiteTableConfig({
+    permissions,
+    setSelectedLineItem,
+    setShowEditModal,
+    setDeletingItem,
+    setShowDeleteModal,
+    setShowHistoryModal,
+  })
+
+  // Format filter lists for Searchable Dropdowns
+  const projectDropdownOptions = localProjects.map((p) => ({
+    label: p.project_name,
+    value: p.project_code,
+  }))
+
+  const headerDropdownOptions = Object.entries(headerTypeChoices).map(([key, label]) => ({
+    label,
+    value: key,
+  }))
+
   return (
     <div>
       {/* Filters row inside tab */}
-      <Card className="border-0 shadow-sm mb-4">
+      <Card className="border-0 shadow-sm mb-4 bg-light bg-opacity-50">
         <Card.Body className="p-3">
-          <Row className="g-3 align-items-center">
+          <Row className="g-3 align-items-end">
+            {/* Project Filter with UniversalSearchableDropdown */}
             <Col md={3}>
-              <Form.Group controlId="localProjectFilter">
-                <Form.Label className="small fw-semibold text-muted mb-1">Filter Project</Form.Label>
-                <Form.Select
-                  size="sm"
-                  value={selectedProjectFilter}
-                  onChange={(e) => {
-                    setSelectedProjectFilter(e.target.value)
-                    setCurrentPage(1)
-                  }}>
-                  <option value="">All Projects</option>
-                  {localProjects.map((proj) => (
-                    <option key={proj.project_code} value={proj.project_code}>
-                      {proj.project_name}
-                    </option>
-                  ))}
-                </Form.Select>
+              <UniversalSearchableDropdown
+                options={projectDropdownOptions}
+                value={selectedProjectFilter}
+                onChange={(e) => {
+                  setSelectedProjectFilter(e.target.value)
+                }}
+                placeholder="All Projects"
+                label={<span className="small fw-semibold text-muted mb-1 d-block">Filter Project</span>}
+                showIcon={false}
+                compact
+              />
+            </Col>
+
+            {/* Header Type Filter with UniversalSearchableDropdown */}
+            <Col md={3}>
+              <UniversalSearchableDropdown
+                options={headerDropdownOptions}
+                value={selectedHeaderTypeFilter}
+                onChange={(e) => {
+                  setSelectedHeaderTypeFilter(e.target.value)
+                }}
+                placeholder="All Header Types"
+                label={<span className="small fw-semibold text-muted mb-1 d-block">Filter Header Type</span>}
+                showIcon={false}
+                compact
+              />
+            </Col>
+
+            {/* Local Search Input Consistent with Asset Management styling */}
+            <Col md={3}>
+              <Form.Group controlId="dailySiteSearch">
+                <Form.Label className="small fw-semibold text-muted mb-1 d-block">Search Requisition</Form.Label>
+                <InputGroup size="sm">
+                  <InputGroup.Text className="bg-light border-end-0">
+                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                  </InputGroup.Text>
+                  <Form.Control
+                    className="border-start-0 bg-light"
+                    placeholder="Search by text..."
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                  />
+                  {searchText && (
+                    <Button variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
+                      <IconifyIcon icon="solar:close-circle-broken" />
+                    </Button>
+                  )}
+                </InputGroup>
               </Form.Group>
             </Col>
-            <Col md={3}>
-              <Form.Group controlId="localHeaderFilter">
-                <Form.Label className="small fw-semibold text-muted mb-1">Filter Header Type</Form.Label>
-                <Form.Select
+            
+            <Col md={3} className="d-flex justify-content-end mt-2 mt-md-0 flex-wrap gap-2">
+              {permissions.canAuditViewModel && (
+                <Button
+                  variant="soft-secondary"
                   size="sm"
-                  value={selectedHeaderTypeFilter}
-                  onChange={(e) => {
-                    setSelectedHeaderTypeFilter(e.target.value)
-                    setCurrentPage(1)
-                  }}>
-                  <option value="">All Header Types</option>
-                  {Object.entries(headerTypeChoices).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-            </Col>
-            <Col md={6} className="d-flex justify-content-end align-items-end h-100 mt-auto">
-              <div className="d-flex gap-2 w-100 justify-content-md-end mt-2 mt-md-0">
-                {permissions.canExport && (
-                  <>
-                    <Button
-                      variant="soft-danger"
-                      size="sm"
-                      onClick={() => handleExport('pdf')}
-                      disabled={exportLoading || groupedProjects.length === 0}
-                      className="d-flex align-items-center gap-1">
-                      <IconifyIcon icon="solar:file-text-bold-duotone" />
-                      PDF Export
-                    </Button>
-                    <Button
-                      variant="soft-success"
-                      size="sm"
-                      onClick={() => handleExport('excel')}
-                      disabled={exportLoading || groupedProjects.length === 0}
-                      className="d-flex align-items-center gap-1">
-                      <IconifyIcon icon="solar:document-bold-duotone" />
-                      Excel Export
-                    </Button>
-                  </>
-                )}
-                {permissions.canCreate && (
-                  <Button variant="primary" size="sm" onClick={() => setShowCreateModal(true)} className="d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:add-circle-bold" />
-                    Add Requisition
+                  onClick={() => setShowModelHistoryModal(true)}
+                  className="d-flex align-items-center gap-1"
+                >
+                  <IconifyIcon icon="solar:history-bold-duotone" />
+                  Model History
+                </Button>
+              )}
+              {permissions.canExport && (
+                <>
+                  <Button
+                    variant="soft-danger"
+                    size="sm"
+                    onClick={() => handleExport('pdf')}
+                    disabled={exportLoading || groupedProjects.length === 0}
+                    className="d-flex align-items-center gap-1"
+                  >
+                    <IconifyIcon icon="solar:file-text-bold-duotone" />
+                    PDF Export
                   </Button>
-                )}
-              </div>
+                  <Button
+                    variant="soft-success"
+                    size="sm"
+                    onClick={() => handleExport('excel')}
+                    disabled={exportLoading || groupedProjects.length === 0}
+                    className="d-flex align-items-center gap-1"
+                  >
+                    <IconifyIcon icon="solar:document-bold-duotone" />
+                    Excel Export
+                  </Button>
+                </>
+              )}
+              {permissions.canCreate && (
+                <Button variant="primary" size="sm" onClick={() => setShowCreateModal(true)} className="d-flex align-items-center gap-1">
+                  <IconifyIcon icon="solar:add-circle-bold" />
+                  Add Requisition
+                </Button>
+              )}
             </Col>
           </Row>
         </Card.Body>
@@ -254,113 +301,20 @@ const DailySiteRequisitionsTab = ({ companyId, date, search, permissions, showAl
                       <span className="fw-semibold text-success fs-13">{headerGroup.header_type_display}</span>
                     </div>
 
-                    <div className="table-responsive">
-                      <Table hover className="align-middle mb-0 custom-table bg-white border rounded">
-                        <thead className="table-light text-uppercase fs-10 fw-semibold text-muted border-bottom">
-                          <tr>
-                            <th className="ps-3" style={{ width: '30%' }}>
-                              Requisition Line
-                            </th>
-                            <th className="text-end">Req Amount</th>
-                            <th className="text-end">Approved Amount</th>
-                            <th className="text-end">Paid Amount</th>
-                            <th className="text-end">Due Amount</th>
-                            <th style={{ width: '20%' }}>Remarks</th>
-                            <th className="text-center pe-3" style={{ width: '15%' }}>
-                              Actions
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {headerGroup.line_items.map((line) => (
-                            <tr key={line.id}>
-                              <td className="ps-3">
-                                <div className="small font-monospace text-muted">{line.requisition_line}</div>
-                              </td>
-                              <td className="text-end fw-semibold text-primary">{formatCurrency(line.amount)}</td>
-                              <td className="text-end fw-semibold text-info">{formatCurrency(line.approved_amount)}</td>
-                              <td className="text-end fw-semibold text-success">{formatCurrency(line.paid)}</td>
-                              <td className="text-end fw-semibold text-danger">{formatCurrency(line.due)}</td>
-                              <td>
-                                <span className="small text-muted">{line.remarks || '—'}</span>
-                              </td>
-                              <td className="text-center pe-3">
-                                <div className="d-flex align-items-center justify-content-center gap-1">
-                                  {permissions.canUpdate && (
-                                    <OverlayTrigger overlay={<Tooltip>Edit Requisition</Tooltip>}>
-                                      <Button
-                                        variant="soft-primary"
-                                        size="xs"
-                                        onClick={() => {
-                                          setSelectedLineItem(line)
-                                          setShowEditModal(true)
-                                        }}>
-                                        <IconifyIcon icon="solar:pen-bold" className="fs-12" />
-                                      </Button>
-                                    </OverlayTrigger>
-                                  )}
-                                  {permissions.canDelete && (
-                                    <OverlayTrigger overlay={<Tooltip>Delete Requisition</Tooltip>}>
-                                      <Button
-                                        variant="soft-danger"
-                                        size="xs"
-                                        onClick={() => {
-                                          setDeletingItem(line)
-                                          setShowDeleteModal(true)
-                                        }}>
-                                        <IconifyIcon icon="solar:trash-bin-minimalistic-bold" className="fs-12" />
-                                      </Button>
-                                    </OverlayTrigger>
-                                  )}
-                                  {permissions.canAuditView && (
-                                    <OverlayTrigger overlay={<Tooltip>Audit Logs</Tooltip>}>
-                                      <Button
-                                        variant="soft-info"
-                                        size="xs"
-                                        onClick={() => {
-                                          setSelectedLineItem(line)
-                                          setShowHistoryModal(true)
-                                        }}>
-                                        <IconifyIcon icon="solar:history-bold" className="fs-12" />
-                                      </Button>
-                                    </OverlayTrigger>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </Table>
-                    </div>
+                    <TableView
+                      data={headerGroup.line_items}
+                      columns={columns}
+                      actions={actions}
+                      loading={false}
+                      emptyText="No daily site requisition items found in this section."
+                      bordered={true}
+                    />
                   </div>
                 ))}
               </Card.Body>
             </Card>
           ))}
         </div>
-      )}
-
-      {/* Pagination Footer */}
-      {!loading && totalPages > 1 && (
-        <Card className="border-0 shadow-sm mt-4">
-          <Card.Body className="d-flex align-items-center justify-content-between py-3">
-            <div className="small text-muted">
-              Showing page <b>{currentPage}</b> of <b>{totalPages}</b> (<b>{totalCount}</b> entries)
-            </div>
-            <div className="d-flex gap-2">
-              <Button variant="outline-secondary" size="sm" disabled={currentPage === 1} onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}>
-                Previous
-              </Button>
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}>
-                Next
-              </Button>
-            </div>
-          </Card.Body>
-        </Card>
       )}
 
       {/* CREATE MODAL */}
@@ -409,6 +363,14 @@ const DailySiteRequisitionsTab = ({ companyId, date, search, permissions, showAl
         }}
         fetchData={() => summarizerApi.getLineItemHistory(selectedLineItem?.id)}
         modelName="Daily Site Requisition Line"
+      />
+
+      {/* MODEL AUDIT LOGS MODAL */}
+      <RecordHistoryModal
+        show={showModelHistoryModal}
+        onHide={() => setShowModelHistoryModal(false)}
+        fetchData={() => summarizerApi.getLineItemModelHistory()}
+        modelName="Daily Site Requisition Lines Model"
       />
     </div>
   )

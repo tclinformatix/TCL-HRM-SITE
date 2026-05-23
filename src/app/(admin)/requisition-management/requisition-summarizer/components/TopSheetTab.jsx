@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Card, Table, Form, Button, Row, Col, Spinner, Badge, OverlayTrigger, Tooltip } from 'react-bootstrap'
+import { Card, Button, Row, Col, Spinner, Alert, InputGroup, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import TableView from '@/components/TableView'
 import { summarizerApi } from '../utils/summarizerApi'
+import { useTopSheetTableConfig } from '../hooks/useTopSheetTableConfig'
 
-const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAlert }) => {
+const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
   const [headers, setHeaders] = useState([])
   const [totals, setTotals] = useState({
     grand_total: 0,
@@ -12,10 +14,9 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
     grand_due: 0,
   })
 
-  // Table pagination/search states
-  const [currentPage, setCurrentPage] = useState(1)
-  const [totalPages, setTotalPages] = useState(1)
-  const [totalCount, setTotalCount] = useState(0)
+  // Local Search states
+  const [searchText, setSearchText] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
 
   // Status check states
   const [summarizeStatus, setSummarizeStatus] = useState('IDLE') // IDLE, PENDING, SUCCESS, ERROR
@@ -33,6 +34,9 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [selectedHeaderId, setSelectedHeaderId] = useState(null)
 
+  // Model-level history modal states
+  const [showModelHistoryModal, setShowModelHistoryModal] = useState(false)
+
   const pollingTimer = useRef(null)
 
   // Format currency helper
@@ -43,6 +47,14 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
       minimumFractionDigits: 2,
     }).format(amount || 0)
   }
+
+  // Debouncing search text locally
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchText)
+    }, 450)
+    return () => clearTimeout(timer)
+  }, [searchText])
 
   // Check status & load data
   const checkStatusAndLoad = useCallback(async () => {
@@ -63,12 +75,12 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
     } finally {
       setLoading(false)
     }
-  }, [companyId, date, projectId, search, currentPage])
+  }, [companyId, date, debouncedSearch])
 
   useEffect(() => {
     checkStatusAndLoad()
     return () => stopPolling()
-  }, [companyId, projectId, date, search, currentPage])
+  }, [companyId, date, debouncedSearch])
 
   const startPolling = () => {
     stopPolling()
@@ -98,10 +110,9 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
     try {
       const data = await summarizerApi.getSummaryHeaders({
         company_id: companyId,
-        project_id: projectId || undefined,
         date: date,
-        search: search || undefined,
-        page: currentPage,
+        search: debouncedSearch || undefined,
+        page_size: 1000,
       })
 
       setHeaders(data.results || [])
@@ -110,8 +121,6 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
         grand_paid: data.grand_already_paid_amount || 0,
         grand_due: data.grand_total_requisition_due_amount || 0,
       })
-      setTotalPages(data.total_pages || 1)
-      setTotalCount(data.count || 0)
     } catch (err) {
       showAlert(err.message || 'Failed to load summaries list', 'danger')
     }
@@ -132,7 +141,7 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
     }
   }
 
-  // Edit action
+  // Inline editing events
   const handleStartEdit = (row) => {
     setEditingRowId(row.id)
     setEditParticulars(row.particulars || '')
@@ -167,7 +176,7 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
     if (!companyId) return
     setExportLoading(true)
     try {
-      const params = { company_id: companyId, date, project_id: projectId }
+      const params = { company_id: companyId, date }
       const response = format === 'pdf' 
         ? await summarizerApi.exportHeaderPdf(params)
         : await summarizerApi.exportHeaderExcel(params)
@@ -188,6 +197,22 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
       setExportLoading(false)
     }
   }
+
+  // Obtain top sheet table configuration
+  const { columns, actions } = useTopSheetTableConfig({
+    editingRowId,
+    editParticulars,
+    setEditParticulars,
+    editRemarks,
+    setEditRemarks,
+    rowUpdating,
+    handleSaveRow,
+    handleCancelEdit,
+    handleStartEdit,
+    permissions,
+    setSelectedHeaderId,
+    setShowHistoryModal,
+  })
 
   return (
     <div>
@@ -230,37 +255,76 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
 
       {/* Main Table Card */}
       <Card className="border-0 shadow-sm">
-        <Card.Header className="bg-transparent border-bottom d-flex align-items-center justify-content-between py-3">
-          <h5 className="mb-0 fw-semibold text-dark">Top Sheet List</h5>
-          <div className="d-flex align-items-center gap-2">
-            {permissions.canExport && (
-              <>
+        <Card.Header className="bg-transparent border-bottom py-2">
+          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap w-100">
+            <small className="text-muted">
+              {summarizeStatus === 'SUCCESS' && headers.length > 0 && (
+                <>
+                  <span className="fw-semibold text-dark">{headers.length}</span> total record{headers.length !== 1 ? 's' : ''}
+                </>
+              )}
+            </small>
+            <div className="d-flex align-items-center gap-2 flex-wrap">
+              {/* Local Search Input consistent with Asset Management style */}
+              <div style={{ maxWidth: 240, width: '100%' }}>
+                <InputGroup size="sm">
+                  <InputGroup.Text className="bg-light border-end-0">
+                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                  </InputGroup.Text>
+                  <Form.Control
+                    className="border-start-0 bg-light"
+                    placeholder="Search projects..."
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                  />
+                  {searchText && (
+                    <Button variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
+                      <IconifyIcon icon="solar:close-circle-broken" />
+                    </Button>
+                  )}
+                </InputGroup>
+              </div>
+
+              {permissions.canAuditViewModel && (
                 <Button
-                  variant="soft-danger"
+                  variant="soft-secondary"
                   size="sm"
-                  onClick={() => handleExport('pdf')}
-                  disabled={exportLoading || headers.length === 0}
+                  onClick={() => setShowModelHistoryModal(true)}
                   className="d-flex align-items-center gap-1"
                 >
-                  <IconifyIcon icon="solar:file-text-bold-duotone" />
-                  PDF Export
+                  <IconifyIcon icon="solar:history-bold-duotone" />
+                  Model History
                 </Button>
-                <Button
-                  variant="soft-success"
-                  size="sm"
-                  onClick={() => handleExport('excel')}
-                  disabled={exportLoading || headers.length === 0}
-                  className="d-flex align-items-center gap-1"
-                >
-                  <IconifyIcon icon="solar:document-bold-duotone" />
-                  Excel Export
-                </Button>
-              </>
-            )}
+              )}
+              {permissions.canExport && (
+                <>
+                  <Button
+                    variant="soft-danger"
+                    size="sm"
+                    onClick={() => handleExport('pdf')}
+                    disabled={exportLoading || headers.length === 0}
+                    className="d-flex align-items-center gap-1"
+                  >
+                    <IconifyIcon icon="solar:file-text-bold-duotone" />
+                    PDF Export
+                  </Button>
+                  <Button
+                    variant="soft-success"
+                    size="sm"
+                    onClick={() => handleExport('excel')}
+                    disabled={exportLoading || headers.length === 0}
+                    className="d-flex align-items-center gap-1"
+                  >
+                    <IconifyIcon icon="solar:document-bold-duotone" />
+                    Excel Export
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
         </Card.Header>
 
-        <Card.Body className="p-0">
+        <Card.Body className={summarizeStatus === 'SUCCESS' && headers.length > 0 ? 'p-3' : 'p-0'}>
           {loading && (
             <div className="text-center py-5">
               <Spinner animation="border" variant="primary" />
@@ -304,158 +368,16 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
           )}
 
           {!loading && summarizeStatus === 'SUCCESS' && headers.length > 0 && (
-            <div className="table-responsive">
-              <Table hover className="align-middle mb-0 custom-table">
-                <thead className="table-light text-uppercase fs-11 fw-semibold text-muted">
-                  <tr>
-                    <th className="ps-4">Project</th>
-                    <th>Date</th>
-                    <th style={{ width: '25%' }}>Particulars</th>
-                    <th className="text-end">Req Amount</th>
-                    <th className="text-end">Paid Amount</th>
-                    <th className="text-end">Due Amount</th>
-                    <th style={{ width: '20%' }}>Remarks</th>
-                    <th className="text-center pe-4">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {headers.map((row) => {
-                    const isEditing = editingRowId === row.id
-                    return (
-                      <tr key={row.id}>
-                        <td className="ps-4 fw-semibold text-dark">
-                          {row.project?.project_name}
-                          <div className="small text-muted font-monospace">{row.project?.project_code}</div>
-                        </td>
-                        <td>{row.date}</td>
-                        <td>
-                          {isEditing ? (
-                            <Form.Control
-                              type="text"
-                              value={editParticulars}
-                              onChange={(e) => setEditParticulars(e.target.value)}
-                              disabled={rowUpdating}
-                              size="sm"
-                              className="bg-light border-primary"
-                            />
-                          ) : (
-                            <span className="text-dark">{row.particulars || '—'}</span>
-                          )}
-                        </td>
-                        <td className="text-end fw-semibold text-primary">
-                          {formatCurrency(row.total_requisition_amount)}
-                        </td>
-                        <td className="text-end fw-semibold text-success">
-                          {formatCurrency(row.alread_paid_amount)}
-                        </td>
-                        <td className="text-end fw-semibold text-danger">
-                          {formatCurrency(row.total_requisition_due_amount)}
-                        </td>
-                        <td>
-                          {isEditing ? (
-                            <Form.Control
-                              type="text"
-                              value={editRemarks}
-                              onChange={(e) => setEditRemarks(e.target.value)}
-                              disabled={rowUpdating}
-                              size="sm"
-                              className="bg-light border-primary"
-                            />
-                          ) : (
-                            <span className="text-muted small">{row.remarks || '—'}</span>
-                          )}
-                        </td>
-                        <td className="text-center pe-4">
-                          <div className="d-flex align-items-center justify-content-center gap-2">
-                            {isEditing ? (
-                              <>
-                                <Button
-                                  variant="soft-success"
-                                  size="sm"
-                                  onClick={() => handleSaveRow(row.id)}
-                                  disabled={rowUpdating}
-                                >
-                                  {rowUpdating ? (
-                                    <Spinner animation="border" size="sm" />
-                                  ) : (
-                                    <IconifyIcon icon="solar:check-circle-bold" className="fs-16" />
-                                  )}
-                                </Button>
-                                <Button
-                                  variant="soft-secondary"
-                                  size="sm"
-                                  onClick={handleCancelEdit}
-                                  disabled={rowUpdating}
-                                >
-                                  <IconifyIcon icon="solar:close-circle-bold" className="fs-16" />
-                                </Button>
-                              </>
-                            ) : (
-                              <>
-                                {permissions.canUpdate && (
-                                  <OverlayTrigger overlay={<Tooltip>Edit Row</Tooltip>}>
-                                    <Button
-                                      variant="soft-primary"
-                                      size="sm"
-                                      onClick={() => handleStartEdit(row)}
-                                    >
-                                      <IconifyIcon icon="solar:pen-bold" className="fs-14" />
-                                    </Button>
-                                  </OverlayTrigger>
-                                )}
-                                {permissions.canAuditView && (
-                                  <OverlayTrigger overlay={<Tooltip>Audit Logs</Tooltip>}>
-                                    <Button
-                                      variant="soft-info"
-                                      size="sm"
-                                      onClick={() => {
-                                        setSelectedHeaderId(row.id)
-                                        setShowHistoryModal(true)
-                                      }}
-                                    >
-                                      <IconifyIcon icon="solar:history-bold" className="fs-14" />
-                                    </Button>
-                                  </OverlayTrigger>
-                                )}
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </Table>
-            </div>
+            <TableView
+              data={headers}
+              columns={columns}
+              actions={actions}
+              loading={loading}
+              emptyText="No daily summary records found."
+              bordered={true}
+            />
           )}
         </Card.Body>
-
-        {/* Pagination footer (if multiple pages exist) */}
-        {totalPages > 1 && (
-          <Card.Footer className="bg-transparent border-top d-flex align-items-center justify-content-between py-3">
-            <div className="small text-muted">
-              Showing page <b>{currentPage}</b> of <b>{totalPages}</b> (<b>{totalCount}</b> entries)
-            </div>
-            <div className="d-flex gap-2">
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-              >
-                Next
-              </Button>
-            </div>
-          </Card.Footer>
-        )}
       </Card>
 
       {/* Record Audit History Modal */}
@@ -467,6 +389,14 @@ const TopSheetTab = ({ companyId, projectId, date, search, permissions, showAler
         }}
         fetchData={() => summarizerApi.getHeaderHistory(selectedHeaderId)}
         modelName="Top Sheet Header"
+      />
+
+      {/* Model Audit History Modal */}
+      <RecordHistoryModal
+        show={showModelHistoryModal}
+        onHide={() => setShowModelHistoryModal(false)}
+        fetchData={() => summarizerApi.getHeaderModelHistory()}
+        modelName="Top Sheet Headers Model"
       />
     </div>
   )

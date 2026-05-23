@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { summarizerApi } from '../utils/summarizerApi'
 
 const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoices }) => {
@@ -131,6 +132,27 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
     }
   }
 
+  // Format lookup items for UniversalSearchableDropdown components
+  const projectOptions = projects.map((p) => ({
+    label: `${p.project_name} (${p.project_code})`,
+    value: p.project_code,
+  }))
+
+  const requisitionOptions = requisitions.map((r) => ({
+    label: r.requisition_no,
+    value: String(r.id),
+  }))
+
+  const lineOptions = requisitionLines.map((l) => ({
+    label: `Line No: ${l.line_no}`,
+    value: String(l.id),
+  }))
+
+  const headerTypeOptions = Object.entries(headerTypeChoices || {}).map(([key, label]) => ({
+    label,
+    value: key,
+  }))
+
   return (
     <Modal show={show} onHide={onHide} centered size="lg">
       <Modal.Header closeButton className="border-0 pb-0">
@@ -152,121 +174,89 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
           <Row className="g-3">
             {/* Project Selection */}
             <Col md={6}>
-              <Form.Group controlId="projectSelect">
-                <Form.Label className="small fw-semibold text-muted">
-                  Project <span className="text-danger">*</span>
-                </Form.Label>
-                <div className="position-relative">
-                  <Form.Select
-                    required
-                    value={selectedProject}
-                    onChange={(e) => setSelectedProject(e.target.value)}
-                    disabled={loadingProjects || submitting}
-                  >
-                    <option value="">Choose Project...</option>
-                    {projects.map((proj) => (
-                      <option key={proj.project_code} value={proj.project_code}>
-                        {proj.project_name} ({proj.project_code})
-                      </option>
-                    ))}
-                  </Form.Select>
-                  {loadingProjects && (
-                    <Spinner
-                      animation="border"
-                      size="sm"
-                      className="position-absolute end-0 top-50 translate-middle-y me-4 text-muted"
-                    />
-                  )}
-                </div>
-              </Form.Group>
+              <div className="position-relative">
+                <UniversalSearchableDropdown
+                  options={projectOptions}
+                  value={selectedProject}
+                  onChange={(e) => setSelectedProject(e.target.value)}
+                  disabled={loadingProjects || submitting}
+                  placeholder="Choose Project..."
+                  label={<span className="small fw-semibold text-muted">Project <span className="text-danger">*</span></span>}
+                  showIcon={false}
+                  compact
+                  required
+                />
+                {loadingProjects && (
+                  <Spinner
+                    animation="border"
+                    size="sm"
+                    className="position-absolute end-0 top-50 translate-middle-y me-4 mt-2 text-muted"
+                  />
+                )}
+              </div>
             </Col>
 
             {/* Requisition Selection */}
             <Col md={6}>
-              <Form.Group controlId="requisitionSelect">
-                <Form.Label className="small fw-semibold text-muted">
-                  Requisition Number <span className="text-danger">*</span>
-                </Form.Label>
-                <div className="position-relative">
-                  <Form.Select
-                    required
-                    value={selectedRequisition}
-                    onChange={(e) => setSelectedRequisition(e.target.value)}
-                    disabled={!selectedProject || loadingRequisitions || submitting}
-                  >
-                    <option value="">
-                      {!selectedProject ? 'Select project first...' : 'Choose Requisition...'}
-                    </option>
-                    {requisitions.map((req) => (
-                      <option key={req.id} value={req.id}>
-                        {req.requisition_no}
-                      </option>
-                    ))}
-                  </Form.Select>
-                  {loadingRequisitions && (
-                    <Spinner
-                      animation="border"
-                      size="sm"
-                      className="position-absolute end-0 top-50 translate-middle-y me-4 text-muted"
-                    />
-                  )}
-                </div>
-              </Form.Group>
+              <div className="position-relative">
+                <UniversalSearchableDropdown
+                  options={requisitionOptions}
+                  value={selectedRequisition}
+                  onChange={(e) => setSelectedRequisition(e.target.value)}
+                  disabled={!selectedProject || loadingRequisitions || submitting}
+                  placeholder={!selectedProject ? 'Select project first...' : 'Choose Requisition...'}
+                  label={<span className="small fw-semibold text-muted">Requisition Number <span className="text-danger">*</span></span>}
+                  showIcon={false}
+                  compact
+                  required
+                />
+                {loadingRequisitions && (
+                  <Spinner
+                    animation="border"
+                    size="sm"
+                    className="position-absolute end-0 top-50 translate-middle-y me-4 mt-2 text-muted"
+                  />
+                )}
+              </div>
             </Col>
 
             {/* Requisition Line Selection */}
             <Col md={6}>
-              <Form.Group controlId="lineSelect">
-                <Form.Label className="small fw-semibold text-muted">
-                  Line No / Item <span className="text-danger">*</span>
-                </Form.Label>
-                <div className="position-relative">
-                  <Form.Select
-                    required
-                    value={selectedLine}
-                    onChange={(e) => setSelectedLine(e.target.value)}
-                    disabled={!selectedRequisition || loadingLines || submitting}
-                  >
-                    <option value="">
-                      {!selectedRequisition ? 'Select requisition first...' : 'Choose Requisition Line...'}
-                    </option>
-                    {requisitionLines.map((line) => (
-                      <option key={line.id} value={line.id}>
-                        Line No: {line.line_no}
-                      </option>
-                    ))}
-                  </Form.Select>
-                  {loadingLines && (
-                    <Spinner
-                      animation="border"
-                      size="sm"
-                      className="position-absolute end-0 top-50 translate-middle-y me-4 text-muted"
-                    />
-                  )}
-                </div>
-              </Form.Group>
+              <div className="position-relative">
+                <UniversalSearchableDropdown
+                  options={lineOptions}
+                  value={selectedLine}
+                  onChange={(e) => setSelectedLine(e.target.value)}
+                  disabled={!selectedRequisition || loadingLines || submitting}
+                  placeholder={!selectedRequisition ? 'Select requisition first...' : 'Choose Requisition Line...'}
+                  label={<span className="small fw-semibold text-muted">Line No / Item <span className="text-danger">*</span></span>}
+                  showIcon={false}
+                  compact
+                  required
+                />
+                {loadingLines && (
+                  <Spinner
+                    animation="border"
+                    size="sm"
+                    className="position-absolute end-0 top-50 translate-middle-y me-4 mt-2 text-muted"
+                  />
+                )}
+              </div>
             </Col>
 
             {/* Header Type */}
             <Col md={6}>
-              <Form.Group controlId="headerTypeSelect">
-                <Form.Label className="small fw-semibold text-muted">
-                  Header Type <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select
-                  required
-                  value={headerType}
-                  onChange={(e) => setHeaderType(e.target.value)}
-                  disabled={submitting}
-                >
-                  <option value="">Choose Header Type...</option>
-                  {Object.entries(headerTypeChoices || {}).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                options={headerTypeOptions}
+                value={headerType}
+                onChange={(e) => setHeaderType(e.target.value)}
+                disabled={submitting}
+                placeholder="Choose Header Type..."
+                label={<span className="small fw-semibold text-muted">Header Type <span className="text-danger">*</span></span>}
+                showIcon={false}
+                compact
+                required
+              />
             </Col>
 
             {/* Paid Amount */}

@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { usePagePermissions } from '@/hooks/usePermissions'
 
 import { summarizerApi } from './utils/summarizerApi'
@@ -22,10 +23,6 @@ const RequisitionSummarizerPage = () => {
   // --- Filtering & Lookup states ---
   const [companies, setCompanies] = useState([])
   const [selectedCompanyId, setSelectedCompanyId] = useState('')
-  const [projects, setProjects] = useState([])
-  const [selectedProjectId, setSelectedProjectId] = useState('')
-  const [searchText, setSearchText] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
 
   // --- UI state ---
   const [activeTab, setActiveTab] = useState('top-sheet')
@@ -87,14 +84,6 @@ const RequisitionSummarizerPage = () => {
     return `${selectedYear}-${pad(selectedMonth + 1)}-${pad(selectedDay)}`
   }, [selectedYear, selectedMonth, selectedDay])
 
-  // Debounced search text
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchText)
-    }, 450)
-    return () => clearTimeout(timer)
-  }, [searchText])
-
   // Fetch initial company and lookups
   useEffect(() => {
     const fetchCompanies = async () => {
@@ -113,23 +102,6 @@ const RequisitionSummarizerPage = () => {
     }
     fetchCompanies()
   }, [])
-
-  // Fetch projects when selectedCompanyId changes
-  useEffect(() => {
-    const fetchProjects = async () => {
-      if (!selectedCompanyId) {
-        setProjects([])
-        return
-      }
-      try {
-        const data = await summarizerApi.getSummaryHeaderUtils(selectedCompanyId)
-        setProjects(data.project || [])
-      } catch (err) {
-        console.error('Failed to fetch projects', err)
-      }
-    }
-    fetchProjects()
-  }, [selectedCompanyId])
 
   // Toast notification state
   const showAlert = useCallback((message, type = 'success') => {
@@ -154,6 +126,14 @@ const RequisitionSummarizerPage = () => {
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
   ]
+
+  // Format dropdown items for Searchable Dropdowns
+  const companyDropdownOptions = useMemo(() => {
+    return companies.map((c) => ({
+      label: c.company_name,
+      value: String(c.id),
+    }))
+  }, [companies])
 
   if (permissionsLoading) {
     return <LoadingComponent />
@@ -204,75 +184,26 @@ const RequisitionSummarizerPage = () => {
                 </Form.Group>
               </Col>
 
-              {/* Top Filters: Company & Search */}
-              <Col md={9} sm={8} className="d-flex gap-3 flex-wrap justify-content-md-end mt-2 mt-md-0">
-                {/* Company Select */}
-                <div style={{ minWidth: '220px' }}>
-                  <Form.Group controlId="companyHeaderChoose">
-                    <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider">
-                      Company
-                    </Form.Label>
-                    {loadingLookups ? (
-                      <div className="d-flex align-items-center gap-2 py-1">
-                        <Spinner animation="border" size="sm" />
-                        <small className="text-muted">Loading...</small>
-                      </div>
-                    ) : (
-                      <Form.Select
-                        value={selectedCompanyId}
-                        onChange={(e) => setSelectedCompanyId(e.target.value)}
-                        className="border-0 shadow-xs fw-semibold"
-                      >
-                        {companies.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.company_name}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    )}
-                  </Form.Group>
-                </div>
-
-                {/* Project Filter select */}
-                <div style={{ minWidth: '200px' }}>
-                  <Form.Group controlId="projectHeaderChoose">
-                    <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider">
-                      Project Filter
-                    </Form.Label>
-                    <Form.Select
-                      value={selectedProjectId}
-                      onChange={(e) => setSelectedProjectId(e.target.value)}
-                      className="border-0 shadow-xs fw-semibold"
-                    >
-                      <option value="">All Projects</option>
-                      {projects.map((p) => (
-                        <option key={p.project_code} value={p.project_code}>
-                          {p.project_name}
-                        </option>
-                      ))}
-                    </Form.Select>
-                  </Form.Group>
-                </div>
-
-                {/* Search Text */}
-                <div style={{ minWidth: '250px' }}>
-                  <Form.Group controlId="searchHeaderChoose">
-                    <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider">
-                      Search Requisition
-                    </Form.Label>
-                    <div className="input-group">
-                      <span className="input-group-text bg-white border-0 shadow-xs">
-                        <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                      </span>
-                      <Form.Control
-                        type="text"
-                        placeholder="Search summaries..."
-                        value={searchText}
-                        onChange={(e) => setSearchText(e.target.value)}
-                        className="border-0 shadow-xs"
-                      />
+              {/* Top Filters: Company Selection */}
+              <Col md={9} sm={8} className="d-flex justify-content-md-end mt-2 mt-md-0">
+                {/* Searchable Company Select */}
+                <div style={{ minWidth: '320px' }}>
+                  {loadingLookups ? (
+                    <div className="d-flex align-items-center gap-2 py-4">
+                      <Spinner animation="border" size="sm" />
+                      <small className="text-muted">Loading...</small>
                     </div>
-                  </Form.Group>
+                  ) : (
+                    <UniversalSearchableDropdown
+                      options={companyDropdownOptions}
+                      value={selectedCompanyId}
+                      onChange={(e) => setSelectedCompanyId(e.target.value)}
+                      placeholder="Select Company..."
+                      label={<span className="small fw-bold text-uppercase text-muted tracking-wider">Company</span>}
+                      showIcon={false}
+                      compact
+                    />
+                  )}
                 </div>
               </Col>
             </Row>
@@ -350,9 +281,7 @@ const RequisitionSummarizerPage = () => {
               >
                 <TopSheetTab
                   companyId={selectedCompanyId}
-                  projectId={selectedProjectId}
                   date={formattedDate}
-                  search={debouncedSearch}
                   permissions={tsPermissions}
                   showAlert={showAlert}
                 />
@@ -373,7 +302,6 @@ const RequisitionSummarizerPage = () => {
                 <DailySiteRequisitionsTab
                   companyId={selectedCompanyId}
                   date={formattedDate}
-                  search={debouncedSearch}
                   permissions={dsPermissions}
                   showAlert={showAlert}
                 />
