@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Alert, Col, Row } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import PageTitle from '@/components/PageTitle'
@@ -15,6 +15,7 @@ import { useModal } from '@/hooks/useModalView'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useTimedState from '@/hooks/useTimedState'
 import { usePagePermissions } from '@/hooks/usePermissions'
+import { showToast } from '@/utils/toast'
 
 import RequisitionFilters from './components/RequisitionFilters'
 import RequisitionTableSection from '../components/RequisitionTableSection'
@@ -71,17 +72,6 @@ const RequisitionListPage = () => {
     }),
     [hasPermission, isSuperUser],
   )
-
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
-
-  const showAlert = useCallback((message, type = 'success') => {
-    if (type === 'danger') window.scrollTo({ top: 0, behavior: 'smooth' })
-    setAlert({ show: true, message, type })
-    const t = setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000)
-    return () => clearTimeout(t)
-  }, [])
-
-  const dismissAlert = useCallback(() => setAlert({ show: false, message: '', type: '' }), [])
 
   const deleteModal = useModal()
   const historyModal = useModal()
@@ -232,29 +222,26 @@ const RequisitionListPage = () => {
     }
   }, [])
 
-  const fetchRequisitions = useCallback(
-    async (params = {}) => {
-      setTableLoading(true)
-      try {
-        const data = await requisitionApi.getAll(params)
-        const pg = data.pagination || {}
-        setRequisitions(data.results || [])
-        setStatistics(data.statistics || null)
-        setPagination({
-          currentPage: pg.current_page ?? 1,
-          totalPage: pg.total_pages ?? 1,
-          previousPage: pg.previous_page ?? null,
-          nextPage: pg.next_page ?? null,
-          totalData: pg.total_count ?? 0,
-        })
-      } catch (err) {
-        showAlert(err.message || 'Failed to fetch requisitions.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    [showAlert],
-  )
+  const fetchRequisitions = useCallback(async (params = {}) => {
+    setTableLoading(true)
+    try {
+      const data = await requisitionApi.getAll(params)
+      const pg = data.pagination || {}
+      setRequisitions(data.results || [])
+      setStatistics(data.statistics || null)
+      setPagination({
+        currentPage: pg.current_page ?? 1,
+        totalPage: pg.total_pages ?? 1,
+        previousPage: pg.previous_page ?? null,
+        nextPage: pg.next_page ?? null,
+        totalData: pg.total_count ?? 0,
+      })
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch requisitions.', 'danger')
+    } finally {
+      setTableLoading(false)
+    }
+  }, [])
 
   const handleCompanyChange = useCallback(
     async (id) => {
@@ -288,7 +275,7 @@ const RequisitionListPage = () => {
       const result = await requisitionApi.delete(selectedRecord.id)
       deleteModal.hide()
       setSelectedRecord(null)
-      showAlert(result?.message || 'Requisition deleted successfully.', 'success')
+      showToast(result?.message || 'Requisition deleted successfully.', 'success')
       fetchRequisitions({ ...urlFilters, search: searchParams.get('search') || '', page, page_size: pageSize })
     } catch (err) {
       setModalError(err.message || 'Failed to delete requisition.')
@@ -305,7 +292,7 @@ const RequisitionListPage = () => {
       await requisitionApi.submit(selectedRecord.id)
       submitModal.hide()
       setSelectedRecord(null)
-      showAlert('Requisition submitted successfully.', 'success')
+      showToast('Requisition submitted successfully.', 'success')
       fetchRequisitions({ ...urlFilters, search: searchParams.get('search') || '', page, page_size: pageSize })
     } catch (err) {
       setModalError(err.message || 'Failed to submit requisition.')
@@ -374,16 +361,6 @@ const RequisitionListPage = () => {
       <>
         <PageTitle subName="Requisition Management" title="Requisition List" />
 
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={dismissAlert}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
-
         <Row>
           <Col xl={12}>
             <RequisitionFilters
@@ -412,13 +389,13 @@ const RequisitionListPage = () => {
               onPriorityClick={(priorityCode) => handleFilterChange('priority', priorityCode)}
             />
 
-            <Alert variant="primary" className="mb-3">
-              <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-              <small>
+            <div className="mb-3 border rounded p-2 bg-light">
+              <IconifyIcon icon="solar:info-circle-broken" className="me-2 text-muted" />
+              <small className="text-muted">
                 Click on a row to view full requisition details and line items. Use the filters to narrow by project, status, priority, creator, or
                 date range. Search by requisition number or description.
               </small>
-            </Alert>
+            </div>
 
             <RequisitionTableSection
               title="All Requisitions"

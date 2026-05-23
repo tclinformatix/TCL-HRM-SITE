@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Alert, Col, Row } from 'react-bootstrap'
+import { Col } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -12,6 +12,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useModal } from '@/hooks/useModalView'
 import useTimedState from '@/hooks/useTimedState'
 import { usePagePermissions } from '@/hooks/usePermissions'
+import { showToast } from '@/utils/toast'
 
 import RequisitionInfoHeader from './components/RequisitionInfoHeader'
 import LineItemsSection from './components/LineItemsSection'
@@ -53,17 +54,6 @@ const RequisitionDetailsPage = () => {
     [hasPermission, hasListPermission, isSuperUser],
   )
 
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
-
-  const showAlert = useCallback((message, type = 'success') => {
-    if (type === 'danger') window.scrollTo({ top: 0, behavior: 'smooth' })
-    setAlert({ show: true, message, type })
-    const t = setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000)
-    return () => clearTimeout(t)
-  }, [])
-
-  const dismissAlert = useCallback(() => setAlert({ show: false, message: '', type: '' }), [])
-
   // ── Modals ─────────────────────────────────────────────────────────────
   const editReqModal = useModal()
   const addItemModal = useModal()
@@ -99,9 +89,9 @@ const RequisitionDetailsPage = () => {
       const data = await detailsApi.getRequisition(id)
       setRequisition(data)
     } catch (err) {
-      showAlert(err.message || 'Failed to load requisition.', 'danger')
+      showToast(err.message || 'Failed to load requisition.', 'danger')
     }
-  }, [id, showAlert])
+  }, [id])
 
   const fetchLineItems = useCallback(async () => {
     setLoadingItems(true)
@@ -110,11 +100,11 @@ const RequisitionDetailsPage = () => {
       setLineItems(items)
       setLineItemsTotal(total)
     } catch (err) {
-      showAlert(err.message || 'Failed to load line items.', 'danger')
+      showToast(err.message || 'Failed to load line items.', 'danger')
     } finally {
       setLoadingItems(false)
     }
-  }, [id, showAlert])
+  }, [id])
 
   const loadDetails = useCallback(async () => {
     if (!id) return
@@ -151,14 +141,14 @@ const RequisitionDetailsPage = () => {
         const updated = await detailsApi.updateRequisition(id, payload)
         setRequisition(updated)
         editReqModal.hide()
-        showAlert('Requisition updated successfully.', 'success')
+        showToast('Requisition updated successfully.', 'success')
       } catch (err) {
         setModalError(err.message || 'Failed to update requisition.')
       } finally {
         setSubmitting(false)
       }
     },
-    [id, editReqModal, showAlert],
+    [id, editReqModal],
   ) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAddLineItem = useCallback(
@@ -168,7 +158,7 @@ const RequisitionDetailsPage = () => {
       try {
         await detailsApi.createLineItem({ ...payload, requisition: id })
         addItemModal.hide()
-        showAlert('Line item added successfully.', 'success')
+        showToast('Line item added successfully.', 'success')
         await Promise.all([fetchLineItems(), fetchRequisition()])
       } catch (err) {
         setModalError(err.message || 'Failed to add line item.')
@@ -176,7 +166,7 @@ const RequisitionDetailsPage = () => {
         setSubmitting(false)
       }
     },
-    [id, addItemModal, showAlert, fetchLineItems, fetchRequisition],
+    [id, addItemModal, fetchLineItems, fetchRequisition],
   ) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleEditLineItem = useCallback(
@@ -188,7 +178,7 @@ const RequisitionDetailsPage = () => {
         await detailsApi.updateLineItem(selectedItem.id, payload)
         editItemModal.hide()
         setSelectedItem(null)
-        showAlert('Line item updated successfully.', 'success')
+        showToast('Line item updated successfully.', 'success')
         await Promise.all([fetchLineItems(), fetchRequisition()])
       } catch (err) {
         setModalError(err.message || 'Failed to update line item.')
@@ -196,7 +186,7 @@ const RequisitionDetailsPage = () => {
         setSubmitting(false)
       }
     },
-    [selectedItem, editItemModal, showAlert, fetchLineItems, fetchRequisition],
+    [selectedItem, editItemModal, fetchLineItems, fetchRequisition],
   )
 
   const handleDeleteLineItemConfirm = useCallback(async () => {
@@ -207,14 +197,14 @@ const RequisitionDetailsPage = () => {
       await detailsApi.deleteLineItem(selectedItem.id)
       deleteItemModal.hide()
       setSelectedItem(null)
-      showAlert('Line item removed successfully.', 'success')
+      showToast('Line item removed successfully.', 'success')
       await Promise.all([fetchLineItems(), fetchRequisition()])
     } catch (err) {
       setModalError(err.message || 'Failed to delete line item.')
     } finally {
       setSubmitting(false)
     }
-  }, [selectedItem, deleteItemModal, showAlert, fetchLineItems, fetchRequisition])
+  }, [selectedItem, deleteItemModal, fetchLineItems, fetchRequisition])
 
   const handleSubmitRequisition = useCallback(async () => {
     setSubmitting(true)
@@ -222,14 +212,14 @@ const RequisitionDetailsPage = () => {
     try {
       await detailsApi.submitRequisition(id)
       submitReqModal.hide()
-      showAlert('Requisition submitted for approval.', 'success')
+      showToast('Requisition submitted for approval.', 'success')
       await fetchRequisition()
     } catch (err) {
       setModalError(err.message || 'Failed to submit requisition.')
     } finally {
       setSubmitting(false)
     }
-  }, [id, submitReqModal, showAlert, fetchRequisition])
+  }, [id, submitReqModal, fetchRequisition])
 
   const handleDeleteRequisition = useCallback(async () => {
     setSubmitting(true)
@@ -237,14 +227,14 @@ const RequisitionDetailsPage = () => {
     try {
       await detailsApi.deleteRequisition(id)
       deleteReqModal.hide()
-      showAlert('Requisition deleted.', 'success')
+      showToast('Requisition deleted.', 'success')
       router.push('/requisition-management/requisition-list')
     } catch (err) {
       setModalError(err.message || 'Failed to delete requisition.')
     } finally {
       setSubmitting(false)
     }
-  }, [id, deleteReqModal, showAlert, router])
+  }, [id, deleteReqModal, router])
 
   // ── Loading gate ───────────────────────────────────────────────────────
   if (permissionsLoading || listPermLoading || loadingDetail) {
@@ -262,16 +252,6 @@ const RequisitionDetailsPage = () => {
     <PageAccessGuard featureName="requisition" requiredAction="view">
       <>
         <PageTitle subName="Requisition Management" title="Requisition Details" />
-
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={dismissAlert}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         {requisition && (
           <>
