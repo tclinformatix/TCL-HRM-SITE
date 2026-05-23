@@ -191,7 +191,9 @@ const RequisitionListPage = () => {
         })
         await loadFilterOptions(targetCompanyId)
       } catch (err) {
-        // handled silently
+        if (err?.message) {
+          showToast(err.message || 'Failed to load requisition utilities.', 'danger')
+        }
       } finally {
         setInitLoading(false)
       }

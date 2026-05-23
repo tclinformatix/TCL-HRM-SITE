@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Col } from 'react-bootstrap'
+import { Button, Col, Form, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -9,6 +9,7 @@ import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import useTimedState from '@/hooks/useTimedState'
 import { usePagePermissions } from '@/hooks/usePermissions'
@@ -64,6 +65,7 @@ const RequisitionDetailsPage = () => {
   const historyModal = useModal()
   const lineItemHistoryModal = useModal()
   const itemRequisitionHistoryModal = useModal()
+  const summaryModal = useModal()
 
   // ── Data state ─────────────────────────────────────────────────────────
   const [requisition, setRequisition] = useState(null)
@@ -73,8 +75,13 @@ const RequisitionDetailsPage = () => {
   const [loadingItems, setLoadingItems] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useTimedState('')
+  const [summaryError, setSummaryError] = useTimedState('')
   const [selectedItem, setSelectedItem] = useState(null)
   const [lineItemSearch, setLineItemSearch] = useState('')
+  const [selectedLineIds, setSelectedLineIds] = useState([])
+  const [headerTypeOptions, setHeaderTypeOptions] = useState([])
+  const [headerType, setHeaderType] = useState('')
+  const [summarySubmitting, setSummarySubmitting] = useState(false)
 
   // ── Derived permissions ────────────────────────────────────────────────
   const isDraft = requisition?.requisition_status === 'DRAFT'
@@ -123,6 +130,24 @@ const RequisitionDetailsPage = () => {
     loadDetails()
   }, [loadDetails]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    let active = true
+    ;(async () => {
+      try {
+        const data = await detailsApi.getLineHeaderTypes()
+        const headerTypeMap = data?.header_type || {}
+        if (active) {
+          setHeaderTypeOptions(Object.entries(headerTypeMap).map(([value, label]) => ({ value, label })))
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to load header types.', 'danger')
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
+
   // ── Client-side line item search ───────────────────────────────────────
   const filteredLineItems = useMemo(() => {
     if (!lineItemSearch.trim()) return lineItems
@@ -131,6 +156,21 @@ const RequisitionDetailsPage = () => {
       (li) => li.item_name?.toLowerCase().includes(q) || li.item_sku?.toLowerCase().includes(q) || li.item_type_display?.toLowerCase().includes(q),
     )
   }, [lineItems, lineItemSearch])
+
+  const selectableLineItemIds = useMemo(() => lineItems.filter((li) => li.can_add_to_summary).map((li) => li.id), [lineItems])
+
+  const visibleSelectableIds = useMemo(() => filteredLineItems.filter((li) => li.can_add_to_summary).map((li) => li.id), [filteredLineItems])
+
+  const allSelected = visibleSelectableIds.length > 0 && visibleSelectableIds.every((id) => selectedLineIds.includes(id))
+  const someSelected = visibleSelectableIds.some((id) => selectedLineIds.includes(id))
+
+  useEffect(() => {
+    if (!selectableLineItemIds.length) {
+      setSelectedLineIds([])
+      return
+    }
+    setSelectedLineIds((prev) => prev.filter((id) => selectableLineItemIds.includes(id)))
+  }, [selectableLineItemIds])
 
   // ── Action handlers ────────────────────────────────────────────────────
   const handleEditRequisition = useCallback(
@@ -236,6 +276,64 @@ const RequisitionDetailsPage = () => {
     }
   }, [id, deleteReqModal, router])
 
+  const handleToggleRow = useCallback((item, checked) => {
+    if (!item?.can_add_to_summary) return
+    const rowId = item.id
+    if (!rowId) return
+    setSelectedLineIds((prev) => (checked ? Array.from(new Set([...prev, rowId])) : prev.filter((id) => id !== rowId)))
+  }, [])
+
+  const handleToggleAll = useCallback(
+    (checked) => {
+      setSelectedLineIds((prev) => {
+        if (checked) {
+          return Array.from(new Set([...prev, ...visibleSelectableIds]))
+        }
+        return prev.filter((id) => !visibleSelectableIds.includes(id))
+      })
+    },
+    [visibleSelectableIds],
+  )
+
+  const selectedLineItems = useMemo(() => lineItems.filter((li) => selectedLineIds.includes(li.id)), [lineItems, selectedLineIds])
+
+  const handleOpenSummary = useCallback(() => {
+    if (!selectedLineIds.length) {
+      showToast('Select at least one line item to add to summary.', 'warning')
+      return
+    }
+    setSummaryError('')
+    summaryModal.show()
+  }, [selectedLineIds.length, setSummaryError, summaryModal])
+
+  const handleSubmitSummary = useCallback(async () => {
+    if (!selectedLineIds.length) {
+      setSummaryError('Select at least one line item to add to summary.')
+      return
+    }
+    if (!headerType) {
+      setSummaryError('Header type is required.')
+      return
+    }
+    setSummarySubmitting(true)
+    setSummaryError('')
+    try {
+      await detailsApi.addMultipleToToday({
+        requisition_lines: selectedLineIds,
+        header_type: headerType,
+      })
+      showToast("Added to today's summary successfully.", 'success')
+      setSelectedLineIds([])
+      setHeaderType('')
+      summaryModal.hide()
+      await fetchLineItems()
+    } catch (err) {
+      setSummaryError(err?.message || 'Failed to add to summary.')
+    } finally {
+      setSummarySubmitting(false)
+    }
+  }, [selectedLineIds, headerType, summaryModal, fetchLineItems, setSummaryError])
+
   // ── Loading gate ───────────────────────────────────────────────────────
   if (permissionsLoading || listPermLoading || loadingDetail) {
     return (
@@ -287,6 +385,13 @@ const RequisitionDetailsPage = () => {
               canEdit={canEdit}
               canAuditView={uiPermissions.canAuditView}
               canViewRequisitionList={uiPermissions.canViewRequisitionList}
+              selectedLineIds={selectedLineIds}
+              allSelected={allSelected}
+              someSelected={someSelected}
+              selectableCount={visibleSelectableIds.length}
+              onToggleAll={handleToggleAll}
+              onToggleRow={handleToggleRow}
+              onOpenSummary={handleOpenSummary}
               searchText={lineItemSearch}
               onSearchChange={setLineItemSearch}
               onClearSearch={() => setLineItemSearch('')}
@@ -452,6 +557,67 @@ const RequisitionDetailsPage = () => {
           budgeting_line_item_id={selectedItem?.budgeting_line_item_id}
           status={requisition?.requisition_status}
         />
+
+        <Modal
+          show={summaryModal.open}
+          onHide={() => {
+            summaryModal.hide()
+            setSummaryError('')
+          }}
+          size="lg"
+          centered>
+          <Modal.Header closeButton>
+            <Modal.Title>Add to Summary</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            {summaryError && <div className="alert alert-danger py-2 small">{summaryError}</div>}
+
+            <div className="mb-3">
+              <div className="fw-medium mb-2">Selected Items</div>
+              {selectedLineItems.length ? (
+                <ul className="mb-0">
+                  {selectedLineItems.map((item) => (
+                    <li key={item.id}>
+                      <span className="fw-semibold">{item.item_name || `Line ${item.line_no || '—'}`}</span>
+                      <span className="text-muted"> — {item.item_type_display || item.project_work_name || '—'}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <small className="text-muted">No line items selected.</small>
+              )}
+            </div>
+
+            <Form.Group>
+              <Form.Label className="fw-medium">Header Type</Form.Label>
+              <UniversalSearchableDropdown
+                options={headerTypeOptions}
+                value={headerType}
+                onChange={(e) => setHeaderType(e.target.value)}
+                placeholder="Select header type"
+                name="header_type"
+                icon="solar:clipboard-text-broken"
+                isInvalid={!!summaryError && !headerType}
+                renderInPortal
+                hidePlaceholderOption
+              />
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="outline-secondary"
+              onClick={() => {
+                summaryModal.hide()
+                setSummaryError('')
+              }}
+              disabled={summarySubmitting}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={handleSubmitSummary} disabled={summarySubmitting || !selectedLineIds.length || !headerType}>
+              {summarySubmitting ? 'Saving...' : 'Add to Summary'}
+            </Button>
+          </Modal.Footer>
+        </Modal>
       </>
     </PageAccessGuard>
   )
