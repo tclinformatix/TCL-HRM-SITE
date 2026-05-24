@@ -4,12 +4,18 @@ import { truncateText } from '@/utils/text'
 
 const getStatusColor = (status) => {
   switch (status?.toUpperCase()) {
-    case 'DRAFT': return 'secondary'
-    case 'SUBMITTED': return 'info'
-    case 'APPROVED': return 'success'
-    case 'REJECTED': return 'danger'
-    case 'MODIFICATION_REQUESTED': return 'warning'
-    default: return 'primary'
+    case 'DRAFT':
+      return 'secondary'
+    case 'SUBMITTED':
+      return 'info'
+    case 'APPROVED':
+      return 'success'
+    case 'REJECTED':
+      return 'danger'
+    case 'MODIFICATION_REQUESTED':
+      return 'warning'
+    default:
+      return 'primary'
   }
 }
 
@@ -21,12 +27,7 @@ const formatStatus = (value) => {
     .replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
-export const useMyAssetRequestTableConfig = ({
-  can,
-  onDelete,
-  onView,
-  onHistory,
-}) => {
+export const useMyAssetRequestTableConfig = ({ can, onDelete, onView, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -44,7 +45,11 @@ export const useMyAssetRequestTableConfig = ({
       {
         key: 'description',
         label: 'Description',
-        render: (value) => <div className="fs-13 text-dark" style={{ minWidth: '80px', whiteSpace: 'normal' }}>{truncateText(value || '—', 25)}</div>,
+        render: (value) => (
+          <div className="fs-13 text-dark" style={{ minWidth: '80px', whiteSpace: 'normal' }}>
+            {truncateText(value || '—', 25)}
+          </div>
+        ),
       },
       {
         key: 'created_at',
@@ -79,7 +84,7 @@ export const useMyAssetRequestTableConfig = ({
         key: 'status',
         label: 'Status',
         render: (value) => (
-          <Badge bg={getStatusColor(value)} className="bg-opacity-25 text-dark fw-bold">
+          <Badge bg={getStatusColor(value)} className="fw-bold">
             {formatStatus(value)}
           </Badge>
         ),
@@ -88,7 +93,7 @@ export const useMyAssetRequestTableConfig = ({
         key: 'asset_assignment_status',
         label: 'Asset Assignment',
         render: (value) => (
-          <Badge bg="light" className="text-muted fw-normal border">
+          <Badge bg={value === 'Assigned' ? 'success' : 'secondary'} className="fw-semibold">
             {value || 'Pending'}
           </Badge>
         ),

@@ -126,7 +126,7 @@ const AssetAssignmentPage = () => {
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(statuses, 'id', 'name')
   const assetOptions = useOpt(assets, 'asset_pk', (item) => `${item.asset_name} (${item.asset_code})`)
-  const operatorOptions = useOpt(employees, 'employee_id', 'employee_full_name')
+  const operatorOptions = useOpt(employees, 'employee_id', (emp) => emp.employee_id ? `${emp.employee_full_name} (${emp.employee_id})` : emp.employee_full_name)
   const locationOptions = useOpt(locations, 'id', 'location_name')
   const projectOptions = useOpt(projects, 'project_code', 'project_name')
 

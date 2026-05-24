@@ -9,6 +9,7 @@ import { assetReturnRequestApi } from '../utils/assetReturnRequestApi'
 
 const EMPTY_FORM = {
   category_id: '',
+  sub_category_id: '',
   assignment: '',
   reason: '',
   condition: '',
@@ -40,6 +41,7 @@ const AssetReturnRequestModal = ({
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [clientValidationError, setClientValidationError] = useTimedState('')
   const [assignmentOptions, setAssignmentOptions] = useState([])
+  const [subCategoryOptions, setSubCategoryOptions] = useState([])
   const [loadingAssignments, setLoadingAssignments] = useState(false)
 
   useEffect(() => {
@@ -47,13 +49,15 @@ const AssetReturnRequestModal = ({
       setFormData(EMPTY_FORM)
       setClientValidationError('')
       setAssignmentOptions([])
+      setSubCategoryOptions([])
     }
   }, [show])
 
-  // Load Assignments when Category changes
+  // Load Assignments and Sub Categories when Category changes
   useEffect(() => {
     if (!show || !company || !formData.category_id) {
       setAssignmentOptions([])
+      setSubCategoryOptions([])
       return
     }
 
@@ -71,9 +75,20 @@ const AssetReturnRequestModal = ({
                 })) 
               : []
           )
+          setSubCategoryOptions(
+            Array.isArray(utils?.sub_categories) 
+              ? utils.sub_categories.map((s) => ({ 
+                  value: String(s.id), 
+                  label: s.name 
+                })) 
+              : []
+          )
         }
       } catch (err) {
-        if (active) setAssignmentOptions([])
+        if (active) {
+          setAssignmentOptions([])
+          setSubCategoryOptions([])
+        }
       } finally {
         if (active) setLoadingAssignments(false)
       }
@@ -86,7 +101,7 @@ const AssetReturnRequestModal = ({
 
   const handleChange = (key, value) => {
     if (key === 'category_id') {
-      setFormData((prev) => ({ ...prev, category_id: value, assignment: '' }))
+      setFormData((prev) => ({ ...prev, category_id: value, sub_category_id: '', assignment: '' }))
       return
     }
     setFormData((prev) => ({ ...prev, [key]: value }))
@@ -105,6 +120,10 @@ const AssetReturnRequestModal = ({
       assignment: Number(formData.assignment),
       reason: formData.reason.trim(),
       condition: formData.condition.trim(),
+    }
+
+    if (formData.sub_category_id) {
+      payload.sub_category = Number(formData.sub_category_id)
     }
 
     onSave(payload)
@@ -148,6 +167,18 @@ const AssetReturnRequestModal = ({
                 placeholder="Select category..."
                 showIcon={false}
                 disabled={!company}
+              />
+            </Col>
+
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Sub Category"
+                options={subCategoryOptions}
+                value={formData.sub_category_id}
+                onChange={(e) => handleChange('sub_category_id', e.target.value)}
+                placeholder={loadingAssignments ? 'Loading sub categories...' : 'Select sub category...'}
+                showIcon={false}
+                disabled={!formData.category_id || loadingAssignments}
               />
             </Col>
 
