@@ -89,6 +89,7 @@ const RequisitionDetailsPage = () => {
   const canEdit = uiPermissions.canUpdate && isDraft
   const canSubmit = uiPermissions.canSubmit && isDraft && lineItems.length > 0
   const canDelete = uiPermissions.canDelete && isDraft
+  const canShowAddToSummary = ['APPROVED', 'SUBMITTED'].includes(requisition?.requisition_status)
 
   // ── Fetch helpers ──────────────────────────────────────────────────────
   const fetchRequisition = useCallback(async () => {
@@ -391,7 +392,7 @@ const RequisitionDetailsPage = () => {
               selectableCount={visibleSelectableIds.length}
               onToggleAll={handleToggleAll}
               onToggleRow={handleToggleRow}
-              onOpenSummary={handleOpenSummary}
+              onOpenSummary={canShowAddToSummary ? handleOpenSummary : undefined}
               searchText={lineItemSearch}
               onSearchChange={setLineItemSearch}
               onClearSearch={() => setLineItemSearch('')}
