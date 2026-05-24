@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Card, Button, Row, Col, Spinner, Badge, InputGroup, Form } from 'react-bootstrap'
+import { Card, Button, Row, Col, Spinner, InputGroup, Form } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import TableView from '@/components/TableView'
+import DailySiteReportTable from './DailySiteReportTable'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import CreateLineItemModal from '../modals/CreateLineItemModal'
 import EditLineItemModal from '../modals/EditLineItemModal'
@@ -28,7 +28,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
   // Filtering states
   const [localProjects, setLocalProjects] = useState([])
   const [headerTypeChoices, setHeaderTypeChoices] = useState({})
-  
+
   const selectedProjectFilter = urlProject
   const selectedHeaderTypeFilter = urlHeaderType
 
@@ -89,7 +89,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
         page_size: 1000,
       })
 
-      const listData = Array.isArray(data) ? data : (data.results || [])
+      const listData = Array.isArray(data) ? data : data?.data || data?.results || []
       setGroupedProjects(listData)
     } catch (err) {
       showAlert(err.message || 'Failed to fetch line items list', 'danger')
@@ -232,15 +232,10 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                 </InputGroup>
               </Form.Group>
             </Col>
-            
+
             <Col md={3} className="d-flex justify-content-end mt-2 mt-md-0 flex-wrap gap-2">
               {permissions.canAuditViewModel && (
-                <Button
-                  variant="soft-secondary"
-                  size="sm"
-                  onClick={() => setShowModelHistoryModal(true)}
-                  className="d-flex align-items-center gap-1"
-                >
+                <Button variant="soft-secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
                   <IconifyIcon icon="solar:history-bold-duotone" />
                   Model History
                 </Button>
@@ -252,8 +247,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     size="sm"
                     onClick={() => handleExport('pdf')}
                     disabled={exportLoading || groupedProjects.length === 0}
-                    className="d-flex align-items-center gap-1"
-                  >
+                    className="d-flex align-items-center gap-1">
                     <IconifyIcon icon="solar:file-text-bold-duotone" />
                     PDF Export
                   </Button>
@@ -262,8 +256,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     size="sm"
                     onClick={() => handleExport('excel')}
                     disabled={exportLoading || groupedProjects.length === 0}
-                    className="d-flex align-items-center gap-1"
-                  >
+                    className="d-flex align-items-center gap-1">
                     <IconifyIcon icon="solar:document-bold-duotone" />
                     Excel Export
                   </Button>
@@ -298,33 +291,20 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
         <div className="d-flex flex-column gap-4">
           {groupedProjects.map((projectGroup) => (
             <Card key={projectGroup.project_id} className="border-0 shadow-sm overflow-hidden">
-              <Card.Header className="bg-light bg-gradient border-bottom py-3">
-                <div className="d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:structure-bold" className="text-primary fs-20" />
-                  <h6 className="mb-0 fw-bold text-dark">{projectGroup.project_name}</h6>
-                  <Badge bg="soft-primary" className="ms-2">
-                    Project ID: {projectGroup.project_id}
-                  </Badge>
-                </div>
-              </Card.Header>
-
               <Card.Body className="p-0">
                 {projectGroup.header_types.map((headerGroup, idx) => (
                   <div key={headerGroup.header_type} className={`p-3 ${idx > 0 ? 'border-top' : ''}`}>
-                    <div className="d-flex align-items-center gap-2 mb-3">
-                      <div className="bg-soft-success p-1 rounded-circle d-inline-flex">
-                        <IconifyIcon icon="solar:flag-bold" className="text-success fs-14" />
-                      </div>
-                      <span className="fw-semibold text-success fs-13">{headerGroup.header_type_display}</span>
-                    </div>
-
-                    <TableView
-                      data={headerGroup.line_items}
+                    <DailySiteReportTable
+                      title={headerGroup.header_type_display}
+                      data={headerGroup.line_items.map((item) => ({
+                        ...item,
+                        project_name: projectGroup.project_name,
+                        project_id: projectGroup.project_id,
+                      }))}
                       columns={columns}
                       actions={actions}
                       loading={false}
                       emptyText="No daily site requisition items found in this section."
-                      bordered={true}
                     />
                   </div>
                 ))}

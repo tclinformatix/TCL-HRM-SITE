@@ -16,40 +16,91 @@ export const useDailySiteTableConfig = ({
     }).format(amount || 0)
   }
 
+  const resolveProject = (row) => {
+    return row?.project?.project_name || row?.project_name || row?.project?.project_code || row?.project_code || '—'
+  }
+
+  const resolveRequisitionNo = (row) => {
+    return row?.requisition_no || row?.requistion_no || row?.requisition?.requisition_no || row?.erp_requisition_no || row?.requisition_number || '—'
+  }
+
+  const resolveDescription = (row) => {
+    return (
+      row?.description ||
+      row?.particulars ||
+      row?.requisition_line_description ||
+      row?.line_description ||
+      row?.item_name ||
+      row?.requisition_line?.description ||
+      row?.requisition_line?.item_name ||
+      row?.boq_item?.description ||
+      '—'
+    )
+  }
+
+  const resolveAmount = (row, value) => {
+    const amount = value ?? row?.requisition_amount ?? row?.req_amount ?? row?.line_amount ?? row?.total_amount ?? row?.amount
+    return Number(amount || 0)
+  }
+
   const columns = useMemo(
     () => [
       {
-        key: 'requisition_line',
-        label: 'Requisition Line',
-        render: (val) => <span className="small font-monospace text-muted">{val || '—'}</span>,
+        key: 'project',
+        label: 'Project',
+        width: 120,
+        render: (val, row) => <span className="fw-semibold text-dark">{resolveProject(row)}</span>,
+      },
+      {
+        key: 'requisition_no',
+        label: 'ERP Requisition No.',
+        width: 150,
+        render: (val, row) => <span className="text-dark">{resolveRequisitionNo(row)}</span>,
+      },
+      {
+        key: 'description',
+        label: 'Description',
+        width: 360,
+        wrap: true,
+        render: (val, row) => <span className="text-dark">{resolveDescription(row)}</span>,
       },
       {
         key: 'amount',
-        label: 'Req Amount',
-        render: (val) => <span className="fw-semibold text-primary">{formatCurrency(val)}</span>,
+        label: 'Amount',
+        align: 'end',
+        width: 120,
+        render: (val, row) => <span className="fw-semibold text-dark">{formatCurrency(resolveAmount(row, val))}</span>,
+      },
+      {
+        key: 'paid',
+        label: 'Paid',
+        align: 'end',
+        width: 110,
+        render: (val) => <span className="text-dark">{formatCurrency(val)}</span>,
+      },
+      {
+        key: 'due',
+        label: 'Due',
+        align: 'end',
+        width: 110,
+        render: (val) => <span className="text-dark">{formatCurrency(val)}</span>,
       },
       {
         key: 'approved_amount',
         label: 'Approved Amount',
-        render: (val) => <span className="fw-semibold text-info">{formatCurrency(val)}</span>,
-      },
-      {
-        key: 'paid',
-        label: 'Paid Amount',
-        render: (val) => <span className="fw-semibold text-success">{formatCurrency(val)}</span>,
-      },
-      {
-        key: 'due',
-        label: 'Due Amount',
-        render: (val) => <span className="fw-semibold text-danger">{formatCurrency(val)}</span>,
+        align: 'end',
+        width: 140,
+        render: (val) => <span className="text-dark">{formatCurrency(val)}</span>,
       },
       {
         key: 'remarks',
         label: 'Remarks',
-        render: (val) => <span className="small text-muted">{val || '—'}</span>,
+        width: 160,
+        wrap: true,
+        render: (val) => <span className="text-dark">{val || '—'}</span>,
       },
     ],
-    []
+    [],
   )
 
   const actions = useMemo(
@@ -91,7 +142,7 @@ export const useDailySiteTableConfig = ({
         },
       },
     ],
-    [permissions, setSelectedLineItem, setShowEditModal, setDeletingItem, setShowDeleteModal, setShowHistoryModal]
+    [permissions, setSelectedLineItem, setShowEditModal, setDeletingItem, setShowDeleteModal, setShowHistoryModal],
   )
 
   return { columns, actions }

@@ -110,7 +110,7 @@ const TableView = ({
     }
 
     return data.map((record, idx) => {
-      const customClass = typeof rowClassName === 'function' ? rowClassName(record) : (rowClassName || '')
+      const customClass = typeof rowClassName === 'function' ? rowClassName(record) : rowClassName || ''
       return (
         <tr
           key={record.id ?? idx}
