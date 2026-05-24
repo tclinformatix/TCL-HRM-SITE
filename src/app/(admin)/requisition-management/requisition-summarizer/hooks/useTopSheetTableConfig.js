@@ -26,8 +26,16 @@ export const useTopSheetTableConfig = ({
   const columns = useMemo(
     () => [
       {
+        key: 'sl',
+        label: 'SL',
+        align: 'center',
+        width: 60,
+        render: (val) => <span className="fw-semibold text-dark">{val ?? '—'}</span>,
+      },
+      {
         key: 'project',
         label: 'Project',
+        width: 220,
         render: (val, row) => (
           <div>
             <span className="fw-semibold text-dark">{row.project?.project_name || '—'}</span>
@@ -36,13 +44,10 @@ export const useTopSheetTableConfig = ({
         ),
       },
       {
-        key: 'date',
-        label: 'Date',
-        render: (val) => <span>{val || '—'}</span>,
-      },
-      {
         key: 'particulars',
         label: 'Particulars',
+        width: 320,
+        wrap: true,
         render: (val, row) => {
           const isEditing = editingRowId === row.id
           if (isEditing) {
@@ -63,22 +68,30 @@ export const useTopSheetTableConfig = ({
       },
       {
         key: 'total_requisition_amount',
-        label: 'Req Amount',
-        render: (val) => <span className="fw-semibold text-primary">{formatCurrency(val)}</span>,
+        label: ' Amount',
+        align: 'end',
+        width: 150,
+        render: (val) => <span className="fw-semibold text-warning-emphasis">{formatCurrency(val)}</span>,
       },
       {
         key: 'alread_paid_amount',
-        label: 'Paid Amount',
-        render: (val) => <span className="fw-semibold text-success">{formatCurrency(val)}</span>,
+        label: ' Paid Amount',
+        align: 'end',
+        width: 150,
+        render: (val, row) => <span className="fw-semibold text-success">{formatCurrency(val ?? row?.already_paid_amount)}</span>,
       },
       {
         key: 'total_requisition_due_amount',
-        label: 'Due Amount',
+        label: ' Due Amount',
+        align: 'end',
+        width: 160,
         render: (val) => <span className="fw-semibold text-danger">{formatCurrency(val)}</span>,
       },
       {
         key: 'remarks',
         label: 'Remarks',
+        width: 220,
+        wrap: true,
         render: (val, row) => {
           const isEditing = editingRowId === row.id
           if (isEditing) {

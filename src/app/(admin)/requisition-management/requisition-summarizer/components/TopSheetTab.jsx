@@ -1,10 +1,10 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { Card, Button, Row, Col, Spinner, Alert, InputGroup, Form } from 'react-bootstrap'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { Card, Button, Row, Col, Spinner, InputGroup, Form } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import TableView from '@/components/TableView'
+import BorderedTable from './BorderedTable'
 import { summarizerApi } from '../utils/summarizerApi'
 import { useTopSheetTableConfig } from '../hooks/useTopSheetTableConfig'
 
@@ -225,6 +225,21 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
     setShowHistoryModal,
   })
 
+  const tableData = useMemo(() => headers.map((header, index) => ({ ...header, sl: index + 1 })), [headers])
+
+  const footerCells = useMemo(() => {
+    if (!tableData.length) return null
+
+    return [
+      { content: 'Total Amount', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
+      { content: formatCurrency(totals.grand_total), align: 'end', className: 'fw-semibold bg-warning-subtle text-warning-emphasis' },
+      { content: formatCurrency(totals.grand_paid), align: 'end', className: 'fw-semibold bg-success-subtle text-success-emphasis' },
+      { content: formatCurrency(totals.grand_due), align: 'end', className: 'fw-semibold bg-danger-subtle text-danger-emphasis' },
+      { content: '—', className: 'text-muted' },
+      ...(actions.length ? [{ content: null }] : []),
+    ]
+  }, [actions.length, formatCurrency, tableData.length, totals.grand_due, totals.grand_paid, totals.grand_total])
+
   return (
     <div>
       {/* Stat Cards */}
@@ -361,13 +376,14 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
           )}
 
           {!loading && summarizeStatus === 'SUCCESS' && headers.length > 0 && (
-            <TableView
-              data={headers}
+            <BorderedTable
+              data={tableData}
               columns={columns}
               actions={actions}
               loading={loading}
               emptyText="No daily summary records found."
-              bordered={true}
+              footerCells={footerCells}
+              className="rs-table rs-grand-total"
             />
           )}
         </Card.Body>
