@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Card, Button, Row, Col, Spinner, Alert, InputGroup, Form } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import TableView from '@/components/TableView'
@@ -7,6 +9,10 @@ import { summarizerApi } from '../utils/summarizerApi'
 import { useTopSheetTableConfig } from '../hooks/useTopSheetTableConfig'
 
 const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+  const urlSearch = searchParams.get('ts_search') || ''
+
   const [headers, setHeaders] = useState([])
   const [totals, setTotals] = useState({
     grand_total: 0,
@@ -15,8 +21,22 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
   })
 
   // Local Search states
-  const [searchText, setSearchText] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [searchText, setSearchText] = useState(urlSearch)
+
+  // Sync state if URL changes externally
+  useEffect(() => {
+    setSearchText(urlSearch)
+  }, [urlSearch])
+
+  // Debouncing search locally to URL search parameter
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchText !== urlSearch) {
+        patchUrl({ ts_search: searchText })
+      }
+    }, 450)
+    return () => clearTimeout(timer)
+  }, [searchText, urlSearch, patchUrl])
 
   // Status check states
   const [summarizeStatus, setSummarizeStatus] = useState('IDLE') // IDLE, PENDING, SUCCESS, ERROR
@@ -48,14 +68,6 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
     }).format(amount || 0)
   }
 
-  // Debouncing search text locally
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchText)
-    }, 450)
-    return () => clearTimeout(timer)
-  }, [searchText])
-
   // Check status & load data
   const checkStatusAndLoad = useCallback(async () => {
     if (!companyId || !date) return
@@ -75,12 +87,12 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
     } finally {
       setLoading(false)
     }
-  }, [companyId, date, debouncedSearch])
+  }, [companyId, date, urlSearch])
 
   useEffect(() => {
     checkStatusAndLoad()
     return () => stopPolling()
-  }, [companyId, date, debouncedSearch])
+  }, [companyId, date, urlSearch])
 
   const startPolling = () => {
     stopPolling()
@@ -111,7 +123,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
       const data = await summarizerApi.getSummaryHeaders({
         company_id: companyId,
         date: date,
-        search: debouncedSearch || undefined,
+        search: urlSearch || undefined,
         page_size: 1000,
       })
 

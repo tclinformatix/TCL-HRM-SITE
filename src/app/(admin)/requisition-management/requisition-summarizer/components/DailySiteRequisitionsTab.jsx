@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Card, Button, Row, Col, Spinner, Badge, InputGroup, Form } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
@@ -11,6 +13,13 @@ import { summarizerApi } from '../utils/summarizerApi'
 import { useDailySiteTableConfig } from '../hooks/useDailySiteTableConfig'
 
 const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) => {
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+
+  const urlProject = searchParams.get('ds_project') || ''
+  const urlHeaderType = searchParams.get('ds_header_type') || ''
+  const urlSearch = searchParams.get('ds_search') || ''
+
   // Data list states
   const [groupedProjects, setGroupedProjects] = useState([])
   const [loading, setLoading] = useState(false)
@@ -19,12 +28,27 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
   // Filtering states
   const [localProjects, setLocalProjects] = useState([])
   const [headerTypeChoices, setHeaderTypeChoices] = useState({})
-  const [selectedProjectFilter, setSelectedProjectFilter] = useState('')
-  const [selectedHeaderTypeFilter, setSelectedHeaderTypeFilter] = useState('')
+  
+  const selectedProjectFilter = urlProject
+  const selectedHeaderTypeFilter = urlHeaderType
 
   // Local search states
-  const [searchText, setSearchText] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [searchText, setSearchText] = useState(urlSearch)
+
+  // Sync state if URL changes externally
+  useEffect(() => {
+    setSearchText(urlSearch)
+  }, [urlSearch])
+
+  // Debouncing search locally to URL search parameter
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchText !== urlSearch) {
+        patchUrl({ ds_search: searchText })
+      }
+    }, 450)
+    return () => clearTimeout(timer)
+  }, [searchText, urlSearch, patchUrl])
 
   // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false)
@@ -51,14 +75,6 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     }
   }, [companyId])
 
-  // Debouncing search locally
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchText)
-    }, 450)
-    return () => clearTimeout(timer)
-  }, [searchText])
-
   // Load main grouped list data
   const loadLineItemsList = useCallback(async () => {
     if (!companyId) return
@@ -67,9 +83,9 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       const data = await summarizerApi.getLineItems({
         company_id: companyId,
         date: date,
-        search: debouncedSearch || undefined,
-        project_id: selectedProjectFilter || undefined,
-        header_type: selectedHeaderTypeFilter || undefined,
+        search: urlSearch || undefined,
+        project_id: urlProject || undefined,
+        header_type: urlHeaderType || undefined,
         page_size: 1000,
       })
 
@@ -80,7 +96,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     } finally {
       setLoading(false)
     }
-  }, [companyId, date, debouncedSearch, selectedProjectFilter, selectedHeaderTypeFilter])
+  }, [companyId, date, urlSearch, urlProject, urlHeaderType])
 
   useEffect(() => {
     loadFiltersData()
@@ -88,7 +104,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
 
   useEffect(() => {
     loadLineItemsList()
-  }, [companyId, date, debouncedSearch, selectedProjectFilter, selectedHeaderTypeFilter])
+  }, [companyId, date, urlSearch, urlProject, urlHeaderType])
 
   // Delete line item confirmed
   const handleDeleteConfirm = async () => {
@@ -170,7 +186,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                 options={projectDropdownOptions}
                 value={selectedProjectFilter}
                 onChange={(e) => {
-                  setSelectedProjectFilter(e.target.value)
+                  patchUrl({ ds_project: e.target.value })
                 }}
                 placeholder="All Projects"
                 label={<span className="small fw-semibold text-muted mb-1 d-block">Filter Project</span>}
@@ -185,7 +201,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                 options={headerDropdownOptions}
                 value={selectedHeaderTypeFilter}
                 onChange={(e) => {
-                  setSelectedHeaderTypeFilter(e.target.value)
+                  patchUrl({ ds_header_type: e.target.value })
                 }}
                 placeholder="All Header Types"
                 label={<span className="small fw-semibold text-muted mb-1 d-block">Filter Header Type</span>}

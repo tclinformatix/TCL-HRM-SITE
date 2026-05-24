@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Card, Row, Col, Form, Button, Tabs, Tab, Alert, Spinner } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -14,18 +16,38 @@ import TopSheetTab from './components/TopSheetTab'
 import DailySiteRequisitionsTab from './components/DailySiteRequisitionsTab'
 
 const RequisitionSummarizerPage = () => {
-  // --- Date state (defaults to today) ---
-  const today = new Date()
-  const [selectedYear, setSelectedYear] = useState(today.getFullYear())
-  const [selectedMonth, setSelectedMonth] = useState(today.getMonth()) // 0-11
-  const [selectedDay, setSelectedDay] = useState(today.getDate())
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+
+  const today = useMemo(() => new Date(), [])
+
+  // --- Date state derived from URL ---
+  const selectedYear = useMemo(() => {
+    const y = searchParams.get('year')
+    return y ? Number(y) : today.getFullYear()
+  }, [searchParams, today])
+
+  const selectedMonth = useMemo(() => {
+    const m = searchParams.get('month')
+    return m ? Number(m) - 1 : today.getMonth() // 0-11
+  }, [searchParams, today])
+
+  const selectedDay = useMemo(() => {
+    const d = searchParams.get('day')
+    return d ? Number(d) : today.getDate()
+  }, [searchParams, today])
 
   // --- Filtering & Lookup states ---
   const [companies, setCompanies] = useState([])
-  const [selectedCompanyId, setSelectedCompanyId] = useState('')
+  const selectedCompanyId = useMemo(() => {
+    return searchParams.get('company') || ''
+  }, [searchParams])
 
   // --- UI state ---
-  const [activeTab, setActiveTab] = useState('top-sheet')
+  const activeTab = useMemo(() => {
+    return searchParams.get('tab') || 'top-sheet'
+  }, [searchParams])
+
   const [loadingLookups, setLoadingLookups] = useState(false)
   const [alertState, setAlertState] = useState({ show: false, message: '', type: 'success' })
 
@@ -74,9 +96,20 @@ const RequisitionSummarizerPage = () => {
   // Constrain selected day when switching months
   useEffect(() => {
     if (selectedDay > daysInMonth) {
-      setSelectedDay(daysInMonth)
+      patchUrl({ day: String(daysInMonth) })
     }
-  }, [selectedYear, selectedMonth, daysInMonth])
+  }, [selectedYear, selectedMonth, daysInMonth, selectedDay, patchUrl])
+
+  // Initialize date parameters in URL if not present
+  useEffect(() => {
+    const updates = {}
+    if (!searchParams.get('year')) updates.year = String(today.getFullYear())
+    if (!searchParams.get('month')) updates.month = String(today.getMonth() + 1)
+    if (!searchParams.get('day')) updates.day = String(today.getDate())
+    if (Object.keys(updates).length > 0) {
+      patchUrl(updates)
+    }
+  }, [searchParams, today, patchUrl])
 
   // Format active date to YYYY-MM-DD
   const formattedDate = useMemo(() => {
@@ -90,9 +123,17 @@ const RequisitionSummarizerPage = () => {
       setLoadingLookups(true)
       try {
         const data = await summarizerApi.getSummaryHeaderUtils()
-        setCompanies(data.companies || [])
-        if (data.companies && data.companies.length > 0) {
-          setSelectedCompanyId(String(data.companies[0].id))
+        const companyList = data.companies || []
+        setCompanies(companyList)
+        
+        let targetCompanyId = searchParams.get('company')
+        if (companyList.length > 0) {
+          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
+            targetCompanyId = String(companyList[0].id)
+          }
+          if (searchParams.get('company') !== targetCompanyId) {
+            patchUrl({ company: targetCompanyId })
+          }
         }
       } catch (err) {
         showAlert('Failed to load companies dropdown', 'danger')
@@ -101,7 +142,7 @@ const RequisitionSummarizerPage = () => {
       }
     }
     fetchCompanies()
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Toast notification state
   const showAlert = useCallback((message, type = 'success') => {
@@ -172,7 +213,7 @@ const RequisitionSummarizerPage = () => {
                   </Form.Label>
                   <Form.Select
                     value={selectedYear}
-                    onChange={(e) => setSelectedYear(Number(e.target.value))}
+                    onChange={(e) => patchUrl({ year: e.target.value })}
                     className="border-0 shadow-xs fw-semibold"
                   >
                     {years.map((y) => (
@@ -197,7 +238,7 @@ const RequisitionSummarizerPage = () => {
                     <UniversalSearchableDropdown
                       options={companyDropdownOptions}
                       value={selectedCompanyId}
-                      onChange={(e) => setSelectedCompanyId(e.target.value)}
+                      onChange={(e) => patchUrl({ company: e.target.value })}
                       placeholder="Select Company..."
                       label={<span className="small fw-bold text-uppercase text-muted tracking-wider">Company</span>}
                       showIcon={false}
@@ -220,7 +261,7 @@ const RequisitionSummarizerPage = () => {
                     <Button
                       key={m}
                       variant={isActive ? 'primary' : 'outline-primary'}
-                      onClick={() => setSelectedMonth(idx)}
+                      onClick={() => patchUrl({ month: String(idx + 1) })}
                       size="sm"
                       className={`rounded-pill px-3 py-1 text-capitalize border-0 ${
                         isActive ? 'shadow bg-primary text-white' : 'bg-white text-dark shadow-xs'
@@ -245,7 +286,7 @@ const RequisitionSummarizerPage = () => {
                     <Button
                       key={d}
                       variant={isActive ? 'primary' : 'light'}
-                      onClick={() => setSelectedDay(d)}
+                      onClick={() => patchUrl({ day: String(d) })}
                       size="sm"
                       style={{ width: '38px', height: '38px' }}
                       className={`d-flex align-items-center justify-content-center fw-semibold border-0 ${
@@ -265,7 +306,7 @@ const RequisitionSummarizerPage = () => {
         <div className="summarizer-tabs">
           <Tabs
             activeKey={activeTab}
-            onSelect={(k) => setActiveTab(k)}
+            onSelect={(k) => patchUrl({ tab: k })}
             className="mb-4 custom-nav-tabs border-0 gap-2"
           >
             {/* Top Sheet Tab */}
