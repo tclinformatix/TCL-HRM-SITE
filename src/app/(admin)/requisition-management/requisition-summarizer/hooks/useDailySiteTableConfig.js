@@ -219,7 +219,7 @@ export const useDailySiteTableConfig = ({
         render: (row) => (
           <div className="d-flex gap-1 align-items-center">
             <Button
-              variant="soft-success"
+              variant="soft-primary"
               size="sm"
               title="Save Changes"
               onClick={() => handleSaveRow(row.id)}
